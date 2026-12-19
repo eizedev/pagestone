@@ -71,6 +71,16 @@ export function scratch(): { dir: string; remove: () => void } {
 }
 
 /** A valid request with one table that shows the data set `services`, given without content. */
+// every host variable Playwright reads points at a closed port, and no proxy is inherited
+export const CLOSED = {
+  PLAYWRIGHT_DOWNLOAD_HOST: "http://127.0.0.1:9",
+  PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST: "http://127.0.0.1:9",
+  HTTPS_PROXY: "",
+  HTTP_PROXY: "",
+  https_proxy: "",
+  http_proxy: "",
+};
+
 export const REQUEST = {
   schemaVersion: 1,
   report: {

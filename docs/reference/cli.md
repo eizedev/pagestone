@@ -91,7 +91,8 @@ command reads such a file only when it lies under the root folder:
 
 A `--data` for a name the request does not have fails, and so does a data set with content both
 inline and from a file. The command line reads no other file, and it makes no network connection
-([network requests](../network-requests.md)).
+([network requests](../network-requests.md)), apart from the download of the
+[print browser](#the-print-browser) you agreed to.
 
 ## The print browser
 
@@ -102,7 +103,7 @@ npm package brings none, and Pagestone downloads it only with consent
 
 - **In a terminal**, `render` asks once whether to install it, naming the size and the download
   host. On yes, it installs the browser and goes on with the same render. Enter alone counts as
-  yes.
+  yes. It does not ask when `CI` is set, or when the request comes from standard input.
 - **With the setting** `browser.autoInstall` (`PAGESTONE_BROWSER_AUTO_INSTALL=true`, or
   `--auto-install` for one command), `render` installs it without asking and says so in one line on
   standard error. `mcp` installs it before it serves, and the [server](rest-api.md#starting-the-server)
@@ -112,11 +113,12 @@ npm package brings none, and Pagestone downloads it only with consent
   lists the ways to install it:
 
 ```text
-pagestone: The print browser Chrome Headless Shell 159.0.8154.6 (build 1255) is not installed. Only an older build (1250) is there, from an earlier version. (browser-missing)
-Install it in one of these ways:
-- run "pagestone install-browser" once
+pagestone: The print browser Chrome Headless Shell 160.0.8195.19 (build 1259) is not installed. Only an older build (1255) is there, from an earlier version. (browser-missing)
+It looks for it in /home/me/.cache/pagestone/browsers. Install it in one of these ways:
 - give --auto-install, or set browser.autoInstall (PAGESTONE_BROWSER_AUTO_INSTALL=true), and a render installs it without asking
+- run "pagestone install-browser" once
 - use the container image, which brings its browser
+See https://pagestone.dev/reference/problems/#browser-missing
 ```
 
 The [container image](../getting-started/container.md) brings its browser and needs none of this.

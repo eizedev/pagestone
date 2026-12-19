@@ -62,7 +62,9 @@ const printable = (text: string) =>
  * @internal exported for its tests
  */
 export function installerEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const given = Object.entries(env).filter(([name]) => !name.startsWith("PAGESTONE_"));
+  // every variable of Pagestone starts with its command's name, under any branding (0002)
+  const own = `${COMMAND.toUpperCase()}_`;
+  const given = Object.entries(env).filter(([name]) => !name.startsWith(own));
   return { ...Object.fromEntries(given), PLAYWRIGHT_BROWSERS_PATH: browsersFolder().path };
 }
 
@@ -105,7 +107,7 @@ function runInstaller(
     if (stderr.length < KEPT_BYTES) stderr += text;
   });
   // a stop of Pagestone stops the download too, also a SIGINT sent to Pagestone alone
-  const stop = () => child.kill();
+  const stop = (signal: NodeJS.Signals) => child.kill(signal);
   process.once("SIGTERM", stop);
   process.once("SIGINT", stop);
   return new Promise((done) => {
@@ -191,8 +193,9 @@ export async function installPrintBrowser(
   if (install.code !== 0) throw new BrowserInstallError(install);
   if (!folder.own) return [];
   const before = printBrowser(folder).older;
+  // the browser is installed by now: a clean-up that fails leaves the old builds, and no error
   const cleanup = await runInstaller([], env);
-  if (cleanup.code !== 0) throw new BrowserInstallError(cleanup);
+  if (cleanup.code !== 0) return [];
   const after = new Set(printBrowser(folder).older);
   return before.filter((revision) => !after.has(revision));
 }

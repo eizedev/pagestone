@@ -20,11 +20,17 @@ import { COMMAND } from "./name.ts";
 import { CliError, EXIT_CODES, type ExitCode } from "./problems.ts";
 
 /**
- * The size of the download, measured from the download server's answers for the build of
- * Playwright 1.65 (Chrome Headless Shell 159): about 106 MB on macOS, 130 MB on Windows and 132 MB
- * on Linux, with FFmpeg 1 to 2 MB more.
+ * The size of the download, measured from the download server's answers for build 1259 (Chrome
+ * Headless Shell 160, Playwright 1.66): about 108 MB on macOS arm64, 115 MB on macOS x64, 132 MB
+ * on Windows and 138 MB on Linux, with FFmpeg 1 to 2 MB more. Measure again when the build changes:
+ * a test fails until SIZE_MEASURED_FOR names the new one.
  */
-const DOWNLOAD_SIZE = "about 105 to 135 MB";
+const DOWNLOAD_SIZE = "about 110 to 140 MB";
+/**
+ * The build DOWNLOAD_SIZE was measured for.
+ * @internal exported for its test
+ */
+export const SIZE_MEASURED_FOR = "1259";
 
 /** Starts the browser once through the engine, as a print would, and closes it. */
 async function startBrowser(): Promise<void> {
@@ -62,15 +68,15 @@ function missingError(browser: PrintBrowser): CliError {
   });
 }
 
+/** The word for each state of the print browser, in --version and --check. */
+const STATE = { installed: "installed", missing: "not installed", outdated: "outdated" } as const;
+
 /** The lines `--check` and `--version` show: the build, its folder and its state. */
 function stateLines(browser: PrintBrowser): string[] {
   const { folder, state, older } = browser;
   const whose = folder.own ? "its own folder" : "set by PLAYWRIGHT_BROWSERS_PATH";
-  const shown = {
-    installed: "installed",
-    missing: "not installed",
-    outdated: `not installed; only an older build is there (${older.join(", ")})`,
-  }[state];
+  const shown =
+    STATE[state] + (state === "outdated" ? `: only older builds (${older.join(", ")})` : "");
   return [
     `Print browser: ${buildName(browser.build)}`,
     `Folder: ${folder.path} (${whose})`,
@@ -80,8 +86,7 @@ function stateLines(browser: PrintBrowser): string[] {
 
 /** The line of `--version` on the print browser: its build, and whether it is there. */
 export function versionLine(browser: PrintBrowser = printBrowser()): string {
-  const shown = { installed: "installed", missing: "not installed", outdated: "outdated" };
-  return `Print browser: ${buildName(browser.build)}, ${shown[browser.state]}`;
+  return `Print browser: ${buildName(browser.build)}, ${STATE[browser.state]}`;
 }
 
 export interface BrowserFlags {
@@ -131,7 +136,6 @@ export interface BrowserSteps {
 
 const STEPS: BrowserSteps = { printBrowser, installPlan, installPrintBrowser };
 
-/** How ensureBrowser may install. */
 /**
  * Whether a render may ask before it installs: in a terminal, with the request from a file, since
  * a request from standard input has used it up. A CI runner with a terminal has nobody to answer.

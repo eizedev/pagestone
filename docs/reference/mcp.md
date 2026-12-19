@@ -27,8 +27,8 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `report-<16 hex digits>.pdf`. `--config` names the [configuration](configuration.md) file, as for
 `render`. It needs the [print browser](cli.md#the-print-browser): install it with
 `pagestone install-browser`, or give `--auto-install` (or set `browser.autoInstall`), and it
-installs the browser before it serves. That first start downloads about 130 MB before the client
-gets an answer, which may pass a client's start timeout: run `pagestone install-browser` once
+installs the browser before it serves. That first start downloads more than 100 MB before the
+client gets an answer, which may pass a client's start timeout: run `pagestone install-browser` once
 instead. Without the browser, every render fails with `browser-missing` in the tool result.
 
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name

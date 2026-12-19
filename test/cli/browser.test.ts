@@ -7,17 +7,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { pagestone, problem, scratch } from "./run.ts";
-
-// every host variable Playwright reads points at a closed port, and no proxy is inherited
-const CLOSED = {
-  PLAYWRIGHT_DOWNLOAD_HOST: "http://127.0.0.1:9",
-  PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST: "http://127.0.0.1:9",
-  HTTPS_PROXY: "",
-  HTTP_PROXY: "",
-  https_proxy: "",
-  http_proxy: "",
-};
+import { CLOSED, pagestone, problem, scratch } from "./run.ts";
 
 let work: ReturnType<typeof scratch>;
 before(() => {

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
 import { objectNamesRequest } from "../engine/charts/fixtures.ts";
-import { BIN, pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
+import { BIN, CLOSED, pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
 
 const PDF = Buffer.from("%PDF-");
 
@@ -123,6 +123,32 @@ test("without a terminal, a browser that is not installed exits with 4 and brows
   assert.match(hint ?? "", /PAGESTONE_BROWSER_AUTO_INSTALL=true/);
   assert.match(hint ?? "", /container image/);
   assert.equal(existsSync(browsers), false, "no browser was downloaded");
+});
+
+test("--auto-install and PAGESTONE_BROWSER_AUTO_INSTALL install without asking, and say so", async () => {
+  const runs = [
+    { flags: ["--auto-install"], env: {} },
+    { flags: [], env: { PAGESTONE_BROWSER_AUTO_INSTALL: "true" } },
+  ];
+  for (const { flags, env } of runs) {
+    const browsers = join(work.dir, `auto-${String(flags.length)}`);
+    const args = ["render", "request.json", "--data", "services=services.csv", ...flags];
+    const all = { ...CLOSED, ...env, PLAYWRIGHT_BROWSERS_PATH: browsers };
+    const result = await pagestone(args, { cwd: work.dir, env: all });
+    // the download host is a closed port, so the install itself fails
+    assert.equal(result.code, EXIT_CODES.engine, result.stderr);
+    assert.match(result.stderr, /installing the print browser .* without asking/);
+    assert.match(result.stderr, /\(browser-install\)/);
+  }
+});
+
+test("mcp with browser.autoInstall installs before it serves", async () => {
+  const env = { ...CLOSED, PAGESTONE_BROWSER_AUTO_INSTALL: "true" };
+  const all = { ...env, PLAYWRIGHT_BROWSERS_PATH: join(work.dir, "auto-mcp") };
+  const result = await pagestone(["mcp", "--output", work.dir], { cwd: work.dir, env: all });
+  assert.equal(result.code, EXIT_CODES.engine, result.stderr);
+  assert.match(result.stderr, /installing the print browser .* without asking/);
+  assert.match(result.stderr, /\(browser-install\)/);
 });
 
 test("a folder with only an older build is outdated, and the message says so", async () => {

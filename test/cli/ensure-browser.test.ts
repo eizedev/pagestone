@@ -5,9 +5,15 @@
 import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
-import { canAsk, ensureBrowser, type BrowserSteps } from "../../src/cli/browser.ts";
+import {
+  canAsk,
+  ensureBrowser,
+  SIZE_MEASURED_FOR,
+  type BrowserSteps,
+} from "../../src/cli/browser.ts";
 import type { Io } from "../../src/cli/commands.ts";
 import { CliError, EXIT_CODES } from "../../src/cli/problems.ts";
+import { browserBuild } from "../../src/engine/pdf/chromium/browsers-folder.ts";
 import { BrowserInstallError, type PrintBrowser } from "../../src/engine/index.ts";
 
 const BUILD = { title: "Chrome Headless Shell", version: "159.0.8154.6", revision: "1255" };
@@ -155,4 +161,9 @@ test("a failed install exits with 4 and browser-install, with Playwright's reaso
   assert.equal(failed.exit, EXIT_CODES.engine);
   assert.equal(failed.problem.code, "browser-install");
   assert.match(failed.problem.hint ?? "", /Playwright said: Error: download failed/);
+});
+
+test("the size in the question was measured for the build Playwright names", () => {
+  // measure the download again (src/cli/browser.ts) and name the new build there
+  assert.equal(browserBuild().revision, SIZE_MEASURED_FOR);
 });
