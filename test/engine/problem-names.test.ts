@@ -183,6 +183,23 @@ suite("with render.namesInProblems", () => {
     });
   }
 
+  for (const [name, { code, blocks, data, contents }] of Object.entries(CASES)) {
+    test(`${name}: without the setting, names nothing`, async () => {
+      const failure = await checkRender(request(blocks, data), {
+        ...(contents === undefined ? {} : { contents }),
+      }).then(
+        () => assert.fail("the check did not fail"),
+        (error: unknown) => error,
+      );
+      const problem = describeError(failure);
+      assert.equal(problem?.code, code);
+      const text = JSON.stringify(problem);
+      assert.ok(!text.includes(NAME) && !text.includes(VALUE), text);
+    });
+  }
+});
+
+suite("how a problem quotes a name", () => {
   test("a name is cut at 80 characters", async () => {
     const long = `${NAME}${"n".repeat(200)}`;
     const blocks = [{ type: "table", data: SET, sort: [{ column: long }] }];
@@ -203,16 +220,17 @@ suite("with render.namesInProblems", () => {
     assert.ok(message.includes(`Column "${NAME}\\u202ecod.exe\\u200b", data set`), message);
   });
 
-  test("without the setting, the same problem names nothing", async () => {
-    const { blocks, data } = CASES["a column the data set does not have"] ?? assert.fail();
-    const failure: unknown = await checkRender(request(blocks, data), {}).catch(
-      (error: unknown) => error,
-    );
+  test("a C1 control or DEL in a column name of the data is escaped", async () => {
+    const header = `${NAME}\u009b2J\u007f`;
+    const blocks = [{ type: "table", data: SET }];
+    const failure: unknown = await checkRender(
+      request(blocks, [csv(`${header},${header}\n1,2\n`)]),
+      {
+        namesInProblems: true,
+      },
+    ).catch((error: unknown) => error);
     const message = describeError(failure)?.message ?? "";
-    assert.equal(
-      message,
-      "Names a column the data set does not have. Names match exactly, case included.",
-    );
+    assert.ok(message.includes(`Column "${NAME}\\u009b2J\\u007f", data set`), message);
   });
 });
 

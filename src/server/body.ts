@@ -5,7 +5,7 @@
 // inline in the request as base64: the server reads no path and fetches no address.
 import type { IncomingMessage } from "node:http";
 import {
-  namesText,
+  namesSuffix,
   parseRequest,
   validateOptionsOf,
   type RenderRequest,
@@ -148,7 +148,7 @@ async function partsOf(
   const parts = new Map<string, Uint8Array>();
   for (const [name, value] of form) {
     if (parts.has(name)) {
-      const named = options.namesInProblems === true ? ` ${namesText([], name)}` : "";
+      const named = namesSuffix(options.namesInProblems, [], name);
       throw syntax(`A part is sent twice.${named}`, "Send each data set in one part.");
     }
     // a part without a file name arrives as text, its bytes decoded as UTF-8 with a replacement

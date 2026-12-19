@@ -21,7 +21,8 @@ Chromium prints the result to PDF, on a page that loads nothing and runs no scri
 [printing](printing.md) explains it. Every SVG of a report passes the [SVG check](svg.md) first. The [limits](limits.md) bound what one report prints, so
 that a job fits the memory an operator gives it.
 
-The same request gives the same PDF on every interface: REST, the command line and MCP.
+The same request gives the same PDF on every interface (REST, the command line and MCP), apart
+from the creation date in its [metadata](printing.md#metadata).
 [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
 whole picture.
 

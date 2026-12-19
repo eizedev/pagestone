@@ -47,10 +47,13 @@ function answerStatus(response: ServerResponse, status: number, record: JobRecor
 }
 
 const create: Handler = async (message, response, routes: Routes, { said }) => {
-  // a wrong webhook is refused before the body is read
+  // a wrong webhook, and a job past a limit, are refused before the body is read
   const webhook = webhookOf(message, routes.settings.webhooks);
-  const sent = await readSent(message, routes.settings);
-  const record = await routes.jobs.create(routes.ownerOf(said), sent, webhook);
+  const owner = routes.ownerOf(said);
+  const received = await routes.jobs.admit(owner);
+  const record = await readSent(message, routes.settings)
+    .then((sent) => routes.jobs.create(owner, sent, webhook))
+    .finally(received);
   said.jobId = record.id;
   const path = publicPathOf(routes.settings.server);
   answerStatus(response, 202, record, { location: `${path}/v1/jobs/${record.id}` });

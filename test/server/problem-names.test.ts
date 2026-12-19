@@ -45,7 +45,7 @@ test("with render.namesInProblems, problems name them and the log does not", asy
   }
 });
 
-test("without the setting, the same problems name nothing", async () => {
+test("without the setting, the same problems name nothing on any route", async () => {
   const running = await started();
   try {
     for (const request of [sorted(`${COLUMN}x`), sorted(COLUMN, `${SET}x`)]) {
@@ -53,6 +53,17 @@ test("without the setting, the same problems name nothing", async () => {
       const text = await answer.text();
       assert.equal(answer.status, 422);
       assert.ok(!text.includes("Nm4wQe"), text);
+    }
+    const created = await postJson(running.server, "/v1/jobs", sorted(`${COLUMN}x`));
+    const { id } = (await created.json()) as { id: string };
+    const failed = await until(running, id, "failed");
+    assert.ok(!JSON.stringify(failed).includes("Nm4wQe"), JSON.stringify(failed));
+    const client = await httpClient(new URL("/mcp", running.server.url), "modern");
+    try {
+      const result = await call(client, "validate_report", { request: sorted(`${COLUMN}x`) });
+      assert.ok(!JSON.stringify(result).includes("Nm4wQe"), result.text);
+    } finally {
+      await client.close();
     }
   } finally {
     await running.server.close();

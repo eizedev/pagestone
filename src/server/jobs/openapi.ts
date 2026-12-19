@@ -153,7 +153,7 @@ export const jobPaths = (schema: string): Paths => ({
           "The server is stopping (stopping), or the request cannot be kept in jobs.dir, such as on a full disk: jobs-store-full.",
         ),
         "429": busyProblem(
-          "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner): server-busy, with Retry-After.",
+          "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner), or the server reads as many job requests as it renders and lets wait: server-busy, with Retry-After, before the body is read.",
         ),
       },
     },

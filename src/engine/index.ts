@@ -25,7 +25,7 @@ export { buildSchemas, DEFAULT_SCHEMA_BASE } from "./schema/schemas.ts";
 export { validateReport, validateRequest, validateTokens } from "./schema/validate.ts";
 export { parseRequest, type ParsedRequest } from "./schema/parse.ts";
 export type { ValidateOptions } from "./schema/data-checks.ts";
-export { namesText } from "./problem-names.ts";
+export { namesSuffix } from "./problem-names.ts";
 export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
 export type {

@@ -14,8 +14,8 @@ The settings are the operator's. A request cannot change them. They are the limi
 [#237](https://github.com/eizedev/pagestone/issues/237).
 
 The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
-read the same configuration, so the same request gives the same PDF on every interface. The command line ignores the
-server's settings and those of its log, but checks them like every other.
+read the same configuration, so the same request gives the same PDF on every interface. The
+command line ignores the server's settings and those of its log, but checks them like every other.
 
 ## Where the settings come from
 
@@ -191,8 +191,9 @@ can only make it stricter. The [problems](problems.md#failing-on-warnings) page 
 `render.namesInProblems` lets a problem name the columns and the data set it is about, such as
 `Column "Umsatz", data set "sales".` at the end of its message. Names only, never a value of the
 data. With it on, the names reach every answer, a job's status, and the command line's standard
-error with every log that keeps it. Leave it off where the names of
-columns and data sets are customer data that these may not hold
+error with every log that keeps it. The server's own log lines never hold a problem's message, so
+they stay free of names. Leave the setting off when the names of your columns and data sets are
+customer data that answers, job statuses and command line logs may not hold
 ([names in problems](problems.md#names-in-problems)).
 
 <!-- The render's table below is written by npm run settings. Do not edit it by hand. -->

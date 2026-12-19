@@ -97,8 +97,12 @@ function dataSetOf(error: unknown, request: RenderRequest): string | undefined {
   return inReport ? blockDataSet(request.report, error.path) : undefined;
 }
 
-/** The characters JSON.stringify leaves as they are that could change how a line reads. */
-const FORMATTING = /[\p{Cf}\u2028\u2029]/gu;
+/**
+ * The characters JSON.stringify leaves as they are that could change how a line reads: DEL, the
+ * C1 controls (U+009B starts a terminal sequence), the formatting characters and the line and
+ * paragraph separators. It escapes the C0 controls itself.
+ */
+const FORMATTING = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
 
 /** The UTF-16 unit at `index` of `text` as a JSON escape, such as `\u202e` for a bidi override. */
 const escaped = (text: string, index: number) =>
@@ -107,7 +111,7 @@ const escaped = (text: string, index: number) =>
 /**
  * A name as a message quotes it: cut at MAX_NAME UTF-16 units, in JSON quotes. JSON.stringify
  * escapes the C0 control characters and a half of a pair the cut leaves; a formatting character,
- * such as a bidi override or a zero-width space, is escaped too, so a name cannot change how the
+ * such as a right-to-left override or a zero-width space, and a C1 control are escaped too, so a name cannot change how the
  * line around it reads.
  */
 function quoted(name: string): string {
@@ -118,7 +122,7 @@ function quoted(name: string): string {
 }
 
 /** "Column "Umsatz", data set "sales"." for the names that are known, or "" for none. */
-export function namesText(columns: readonly string[], dataSet: string | undefined): string {
+function namesText(columns: readonly string[], dataSet: string | undefined): string {
   const unique = [...new Set(columns)].map(quoted);
   const parts = [
     ...(unique.length === 0
@@ -132,6 +136,20 @@ export function namesText(columns: readonly string[], dataSet: string | undefine
 }
 
 /**
+ * What a message ends with when `named`, as the setting render.namesInProblems says: a space and
+ * the names that are known, such as ` Column "Umsatz", data set "sales".`; else "". Every problem
+ * that names names takes its end from here.
+ */
+export function namesSuffix(
+  named: boolean | undefined,
+  columns: readonly string[],
+  dataSet: string | undefined,
+): string {
+  const text = named === true ? namesText(columns, dataSet) : "";
+  return text === "" ? "" : ` ${text}`;
+}
+
+/**
  * Puts the names `error` is about at the end of its message, with the setting
  * render.namesInProblems on: the columns its raiser recorded and the data set its path points
  * into in `request`. An error of another kind, or one without names, stays as it is.
@@ -139,7 +157,7 @@ export function namesText(columns: readonly string[], dataSet: string | undefine
 export function withNames(error: unknown, request: RenderRequest): void {
   if (!(error instanceof Error)) return;
   const recorded = NAMES.get(error);
-  const text = namesText(recorded?.columns ?? [], recorded?.dataSet ?? dataSetOf(error, request));
+  const dataSet = recorded?.dataSet ?? dataSetOf(error, request);
   NAMES.delete(error);
-  if (text !== "") error.message = `${error.message} ${text}`;
+  error.message += namesSuffix(true, recorded?.columns ?? [], dataSet);
 }

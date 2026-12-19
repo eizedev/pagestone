@@ -62,13 +62,13 @@ function viewPointer(path: string): string {
 const placeOf = (issue: Issue): string =>
   issue.code === "unknownKey" ? `/view/${escapeStep(issue.path)}` : viewPointer(issue.path);
 
+/** The issues of the severity "error": pivotkit prints a view with only warnings. */
+const severe = (issues: readonly Issue[]) => issues.filter((issue) => issue.severity !== "warning");
+
 /** The issues of the severity "error", as ViewIssues; pivotkit gives every issue a code. */
 export function errorsOf(issues: readonly Issue[]): ViewIssue[] {
   return severe(issues).map((issue) => ({ code: issue.code ?? "unknown", path: placeOf(issue) }));
 }
-
-/** The issues of the severity "error": pivotkit prints a view with only warnings. */
-const severe = (issues: readonly Issue[]) => issues.filter((issue) => issue.severity !== "warning");
 
 /** The view normalised against the data, or a PivotViewError with its error issues. */
 export function checkedView(input: unknown, data: Encoded, limits: Partial<Limits>): View {

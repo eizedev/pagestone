@@ -2,7 +2,7 @@
 // set has a name of its own and declares each column once, and every data set a block names is in
 // the request. They run after the schema passed. A message names fields, never a value; the data
 // set and the column only with the setting render.namesInProblems (problem-names.ts).
-import { namesText } from "../problem-names.ts";
+import { namesSuffix } from "../problem-names.ts";
 import type { SchemaError } from "./errors.ts";
 import type { Block, ContentBlock, RenderRequest } from "./types.ts";
 
@@ -90,7 +90,6 @@ function missing(request: RenderRequest, named: Named): SchemaError[] {
 
 /** The errors of a request that passed its schema, beyond the schema, about its data sets. */
 export function dataErrors(request: RenderRequest, options: ValidateOptions = {}): SchemaError[] {
-  const named: Named = (columns, dataSet) =>
-    options.namesInProblems === true ? ` ${namesText(columns, dataSet)}` : "";
+  const named: Named = (columns, dataSet) => namesSuffix(options.namesInProblems, columns, dataSet);
   return [...duplicates(request, named), ...missing(request, named)];
 }
