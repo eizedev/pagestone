@@ -131,7 +131,9 @@ the grouping mark of `de-CH`. Like the look of the default templates, it is not 
 Dates in the data are wall-clock values: a date and a time as a clock shows them
 ([data](data.md#types)). A `datetime` with an offset names an instant. The data reader turns it into
 the wall clock of the resolved time zone once, as it reads it. The formatters then show that wall
-clock as it is, so the time zone never moves a value twice.
+clock as it is, so the time zone never moves a value twice. The dates in a diagram's source are
+wall clock too: a Gantt chart shows them as written, in UTC
+([diagrams](diagrams.md#what-a-diagram-can-and-cannot-do)).
 
 An instant Pagestone knows itself, such as the time a report was made, is shown in the resolved
 time zone, with summer time where the zone has it. With the time zone `Europe/Zurich`, the instant

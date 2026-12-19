@@ -180,6 +180,8 @@ The image keeps the licence of each part it holds:
 - Node.js, with what it bundles: `/usr/local/LICENSE`.
 - The print browser: `LICENSE.headless_shell` in its folder in `/opt/pagestone/browsers/`.
 - Debian's packages: `/usr/share/doc/<package>/copyright`.
+- The docs site the server serves under `/docs/`: its theme's third-party licences in
+  `/opt/pagestone/site/assets/javascripts/LICENSE`.
 
 The [SBOM](#published-images) of a published image lists the Debian and npm packages.
 
