@@ -61,6 +61,17 @@ runs:
           "$RUNNER_TEMP/grype.json"
         blocking=$(jq '[.matches[] | select(.vulnerability.severity == "Critical" or .vulnerability.severity == "High")] | length' "$RUNNER_TEMP/grype.json")
         echo "blocking=$blocking" >> "$GITHUB_OUTPUT"
+    - name: Code scanning's own files are free
+      # The upload reads $RUNNER_TEMP/config as the configuration a CodeQL analysis would leave
+      # there, and fails on anything else at that path, such as a folder an earlier step made.
+      # Checked for every scan, also where nothing is uploaded, so a pull request finds what would
+      # break the upload on main.
+      shell: bash
+      run: |
+        if [ -e "$RUNNER_TEMP/config" ]; then
+          echo "::error::$RUNNER_TEMP/config exists: the upload to code scanning would read it as its own file. Give the step that made it another name."
+          exit 1
+        fi
     - name: Findings to code scanning
       if: inputs.upload == 'true'
       uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
