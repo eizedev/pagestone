@@ -48,7 +48,14 @@ test("each older line in engines is a long-term support line below it, up to its
 
 test("CI runs the unit tests on each older line in engines", () => {
   const ci = read(".github/workflows/ci.yml");
-  const tested = [...ci.matchAll(/^\s+node: "(\d+)"$/gm)].map(([, line]) => line);
+  // a matrix entry of the test check with its own Node.js line, which setup-node installs
+  assert.ok(
+    ci.includes("node-version: ${{ matrix.node }}"),
+    "setup-node does not take matrix.node",
+  );
+  const tested = [...ci.matchAll(/- check: test\n\s+run: npm test\n\s+node: "(\d+)"$/gm)].map(
+    ([, line]) => line,
+  );
   assert.deepEqual(
     tested,
     older.map(({ line }) => line),
@@ -73,6 +80,14 @@ test("the pages that name the required Node.js versions say what engines says", 
 // The types allow no API newer than that version; the unit tests on the older lines catch one they lack.
 test("the Node.js types are of that version", () => {
   assert.equal(manifest.devDependencies?.["@types/node"]?.split(".")[0], major);
+});
+
+test("the release's publish job, which has no checkout to read .node-version from, names it", () => {
+  const release = read(".github/workflows/release.yml");
+  const versions = [...release.matchAll(/^\s+node-version: "(\d+)"$/gm)].map(
+    ([, version]) => version,
+  );
+  assert.deepEqual(versions, [major]);
 });
 
 test("the container image's base image is of that major version", () => {

@@ -17,9 +17,11 @@ Thanks for helping.
 
 ## Set up
 
-You need Node.js in the major version that [`.node-version`](.node-version) names, or later, and at
-least the release that `engines` in [`package.json`](package.json) names. CI takes the newest release
-of that major version, so a Node.js patch reaches CI without a commit. Then, in the repository:
+You need a Node.js release that `engines` in [`package.json`](package.json) allows: the major
+version that [`.node-version`](.node-version) names or later, or an older long-term support line
+from the release `engines` names. `.npmrc` makes `npm ci` refuse any other. CI takes the newest
+release of the `.node-version` major, so a Node.js patch reaches CI without a commit. Then, in the
+repository:
 
 ```bash
 npm ci
