@@ -33,6 +33,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "reference/layout-blocks.md#when-columns-stack",
     },
   ),
+  "font-unavailable": entry(
+    "warning",
+    "The design names first a font family that is not bundled, such as Source Sans 3 or sans-serif. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
+    "Name a bundled family first: Inter, JetBrains Mono or DejaVu Sans.",
+    {
+      example: 'A design whose font.family.body is ["Source Sans 3", "sans-serif"].',
+      see: "concepts/templates.md#fonts",
+    },
+  ),
   "gauge-above-max": entry(
     "warning",
     "A gauge's value is above its scale's `max`: the arc shows it full, and an arrow after the value marks it.",

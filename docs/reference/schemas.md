@@ -90,7 +90,7 @@ A design token document holds a token tree in the DTCG format.
     },
     "font": {
       "family": {
-        "body": { "$type": "fontFamily", "$value": ["Source Sans 3", "sans-serif"] }
+        "body": { "$type": "fontFamily", "$value": ["Inter", "DejaVu Sans", "sans-serif"] }
       }
     }
   }

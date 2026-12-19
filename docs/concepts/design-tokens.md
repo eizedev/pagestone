@@ -40,7 +40,7 @@ Pagestone understands these types:
 | --- | --- |
 | `color` | an sRGB colour: `colorSpace` `srgb`, three `components` from 0 to 1, an optional `alpha`, which [charts](charts.md#design) and [diagrams](diagrams.md#the-design) refuse below 1 |
 | `dimension` | a `value` and a `unit`: `px`, `rem`, `pt` or `mm`, at most 14400 `pt` (5080 `mm`) either way, the largest PDF page side ([limits](../reference/schemas.md#limits)) |
-| `fontFamily` | a font name, or a list of names from first choice to fallback |
+| `fontFamily` | a font name, or a list of names from first choice to fallback; a list that starts with a family that is not bundled warns ([fonts](templates.md#fonts)) |
 | `fontWeight` | a number from 1 to 1000 |
 | `number` | a number from -1000 to 1000, such as a line height ([limits](../reference/schemas.md#limits)) |
 
