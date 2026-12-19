@@ -238,17 +238,18 @@ request sent as JSON text, to the server or the command line, has its `depth` an
 on the text before it is parsed. `values` bounds the whole document: a report cannot fill 500
 sections with 1000 blocks each, but holds 7,000 to 10,000 blocks. The server has limits of its own
 ([limits](../concepts/limits.md)). They cover the size of a whole request, the size and rows of a
-data set, the size of an image or a drawing, and the pages of a PDF. The schemas state none of
-them: the server and the renderer check them. The data limits are not settings yet
-([#237](https://github.com/eizedev/pagestone/issues/237)). The size of a request also bounds the
-cost of checking its text.
+data set, the size of an image or a drawing, and the pages of a PDF. The server and the renderer
+check them. Where a schema states the same thing, such as the source of a text block or the series
+of a chart, it states the [ceiling](configuration.md#ceilings) of the operator's setting. So the
+schema refuses nothing a render may take, and the renderer checks the setting. The size of a
+request also bounds the cost of checking its text.
 
 Before the schema, every part of a document is held to the largest the schemas allow anywhere. This
 also applies inside `$extensions`, whose content the schemas leave open:
 
 - at most 202 fields in an object
 - at most 1000 items in a list
-- at most 524288 UTF-16 units in a text, except a data set's `content`, a block's `content` and a
+- at most 8388608 UTF-16 units in a text, except a data set's `content`, a block's `content` and a
   cover's logo, which the size of a request bounds
 - at most 64 characters in a field name
 
@@ -262,7 +263,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `errors` | 200 | errors reported for one document; the rest are counted |
 | `sections` | 500 | sections of a report |
 | `blocks` | 1000 | blocks in one section |
-| `columns` | 200 | columns a table shows, or adds up in its total row, or a data set declares types for |
+| `columns` | 200 | columns a table shows, or adds up in its total row, or a data set declares types for; a data set may have more, as `limits.data.columns` allows |
 | `dataSets` | 50 | data sets in one request |
 | `sortKeys` | 10 | columns a table sorts by |
 | `addressLines` | 10 | lines of an address block |
@@ -270,8 +271,8 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `lineItems` | 1000 | lines of a line items block |
 | `layoutColumns` | 4 | columns of a columns block |
 | `title` | 500 | characters of a title, a heading, a label or a column name |
-| `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
-| `diagram` | 51200 | characters of a diagram block's source; the [diagrams page](../concepts/diagrams.md#limits) limits its bytes |
+| `text` | 4194304 | characters of one text block: the ceiling of `limits.text.sourceBytes`, which the renderer checks in bytes ([text](../concepts/text.md#limits)) |
+| `diagram` | 65536 | characters of a diagram block's source: the ceiling of `limits.diagram.sourceBytes`, which the renderer checks in bytes ([diagrams](../concepts/diagrams.md#limits)) |
 | `languageTag` | 35 | characters of a language tag of the locale settings |
 | `timeZone` | 64 | characters of the time zone of the locale settings |
 | `template` | 64 | characters of a template's name |

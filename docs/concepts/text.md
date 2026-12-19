@@ -82,14 +82,26 @@ a template expression, such as `{{ name }}`, is printed as it is.
 A block over a limit fails the render, and nothing of the block is printed. The error has the
 limit's code and points at the block's `content`, such as `/report/sections/0/blocks/1/content`.
 
-| Limit | Default | Code | Why |
-| --- | --- | --- | --- |
-| Source | 256 KiB | `text-source-too-large` | a long chapter is well under it, and every step takes time in proportion to it |
-| HTML | 1 MiB | `text-output-too-large` | HTML can grow far beyond its source: a Markdown link reference is written once and used many times, and the HTML parser repeats formatting left open. The limit is checked before sanitising |
-| Table cells | 20,000 per block | `text-table-too-large` | as many as the report's [print budget](limits.md) prints. In Markdown, a row with fewer cells than its header is filled up to its width, so a short source can describe a huge table |
-| Nesting | 100 elements deep | `text-nesting-too-deep` | no printed text needs more, and deep nesting makes sanitising slow; elements left open count as nested |
+| Limit | Setting | Default | Code | Why |
+| --- | --- | --- | --- | --- |
+| Source | `limits.text.sourceBytes` | 256 KiB | `text-source-too-large` | a long chapter is well under it, and every step takes time in proportion to it |
+| HTML | `limits.text.outputBytes` | 1 MiB | `text-output-too-large` | HTML can grow far beyond its source: a Markdown link reference is written once and used many times, and the HTML parser repeats formatting left open. The limit is checked before sanitising |
+| Table cells | `limits.text.tableCells` | 20,000 per block | `text-table-too-large` | as many as the report's [print budget](limits.md) prints. In Markdown, a row with fewer cells than its header is filled up to its width, so a short source can describe a huge table |
+| Nesting | `limits.text.nestingDepth` | 100 elements deep | `text-nesting-too-deep` | no printed text needs more, and deep nesting makes sanitising slow; elements left open count as nested |
 
-The table cells of every text block also count towards the report's print budget, with the cells of
+The limits are the operator's [settings](../reference/configuration.md#the-limits-of-a-render). The
+table cells of every text block also count towards the report's print budget, with the cells of
 its other blocks. So do the elements and the bytes of the sanitised HTML of every text block
-([text elements and bytes](limits.md#the-print-budget)). The limits of each text block in the
-table above are not settings yet ([#237](https://github.com/eizedev/pagestone/issues/237)).
+([text elements and bytes](limits.md#the-print-budget)).
+
+A text block is converted and sanitised in Node.js, on the thread that answers every other request.
+The [capacity measurement](../reference/operations.md#capacity) on 1 CPU:
+
+- Each MiB of Markdown held the thread about 0.4 seconds. A block of 1 MiB, four times the default,
+  took 1.5 seconds and about 420 MiB; one of 4 MiB took 5.4 seconds and about 920 MiB.
+- The time of sanitising grows with the square of the nesting. 1,000 levels took about 0.2 seconds,
+  5,000 about 1.5 seconds and 20,000 about 25 seconds, while the server answered nothing else.
+
+An operator may raise each limit up to its [ceiling](../reference/configuration.md#ceilings). A
+block of more source also needs the print budget's `totalTextBytes` and `totalTextElements` for
+what it prints.

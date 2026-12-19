@@ -51,6 +51,20 @@ test("a PAGESTONE_LIMITS_ variable wins over the file", async () => {
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
 });
 
+test("the data limits of the settings bound each data file and all of them, before they are read", async () => {
+  writeFileSync(join(work.dir, "services.csv"), SERVICES_CSV);
+  const args = ["validate", "--json", "--data", "services=services.csv"];
+  const size = String(Buffer.byteLength(SERVICES_CSV));
+  for (const variable of ["PAGESTONE_LIMITS_DATA_BYTES", "PAGESTONE_LIMITS_DATA_TOTAL_BYTES"]) {
+    const fits = await pagestone(args, { stdin, env: { [variable]: size }, cwd: work.dir });
+    assert.equal(fits.code, EXIT_CODES.ok, fits.stderr);
+    const env = { [variable]: String(Number(size) - 1) };
+    const result = await pagestone(args, { stdin, env, cwd: work.dir });
+    assert.equal(result.code, EXIT_CODES.file, result.stderr);
+    assert.equal(problem(result.stderr).code, "file-too-large");
+  }
+});
+
 test("wrong settings are wrong usage, each with where it was set", async () => {
   // a value above its ceiling is wrong too: the command line does not render with it
   const env = { PAGESTONE_LIMITS_BUDGET_PAGES: "ten", PAGESTONE_LIMITS_BUDGET_DIAGRAMS: "201" };

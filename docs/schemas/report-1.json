@@ -730,7 +730,7 @@
               "title": {
                 "type": "string",
                 "description": "A title above the chart. A report usually prints a heading block instead.",
-                "maxLength": 1000,
+                "maxLength": 4000,
                 "minLength": 1
               },
               "category": {
@@ -743,7 +743,7 @@
                 "type": "array",
                 "description": "Line and bar: the columns of values, at most the render's limit (limits.chart.series, 24 by default), which the renderer checks.",
                 "minItems": 1,
-                "maxItems": 100,
+                "maxItems": 1000,
                 "items": {
                   "type": "object",
                   "description": "A column of values: one line or one set of bars.",
@@ -758,7 +758,7 @@
                     "label": {
                       "type": "string",
                       "description": "The series' name in the legend. Default: its name in the data set.",
-                      "maxLength": 1000,
+                      "maxLength": 4000,
                       "minLength": 1
                     }
                   },
@@ -794,7 +794,7 @@
               "label": {
                 "type": "string",
                 "description": "Gauge: a word under the value, such as Availability.",
-                "maxLength": 1000,
+                "maxLength": 4000,
                 "minLength": 1
               },
               "area": {
@@ -829,7 +829,7 @@
                   "title": {
                     "type": "string",
                     "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
-                    "maxLength": 1000,
+                    "maxLength": 4000,
                     "minLength": 1
                   },
                   "min": {
@@ -851,7 +851,7 @@
                   "title": {
                     "type": "string",
                     "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
-                    "maxLength": 1000,
+                    "maxLength": 4000,
                     "minLength": 1
                   }
                 },
@@ -1976,7 +1976,7 @@
                       "title": {
                         "type": "string",
                         "description": "A title above the chart. A report usually prints a heading block instead.",
-                        "maxLength": 1000,
+                        "maxLength": 4000,
                         "minLength": 1
                       },
                       "category": {
@@ -1989,7 +1989,7 @@
                         "type": "array",
                         "description": "Line and bar: the columns of values, at most the render's limit (limits.chart.series, 24 by default), which the renderer checks.",
                         "minItems": 1,
-                        "maxItems": 100,
+                        "maxItems": 1000,
                         "items": {
                           "type": "object",
                           "description": "A column of values: one line or one set of bars.",
@@ -2004,7 +2004,7 @@
                             "label": {
                               "type": "string",
                               "description": "The series' name in the legend. Default: its name in the data set.",
-                              "maxLength": 1000,
+                              "maxLength": 4000,
                               "minLength": 1
                             }
                           },
@@ -2040,7 +2040,7 @@
                       "label": {
                         "type": "string",
                         "description": "Gauge: a word under the value, such as Availability.",
-                        "maxLength": 1000,
+                        "maxLength": 4000,
                         "minLength": 1
                       },
                       "area": {
@@ -2075,7 +2075,7 @@
                           "title": {
                             "type": "string",
                             "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
-                            "maxLength": 1000,
+                            "maxLength": 4000,
                             "minLength": 1
                           },
                           "min": {
@@ -2097,7 +2097,7 @@
                           "title": {
                             "type": "string",
                             "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
-                            "maxLength": 1000,
+                            "maxLength": 4000,
                             "minLength": 1
                           }
                         },

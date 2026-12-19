@@ -18,7 +18,7 @@ export function limitsWith<T extends { readonly [K in keyof T]: number }>(
     if (!Object.hasOwn(defaults, name)) throw new RangeError(`${name} is no ${what}`);
   }
   const limits = { ...defaults, ...given };
-  for (const [name, limit] of Object.entries(limits) as [string, number][]) {
+  for (const [name, limit] of Object.entries<number>(limits)) {
     if (!Number.isSafeInteger(limit) || limit < min) {
       throw new RangeError(`${name} must be a whole number of at least ${String(min)}`);
     }

@@ -52,6 +52,17 @@ All notable changes to Pagestone are listed here. The format follows
   Debian and Ubuntu, on the command line page
   ([#522](https://github.com/eizedev/pagestone/pull/522)).
 
+- The limits of each data set, of all data sets of a request, of each text block, of each diagram
+  and of each chart are settings: `limits.data.*`, `limits.text.*`, `limits.diagram.*` and
+  `limits.chart.*`. Each has its default, its environment variable and a measured ceiling, such as
+  `limits.chart.series` (`PAGESTONE_LIMITS_CHART_SERIES`), 24 by default and up to 1,000. The pages
+  of data, text, diagrams and charts say what raising each costs in memory and time, as the
+  capacity measurement found it. The command line holds `--data` files to the data set settings
+  too. The schemas state the ceilings where they state these limits, such as the source of a text
+  block, and the renderer checks the setting. The hint of each error at one of these limits names
+  the setting to raise. The code that calls `renderPdf` passes them as `dataLimits`,
+  `requestDataLimits`, `textLimits`, `diagramLimits` and `chartLimits`
+  ([#237](https://github.com/eizedev/pagestone/issues/237)).
 - Every limit and the time of a job have a ceiling, measured in a container of 2 CPUs and 2 GiB.
   A value above its ceiling stops the server from starting and the command line from rendering.
   The problem names the setting, the ceiling and why it is there, for example 2,400 for

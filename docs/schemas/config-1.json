@@ -210,7 +210,7 @@
             },
             "columns": {
               "type": "integer",
-              "description": "The setting limits.data.columns; the environment variable PAGESTONE_LIMITS_DATA_COLUMNS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: TODO.",
+              "description": "The setting limits.data.columns; the environment variable PAGESTONE_LIMITS_DATA_COLUMNS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a million cells in 10,000 columns took 327 MiB, what 40 columns take; more were not measured.",
               "minimum": 1,
               "maximum": 10000,
               "default": 200
@@ -266,9 +266,9 @@
             },
             "nestingDepth": {
               "type": "integer",
-              "description": "The setting limits.text.nestingDepth; the environment variable PAGESTONE_LIMITS_TEXT_NESTING_DEPTH wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: TODO.",
+              "description": "The setting limits.text.nestingDepth; the environment variable PAGESTONE_LIMITS_TEXT_NESTING_DEPTH wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 5,000 levels held /healthz 1.0 s, and 20,000 took 23 s and left it unanswered.",
               "minimum": 1,
-              "maximum": 1000,
+              "maximum": 5000,
               "default": 100
             }
           }
@@ -315,30 +315,30 @@
           "properties": {
             "labelLength": {
               "type": "integer",
-              "description": "The setting limits.chart.labelLength; the environment variable PAGESTONE_LIMITS_CHART_LABEL_LENGTH wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: TODO.",
+              "description": "The setting limits.chart.labelLength; the environment variable PAGESTONE_LIMITS_CHART_LABEL_LENGTH wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 1,000 labels of 4,000 characters held /healthz 1.1 s; longer were not measured.",
               "minimum": 1,
-              "maximum": 1000,
+              "maximum": 4000,
               "default": 200
             },
             "series": {
               "type": "integer",
-              "description": "The setting limits.chart.series; the environment variable PAGESTONE_LIMITS_CHART_SERIES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: TODO.",
+              "description": "The setting limits.chart.series; the environment variable PAGESTONE_LIMITS_CHART_SERIES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 1,000 series took 614 MiB and held /healthz 4.0 s on 1 CPU; more were not measured.",
               "minimum": 1,
-              "maximum": 100,
+              "maximum": 1000,
               "default": 24
             },
             "categories": {
               "type": "integer",
               "description": "The setting limits.chart.categories; the environment variable PAGESTONE_LIMITS_CHART_CATEGORIES wins over it. Its range stops at the ceiling of limits.chart.values, since each category or slice holds a value.",
               "minimum": 1,
-              "maximum": 20000,
+              "maximum": 25000,
               "default": 1000
             },
             "values": {
               "type": "integer",
-              "description": "The setting limits.chart.values; the environment variable PAGESTONE_LIMITS_CHART_VALUES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: TODO.",
+              "description": "The setting limits.chart.values; the environment variable PAGESTONE_LIMITS_CHART_VALUES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a heatmap of 25,000 values held /healthz 4.3 s on 1 CPU, and one of 40,000 left it unanswered.",
               "minimum": 1,
-              "maximum": 20000,
+              "maximum": 25000,
               "default": 10000
             },
             "outputBytes": {

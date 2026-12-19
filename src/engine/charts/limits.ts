@@ -1,7 +1,8 @@
 // The limits of a chart, with the reason for each, and the error a chart fails with. A caller's
 // chart is untrusted, and ECharts lays it out in one synchronous call that no timeout can stop:
-// these limits are checked before ECharts sees anything. They are not server settings
-// yet (#237); these are the values every render uses.
+// these limits are checked before ECharts sees anything. These are the defaults; the operator sets
+// them (limits.chart.*, settings/settings.ts), never a caller, and docs/concepts/charts.md says
+// what raising them costs. The range of a value is fixed.
 import { tokenPath } from "../tokens/drawing.ts";
 
 /** The limits one chart is checked against. */

@@ -81,8 +81,8 @@ suite("a request's data sets", () => {
 
 suite("inline content", () => {
   test("is a text of any length, which the data limits bound, not the schema", () => {
-    const rows = Array.from({ length: 60_000 }, (_, i) => `row ${String(i)}`).join("\n");
-    const content = `name\n${rows}\n`;
+    // 60,000 rows of 150 characters: longer together than any other text of a document may be
+    const content = `name\n${`${"x".repeat(150)}\n`.repeat(60_000)}`;
     assert.ok(content.length > LARGEST.text);
     const checked = valid(request([{ name: "services", format: "csv", content }]));
     assert.equal(

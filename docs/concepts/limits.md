@@ -164,8 +164,9 @@ So the pixels cost little past the first picture, as if Chromium did not keep th
 the default of 50 million pixels stays within the slot, and so do 100 million. The bytes cost about
 30 MiB of memory for each MiB past 8 MiB. At the default of 16 MiB a job takes about 630 MiB, more
 than the slot of 512 MiB, but one such job fits a container of 1 GiB. At 32 MiB the kernel ended a
-process of the render in 1 GiB, and the server went on. Whether the defaults change is open
-([#237](https://github.com/eizedev/pagestone/issues/237)). The document also carries the SVG
+process of the render in 1 GiB, and the server went on. So the server counts each slot with the
+memory of the pictures this setting allows
+([capacity](../reference/operations.md#capacity)). The document also carries the SVG
 drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
 210 KB per drawing. The limits are not added up.
 
@@ -253,33 +254,34 @@ A request may have at most 64 MiB by default. A larger one is refused before it 
 such as a large log, costs no memory. The command line holds a request file to the same bound
 ([command line](../reference/cli.md)). The data sets inline in a request may hold 32 MiB together
 ([data](data.md#limits)). Twice that leaves room for the report, which for a hundred pages is well
-under 1 MiB. Raising the size of a request does not raise that total, which is not a setting yet
-([#237](https://github.com/eizedev/pagestone/issues/237)).
+under 1 MiB. The two are settings of their own: raising the size of a request does not raise
+`limits.data.totalBytes`, and raising that does not raise the size of a request, which inline data
+sets also count against.
 
 ## Setting the limits
 
 The limits are the operator's. A request cannot change them. The settings set the size of a
-request, the time of a render, the print budget and the limits of each block, in a configuration
-file or in environment variables. The command line and the
+request, the time of a render and the print budget. They also set the limits of each block, data
+set, text block, diagram and chart. They go in a configuration file or in environment variables. The command line and the
 [REST server](../reference/rest-api.md) read the same ones. The
 [configuration](../reference/configuration.md) lists each with its key, its environment variable
 and its default. A budget limit
 must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
 be a whole number of at least 1. Each setting stops at its measured
 [ceiling](../reference/configuration.md#ceilings). Code that calls the engine's
-`renderPdf` passes `budget` and `blockLimits` in its options, without the ceilings. There, a wrong
-value or an unknown name fails the render with a `RangeError` that names the setting, before any
-data is read.
+`renderPdf` passes `budget`, `blockLimits`, `dataLimits`, `requestDataLimits`, `textLimits`,
+`diagramLimits` and `chartLimits` in its options, without the ceilings. There, a wrong value or an
+unknown name fails the render with a `RangeError` that names the setting, before any data is read.
 A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 
 ## Other limits
 
-Each step has limits on the page of its topic:
+Each step has limits on the page of its topic, with what raising them costs:
 
-- [data](data.md#limits): size, rows, columns and cells of each data set
+- [data](data.md#limits): size, rows, columns and cells of each data set and of all of them
 - [text](text.md#limits): source, HTML, table cells and nesting of each text block
 - [charts](charts.md#limits) and [diagrams](diagrams.md#limits): each chart and diagram
-- [SVG check](svg.md#bounds): nesting, elements and drawing cost of each SVG
+- [SVG check](svg.md#bounds): nesting, elements and drawing cost of each SVG, which are fixed
 - [templates](templates.md#limits): time, memory and output of the template's worker
 - [schemas](../reference/schemas.md#limits): the nesting, values and lists of each document of a request

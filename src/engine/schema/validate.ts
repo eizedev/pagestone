@@ -15,7 +15,6 @@ import { REPORT_FILE } from "./report.ts";
 import { REQUEST_FILE } from "./request.ts";
 import { buildSchemas, SCHEMAS, type SchemaFile } from "./schemas.ts";
 import { TOKENS_FILE } from "./tokens.ts";
-import { TEXT_LIMITS } from "../text/limits.ts";
 import type { RenderRequest, Report, TokenDocument } from "./types.ts";
 
 export type Validation<T> = { valid: true; value: T } | { valid: false; errors: SchemaError[] };
@@ -52,8 +51,7 @@ export const LARGEST = {
     LIMITS.dataSets,
     LIMITS.lineItems,
   ),
-  // the default source of a text block, in UTF-16 units: a block's own content is bounded apart
-  text: 2 * Math.max(TEXT_LIMITS.sourceBytes, LIMITS.address),
+  text: 2 * Math.max(LIMITS.text, LIMITS.address),
   // a group's tokens and groups, and its $type and $description
   fields: LIMITS.tokensPerGroup + 2,
   name: LIMITS.name,

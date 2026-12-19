@@ -1,6 +1,7 @@
 // The limits of a text block, with the reason for each. A caller's text is untrusted: these keep one
-// block from taking the time or memory of the whole job. They are not server settings yet (#237);
-// these are the values every render uses.
+// block from taking the time or memory of the whole job. These are the defaults; the operator sets
+// them (limits.text.*, settings/settings.ts), never a caller, and docs/concepts/text.md says what
+// raising them costs.
 
 /** The limits one text block is checked against. */
 export interface TextLimits {

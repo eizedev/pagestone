@@ -1,19 +1,21 @@
 // The operator's settings: the table holds every limit renderPdf and the Chromium engine take with
-// their defaults, whatever the check lets through the engine accepts, and a later source wins. Each
-// source has its own file: environment, file and load (the configuration file on disk).
+// their defaults, and a later source wins. Each source has its own file: environment, file and
+// load (the configuration file on disk); the ceilings have theirs too.
 import assert from "node:assert/strict";
 import { isAbsolute } from "node:path";
 import { suite, test } from "node:test";
 import { checkBlockLimits } from "../../../src/engine/blocks/limits.ts";
-import { printBudget } from "../../../src/engine/budget.ts";
 import {
   BLOCK_LIMITS,
+  CHART_LIMITS,
+  DATA_LIMITS,
+  DIAGRAM_LIMITS,
   JOB_LIMITS,
   PRINT_BUDGET,
   REQUEST_BYTES,
+  REQUEST_DATA_LIMITS,
+  TEXT_LIMITS,
 } from "../../../src/engine/index.ts";
-import { checkTimeout, MAX_TIMEOUT_MS } from "../../../src/engine/job.ts";
-import { createChromiumEngine } from "../../../src/engine/pdf/chromium/engine.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../../../src/engine/pdf/chromium/start-limit.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { findTemplate } from "../../../src/engine/templates/catalogue.ts";
@@ -25,8 +27,7 @@ import {
   SETTINGS,
   type IntegerSetting,
 } from "../../../src/engine/settings/settings.ts";
-import { UNBOUNDED, variableOf } from "../../../src/engine/settings/define.ts";
-import { ceilingOf } from "../../../src/engine/settings/schema.ts";
+import { variableOf } from "../../../src/engine/settings/define.ts";
 import { settingsOf } from "./helpers.ts";
 
 /** The limits of a render: every whole-number setting under `limits.`. */
@@ -34,27 +35,6 @@ const LIMITS = SETTINGS.filter(
   (setting): setting is IntegerSetting =>
     setting.kind === "integer" && setting.key.startsWith("limits."),
 );
-
-/** Whether the engine takes `value` for the setting `key`, as renderPdf checks it. */
-function engineAccepts(key: string, value: number): boolean {
-  const [, group, name = ""] = key.split(".");
-  try {
-    if (group === "budget") printBudget({ [name]: value });
-    else if (group === "block") checkBlockLimits({ [name]: value });
-    else if (group === "jobTimeoutMs") checkTimeout(key, value);
-    else if (group === "browserStartMs") createChromiumEngine({ startTimeoutMs: value });
-    // the server's own: 0 slots for as many as fit in the container, a wait list of 0 for none,
-    // and a caller whose share of the wait list is at least one
-    else if (group === "concurrency") return value >= (name === "waitPerCaller" ? 1 : 0);
-    // requestBytes has no counterpart in the engine: a body is bounded before it is read, so the
-    // setting's own range is all there is to hold it to
-    else return Number.isSafeInteger(value) && value >= 1;
-    return true;
-  } catch (error) {
-    assert.ok(error instanceof RangeError);
-    return false;
-  }
-}
 
 /** Each limit's key with its default: the engine's, the Chromium engine's start, and the server's concurrency. */
 function everyLimit(): Record<string, number> {
@@ -66,6 +46,12 @@ function everyLimit(): Record<string, number> {
     "limits.browserStartMs": BROWSER_START_TIMEOUT_MS,
     ...under("limits.budget", PRINT_BUDGET),
     ...under("limits.block", BLOCK_LIMITS),
+    ...under("limits.data", DATA_LIMITS),
+    "limits.data.totalBytes": REQUEST_DATA_LIMITS.bytes,
+    "limits.data.totalCells": REQUEST_DATA_LIMITS.cells,
+    ...under("limits.text", TEXT_LIMITS),
+    ...under("limits.diagram", DIAGRAM_LIMITS),
+    ...under("limits.chart", CHART_LIMITS),
     ...under("limits.concurrency", settingsWith().concurrency),
   };
 }
@@ -91,54 +77,17 @@ suite("the table", () => {
   });
 });
 
-suite("the ceilings", () => {
-  test("bound every limit, each at or above its default", () => {
-    for (const setting of LIMITS) {
-      assert.notEqual(setting.max, UNBOUNDED, setting.key);
-      assert.ok(setting.default <= setting.max, setting.key);
-      assert.match(ceilingOf(setting), /\w/, setting.key);
-    }
-    // a few from the measurement, and the one that follows another's
-    const max = (key: string) => LIMITS.find((setting) => setting.key === key)?.max;
-    assert.equal(max("limits.requestBytes"), 256 * 1024 * 1024);
-    assert.equal(max("limits.budget.printedCells"), 60_000);
-    assert.equal(max("limits.concurrency.slots"), 4);
-    assert.equal(max("limits.concurrency.waitPerCaller"), max("limits.concurrency.waitList"));
-    // the measured times stop below the longest timer Node.js keeps, which the engine refuses beyond
-    const times = SETTINGS.filter(
-      (setting): setting is IntegerSetting =>
-        setting.kind === "integer" && setting.measured && setting.key.endsWith("Ms"),
-    );
-    assert.deepEqual(
-      times.map(({ key }) => key),
-      ["limits.jobTimeoutMs", "limits.browserStartMs", "jobs.timeoutMs"],
-    );
-    for (const { key, max: top } of times) assert.ok(top <= MAX_TIMEOUT_MS, key);
-  });
-
-  test("the engine accepts every value the check lets through; the check refuses one above its ceiling", () => {
-    for (const setting of LIMITS) {
-      const edges = [setting.min - 1, setting.min, setting.max, setting.max + 1];
-      for (const value of edges.filter(Number.isSafeInteger)) {
-        const layer = settingsFromEnvironment({ [setting.variable]: String(value) });
-        const passed = layer.problems.length === 0;
-        assert.equal(
-          passed,
-          value <= setting.max && engineAccepts(setting.key, value),
-          `${setting.key} = ${String(value)}`,
-        );
-        if (passed) assert.equal(layer.values[setting.key], value);
-      }
-    }
-  });
-});
-
 suite("what renderPdf gets", () => {
   test("without any setting, the server renders with the engine's defaults", () => {
     assert.deepEqual(renderOptionsOf(settingsWith()), {
       timeoutMs: JOB_LIMITS.timeoutMs,
       budget: PRINT_BUDGET,
       blockLimits: {},
+      dataLimits: DATA_LIMITS,
+      requestDataLimits: REQUEST_DATA_LIMITS,
+      textLimits: TEXT_LIMITS,
+      diagramLimits: DIAGRAM_LIMITS,
+      chartLimits: CHART_LIMITS,
       failOn: "critical",
       namesInProblems: false,
     });

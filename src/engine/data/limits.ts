@@ -2,7 +2,8 @@
 // work it guards: the size before the text is decoded or parsed; rows, columns and cells while CSV
 // rows are read, and for JSON in a first pass over the text (json-scan.ts) before it is parsed.
 // The defaults suit a printed report: 100,000 rows are about 2,000 pages of a plain table, and a
-// caller sends prepared data, not raw data to summarise (PRODUCT.md, principle 5).
+// caller sends prepared data, not raw data to summarise (PRODUCT.md, principle 5). The operator
+// sets them (limits.data.*, settings/settings.ts); docs/concepts/data.md says what they cost.
 import { dataError } from "./errors.ts";
 
 export interface DataLimits {

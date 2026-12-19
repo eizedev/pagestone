@@ -25,7 +25,11 @@ export interface RequestDataLimits {
   readonly cells: number;
 }
 
-/** Room for a few data sets of the largest size, or one and a dozen small ones. */
+/**
+ * Room for a few data sets of the largest size, or one and a dozen small ones. Several data sets
+ * cost what one of their cells does, so these, not the count of data sets, bound the memory
+ * (docs/concepts/data.md).
+ */
 export const REQUEST_DATA_LIMITS: RequestDataLimits = Object.freeze({
   bytes: 32 * 1024 * 1024,
   cells: 2_000_000,
@@ -65,11 +69,14 @@ export interface DataSetOptions {
    */
   readonly contents?: ReadonlyMap<string, Uint8Array | string>;
   /**
-   * The operator's limits in place of the defaults (DATA_LIMITS), for each data set on its own.
-   * They are not a server setting yet (#237); the code that renders passes them.
+   * The operator's limits in place of the defaults (DATA_LIMITS), for each data set on its own:
+   * the settings limits.data.*.
    */
   readonly limits?: Partial<DataLimits>;
-  /** The operator's limits of all data sets together, in place of REQUEST_DATA_LIMITS (#237). */
+  /**
+   * The operator's limits of all data sets together, in place of REQUEST_DATA_LIMITS: the
+   * settings limits.data.totalBytes and limits.data.totalCells.
+   */
   readonly total?: Partial<RequestDataLimits>;
 }
 
