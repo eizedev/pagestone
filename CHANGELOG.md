@@ -522,6 +522,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- Pagestone prints with Chrome Headless Shell 161 (`playwright-core` 1.66.1). After an update, run
+  `pagestone install-browser` once more: the engine starts only the build its Playwright version
+  names. The container image carries it.
 - The npm package ships its JavaScript modules without type declarations (`.d.ts`): no `types`
   field names them, and the modules inside the package are no public interface
   ([#476](https://github.com/eizedev/pagestone/issues/476)).
