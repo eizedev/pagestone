@@ -1,9 +1,9 @@
 // How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
 // names, then the PAGESTONE_ variables) and its branding, and does not start on a wrong one. It
 // refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
-// set server.allowUnauthenticated, and warns of each configured token that has expired. It listens
-// first, so /healthz answers at once, then starts the browser; /readyz says ready once that passed
-// its check. A browser that does not start ends the server. With webhooks on, it does not start
+// set server.allowUnauthenticated, and then warns that it runs open; it warns of each configured
+// token that has expired too. It listens first, so /healthz answers at once, then starts the
+// browser; /readyz says ready once that passed its check. A browser that does not start ends the server. With webhooks on, it does not start
 // without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
 // run finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
 // browser. It serves the docs of the image under /docs/ while the operator wants them
@@ -28,6 +28,7 @@ import {
 } from "../engine/index.ts";
 import {
   type SignIn,
+  authOf,
   callerOf,
   expiredTokens,
   ownerOf,
@@ -184,6 +185,16 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   if (connections !== undefined) return refuse(connections, "settings-invalid");
   const webhookKeys = await webhookKeysOf(settings);
   if (typeof webhookKeys === "string") return refuse(webhookKeys, "webhook-keys");
+  if (signIn === undefined && !isLoopback(host)) {
+    // allowed, and still worth a line at every level: rest-api.md#running-without-sign-in
+    log.write(
+      "warn",
+      "no_sign_in",
+      `The server runs without sign-in on ${host}: whoever reaches it can render, and it tells callers apart only by their address.`,
+      { host },
+      true,
+    );
+  }
   const { webhookMeans } = options;
   const docs = await docsOf(options, settings);
   return { settings, log, ...branded, signIn, webhookKeys, webhookMeans, ...docs };
@@ -317,20 +328,29 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   // the issuers are read once the server listens, so a server that cannot start asks none
   config.signIn?.issuers?.start();
   const url = urlOf(server);
-  const { level, address } = settings.log;
-  const fields = {
+  log.write("info", "info", "started", startedFields(url, config, capacity, bundled), true);
+  return { url, ...startBrowser(routes, ready, stop) };
+}
+
+/** The fields of the line that says the server started, at `url` (operations.md#events). */
+function startedFields(
+  url: string,
+  { settings, log, docsState }: Configured,
+  capacity: { limits: SlotLimits; source: SlotsSource },
+  bundled: ReturnType<typeof bundledVersions>,
+) {
+  return {
     url,
-    logLevel: level,
+    logLevel: settings.log.level,
     logFormat: log.format,
-    logAddress: address,
-    docs: config.docsState,
+    logAddress: settings.log.address,
+    auth: authOf(settings.auth),
+    docs: docsState,
     webhooks: settings.webhooks.enabled ? "on" : "off",
     ...slotFields(capacity),
     // the libraries the package carries, which npm ls and npm audit cannot see
     ...bundled,
   };
-  log.write("info", "info", "started", fields, true);
-  return { url, ...startBrowser(routes, ready, stop) };
 }
 
 /** The start line's fields on the slots: how many, where the number came from, the wait list. */

@@ -21,7 +21,7 @@ The operator's configuration file has a schema of its own,
 
 ## Versions and field names
 
-Each document has a `schemaVersion`: the version of its schema it follows. Today it is `1` for all
+Each document has a `schemaVersion`: the version of its schema it follows. It is `1` for all
 three. The field names are public interface: a new field can come in any release, and a break
 brings a new `schemaVersion` with a new schema file, as
 [versioning](../versioning.md#versions-of-a-schema) says.

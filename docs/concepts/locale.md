@@ -59,11 +59,11 @@ request for `en-GB` gets British numbers although the operator set Swiss ones.
 
 ## Settings Pagestone refuses
 
-Every value given is checked, also one that a step before it makes unused. A value Pagestone cannot
+Every value given is checked, even one that an earlier step makes unused. A value Pagestone cannot
 use is an error with a code, never skipped. So is a field the settings do not have, such as
 `timezone` for `timeZone`, and a value longer than its [limit](../reference/schemas.md#limits).
-Validation of a request reports each refused field at its path, such as `/locale/tag`, with a
-hint. A tag Pagestone cannot use fails with `locale`, a time zone with `time-zone`
+Validation of a request reports each refused field at its path, such as `/locale/tag`, with a hint.
+A tag Pagestone cannot use fails with `locale`, a time zone with `time-zone`
 ([problems](../reference/problems.md#the-request)):
 
 - A tag is a [BCP 47](https://www.rfc-editor.org/info/bcp47) language tag without an extension
@@ -71,8 +71,8 @@ hint. A tag Pagestone cannot use fails with `locale`, a time zone with `time-zon
   `und` have none.
 - A time zone is an [IANA time zone](https://www.iana.org/time-zones), such as `Europe/Zurich` or
   `UTC`, or a fixed offset such as `+01:00`.
-- A tag Node.js has no data for would quietly format in the machine's locale. That is why
-  Pagestone refuses it.
+- Pagestone refuses a tag Node.js has no data for, because it would quietly format in the machine's
+  locale.
 - A region or variant without data of its own falls back to its language, as BCP 47 lookup does:
   `de-XX` formats as `de`.
 - Tags and time zones are taken in any case and stored in the spelling of the locale data: `EN-gb`

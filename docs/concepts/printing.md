@@ -52,8 +52,8 @@ test a host before the first report. Running Chromium without its sandbox is not
 
 ## The print page
 
-Each document is printed on a page that has no way out. Every layer catches something the others
-miss:
+Each document is printed on a page that cannot reach anything outside it. Each of these layers
+catches something the others miss:
 
 | Layer | What it stops |
 | --- | --- |
@@ -80,9 +80,9 @@ external fonts, scripts and a meta refresh. None of them reaches the network or 
 ## The finished PDF
 
 Every PDF is checked before it leaves Pagestone, whichever interface asked for it. A future Chromium
-may write things into a PDF that the print page cannot see. The check reads every object of the
-PDF, also objects inside compressed object streams and objects nothing refers to. The job fails
-with the error `refused` when the PDF holds:
+may write things into a PDF that the print page cannot see. The check reads every object of the PDF,
+including objects inside compressed object streams and objects nothing refers to. The job fails with
+the error `refused` when the PDF holds:
 
 - JavaScript, an open action or an automatic action, on the document, a page or a link
 - an attachment, a file specification or a portfolio
@@ -155,18 +155,18 @@ that switch too.
 ## Text widths
 
 Chromium starts with font hinting off (`--font-render-hinting=none`), so text takes the widths of
-its font on every system, Linux as macOS. The engine sizes table columns and chart labels from
+its font on every system, on Linux as on macOS. The engine sizes table columns and chart labels from
 those widths (`src/engine/fonts/metrics.ts`). With hinting, Chromium on Linux rounds the letters of
 bold text to whole pixels, and that text would break where the engine measured that it fits.
 
 ## Jobs and clean-up
 
 - One browser serves every job: printing a document or drawing a [diagram](diagrams.md). Each job
-  gets a fresh browser context, which is closed when the job ends, also when it fails.
-- When a render runs out of [time](index.md#the-time-limit-of-a-render), its context closes at
-  once, also in the middle of printing. Loading a document into the print page has a limit of its
-  own, 30 seconds, and fails with `timeout`. Starting Chromium may take 30 seconds too, and fails
-  with `launch` after that.
+  gets a fresh browser context, which is closed when the job ends, even when it fails.
+- When a render runs out of [time](index.md#the-time-limit-of-a-render), its context closes at once,
+  even in the middle of printing. Loading a document into the print page has a limit of its own, 30
+  seconds, and fails with `timeout`. Starting Chromium may take 30 seconds too, and fails with
+  `launch` after that.
 - When Chromium does not start, the jobs of the next second fail at once with the same error,
   `launch` or [`sandbox`](#the-sandbox), without starting it again. The wait doubles with each
   failure in a row, up to a minute, so a host that was fixed, such as one where the browser was

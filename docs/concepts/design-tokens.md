@@ -76,11 +76,11 @@ lists every token with its value. Token names are public interface: a release ma
 renaming or removing one is a break ([versioning](../versioning.md#what-is-public-interface)).
 
 Text in the default design has a contrast of at least 4.5:1 against its background, and status
-colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. Some chart
-colours are lighter, so that neighbouring series stand apart: a chart outlines their bars, slices,
-points and lines in `color.line.strong` ([charts](charts.md#design)). A design of your own keeps
-these pairs itself: Pagestone checks only the default design's. On a dark page, for example, give
-`color.line.strong` and `color.chart.negative` 3:1 against `color.surface.page`.
+colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. Some chart colours
+are lighter, so that neighbouring series stand apart: a chart outlines their bars, slices, points
+and lines in `color.line.strong` ([charts](charts.md#design)). In a design of your own, these
+contrasts are up to you: Pagestone checks only the default design's. On a dark page, for example,
+give `color.line.strong` and `color.chart.negative` 3:1 against `color.surface.page`.
 
 The built-in templates paint the whole sheet in `color.surface.page`: the margins, with the header
 and the page number in them, as well as the content.

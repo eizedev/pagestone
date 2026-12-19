@@ -102,7 +102,7 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 
 How the REST server listens, how long it waits for a request and how many connections it holds.
 Without sign-in, it refuses to start on an address beyond loopback unless
-`server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#where-it-listens)).
+`server.allowUnauthenticated` is `true` ([running without sign-in](rest-api.md#running-without-sign-in)).
 
 <!-- The server's table below is written by npm run settings. Do not edit it by hand. -->
 
@@ -110,7 +110,7 @@ Without sign-in, it refuses to start on an address beyond loopback unless
 | --- | --- | --- | --- | --- |
 | `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#where-it-listens) |
 | `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
-| `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#where-it-listens) |
+| `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#running-without-sign-in) |
 | `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an `http:` or `https:` address without a query | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowedHosts` | `PAGESTONE_SERVER_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/rest-api.md#host-and-origin) |
 | `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/mcp.md#the-start-page) |
@@ -193,7 +193,7 @@ default, prints with warnings; `warning` fails on any warning. A request's `fail
 command line's `--fail-on` can only make it stricter. The [problems](problems.md#failing-on-warnings) page explains it.
 
 `render.namesInProblems` lets a problem name the columns and the data set it is about, such as
-`Column "Umsatz", data set "sales".` at the end of its message. Names only, never a value of the
+`Column "Umsatz", data set "sales".` at the end of its message. It adds names only, never a value of the
 data. With it on, the names reach every answer, a job's status, and the command line's standard
 error and every log that keeps it. The server's own log lines hold no problem's message, so they
 stay free of names. Leave the setting off when the names of your columns and data sets are

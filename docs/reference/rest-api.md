@@ -46,7 +46,7 @@ It also answers 503 while the browser has work that ran past its time limit
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), and once the
 server shuts down. A browser that does not start stops the server with exit code 1
 ([printing](../concepts/printing.md)).
-The server logs to standard error: a line when it starts, is ready and stops, one per request but
+The server logs to standard error: a line when it starts, is ready and stops, one per request except
 the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 
 `SIGTERM` and `SIGINT` stop the server. It takes no new connection and answers the requests it
@@ -67,12 +67,7 @@ needs a token, on loopback too, and `server.allowUnauthenticated` changes nothin
 
 **Without sign-in**, anyone who reaches the server can render with its time and memory. So it
 listens on loopback by default, and refuses to start on any other address unless
-`server.allowUnauthenticated` is `true`. Loopback is `localhost`, an address from `127.0.0.1`
-to `127.255.255.255` written in full, `::1` and `::ffff:127.0.0.1`; every other address or host
-name, `0.0.0.0` too, counts as beyond it. Set `server.allowUnauthenticated` only behind a proxy
-that signs callers in, or on a network only trusted callers reach. Even on loopback, every
-program on the same machine can send it requests and make it render; a web page open in a browser
-there cannot ([Host and Origin](#host-and-origin)).
+`server.allowUnauthenticated` is `true` ([running without sign-in](#running-without-sign-in)).
 
 **Behind a proxy**, set `server.publicUrl` to the address callers reach, such as
 `https://reports.example.com`, with the path the proxy serves the server under, if any. The server
@@ -82,6 +77,51 @@ names it in the links it returns, in its [start page](mcp.md#the-start-page), in
 `Location` and in the redirects of `/mcp` and of the docs. Its host passes the
 [Host check](#host-and-origin). The proxy must pass on the `Host` the caller sent, such as nginx
 with `proxy_set_header Host $host`, not its own name for the server.
+
+### Running without sign-in { #running-without-sign-in }
+
+The server runs without sign-in when the configuration sets neither `auth.tokens` nor
+`auth.issuers`. On loopback, its default address, that needs no further setting. Loopback is
+`localhost`, an address from `127.0.0.1` to `127.255.255.255` written in full, `::1` and
+`::ffff:127.0.0.1`. Every other address or host name, `0.0.0.0` too, counts as beyond it. There the
+server starts only when `server.allowUnauthenticated` is `true` (the variable
+`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`). It then writes a `no_sign_in` line at `warn` at every
+start, and its `started` line says `auth` `none` ([events](operations.md#events)). Set
+`server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only trusted callers reach. Even on loopback,
+every program on the same machine can send the server requests and make it render. A web page
+open in a browser there cannot ([Host and Origin](#host-and-origin)).
+
+Without sign-in, the server knows callers only by their address, and a job only by its id:
+
+- **A job's id is its only secret.** Whoever has it can read the job's status, fetch its PDF and
+  cancel it until it expires. The id is 128 random bits. Treat a job's address, its webhook message
+  and the log lines that name it as you treat the PDF.
+- **One caller can use up the limits of all.** `jobs.maxPerOwner` and `jobs.maxLinkedPerOwner`
+  count the jobs of all callers together, so the others get 429 until that caller's jobs end.
+- **Behind a proxy, all callers share one address.** The server tells callers apart only by their
+  address, for their turns in the wait list and for `notifications/cancelled` over MCP. Behind a
+  proxy, every request comes from the proxy's address ([capacity](operations.md#capacity)).
+- **The proxy sets the limits per caller.** The server has no rate limit and no list of allowed
+  networks. Behind a proxy, rate limits and network limits belong to the proxy.
+
+With sign-in, the owner of jobs and calls is a static token, by its name, or the issuer and subject
+of an OpenID Connect access token. The table shows what that changes:
+
+| | Without sign-in | With sign-in (tokens or OpenID Connect) |
+| --- | --- | --- |
+| Render and validate | Anyone who reaches the server | A token with the scope `render` |
+| A job's status, PDF and cancel | Anyone with its id | Only its owner; 404 to others |
+| A [linked PDF](mcp.md#the-pdf) of an MCP call | Anyone with the link, for its hour | The same: the key in the link is the permission |
+| [Webhooks](webhooks.md), where `webhooks.enabled` is `true` | Anyone can have the server send signed `POST` requests to a public `https` host, one of `webhooks.allowedHosts` where set ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)); all callers share one turn | A token with `render` can; deliveries take turns per owner |
+| [MCP over HTTP](mcp.md#over-http), cancelling included | Anyone; a cancel stops any client's call with the same id from the same address | A token with `render`; a cancel stops only the owner's calls from the same address |
+| `jobs.maxPerOwner`, `jobs.maxLinkedPerOwner`, turns in the wait list | All callers count as one; turns per address | Per owner |
+| [Scopes](tokens.md) | None checked | `render`, the only scope; an issuer's token gets it from its claims |
+| [Open routes](#routes), where served: `/`, `/docs/`, `/healthz`, `/readyz`, `/v1/openapi.json`, `/v1/schemas/`, `/v1/webhook-keys`, `/v1/downloads/{key}` | Open | Open; with issuers, the resource's metadata too |
+| [Host and Origin](#host-and-origin), on every route but `/healthz` and `/readyz` | Checked | Checked |
+| The caller in a request's [line](operations.md#lines) | `address` only | `address`, and `token` (the token's name) or `issuer` and `subject` |
+
+A line has `address` unless `log.address` is `off`. To stop running open, set `auth.tokens` or
+`auth.issuers` ([tokens](tokens.md)).
 
 ### Host and Origin
 
@@ -258,8 +298,9 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 
 ## The time limit
 
-The server runs a few renders at once, and `/v1/validate` counts as one, as many as fit in its container
-([capacity](operations.md#capacity)); the others wait for their turn. Callers take turns, so one
+The server runs as many renders at once as fit in its container
+([capacity](operations.md#capacity)), and a check of `/v1/validate` counts as one; the others wait
+for their turn. Callers take turns, so one
 caller who sends many requests holds up no one else. A request waits and renders within
 `limits.jobTimeoutMs`, 60 s by default
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), so a caller waits
@@ -321,8 +362,9 @@ waits or runs, the answer has `Retry-After` with the seconds to wait before aski
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the
 [log](operations.md#events) is the `job` event with the job's `jobId`. `GET /v1/jobs/<id>/result` answers with the PDF once the job
-succeeded, and 409 before that. Instead of asking again and again, a caller can have the
-server tell it when the job is done, with a [webhook](webhooks.md). Fetching it neither keeps nor removes it. `DELETE` cancels a job
+succeeded, and 409 before that. Fetching the PDF does not remove the job or keep it longer. Instead of asking
+again and again, a caller can have the server tell it when the job is done, with a
+[webhook](webhooks.md). `DELETE` cancels a job
 that waits or runs and answers 204 at once; the job shows `cancelled` once its render has stopped,
 shortly after. On a finished job it removes the job and its PDF.
 
@@ -366,8 +408,8 @@ which it finishes first ([the time limit of a render](../concepts/index.md#the-t
 Only the caller that created a job sees it: to anyone else it answers 404, as a job that does not
 exist. With sign-in, the caller is the static [token](tokens.md) it signed in with, by its name, or the
 issuer and subject of its [access token](tokens.md#openid-connect), and `jobs.maxPerOwner` counts
-per caller. Without sign-in, all callers are the same one, and the job's
-id is its only secret: 128 random bits. Treat a job's address as you treat its PDF.
+per caller. Without sign-in, the job's id is its only secret
+([running without sign-in](#running-without-sign-in)).
 
 ## The schemas
 
@@ -386,7 +428,7 @@ the operator's, published on the docs site only. The list is at `/v1/schemas/`, 
   the schemas and the OpenAPI document's reference to them then resolve on the server, so a client
   generator needs no internet for them. Only `$schema` still names the JSON Schema 2020-12
   meta-schema, which validators carry built in.
-- **Open**: the schemas need no token, also with sign-in. Like the OpenAPI document, they hold only
+- **Open**: the schemas need no token, even with sign-in. Like the OpenAPI document, they hold only
   the shape every installation shares, and editors fetch a schema by its `$id` without a token.
 - **Caching**: each answer has an `ETag` and `Cache-Control: no-cache`, so a cache keeps it and asks
   again with `If-None-Match`, which answers 304 while it is current. A schema version can still gain
@@ -409,7 +451,7 @@ An installation from npm has no docs to serve.
   never. Where they are off, every path under `/docs` answers 404, and the OpenAPI document does not
   list them. The `started` line of the [log](operations.md#events) says `served`, `off`, or `none`
   where the installation has no docs.
-- **Open**: the docs need no token, also with sign-in. Like the schemas, they hold nothing of the
+- **Open**: the docs need no token, even with sign-in. Like the schemas, they hold nothing of the
   installation.
 - **Links**: every docs link of the server and the command line, in errors, in the help and in the
   OpenAPI document, starts with the branding setting `docsUrl`. For links to the copy in the image,
