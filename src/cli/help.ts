@@ -111,7 +111,8 @@ Options:
   --dry-run           Only list the files, from where and to where; download nothing.
   --check             Download nothing: show the build, its folder and whether it is
                       installed, then start it once and say whether it starts with its
-                      sandbox.
+                      sandbox, which layers of it run, and the level browser.sandbox sets.
+${CONFIG_OPTION}
 ${JSON_OPTION}
   -h, --help          Show this help.`;
 

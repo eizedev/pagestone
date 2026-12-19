@@ -144,7 +144,7 @@ suite("the bounds of the pre-check", () => {
     for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
       if (typeof node !== "object" || node === null) continue;
       for (const [key, bound] of Object.entries(most)) {
-        const value = (node as Record<string, unknown>)[key];
+        const value: unknown = (node as Record<string, unknown>)[key];
         if (typeof value !== "number") continue;
         assert.ok(value <= bound, `${key} ${String(value)}`);
       }

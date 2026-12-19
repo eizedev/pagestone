@@ -49,8 +49,10 @@ test("a job ends after the grace time; its browser closes once its other jobs en
   const other = Promise.withResolvers<undefined>();
   const launched: Browser[] = [];
   const real = launchInto(undefined, launched);
-  // the first browser's contexts open only once the test lets them: the job's work goes on
+  // the first browser's contexts open only once the test lets them: the job's work goes on. The
+  // trap is armed after the start, whose check of the sandbox opens a context of its own
   let waiting = false;
+  let armed = false;
   const launch: Launch = async (profile, options) => {
     const context = await real(profile, options);
     const browser = launched.at(-1);
@@ -58,6 +60,7 @@ test("a job ends after the grace time; its browser closes once its other jobs en
       const newContext = browser.newContext.bind(browser);
       let calls = 0;
       browser.newContext = async (contextOptions) => {
+        if (!armed) return newContext(contextOptions);
         calls += 1;
         waiting = true;
         if (calls === 1) await held.promise;
@@ -70,6 +73,7 @@ test("a job ends after the grace time; its browser closes once its other jobs en
   const engine = testEngine({ launch, graceMs: 100 });
   try {
     await engine.start();
+    armed = true;
     const controller = new AbortController();
     const reason = new JobTimeoutError("print", 1);
     const job = engine.print(DOCUMENT, { signal: controller.signal });
@@ -99,12 +103,15 @@ test("a stuck job alone in its browser closes that browser when it gives up", as
   const held = Promise.withResolvers<undefined>();
   const launched: Browser[] = [];
   let waiting = false;
+  // armed after the start, whose check of the sandbox opens a context of its own
+  let armed = false;
   const real = launchInto(undefined, launched);
   const launch: Launch = async (profile, options) => {
     const context = await real(profile, options);
     const browser = launched.at(-1) as Browser;
     const newContext = browser.newContext.bind(browser);
     browser.newContext = async (contextOptions) => {
+      if (!armed) return newContext(contextOptions);
       waiting = true;
       await held.promise;
       return newContext(contextOptions);
@@ -113,6 +120,8 @@ test("a stuck job alone in its browser closes that browser when it gives up", as
   };
   const engine = testEngine({ launch, graceMs: 100 });
   try {
+    await engine.start();
+    armed = true;
     const controller = new AbortController();
     const job = engine.print(DOCUMENT, { signal: controller.signal });
     await waitFor("the job's work waiting for its context", () => waiting);

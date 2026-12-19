@@ -15,11 +15,12 @@ lines below.
 The format is pivotkit's ([its operations page](https://pivotkit.eize.dev/reference/operations/)), so one
 collector reads both.
 
-The print browser needs a host that allows user namespaces for its sandbox
+The print browser needs a host that allows user namespaces and seccomp for its sandbox
 ([the sandbox](../concepts/printing.md#the-sandbox),
-[what a container's host needs](../getting-started/container.md#what-the-host-needs)). Where the
+[what a container's host needs](../getting-started/host.md)). Where the
 host does not, the server stops right after it starts, with an `error` line whose `code` is
-`sandbox`. The [problems page](problems.md#sandbox) says what to do, and `pagestone explain sandbox`
+`sandbox`; a host that cannot give them prints with the
+[sandbox level](../concepts/printing.md#the-sandbox-level) `setuid`. The [problems page](problems.md#sandbox) says what to do, and `pagestone explain sandbox`
 prints the same.
 
 ## Settings { #settings }
@@ -228,13 +229,17 @@ characters.
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`. `auth` says how callers sign in: `none`, `tokens`, `oidc` or `tokens+oidc` ([tokens](tokens.md), [without sign-in](rest-api.md#running-without-sign-in)). Then `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), `webhooks`: `on` or `off` ([webhooks](webhooks.md)), its [capacity](#capacity): `slots`, `slotsFrom` and `waitList`, and `echarts` and `mermaid`: the versions of the two libraries the package carries in `dist/vendor/`, which `npm ls` and `npm audit` do not see |
+| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`. `auth` says how callers sign in: `none`, `tokens`, `oidc` or `tokens+oidc` ([tokens](tokens.md), [without sign-in](rest-api.md#running-without-sign-in)). Then `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), `webhooks`: `on` or `off` ([webhooks](webhooks.md)), `sandboxLevel`: `full` or `setuid` ([the sandbox level](../concepts/printing.md#the-sandbox-level)), its [capacity](#capacity): `slots`, `slotsFrom` and `waitList`, and `echarts` and `mermaid`: the versions of the two libraries the package carries in `dist/vendor/`, which `npm ls` and `npm audit` do not see |
 | `browser_install` | At the start, at `info`, at every `log.level` but `off`: the print browser is missing or outdated and the server installs it, as `browser.autoInstall` says (`build`, `folder`) ([the print browser](cli.md#the-print-browser)) |
 | `browser_installed` | At `info`, at every `log.level` but `off`: the install finished (`build`, and `removed`: the older builds removed from Pagestone's own folder, comma-separated). The browser starts next. Renders that came during the install wait for it, within their time limit |
-| `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready; with issuers but no static token, once an issuer's keys are read too |
+| `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready; with issuers but no static token, once an issuer's keys are read too. `sandbox` names the layers of the browser's sandbox, such as `namespaces+seccomp`, or `setuid` on a kernel without user namespaces and seccomp-bpf; every value is listed in [which layers run](../concepts/printing.md#which-layers-run) |
+| `sandbox_unknown` | After the `ready` line, at `warn`, at every `log.level` but `off`: at the sandbox level `full`, the layers of the browser's sandbox could not be read, so the level could not check them (`sandbox`, `sandboxLevel`) ([the sandbox level](../concepts/printing.md#the-sandbox-level)) |
+| `setuid_without_sign_in` | At the start, at `warn`, at every `log.level` but `off`: the server runs at the sandbox level `setuid` without sign-in on loopback, where a proxy on the same machine is not detected (`host`). It comes at every such start, also where no proxy is in front ([running without sign-in](rest-api.md#running-without-sign-in)) |
+| `sandbox_reduced` | After the `ready` line, at `warn`, at every `log.level` but `off`: at the sandbox level `setuid`, the browser runs, or may run, without the seccomp-bpf filter, or its layers could not be read (`sandbox`, `sandboxLevel`) ([the sandbox level](../concepts/printing.md#the-sandbox-level)) |
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
 | `no_sign_in` | At the start, at `warn`, at every `log.level` but `off`: the server has no sign-in and listens beyond loopback (`host`) ([running without sign-in](rest-api.md#running-without-sign-in)) |
+| `open_setuid` | At the start and every hour after it, at `warn`, at every `log.level` but `off`. The server has no sign-in, other machines may reach it (`host`, or its `server.publicUrl` or `server.allowedHosts`), and it runs at the sandbox level `setuid`, as `server.allowUnauthenticatedSetuid` allows ([running without sign-in](rest-api.md#running-without-sign-in)) |
 | `token_expired` | At the start, at `warn`: a configured token has expired (`token`, its name). It gets 401 until its entry is removed or renewed |
 | `issuer_loaded` | At `info`: the keys of an [issuer](tokens.md#the-issuers-keys) are read for the first time (`issuer`, `keys`, their number) |
 | `issuer_unavailable` | At `warn`, at every `log.level` but `off`: the keys of an issuer could not be read (`issuer`, `error`, which says why). Its tokens get 503 until a later read succeeds, every 30 seconds, or keep the keys read before |
@@ -243,7 +248,7 @@ characters.
 | `webhook` | An attempt to deliver a job's [webhook](webhooks.md#deliveries): `jobId`, `host`, `attempt`, `state` (`delivered`, `pending` when it will be tried again, or `failed`), `outcome`, the receiver's `status` where it answered, and `reason` and `code` where it did not deliver. `info` when delivered, `warn` otherwise. The line names the webhook's host and nothing else of its address |
 | `connections_full` | At `warn`: the server holds [`server.maxConnections`](rest-api.md#connections) connections and closed new ones without an answer (`dropped`, how many since the last such line). The first comes at once, then at most one a minute while more are closed |
 | `refused` | A request that reached no route: a target that is no path or holds a token in its address (`warn`), or, at `debug` only, a path or method nobody serves |
-| `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid`, `browser-missing`, `browser-install`, `launch` or `sandbox`. A `browser-missing` line names the folder the server looked in and lists the ways to install the browser. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
+| `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid`, `browser-missing`, `browser-install`, `launch` or `sandbox`. Its `docs` field links the page of the fix where the browser did not start, or the host page where a server without sign-in at the sandbox level `setuid` does not start. A `browser-missing` line names the folder the server looked in and lists the ways to install the browser. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
 
 The health probes `/healthz` and `/readyz` write no line.
 

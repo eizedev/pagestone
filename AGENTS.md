@@ -3,7 +3,7 @@
 Pagestone is a self-hosted report engine. Content (data, text, pictures), a description of the
 report (the report schema) and a design (design tokens, a template) go in; a branded multi-page
 PDF comes out, through REST, a command line and MCP. It will ship as one npm package, `pagestone`,
-and a container image, written in TypeScript on Node.js 24.
+and a container image, written in TypeScript on Node.js 26.
 
 Read [PRODUCT.md](PRODUCT.md) before you plan or build anything. It says what Pagestone is, who it
 is for and what it is not. A feature issue answers its five questions. Read the

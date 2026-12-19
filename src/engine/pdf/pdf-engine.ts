@@ -28,14 +28,24 @@ export type PdfEngineErrorCode =
   /** The engine was closed. */
   | "closed";
 
-/** An error of a PDF engine, with a code callers can react to. */
+/**
+ * An error of a PDF engine, with a code callers can react to, and the docs page of its fix where
+ * this error knows a more precise one than its code (errors.ts links it).
+ */
 export class PdfEngineError extends Error {
   readonly code: PdfEngineErrorCode;
+  /** The docs page of the fix, below the docs base, such as `reference/cli/#libraries-on-linux`. */
+  readonly docsPage: string | undefined;
 
-  constructor(code: PdfEngineErrorCode, message: string, options?: ErrorOptions) {
+  constructor(
+    code: PdfEngineErrorCode,
+    message: string,
+    options?: ErrorOptions & { docsPage?: string },
+  ) {
     super(message, options);
     this.name = "PdfEngineError";
     this.code = code;
+    this.docsPage = options?.docsPage;
   }
 }
 

@@ -3,17 +3,24 @@
 // installs it only with consent: a yes in the terminal, or the setting browser.autoInstall
 // (`--auto-install` for one command). Without either, it downloads nothing and says how to install
 // it. The install itself is the engine's (src/engine/pdf/chromium/install.ts); the browser is
-// checked by starting it through the engine's launch path, with its sandbox, as every print does.
+// checked by starting it through the engine's launch path, with its sandbox checked against
+// browser.sandbox, as every print does, and the layers of that sandbox are shown with the level
+// (decision 0008).
 import {
   BrowserInstallError,
   buildName,
+  chromiumOptionsOf,
   createChromiumEngine,
+  describeLayers,
   installPlan,
   installPrintBrowser,
   installWays,
   missingMessage,
   printBrowser,
+  sandboxWarning,
   type PrintBrowser,
+  type SandboxLevel,
+  type Settings,
 } from "../engine/index.ts";
 import type { Io } from "./commands.ts";
 import { COMMAND } from "./name.ts";
@@ -32,16 +39,38 @@ const DOWNLOAD_SIZE = "about 110 to 150 MB";
  */
 export const SIZE_MEASURED_FOR = "1260";
 
-/** Starts the browser once through the engine, as a print would, and closes it. */
-async function startBrowser(): Promise<void> {
-  // the default start limit: the install check runs before any setting is read
-  const engine = createChromiumEngine();
+/**
+ * Starts the browser once through the engine, as a print would, and closes it. Returns the lines
+ * that name the layers of its sandbox and the level, and warn when the level let it start without
+ * the syscall filter.
+ */
+async function startBrowser(settings: Settings): Promise<string> {
+  const engine = createChromiumEngine(chromiumOptionsOf(settings));
   try {
     await engine.start();
+    const layers = await engine.sandboxLayers();
+    const level = settings.browser.sandbox;
+    const warning = sandboxWarning(layers, level);
+    return [
+      `Sandbox: ${layers} (${describeLayers(layers)})`,
+      levelLine(level),
+      ...(warning === undefined ? [] : [`Warning: ${warning}`]),
+    ].join("\n");
   } finally {
     await engine.close();
   }
 }
+
+/** Writes the warning of a sandbox its level cannot vouch for to `stderr`, for render and mcp. */
+export const warnTo =
+  (stderr: NodeJS.WritableStream) =>
+  (warning: string): void => {
+    stderr.write(`Warning: ${warning}\n`);
+  };
+
+/** The line on the level of the sandbox, in --check, after an install and in --version. */
+export const levelLine = (level: SandboxLevel): string =>
+  `Sandbox level: ${level} (browser.sandbox)`;
 
 /** A failed install as the command line reports it: exit code 4 with Playwright's reason. */
 function installError(error: unknown): unknown {
@@ -96,15 +125,40 @@ export interface BrowserFlags {
   readonly check: boolean;
 }
 
-/** Installs the print browser, or shows the plan, or checks the installed one. */
-export async function installBrowser(flags: BrowserFlags, io: Io, name: string): Promise<ExitCode> {
+/** The line in place of the sandbox lines after an install, when a setting is wrong. */
+const NOT_CHECKED = "Sandbox: not checked, a setting is wrong (validate names it)";
+
+/**
+ * The sandbox lines of a browser started with the settings `settingsOf` reads, or NOT_CHECKED when a
+ * setting is wrong: a wrong setting blocks no install.
+ */
+async function startInstalled(settingsOf: () => Promise<Settings>): Promise<string> {
+  let settings: Settings;
+  try {
+    settings = await settingsOf();
+  } catch (error) {
+    if (error instanceof CliError) return NOT_CHECKED;
+    throw error;
+  }
+  return startBrowser(settings);
+}
+
+/**
+ * Installs the print browser, or shows the plan, or checks the installed one; it starts the browser
+ * with the settings `settingsOf` reads, which only --check needs to be right.
+ */
+export async function installBrowser(
+  flags: BrowserFlags,
+  io: Io,
+  { name, settingsOf }: { name: string; settingsOf: () => Promise<Settings> },
+): Promise<ExitCode> {
   const checkHint = `Check it again at any time with "${COMMAND} install-browser --check".`;
   if (flags.check) {
     const browser = printBrowser();
     io.stdout.write(`${stateLines(browser).join("\n")}\n`);
     if (browser.state !== "installed") throw missingError(browser);
-    await startBrowser();
-    io.stdout.write("The print browser starts, with its sandbox.\n");
+    const sandbox = await startBrowser(await settingsOf());
+    io.stdout.write(`The print browser starts, with its sandbox.\n${sandbox}\n`);
     return EXIT_CODES.ok;
   }
   try {
@@ -115,11 +169,11 @@ export async function installBrowser(flags: BrowserFlags, io: Io, name: string):
     );
     if (flags.dryRun) return EXIT_CODES.ok;
     const removed = await installPrintBrowser(io.env, io.stdout);
-    await startBrowser();
+    const sandbox = await startInstalled(settingsOf);
     const where = plan.locations;
     const gone = removed.length === 0 ? "" : ` It removed older builds: ${removed.join(", ")}.`;
     io.stdout.write(
-      `The print browser is installed${where.length === 0 ? "" : ` in ${where.join(" and ")}`}, and it starts with its sandbox.${gone} ${checkHint}\n`,
+      `The print browser is installed${where.length === 0 ? "" : ` in ${where.join(" and ")}`}, and it starts with its sandbox.${gone} ${checkHint}\n${sandbox}\n`,
     );
     return EXIT_CODES.ok;
   } catch (error) {

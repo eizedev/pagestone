@@ -27,7 +27,9 @@ Pagestone has none of these:
 ## Installing
 
 - **Container image**: needs no download at run time. It brings Chromium, the fonts, ECharts and
-  Mermaid ([#37](https://github.com/eizedev/pagestone/issues/37)).
+  Mermaid ([#37](https://github.com/eizedev/pagestone/issues/37)). Its build downloads Chrome
+  Headless Shell, and Playwright's full Chromium of the same build for its `setuid` sandbox helper,
+  through Playwright's installer, and keeps only the helper of the latter.
 - **npm**: `npm install` downloads no browser. Pagestone fetches it only with consent: a yes when
   `render` asks in a terminal, the operator's setting `browser.autoInstall`, or
   `pagestone install-browser`. It fetches Chrome Headless Shell and FFmpeg from `cdn.playwright.dev`,

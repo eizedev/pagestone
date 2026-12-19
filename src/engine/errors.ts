@@ -133,7 +133,7 @@ function describeCoded(error: unknown, branding: Branding): EngineProblem | unde
   }
   if (error instanceof PdfEngineError) {
     const cause = ENGINE_CAUSES.has(error.code) ? "engine" : "input";
-    const page = DOCS_PAGES[error.code];
+    const page = error.docsPage ?? DOCS_PAGES[error.code];
     const docs = page === undefined ? undefined : docsLink(branding, page);
     const problem = { code: error.code, message: error.message, cause } as const;
     return docs === undefined ? problem : { ...problem, docs };

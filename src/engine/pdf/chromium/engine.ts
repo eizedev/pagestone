@@ -10,9 +10,11 @@ import type { MermaidRenderer, RenderMermaidOptions } from "../../diagram/render
 import { checkTimeout, endsWithin, GRACE_MS, untilAborted } from "../../job.ts";
 import { finished } from "../finished-engine.ts";
 import { PdfEngineError, type PdfEngine, type PdfJob } from "../pdf-engine.ts";
-import { closeChromium, startChromium, type Launch } from "./launch.ts";
+import { closeChromium, layersOf, startChromium, type Launch } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
+import { sandboxWarning, type SandboxLevel } from "./sandbox-level.ts";
+import type { SandboxLayers } from "./sandbox-layers.ts";
 import { StartFailures } from "./start-failures.ts";
 import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
@@ -36,6 +38,16 @@ export interface ChromiumEngineOptions {
    * BROWSER_START_TIMEOUT_MS, the setting limits.browserStartMs.
    */
   startTimeoutMs?: number;
+  /**
+   * The layers of its sandbox a browser must have, checked at each start; a browser with fewer
+   * fails to start with `sandbox`. Default `full`, the setting browser.sandbox (sandbox-level.ts).
+   */
+  sandbox?: SandboxLevel;
+  /**
+   * Called with the warning (sandboxWarning) at a browser start whose layers the level cannot vouch
+   * for, once for each different warning: for the CLI, which has no ready line to put it on.
+   */
+  onSandboxWarning?: (warning: string) => void;
   /** How long a job's work may go on after its signal, GRACE_MS. Tests pass less. @internal */
   graceMs?: number;
   /** How long close() waits for its browsers, CLOSE_WAIT_MS. Tests pass less. @internal */
@@ -76,6 +88,11 @@ export type ChromiumEngine = PdfEngine &
      * /readyz answers 503 until it ends.
      */
     stuck(): boolean;
+    /**
+     * The layers of the sandbox the browser runs with, read and checked at its start
+     * (launch.ts). It starts the browser if none runs.
+     */
+    sandboxLayers(): Promise<SandboxLayers>;
   };
 
 class Engine implements ChromiumEngine {
@@ -86,6 +103,9 @@ class Engine implements ChromiumEngine {
   readonly #closing = new Set<Promise<void>>();
   readonly #startFailures: StartFailures;
   readonly #startTimeoutMs: number;
+  readonly #sandbox: SandboxLevel;
+  readonly #onSandboxWarning: ((warning: string) => void) | undefined;
+  readonly #warned = new Set<string>();
   readonly #graceMs: number;
   readonly #closeWaitMs: number;
   /** The starts and jobs that ran past their time and have not ended. */
@@ -107,6 +127,8 @@ class Engine implements ChromiumEngine {
     this.#graceMs = checkedMs("graceMs", options.graceMs ?? GRACE_MS);
     this.#closeWaitMs = checkedMs("closeWaitMs", options.closeWaitMs ?? CLOSE_WAIT_MS);
     this.#launch = options.launch;
+    this.#sandbox = options.sandbox ?? "full";
+    this.#onSandboxWarning = options.onSandboxWarning;
     this.#startFailures = new StartFailures(options.now);
   }
 
@@ -128,6 +150,10 @@ class Engine implements ChromiumEngine {
 
   stuck(): boolean {
     return this.#overdue > 0;
+  }
+
+  async sandboxLayers(): Promise<SandboxLayers> {
+    return layersOf(await this.#generation().browser);
   }
 
   /**
@@ -186,13 +212,29 @@ class Engine implements ChromiumEngine {
     work.then(settled, settled);
   }
 
+  /**
+   * Hands a started browser's warning to onSandboxWarning, once for each different warning: a fresh
+   * browser with other layers is heard of too. A callback that throws, such as a write to a closed
+   * pipe, does not touch the browser.
+   */
+  #warn(browser: Browser): void {
+    const warning = sandboxWarning(layersOf(browser), this.#sandbox);
+    if (warning === undefined || this.#warned.has(warning)) return;
+    this.#warned.add(warning);
+    try {
+      this.#onSandboxWarning?.(warning);
+    } catch {
+      // the warning is lost, the print goes on
+    }
+  }
+
   /** The browser new jobs go to; it starts one if there is none. Two first jobs share one. */
   #generation(): Generation {
     if (this.#closed) throw new PdfEngineError("closed", "The PDF engine is closed.");
     if (this.#current !== undefined) return this.#current;
     // after a failed start, jobs fail with its error for a while instead of starting Chromium
     this.#startFailures.check();
-    const starting = startChromium(this.#launch, this.#startTimeoutMs);
+    const starting = startChromium(this.#launch, this.#startTimeoutMs, this.#sandbox);
     const generation: Generation = {
       browser: withinTime(starting, this.#startTimeoutMs, () => {
         this.#overdueUntil(starting);
@@ -212,6 +254,7 @@ class Engine implements ChromiumEngine {
         browser.on("disconnected", () => {
           if (this.#all.has(generation)) void this.#end(generation);
         });
+        this.#warn(browser);
       },
       // a browser that did not start is tried again by a later job (start-failures.ts)
       (error: unknown) => {
@@ -279,5 +322,6 @@ export function createChromiumEngine(options: ChromiumEngineOptions = {}): Chrom
     renderMermaid: (source, limits, mermaidOptions) =>
       engine.renderMermaid(source, limits, mermaidOptions),
     stuck: () => engine.stuck(),
+    sandboxLayers: () => engine.sandboxLayers(),
   };
 }

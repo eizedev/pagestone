@@ -54,6 +54,7 @@ test("an installed browser needs no download, and starts with its sandbox", asyn
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
   assert.match(result.stdout.toString(), /installed in .*chromium_headless_shell-.* and it starts/);
   assert.match(result.stdout.toString(), /install-browser --check/);
+  assert.match(result.stdout.toString(), /^Sandbox: (?!unknown)[a-z+]+ \(.+\)$/m);
 });
 
 test("a failed download exits with 4 and browser-install, without a stack trace", async () => {
@@ -85,8 +86,29 @@ test("--check of the installed browser shows its state, then starts it", async (
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
   assert.match(
     result.stdout.toString(),
-    /^State: installed\nThe print browser starts, with its sandbox\.$/m,
+    /^State: installed\nThe print browser starts, with its sandbox\.\nSandbox: (?!unknown)[a-z+]+ \(.+\)\nSandbox level: full \(browser\.sandbox\)$/m,
   );
+});
+
+test("--check starts the browser at the sandbox level of the operator's settings", async () => {
+  const result = await pagestone(["install-browser", "--check"], {
+    env: { ...CLOSED, PAGESTONE_BROWSER_SANDBOX: "setuid" },
+  });
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+  assert.match(result.stdout.toString(), /^Sandbox level: setuid \(browser\.sandbox\)$/m);
+  const wrong = await pagestone(["install-browser", "--check", "--config", "/nonexistent.json"]);
+  assert.equal(wrong.code, EXIT_CODES.usage, "the settings are read, from --config too");
+});
+
+test("a wrong setting blocks no plan: --dry-run does not read the settings", async () => {
+  const env = { ...CLOSED, PLAYWRIGHT_BROWSERS_PATH: join(work.dir, "dry-wrong") };
+  const result = await pagestone(
+    ["install-browser", "--dry-run", "--config", "/nonexistent.json"],
+    {
+      env,
+    },
+  );
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
 });
 
 test("--check with --dry-run, and a file, are wrong usage", async () => {

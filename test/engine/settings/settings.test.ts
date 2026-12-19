@@ -19,6 +19,7 @@ import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { findTemplate } from "../../../src/engine/templates/catalogue.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
 import {
+  chromiumOptionsOf,
   renderOptionsOf,
   settingsWith,
   SETTINGS,
@@ -181,6 +182,7 @@ test("the server listens on loopback at port 8080 without sign-in, and limits re
     port: 8080,
     host: "127.0.0.1",
     allowUnauthenticated: false,
+    allowUnauthenticatedSetuid: false,
     publicUrl: "",
     allowedHosts: [],
     startPage: "on",
@@ -289,5 +291,28 @@ suite("the log's settings", () => {
     assert.deepEqual(file.problems, [
       { source: "c, log.address", message: "true is not one of on, off." },
     ]);
+  });
+});
+
+suite("the print browser's sandbox", () => {
+  test("is full by default, takes setuid from a variable or the file, and gives it to the engine", () => {
+    assert.equal(settingsWith().browser.sandbox, "full");
+    const env = settingsFromEnvironment({ PAGESTONE_BROWSER_SANDBOX: "setuid" });
+    const settings = settingsOf(env);
+    assert.equal(settings.browser.sandbox, "setuid");
+    assert.deepEqual(chromiumOptionsOf(settings), {
+      startTimeoutMs: BROWSER_START_TIMEOUT_MS,
+      sandbox: "setuid",
+    });
+    const file = settingsFromObject({ browser: { sandbox: "setuid" } }, "config.json");
+    assert.equal(settingsOf(file).browser.sandbox, "setuid");
+  });
+
+  test("refuses any other level: no value turns the sandbox off", () => {
+    const env = settingsFromEnvironment({ PAGESTONE_BROWSER_SANDBOX: "off" });
+    assert.deepEqual(
+      env.problems.map(({ source, message }) => `${source}: ${message}`),
+      ['PAGESTONE_BROWSER_SANDBOX: "off" is not one of full, setuid.'],
+    );
   });
 });

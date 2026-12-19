@@ -5,8 +5,9 @@ description: How to install Pagestone and print a first PDF, how it reports prob
 
 # Getting started
 
-Pagestone has no release yet, so for now you build it from the repository. The first release,
-0.1.0, will be the npm package `pagestone` and a container image, on Node.js 24.15 or later.
+Pagestone has no release yet, so for now you build it from the repository. The first release, 0.1.0,
+will be the npm package `pagestone` and a container image, on Node.js 24 from 24.15, or Node.js 26
+or later.
 
 Each of these guides ends with a first PDF:
 

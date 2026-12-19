@@ -89,6 +89,9 @@ export {
   type ChromiumEngine,
   type ChromiumEngineOptions,
 } from "./pdf/chromium/engine.ts";
+export { describeLayers, type SandboxLayers } from "./pdf/chromium/sandbox-layers.ts";
+// how much of its sandbox the browser needs before it prints (decision 0008)
+export { sandboxWarning, type SandboxLevel } from "./pdf/chromium/sandbox-level.ts";
 // the print browser: where it is, whether its build is there, and its install (decision 0007)
 export {
   browsersFolder,
@@ -191,6 +194,7 @@ export {
 } from "./warnings.ts";
 // the operator's settings for every interface: their table, their sources and their check
 export {
+  chromiumOptionsOf,
   renderOptionsOf,
   validateOptionsOf,
   SETTINGS,

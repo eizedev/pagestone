@@ -12,8 +12,8 @@ the npm package ([install](#install)).
 
 ## Install { #install }
 
-Pagestone needs Node.js 24.15 or later. It has no release yet, so build the package from the
-repository and install it:
+Pagestone needs Node.js 24 from 24.15, or Node.js 26 or later. It has no release yet, so build the
+package from the repository and install it:
 
 ```bash
 git clone https://github.com/eizedev/pagestone.git
@@ -35,7 +35,8 @@ new build. In a script, or for the server, run `pagestone install-browser` first
 `PAGESTONE_BROWSER_AUTO_INSTALL=true` ([the print browser](../reference/cli.md#the-print-browser)).
 If a render exits with 4 and the code `sandbox`, the host does not let the browser set up its
 sandbox. Ubuntu 23.10 and later block it by default
-([printing](../concepts/printing.md#the-sandbox)).
+([printing](../concepts/printing.md#the-sandbox)). With the code `launch` on Linux, the system may
+lack libraries the browser needs ([the list](../reference/cli.md#libraries-on-linux)).
 
 ## Command line { #command-line }
 

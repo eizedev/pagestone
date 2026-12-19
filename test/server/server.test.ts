@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { PdfEngineError } from "../../src/engine/index.ts";
-import { isLoopback, startServer } from "../../src/server/start.ts";
+import { isLoopback } from "../../src/server/open.ts";
+import { startServer } from "../../src/server/start.ts";
 import {
   FAKE_PDF,
   fakeEngine,
@@ -265,6 +266,22 @@ suite("the browser", () => {
       await server.close();
     }
   });
+});
+
+test("names the layers of the browser's sandbox on the ready line, and unknown when they cannot be read", async () => {
+  const reduced = fakeEngine();
+  reduced.sandboxLayers = () => Promise.resolve("setuid");
+  const failing = fakeEngine();
+  failing.sandboxLayers = () => Promise.reject(new Error("no renderer"));
+  for (const [engine, sandbox] of [
+    [reduced, "setuid"],
+    [failing, "unknown"],
+  ] as const) {
+    const running = await started({ PAGESTONE_LOG_FORMAT: "json" }, engine);
+    await running.server.close();
+    const ready = linesOf(running).find(({ msg }) => String(msg).startsWith("ready:"));
+    assert.equal(ready?.sandbox, sandbox);
+  }
 });
 
 test("does not start with a logo file it cannot read, exit code 2", async () => {
