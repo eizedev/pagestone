@@ -6,8 +6,8 @@ description: How Pagestone prints Markdown and HTML fragments from wikis, GitHub
 # Text
 
 A text block holds Markdown or an HTML fragment, for example a page from a wiki, GitHub or GitLab.
-Pagestone prints it in the report's design. Both formats take the same path, and the caller's
-text is untrusted on it: Pagestone keeps the words and their structure, and drops everything that
+Pagestone prints it in the report's design. Both formats take the same path, which treats the
+caller's text as untrusted: Pagestone keeps the words and their structure, and drops everything that
 could run code, load something or change the design.
 
 ```json

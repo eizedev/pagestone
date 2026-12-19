@@ -34,11 +34,11 @@ There are two layers:
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
-  add up, also in a column. A table's cells are its rows times its columns, with the header and the
-  total row. A pivot's are the rows times the columns of its grid, headers included. A cell of a
-  text block's table that spans several columns or rows counts each of them, as its `colspan` and
-  `rowspan` say, even where the table has fewer rows. A line items block's cells are its heading,
-  lines and sums, times its columns.
+  add up, including the blocks in a column. A table's cells are its rows times its columns, with the
+  header and the total row. A pivot's are the rows times the columns of its grid, headers included.
+  A cell of a text block's table that spans several columns or rows counts each of them, as its
+  `colspan` and `rowspan` say, even where the table has fewer rows. A line items block's cells are
+  its heading, lines and sums, times its columns.
 - **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
   item, link and bold word. They are counted in the block's HTML, after any Markdown conversion and
   before sanitising, so an element the sanitiser then removes counts too. Laying out text costs
@@ -67,9 +67,9 @@ There are two layers:
   the job fails.
 - **Images, diagrams and charts.** These limits count the blocks that place an image or draw a
   diagram or a chart: `image` and `svg` count as images, `diagram` as a diagram and `chart` as a
-  chart, also in a column of a `columns` block. A cover with a logo, its own or the operator's,
-  counts as one image too. Each block type names in one place what it counts, so a new type cannot
-  leave the budget out, and the blocks are counted before the first one renders.
+  chart. Blocks in a column of a `columns` block count too. A cover with a logo, its own or the
+  operator's, counts as one image too. Each block type names in one place what it counts, so a new
+  type cannot leave the budget out, and the blocks are counted before the first one renders.
 - **Image pixels.** Each `image` block and each cover's logo counts its pixels, read from its file's
   header before anything decodes it. Unlike the count of images, they are counted as each block
   renders, since only the file says them; Chromium is still not touched. 50 million pixels are two

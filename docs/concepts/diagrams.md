@@ -27,7 +27,7 @@ one, the image has an empty alternative text.
 
 ## What a diagram can and cannot do
 
-A diagram takes the report's design and holds no way out. So:
+A diagram takes the report's design, and its source has limits:
 
 - Labels are text. HTML in a label, such as `<b>`, is printed as written or dropped; a script never
   runs.
