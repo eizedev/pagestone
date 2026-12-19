@@ -52,8 +52,6 @@ export const LARGEST = {
     LIMITS.lineItems,
   ),
   text: 2 * Math.max(LIMITS.text, LIMITS.address),
-  /** A block's `content`, which may be an image's base64 or a drawing. */
-  blockContent: 2 * Math.max(LIMITS.text, LIMITS.image, LIMITS.svg),
   // a group's tokens and groups, and its $type and $description
   fields: LIMITS.tokensPerGroup + 2,
   name: LIMITS.name,
@@ -67,11 +65,13 @@ export const LARGEST = {
 const DATA_CONTENT = /^\/data\/\d+\/content$/;
 
 /**
- * Where a report holds a block's `content`, in a report or in a request's report, also of a block
- * in a column of a columns block.
+ * Where a report holds a block's `content`, or a cover's logo's, in a report or in a request's
+ * report, also of a block in a column of a columns block: an image's base64 or a drawing, which
+ * the renderer limits by the operator's setting (blocks/image/image.ts), or a text block's text,
+ * which its schema limits.
  */
 const BLOCK_CONTENT =
-  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?\/content$/;
+  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?(?:\/logo)?\/content$/;
 
 /** A field name no schema has: with a control or formatting character, such as a line break. */
 const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
@@ -80,7 +80,8 @@ const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
  * Why a document cannot be checked against its schema at all, before the validator spends memory
  * on it: it nests deeper than LIMITS.depth; holds text that is not well-formed Unicode or a number
  * that is not finite (JSON.parse reads `1e999` as Infinity); holds more than LIMITS.values values,
- * or a list, a text or an object larger than any schema allows, except a request's data content;
+ * or a list, a text or an object larger than any schema allows, except a data set's or a block's
+ * content;
  * or a field name no schema has. Field names are checked before they become part of a path, so an
  * error never echoes a long or control-laden name. Walked without recursion, so no input
  * overflows the stack.
@@ -105,10 +106,13 @@ function unreadable(document: unknown, file: SchemaFile): SchemaError | undefine
   return undefined;
 }
 
-/** The longest text the pre-check lets through at `path`, in UTF-16 units. */
+/**
+ * The longest text the pre-check lets through at `path`, in UTF-16 units: any at a data set's or a
+ * block's content, which the size of a request bounds.
+ */
 function textBound(file: SchemaFile, path: string): number {
   if (file === REQUEST_FILE && DATA_CONTENT.test(path)) return Number.POSITIVE_INFINITY;
-  return BLOCK_CONTENT.test(path) ? LARGEST.blockContent : LARGEST.text;
+  return BLOCK_CONTENT.test(path) ? Number.POSITIVE_INFINITY : LARGEST.text;
 }
 
 /** Why one value cannot be checked, its contents aside; `bound` is the longest text at its place. */

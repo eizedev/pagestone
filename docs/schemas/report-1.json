@@ -389,8 +389,7 @@
               },
               "content": {
                 "type": "string",
-                "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                "maxLength": 13981016,
+                "description": "The file as base64. Once decoded, at most the server's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                 "pattern": "^[A-Za-z0-9+/]*={0,2}$"
               },
               "alt": {
@@ -418,8 +417,7 @@
               "type": { "description": "The kind of block.", "const": "svg" },
               "content": {
                 "type": "string",
-                "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
-                "maxLength": 2097152
+                "description": "The SVG text, with a viewBox: at most the server's drawing limit as UTF-8 (limits.block.svgBytes, 2 MiB by default), which the renderer checks."
               },
               "alt": {
                 "type": "string",
@@ -1460,8 +1458,7 @@
                       },
                       "content": {
                         "type": "string",
-                        "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                        "maxLength": 13981016,
+                        "description": "The file as base64. Once decoded, at most the server's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                         "pattern": "^[A-Za-z0-9+/]*={0,2}$"
                       },
                       "alt": {
@@ -1489,8 +1486,7 @@
                       "type": { "description": "The kind of block.", "const": "svg" },
                       "content": {
                         "type": "string",
-                        "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
-                        "maxLength": 2097152
+                        "description": "The SVG text, with a viewBox: at most the server's drawing limit as UTF-8 (limits.block.svgBytes, 2 MiB by default), which the renderer checks."
                       },
                       "alt": {
                         "type": "string",
@@ -1922,8 +1918,7 @@
                           },
                           "content": {
                             "type": "string",
-                            "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                            "maxLength": 13981016,
+                            "description": "The file as base64. Once decoded, at most the server's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                             "pattern": "^[A-Za-z0-9+/]*={0,2}$"
                           },
                           "alt": {

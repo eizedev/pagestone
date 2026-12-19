@@ -236,9 +236,10 @@ Every list and text that grows with a document has a limit, and so has every `di
 except `depth`, `values` and `errors`, which validation checks before and after the schema. A
 request sent as JSON text, to the server or the command line, has its `depth` and `values` counted
 on the text before it is parsed. `values` bounds the whole document: a report cannot fill 500
-sections with 1000 blocks each, but holds 7,000 to 10,000 blocks. The size of a whole request, the
-size and rows of a data set and the pages of a PDF are limits of the server, which its operator sets
-([limits](../concepts/limits.md)). The data limits are not settings yet
+sections with 1000 blocks each, but holds 7,000 to 10,000 blocks. The server has limits of its own
+([limits](../concepts/limits.md)). They cover the size of a whole request, the size and rows of a
+data set, the size of an image or a drawing, and the pages of a PDF. The schemas state none of
+them: the server and the renderer check them. The data limits are not settings yet
 ([#237](https://github.com/eizedev/pagestone/issues/237)). The size of a request also bounds the
 cost of checking its text.
 
@@ -247,8 +248,8 @@ also applies inside `$extensions`, whose content the schemas leave open:
 
 - at most 202 fields in an object
 - at most 1000 items in a list
-- at most 524288 UTF-16 units in a text, except a data set's `content`, and a block's `content`
-  with up to 27962032, twice the base64 of the largest image
+- at most 524288 UTF-16 units in a text, except a data set's `content`, a block's `content` and a
+  cover's logo, which the size of a request bounds
 - at most 64 characters in a field name
 
 A larger part is refused with `maxSize` or `fieldName`. The `values` limit counts `$extensions` too, so a design of
@@ -270,8 +271,6 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `layoutColumns` | 4 | columns of a columns block |
 | `title` | 500 | characters of a title, a heading, a label or a column name |
 | `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
-| `image` | 13981016 | characters of an image block's base64, which decodes to the image limit on the [blocks page](blocks.md#image) |
-| `svg` | 2097152 | characters of an SVG block; the [blocks page](blocks.md#svg-drawing) limits its bytes |
 | `diagram` | 51200 | characters of a diagram block's source; the [diagrams page](../concepts/diagrams.md#limits) limits its bytes |
 | `languageTag` | 35 | characters of a language tag of the locale settings |
 | `timeZone` | 64 | characters of the time zone of the locale settings |

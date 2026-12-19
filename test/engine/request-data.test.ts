@@ -101,10 +101,13 @@ suite("inline content", () => {
     );
   });
 
-  test("is the one text without a bound; a block's content keeps its own", () => {
-    const content = "x".repeat(LARGEST.blockContent + 1);
-    const found = errors(validateRequest(request(undefined, { type: "text", content })));
-    assert.deepEqual(brief(found), ["/report/sections/0/blocks/0/content maxSize"]);
+  test("has no bound before the schema, as a block's content; other texts keep theirs", () => {
+    // a text block's own limit refuses its long text in the schema
+    const content = "x".repeat(LARGEST.text + 1);
+    const found = errors(
+      validateRequest(request(undefined, { type: "text", format: "markdown", content })),
+    );
+    assert.deepEqual(brief(found), ["/report/sections/0/blocks/0/content maxLength"]);
     const long = "x".repeat(LARGEST.text + 1);
     const named = errors(validateRequest(request([{ name: long, format: "csv" }])));
     assert.deepEqual(brief(named), ["/data/0/name maxSize"]);
