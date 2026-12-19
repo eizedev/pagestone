@@ -11,9 +11,9 @@
 // - the setuid helper shows in a longer NSpid, a PID namespace in the browser's user namespace,
 //   with the helper root-owned and setuid next to the browser's program, where Chromium looks.
 // - a kernel without user namespaces has no uid_map for any process, Pagestone's own included.
-//   A file that does not exist is not one that cannot be read, which proves nothing. On such a
-//   kernel, the helper is the only sandbox Chromium can start with, so its PID namespace is enough,
-//   or, before Linux 4.1, which has no NSpid, nothing more.
+//   Only a file that does not exist counts; one that cannot be read proves nothing.
+// - on such a kernel, the helper is the only sandbox Chromium can start with. So a PID namespace
+//   of its own is enough, and before Linux 4.1, which shows no NSpid, nothing more is asked.
 // - once the helper is read, the first layer is its: `setuid+unknown` where the filter cannot be
 //   told.
 // - Chromium's filter shows in a renderer filter the browser does not have: Seccomp: 2 where the
@@ -182,13 +182,12 @@ function ownUserNamespace(
  * enough, and before Linux 4.1, which shows no NSpid, nothing more is asked.
  */
 function underHelper(renderer: ProcessView, browser: ProcessView, host: Host): boolean {
-  const depths = renderer.pidDepth !== undefined && browser.pidDepth !== undefined;
-  const ownPids =
-    renderer.pidDepth !== undefined &&
-    browser.pidDepth !== undefined &&
-    renderer.pidDepth > browser.pidDepth;
-  if (kernelWithoutUserNamespaces(renderer, browser, host)) return ownPids || !depths;
-  return host.helper && ownPids;
+  const { pidDepth: own } = renderer;
+  const { pidDepth: outer } = browser;
+  // a PID namespace of its own: true or false where both depths are read, else undefined
+  const ownPids = own === undefined || outer === undefined ? undefined : own > outer;
+  if (kernelWithoutUserNamespaces(renderer, browser, host)) return ownPids ?? true;
+  return host.helper && ownPids === true;
 }
 
 /** The layers of one renderer, read against the browser that started it. */
