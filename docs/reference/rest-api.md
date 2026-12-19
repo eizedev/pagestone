@@ -36,7 +36,8 @@ everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, 
   `pagestone-auth` makes Kubernetes set such variables in every pod of its namespace: give it
   another name, or set `enableServiceLinks: false`.
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
-  ([where it listens](#where-it-listens)).
+  ([where it listens](#where-it-listens)). With `server.allowUnauthenticated` set, so do webhooks
+  that are on while `webhooks.allowedHosts` is empty ([running without sign-in](#running-without-sign-in)).
 - **An expired token** does not stop the start: the server logs a `token_expired` line at `warn`
   per expired entry ([tokens](tokens.md#expiry-rotation-and-removal)).
 - **A port in use**, or a [`jobs.dir`](#jobs) it cannot use, stops the start with exit code 1.
@@ -88,10 +89,13 @@ The server runs without sign-in when the configuration sets neither `auth.tokens
 `::ffff:127.0.0.1`. Every other address or host name, `0.0.0.0` too, counts as beyond it. There the
 server starts only when `server.allowUnauthenticated` is `true` (the variable
 `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`). It then writes a `no_sign_in` line at `warn` at every
-start, and its `started` line says `auth` `none` ([events](operations.md#events)). Set
-`server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only trusted callers reach. Even on loopback,
-every program on the same machine can send the server requests and make it render. A web page
-open in a browser there cannot ([Host and Origin](#host-and-origin)).
+start, and its `started` line says `auth` `none` ([events](operations.md#events)). With
+`webhooks.enabled` on, it also needs `webhooks.allowedHosts`. Without that list, anyone who
+reaches the server could have it send signed `POST` requests to any public `https` address. So the
+server does not start, and its message names both ways out: list the hosts, or set up sign-in. Set
+`server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only
+trusted callers reach. Even on loopback, every program on the same machine can send the server
+requests and make it render. A web page open in a browser there cannot ([Host and Origin](#host-and-origin)).
 
 Without sign-in, the server knows callers only by their address, and a job only by its id:
 
@@ -114,7 +118,7 @@ of an OpenID Connect access token. The table shows what that changes:
 | Render and validate | Anyone who reaches the server | A token with the scope `render` |
 | A job's status, PDF and cancel | Anyone with its id | Only its owner; 404 to others |
 | A [linked PDF](mcp.md#the-pdf) of an MCP call | Anyone with the link, for its hour | The same: the key in the link is the permission |
-| [Webhooks](webhooks.md), where `webhooks.enabled` is `true` | Anyone can have the server send signed `POST` requests to a public `https` host, one of `webhooks.allowedHosts` where set ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)); all callers share one turn | A token with `render` can; deliveries take turns per owner |
+| [Webhooks](webhooks.md), where `webhooks.enabled` is `true` | Anyone can have the server send signed `POST` requests to a public `https` host, one of `webhooks.allowedHosts` where set ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)). Beyond loopback, the server does not start without that list. All callers share one turn | A token with `render` can; deliveries take turns per owner |
 | [MCP over HTTP](mcp.md#over-http), cancelling included | Anyone; a cancel stops any client's call with the same id from the same address | A token with `render`; a cancel stops only the owner's calls from the same address |
 | `jobs.maxPerOwner`, `jobs.maxLinkedPerOwner`, turns in the wait list | All callers count as one; turns per address | Per owner |
 | [Scopes](tokens.md) | None checked | `render`, the only scope; an issuer's token gets it from its claims |

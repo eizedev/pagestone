@@ -5,12 +5,13 @@
 // token that has expired too. It listens first, so /healthz answers at once, then starts the
 // browser, installed first with browser.autoInstall (browser.ts); /readyz says ready once that
 // passed its check. A browser that does not start ends the server. With webhooks on, it does not
-// start without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
-// run finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
-// browser. It serves the docs of the image under /docs/ while the operator wants them
-// (docs.ts). How long it waits for a request, and how many connections it holds: connections.ts.
-// From the moment its settings are read, everything it says goes through its log (log.ts): the
-// problems of a wrong setting come first, before there is a log, as plain lines.
+// start without signing keys it can read, nor without sign-in beyond loopback while they may reach
+// any host (webhooks/start.ts). Stopping (stop.ts) lets the renders that run finish, ends the
+// webhooks' deliveries, stops the jobs and removes their PDFs, then closes the browser. It serves
+// the docs of the image under /docs/ while the operator wants them (docs.ts). How long it waits
+// for a request, and how many connections it holds: connections.ts. From the moment its settings
+// are read, everything it says goes through its log (log.ts): the problems of a wrong setting come
+// first, before there is a log, as plain lines.
 import type { Server } from "node:http";
 import { isIP } from "node:net";
 import {
@@ -55,7 +56,7 @@ import { RenderTimes } from "./render-times.ts";
 import { Slots, type SlotLimits } from "./slots.ts";
 import type { SigningKey } from "./webhooks/keys.ts";
 import type { SendMeans } from "./webhooks/send.ts";
-import { webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
+import { openWebhooksProblem, webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
@@ -157,7 +158,8 @@ interface Configured {
 
 /**
  * The settings, log and branding to serve with, or the exit code 2 after writing why the server
- * does not start: a wrong setting, a wrong branding variable, or an address it refuses.
+ * does not start: a wrong setting, a wrong branding variable, an address it refuses, or webhooks
+ * that anyone may send to any host.
  */
 async function configured(options: StartOptions): Promise<Configured | typeof SETTINGS_EXIT_CODE> {
   const settings = settingsOrExit(await readSettings(options.env), options.env, options.stderr);
@@ -174,12 +176,17 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   if (signIn !== undefined && "problem" in signIn)
     return refuse(signIn.problem, "settings-invalid");
   const { host, allowUnauthenticated } = settings.server;
-  if (signIn === undefined && !isLoopback(host) && !allowUnauthenticated) {
+  // without sign-in, beyond loopback: refused, or allowed with a warning
+  // (rest-api.md#running-without-sign-in)
+  const open = signIn === undefined && !isLoopback(host);
+  if (open && !allowUnauthenticated) {
     return refuse(
       `it has no sign-in, and ${host} may be reached from other machines. ` +
         "Set auth.tokens or auth.issuers, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
     );
   }
+  const openWebhooks = openWebhooksProblem(settings, branded.branding, { open, host });
+  if (openWebhooks !== undefined) return refuse(openWebhooks);
   for (const { name, expires } of expiredTokens(signIn, new Date())) {
     log.write(
       "warn",
@@ -193,8 +200,8 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   if (connections !== undefined) return refuse(connections, "settings-invalid");
   const webhookKeys = await webhookKeysOf(settings);
   if (typeof webhookKeys === "string") return refuse(webhookKeys, "webhook-keys");
-  if (signIn === undefined && !isLoopback(host)) {
-    // allowed, and still worth a line at every level: rest-api.md#running-without-sign-in
+  if (open) {
+    // allowed, and still worth a line at every level
     log.write(
       "warn",
       "no_sign_in",
