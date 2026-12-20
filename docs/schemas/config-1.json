@@ -639,7 +639,7 @@
       "properties": {
         "serve": {
           "type": "string",
-          "description": "Whether the REST server serves its docs under /docs/; auto serves them while the branding keeps the name Pagestone. The environment variable PAGESTONE_DOCS_SERVE wins over this file.",
+          "description": "Whether the REST server serves its docs under /docs/; auto serves them while the branding keeps its default name. The environment variable PAGESTONE_DOCS_SERVE wins over this file.",
           "enum": ["auto", "on", "off"],
           "default": "auto"
         }
@@ -714,7 +714,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "The name people see in place of Pagestone's: the command line's, the MCP server's and the start page's. The environment variable PAGESTONE_BRANDING_NAME wins over this file. One line of at most 64 characters.",
+          "description": "The name people see in place of the default one: the command line's, the MCP server's and the start page's. The environment variable PAGESTONE_BRANDING_NAME wins over this file. One line of at most 64 characters.",
           "minLength": 1,
           "maxLength": 64,
           "default": "Pagestone"

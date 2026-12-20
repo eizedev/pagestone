@@ -103,9 +103,9 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
   "log.address":
     "Whether a request's log lines name the caller's address, which is personal data; behind a proxy, it is the proxy's.",
   "docs.serve":
-    "Whether the REST server serves its docs under /docs/; auto serves them while the branding keeps the name Pagestone.",
+    "Whether the REST server serves its docs under /docs/; auto serves them while the branding keeps its default name.",
   "branding.name":
-    "The name people see in place of Pagestone's: the command line's, the MCP server's and the start page's.",
+    "The name people see in place of the default one: the command line's, the MCP server's and the start page's.",
   "branding.docsUrl": "The base of every docs link, in the help and in errors.",
   "branding.schemaBaseUrl": "The start of the $id of each JSON Schema the server serves.",
   "branding.icon": "The icon of the MCP server; nothing shows it yet.",
