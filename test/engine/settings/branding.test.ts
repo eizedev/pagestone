@@ -22,7 +22,6 @@ suite("the branding's variables", () => {
       name: "PAGESTONE_BRANDING_NAME",
       docsUrl: "PAGESTONE_BRANDING_DOCS_URL",
       schemaBaseUrl: "PAGESTONE_BRANDING_SCHEMA_BASE_URL",
-      icon: "PAGESTONE_BRANDING_ICON",
       logo: "PAGESTONE_BRANDING_LOGO",
       support: "PAGESTONE_BRANDING_SUPPORT",
       pdfProducer: "PAGESTONE_BRANDING_PDF_PRODUCER",
@@ -95,7 +94,7 @@ suite("a branding value its rules refuse", () => {
       PAGESTONE_BRANDING_WEBHOOK_USER_AGENT: "Bérichte",
     });
     const file = settingsFromObject(
-      { branding: { support: "a\nb", name: null, logo: 3, icon: " " } },
+      { branding: { support: "a\nb", name: null, logo: 3 } },
       "config.json",
     );
     assert.deepEqual(linesOf(env), [
@@ -107,7 +106,6 @@ suite("a branding value its rules refuse", () => {
       "config.json, branding.support: The branding setting support holds a control or formatting character.",
       "config.json, branding.name: The value is not text.",
       "config.json, branding.logo: The value is not text or null.",
-      "config.json, branding.icon: The branding setting icon is empty.",
     ]);
   });
 

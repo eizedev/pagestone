@@ -111,7 +111,6 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "The name people see in place of the default one: the command line's, the MCP server's and the start page's.",
   "branding.docsUrl": "The base of every docs link, in the help and in errors.",
   "branding.schemaBaseUrl": "The start of the $id of each JSON Schema the server serves.",
-  "branding.icon": "The icon of the MCP server; nothing shows it yet.",
   "branding.logo": "The logo on every cover that sends none of its own.",
   "branding.support":
     "One line that says where to get help, under the command line's help and after an unexpected error.",

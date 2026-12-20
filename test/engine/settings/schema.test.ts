@@ -108,7 +108,7 @@ test("refuses what the check refuses: an unknown name, a dotted name, a fraction
 });
 
 test("takes a null where the check switches a branding setting off, and nowhere else", () => {
-  const off = { branding: { docsUrl: null, icon: null, logo: null, support: null } };
+  const off = { branding: { docsUrl: null, logo: null, support: null } };
   assert.ok(valid(off));
   assert.deepEqual(settingsFromObject(off, "config.json").problems, []);
   for (const document of [

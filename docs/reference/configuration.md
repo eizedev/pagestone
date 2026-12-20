@@ -234,7 +234,7 @@ throughout. The
 The name, the links and the texts people see in place of Pagestone's: in the command line's help
 and messages, in every PDF and in the REST and MCP servers. The [branding](branding.md#the-settings)
 page says what each one changes and the rules of its values. `none` switches off the docs links,
-the icon, the logo or the support line; in the file, `null` does too.
+the logo or the support line; in the file, `null` does too.
 
 <!-- The branding's table below is written by npm run settings. Do not edit it by hand. -->
 
@@ -243,7 +243,6 @@ the icon, the logo or the support line; in the file, `null` does too.
 | `branding.name` | `PAGESTONE_BRANDING_NAME` | `Pagestone` | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
 | `branding.docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/`; none once `branding.name` is set to another name | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user | [why](../reference/branding.md#the-settings) |
-| `branding.icon` | `PAGESTONE_BRANDING_ICON` | none | the path of a PNG file, not read yet; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.logo` | `PAGESTONE_BRANDING_LOGO` | none | the path of a PNG or JPEG file; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues`; none once `branding.name` is set to another name | one line of at most 200 characters; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.pdfProducer` | `PAGESTONE_BRANDING_PDF_PRODUCER` | the name | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
