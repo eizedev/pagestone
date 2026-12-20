@@ -1,6 +1,6 @@
 ---
 title: Tokens
-description: Signing callers in to the Pagestone REST server with static API tokens and OpenID Connect access tokens - scopes, making a token with token new, the auth.tokens entries, sending a token, the answers 401, 403 and 503, expiry, rotation and removal, and issuers such as Authentik.
+description: Signing callers in to the Pagestone REST server with static API tokens and OpenID Connect access tokens - scopes, making a token with token new, the auth.tokens entries, sending a token, the answers 401, 403 and 503, why a request got 401, expiry, rotation and removal, and issuers such as Authentik.
 ---
 
 # Tokens
@@ -132,6 +132,8 @@ not tell whether a guessed token once existed. Neither the answer nor the server
 the token or its hash. The line of each request names a static token's `name` in its field
 `token`, or an access token's `issuer` and `subject` ([operations and logs](operations.md)).
 
+### Why a request got 401 { #auth-reason }
+
 The line of a 401 says why in `authReason`, so you can find a wrong setting without the caller
 learning which check failed. The line of an expired static token also names it in `token`.
 
@@ -139,16 +141,16 @@ learning which check failed. The line of an expired static token also names it i
 | --- | --- | --- |
 | `no_token` | No `Authorization` header | Whether a proxy in front drops the header |
 | `malformed` | An `Authorization` that is no Bearer token, or an access token that does not parse | How the client sends the token |
-| `unknown_token` | A static token that no entry has | The entry's `sha256`, made with `token new` |
-| `expired` | A static token after its `expires` day, or an access token after its `exp` | Renew the token |
+| `unknown_token` | A static token that no entry has. A token without three dot-separated parts, such as an opaque access token, is read as a static one | The entry's `sha256`, made with `token new`; or whether the provider issues JWT access tokens |
+| `expired` | A static token after its `expires` day, or an access token after its `exp` | A static token: renew its entry. An access token: the client's token refresh, and the clocks of the server and the provider |
 | `unknown_issuer` | An access token whose `iss` is no configured issuer | The `issuer` setting, to the last character, such as a trailing `/` |
 | `audience` | Its `aud` names neither the issuer's `audience` nor the server's resource | The `audience` setting, and the audience the provider puts in the token |
 | `not_yet_valid` | Its `nbf` is more than 60 seconds ahead | The clocks of the server and the provider |
-| `claims` | It lacks `sub` or `exp`, or a claim fails its check | The provider's token settings |
-| `algorithm` | It is signed with an algorithm outside RS256, PS256, ES256 and EdDSA | The provider's signing algorithm |
-| `unknown_key` | No key of the issuer fits its `kid` and algorithm | [The issuer's keys](#the-issuers-keys) |
+| `claims` | It lacks a numeric `exp` or a non-empty `sub` | Whether the provider puts both in the token |
+| `algorithm` | It is signed with an algorithm outside RS256, PS256, ES256 and EdDSA, such as HMAC | The provider's signing key ([OpenID Connect](#openid-connect)) |
+| `unknown_key` | No key of the issuer fits its `kid` and algorithm, or several do, or the keys could not be read again | [The issuer's keys](#the-issuers-keys), and an `issuer_unavailable` line |
 | `signature` | Its signature does not match the issuer's key | Whether the token comes from that issuer |
-| `invalid` | Any other failure of the check | The token, decoded with a JWT tool on your own machine |
+| `invalid` | Any other failure of the check, such as a key the server cannot use | The token, decoded with a JWT tool on your own machine, and the issuer's key set |
 
 ## Expiry, rotation and removal
 
