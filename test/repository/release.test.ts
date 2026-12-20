@@ -195,7 +195,13 @@ test("the Kubernetes manifest runs the image by the digest that was checked", ()
   const images = [...example.matchAll(/^\s*image: (\S+)/gm)].map(([, image]) => image);
   assert.deepEqual(images, ["ghcr.io/eizedev/pagestone@sha256:<digest>"]);
   const page = readFileSync(new URL("docs/getting-started/kubernetes.md", root), "utf8");
-  assert.ok(page.includes("(container.md#container-image)"), "the page checks the image there");
+  const check = page.indexOf("(container.md#container-image)");
+  assert.ok(check > 0, "the page checks the image on the container page");
+  assert.ok(
+    check < page.indexOf("kubectl apply"),
+    "the check comes before the manifest is applied",
+  );
+  assert.match(example, /image value with the image whose signature you checked/);
 });
 
 test("the container page runs the release's files and the image of its minor line", () => {
