@@ -36,7 +36,7 @@ const CALLS = ["REST", "command line", "MCP"];
 /** What the operator's server promises, below the engine. */
 const POINTS = [
   "container image or npm package",
-  "no telemetry, no download at run time",
+  "no telemetry, no unasked download",
   "open source, MIT licence",
 ];
 const POINT = 28;

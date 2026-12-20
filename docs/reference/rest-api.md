@@ -237,6 +237,9 @@ proxy in front should close its own idle connections to the server sooner.
 
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.
+The routes of renders and jobs, `/mcp`, the OpenAPI document and the schemas are always there: no
+setting switches one of them off. The others come and go with their setting, as the table says. To
+keep a route from callers, block its path in the proxy in front of the server.
 
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
 method 405 with the code `method-not-allowed` and an `Allow` header. Every answer but a schema

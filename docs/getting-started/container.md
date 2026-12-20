@@ -222,7 +222,9 @@ What you set:
   of `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` ([the server in the image](#the-server-in-the-image)).
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
 - The [branding](../reference/branding.md), in the configuration file or with an `environment:`
-  entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`.
+  entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`. A logo for covers is a file
+  the container reads: mount it read-only, such as `/srv/pagestone/logo.png:/branding/logo.png:ro`,
+  and set `PAGESTONE_BRANDING_LOGO: /branding/logo.png`.
 - Your own [templates](../concepts/templates.md#your-own-templates), if any: their folder as a
   read-only volume, such as `/srv/pagestone/templates:/templates:ro`, and
   `PAGESTONE_TEMPLATES_DIR: /templates`. The user 10001 must be able to read its files. The server

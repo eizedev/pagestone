@@ -160,7 +160,9 @@ templates/
 | `blockLimits` | optional: the block limits its page holds ([writing a template](#writing-a-template)) |
 | `page` | optional: `portrait` or `landscape` ([writing a template](#writing-a-template)) |
 
-`quarterly.liquid` places the report, and includes its stylesheet by the file's name:
+`quarterly.liquid` places the report, and includes its stylesheet by the file's name. Its output
+starts with `<!doctype html>`, with nothing but white space before it: a comment there makes the
+page print in quirks mode ([the print page](printing.md#the-print-page)).
 
 ```liquid
 <!doctype html>
