@@ -27,8 +27,8 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
 
 The first command after `build` starts the server and waits until it is healthy, for up to 2
 minutes. A server that does not start keeps restarting rather than exiting, so without the time
-limit the command could wait for ever. The second sends
-it a request from the host, and the last prints with the command line instead.
+limit the command could wait for ever. The second sends it a request from the host, and the last
+prints with the command line instead.
 `docker compose --file docker/compose.yaml down` stops the server.
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
