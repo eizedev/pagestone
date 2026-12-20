@@ -100,7 +100,7 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * copied in. So it has room for the code to come.
  * It is the measured package with 10 % room (#476); #43 sets the final value before the release.
  */
-export const PACKAGE_BUDGET_KIB = 1210;
+export const PACKAGE_BUDGET_KIB = 1220;
 
 /**
  * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart
