@@ -46,7 +46,7 @@ export function openWebhooksProblem(
   };
   return (
     `webhooks are on without sign-in, and ${host} may be reached from other machines: anyone ` +
-    "who reaches the server could have it send signed POST requests to any public https address. " +
+    "who reaches the server could have it send signed POST requests to any public https host. " +
     `List the hosts that receive webhooks in webhooks.allowedHosts${see(WEBHOOK_DOCS)}, ` +
     `or set auth.tokens or auth.issuers${see("reference/tokens.md")}.`
   );

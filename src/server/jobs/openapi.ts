@@ -129,7 +129,7 @@ export const jobPaths = (schema: string): Paths => ({
           in: "header",
           required: false,
           description:
-            "An https address that gets one signed POST when the job succeeds or fails, where the operator has switched webhooks on.",
+            "An https address that gets one signed POST when the job succeeds or fails, where the operator has switched webhooks on. It names no port but 443 unless the operator lists the webhook hosts.",
           schema: { type: "string", format: "uri", maxLength: 2048 },
         },
       ],

@@ -1,7 +1,9 @@
 // The webhook address a caller gives a job in the `Webhook-Url` header (#36), checked when the job
-// is created: whether webhooks are on, the address's form, and the operator's list of hosts. The
-// network rules apply again when the message is sent (send.ts), as a host name may resolve to
-// another address by then.
+// is created: whether webhooks are on, the address's form, and the operator's list of hosts. Without
+// that list, an address takes no port but 443: a job's status tells whether a port answered, so any
+// port would let a caller probe the ports of every public host from the server. The network rules
+// apply again when the message is sent (send.ts), as a host name may resolve to another address by
+// then.
 import type { IncomingMessage } from "node:http";
 import { isIP } from "node:net";
 import type { WebhookSettings } from "../../engine/index.ts";
@@ -16,12 +18,10 @@ const WEBHOOK_HEADER = "webhook-url";
 /** The longest webhook address. */
 const URL_LENGTH = 2048;
 
-const invalid = (detail: string) =>
-  new HttpProblem({
-    code: "webhook-invalid",
-    detail,
-    hint: "Give an https address without a user name or password, of at most 2048 characters.",
-  });
+const invalid = (
+  detail: string,
+  hint = "Give an https address without a user name or password, of at most 2048 characters.",
+) => new HttpProblem({ code: "webhook-invalid", detail, hint });
 
 /** Why `text` cannot be a webhook address, or its address. */
 function addressOf(text: string): URL {
@@ -60,6 +60,13 @@ export function webhookOf(
   if (more.length > 0) throw invalid("A job takes one Webhook-Url header.");
   const url = addressOf(text.trim());
   const { allowedHosts } = settings;
+  // the URL parser drops the default port, so "https://host:443/" has none either
+  if (allowedHosts.length === 0 && url.port !== "") {
+    throw invalid(
+      "Without webhooks.allowedHosts, a webhook address takes no port but 443.",
+      "Leave out the port, or ask the operator to list the host in webhooks.allowedHosts.",
+    );
+  }
   // "example.com." is example.com: one trailing dot is dropped, on both sides
   const host = (name: string) => name.replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (allowedHosts.length > 0 && !allowedHosts.some((each) => host(each) === host(url.hostname))) {
