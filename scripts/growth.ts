@@ -101,7 +101,7 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * It is the measured package plus the open fixes for 0.1.0, rounded up to the next 10 KiB; #43
  * sets the final value before the release.
  */
-export const PACKAGE_BUDGET_KIB = 1240;
+export const PACKAGE_BUDGET_KIB = 1230;
 
 /**
  * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart
