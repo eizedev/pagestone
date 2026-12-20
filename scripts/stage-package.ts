@@ -78,7 +78,8 @@ function run(command: string, args: string[], cwd: string): string {
  * rule: staging imports only modules that do no work when imported. An entry that starts to do
  * work, such as a server that listens, leaves this pattern and runs as a command instead, like
  * the programs of `bin` (checkInstalled); the template worker runs in the render
- * (renderInstalled). A module that none of these reach is not loaded: knip reports it as unused unless a test or a script imports it.
+ * (renderInstalled). A module that none of these reach is not loaded: knip reports it as unused
+ * unless a test or a script imports it.
  */
 const ENTRY = /^dist\/[^/]+\/index\.js$/;
 
