@@ -269,13 +269,6 @@ and its default. A budget limit must be a whole number of at least 0, and a limi
 what it counts. Every other limit must be a whole number of at least 1. Each setting stops at its
 measured [ceiling](../reference/configuration.md#ceilings).
 
-Code that calls the engine's `renderPdf` passes the limits in its options, without the ceilings:
-`budget`, `blockLimits`, `dataLimits`, `requestDataLimits`, `textLimits`, `diagramLimits` and
-`chartLimits`, each with the names of its group of settings. `requestDataLimits` holds `bytes` and
-`cells`, the settings `limits.data.totalBytes` and `totalCells`. A wrong value or an unknown name
-fails the render with a `RangeError` before any data is read. It names the option and the limit,
-such as `dataLimits.rows`; the budget and the block limits name the limit alone.
-
 A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 

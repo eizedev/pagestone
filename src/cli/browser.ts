@@ -75,7 +75,7 @@ export const levelLine = (level: SandboxLevel): string =>
 /** A failed install as the command line reports it: exit code 4 with Playwright's reason. */
 function installError(error: unknown): unknown {
   if (!(error instanceof BrowserInstallError)) return error;
-  return new CliError(EXIT_CODES.engine, {
+  return new CliError({
     code: error.code,
     message: error.message,
     hint: error.hint,
@@ -87,7 +87,7 @@ function missingError(browser: PrintBrowser): CliError {
   const ways = installWays(
     `give --auto-install, or set browser.autoInstall (PAGESTONE_BROWSER_AUTO_INSTALL=true), and a render installs it without asking`,
   );
-  return new CliError(EXIT_CODES.engine, {
+  return new CliError({
     code: "browser-missing",
     message: missingMessage(browser),
     hint: [

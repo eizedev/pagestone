@@ -32,7 +32,7 @@ export function guardHeaders(message: IncomingMessage, routes: Routes): void {
   const { host, origin } = message.headers;
   const refused = refusedHeaders(host, origin, { hosts: allowedHosts(routes), origins: [] });
   if (refused === undefined) return;
-  throw new HttpProblem(403, {
+  throw new HttpProblem({
     code: refused === "host" ? "host-refused" : "origin-refused",
     detail:
       refused === "host"

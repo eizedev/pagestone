@@ -117,7 +117,7 @@ suite("no file is read", () => {
     for (const body of frames()) {
       await assert.rejects(
         engine.print(page(body)),
-        (error) => error instanceof PdfEngineError && error.code === "markup",
+        (error) => error instanceof PdfEngineError && error.code === "print-markup",
       );
     }
   });
@@ -169,7 +169,7 @@ suite("a meta refresh fails the job", () => {
       for (let run = 0; run < 10; run += 1) {
         await assert.rejects(
           engine.print(page(`<meta http-equiv="Refresh" content="0; url=${url}"><p>Report`)),
-          (error) => error instanceof PdfEngineError && error.code === "navigation",
+          (error) => error instanceof PdfEngineError && error.code === "print-navigation",
         );
       }
       assert.equal(trap.connections(), before);
@@ -215,7 +215,7 @@ test("only https, mailto with its allowed fields and fragment links reach the PD
 // itself, right after the document loaded: the job must fail although every later step succeeds.
 test("a navigation of the print page fails the whole job", async () => {
   const navigating = navigatingAfterLoad(browser, "data:text/html,<p>Elsewhere");
-  await rejectsWith(printPage(navigating, page("<p>Report")), "navigation");
+  await rejectsWith(printPage(navigating, page("<p>Report")), "print-navigation");
 });
 
 suite("markup the print page refuses", () => {
@@ -235,7 +235,7 @@ suite("markup the print page refuses", () => {
   };
   for (const [name, body] of Object.entries(cases)) {
     test(name, async () => {
-      await assert.rejects(engine.print(page(body)), refused("markup"));
+      await assert.rejects(engine.print(page(body)), refused("print-markup"));
     });
   }
 
@@ -246,7 +246,7 @@ suite("markup the print page refuses", () => {
 
   test("a meta refresh in noscript, which runs with JavaScript off", async () => {
     const body = `<noscript><meta http-equiv="refresh" content="0; url=https://example.invalid/"></noscript>`;
-    await assert.rejects(engine.print(page(body)), refused("navigation"));
+    await assert.rejects(engine.print(page(body)), refused("print-navigation"));
   });
 
   test("a template without a shadow root prints", async () => {

@@ -64,7 +64,7 @@ Every value given is checked, even one that an earlier step makes unused. A valu
 use is an error with a code, never skipped. So is a field the settings do not have, such as
 `timezone` for `timeZone`, and a value longer than its [limit](../reference/schemas.md#limits).
 Validation of a request reports each refused field at its path, such as `/locale/tag`, with a hint.
-A tag Pagestone cannot use fails with `locale`, a time zone with `time-zone`
+A tag Pagestone cannot use fails with `locale-invalid`, a time zone with `time-zone-invalid`
 ([problems](../reference/problems.md#the-request)). The operator's values follow the same rules,
 and a wrong one is a [wrong setting](../reference/configuration.md#checked-before-the-start): the
 server does not start, and the command line renders nothing.
@@ -83,7 +83,7 @@ server does not start, and the command line renders nothing.
 - An extension also counts when only the canonical form has it: `en-US-POSIX` becomes
   `en-US-u-va-posix` and is refused.
 - Official Node.js builds carry the full locale data of ICU. A Node.js built with less data refuses
-  the missing languages with the `locale` error. The time zones, too, are those of the Node.js
+  the missing languages with the `locale-invalid` error. The time zones, too, are those of the Node.js
   release's data.
 - Without extensions, a locale shows its own digits: `ar-EG` writes Arabic-Indic digits, and there
   is no setting for Latin digits yet.
@@ -103,7 +103,7 @@ same way.
 | date | a date | `31 Dec 2026` | `31.12.2026` |
 | date and time | a date with a time | `31 Dec 2026, 23:59` | `31.12.2026, 23:59` |
 
-- A format with a field it does not have, an unknown style or more than 20 digits is a `format`
+- A format with a field it does not have, an unknown style or more than 20 digits is a `format-invalid`
   error.
 - A number shows up to three fraction digits, or exactly the number of digits a format names, from
   0 to 20. A chart's value axis shows more where its steps need them
@@ -115,7 +115,7 @@ same way.
   goes, and whether a space comes before it, depends on the numbers locale.
 - A currency amount needs an [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code in
   capitals, such as `EUR`. The locale never decides the currency: `de-CH` does not mean francs. A
-  currency format without a code, or with a code the locale data does not know, is a `currency`
+  currency format without a code, or with a code the locale data does not know, is a `currency-invalid`
   error. The codes are those of the Node.js release's locale data: an old currency such as `DEM` is
   refused, and a code ISO added after that release may be missing. An amount
   without its own digits shows the currency's digits, such as two for `EUR` and none for `JPY`.
@@ -141,27 +141,3 @@ wall clock too: a Gantt chart shows them as written, in UTC
 An instant Pagestone knows itself, such as the time a report was made, is shown in the resolved
 time zone, with summer time where the zone has it. With the time zone `Europe/Zurich`, the instant
 `2026-07-01T22:30Z` shows as `02.07.2026, 00:30` in `de-CH`.
-
-## Use it from code
-
-Tables, KPIs and charts take their formatters from one module of the engine. `resolveLocale` takes
-the request's settings (`request.locale`) and the operator's (`locale` of the render's options,
-from the settings `locale.*`) and returns the four aspects. A format
-is plain data, checked when the formatter is made; the formatter is a function from a value to
-text. Code inside the engine imports them from `src/engine/index.ts`. The text holds no-break
-spaces where the locale puts them, such as after `CHF`.
-
-```ts
-const locale = resolveLocale({ tag: "de-CH", numbers: "en-GB" }, { timeZone: "Europe/Zurich" });
-numberFormat(locale, { style: "currency", currency: "CHF" })(1234.5); // "CHF 1,234.50"
-wallTimeFormat(locale)({ kind: "date", ms: Date.UTC(2026, 11, 31) }); // "31.12.2026"
-instantFormat(locale)(new Date("2026-07-01T22:30:00Z")); // "02.07.2026, 00:30"
-```
-
-These functions belong to the engine, not to the public interface
-([versioning](../versioning.md#what-is-public-interface)), and can change in any release.
-
-A setting or a format Pagestone cannot use throws a `LocaleError` with the code from this page. A
-value that cannot be shown, such as `NaN` or an invalid date, throws a `RangeError`. So a block that
-shows a computed value, such as a ratio, checks it with `Number.isFinite` first. How an empty cell or
-such a value shows is up to the block.

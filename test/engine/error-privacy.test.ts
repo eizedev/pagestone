@@ -45,17 +45,17 @@ const CASES: Record<
   { code: string; blocks: object[]; data?: object[]; options?: Partial<RenderOptions> }
 > = {
   "a value of a CSV that never closes its quote": {
-    code: "syntax",
+    code: "data-syntax",
     blocks: [table()],
     data: [csv(`service,value\n"${MARKER},1\n`)],
   },
   "JSON data that breaks off": {
-    code: "syntax",
+    code: "data-syntax",
     blocks: [table()],
     data: [{ name: "rows", format: "json", content: `[{"value": "${MARKER}"` }],
   },
   "a value that is not of its declared type": {
-    code: "value",
+    code: "data-value",
     blocks: [table()],
     data: [{ ...csv(rows), types: [{ column: "value", type: "number" }] }],
   },
@@ -86,7 +86,7 @@ const CASES: Record<
     data: [csv(rows)],
   },
   "a data set name without content": {
-    code: "content",
+    code: "data-content",
     blocks: [{ type: "table", data: `${MARKER}set` }],
     data: [{ name: `${MARKER}set`, format: "csv" }],
   },

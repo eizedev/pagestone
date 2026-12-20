@@ -79,6 +79,7 @@ Pagestone is in early development. Nothing is released yet; 0.1.0 is the first r
 - [What Pagestone is and is not](PRODUCT.md), and how it works [in a chain](docs/concepts/chain.md) with other tools
 - [Versioning](docs/versioning.md) and [decision records](docs/decisions/index.md)
 - [Network requests](docs/network-requests.md): every connection Pagestone makes
+- [Security baseline](docs/security.md): what Pagestone guarantees, each promise with its test
 - [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)
 
 ## Licence

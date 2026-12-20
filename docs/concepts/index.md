@@ -49,15 +49,14 @@ When the time runs out, the render fails with `job-timeout`, and the error's `st
 that was running: `queue`, `data`, `diagrams`, `blocks`, `template` or `print`. What the render
 started stops at once: the template's worker ends, and the browser context of the print or of a
 diagram closes with its page.
-The browser itself stays and serves the next render. A job its caller cancels stops the same way; code that calls
-`renderPdf` stops a render with the option `signal`.
+The browser itself stays and serves the next render. A job its caller cancels stops the same way.
 
 A step that has not stopped 10 seconds after the time ran out is no longer waited for: the render
 fails then. A browser page left running that way counts as stuck. Its browser takes no new render
 and closes once its other renders ended, and the next render starts a fresh browser. Such work
 usually ends when its browser closes. Until it does, the REST server's `/readyz` answers 503: the
 process holds work it cannot end, and a restart frees it. Starting the browser has a limit of its
-own, `limits.browserStartMs`, 30 seconds by default. A start that takes longer fails with `launch`,
+own, `limits.browserStartMs`, 30 seconds by default. A start that takes longer fails with `browser-launch`,
 and a later render starts a fresh browser. `/readyz` answers 503 too while such a start goes on.
 
 Reading the data and rendering one block run on the main thread and cannot be interrupted while
