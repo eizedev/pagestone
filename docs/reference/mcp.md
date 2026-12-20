@@ -135,10 +135,11 @@ HTTP, or to raise the limit over stdio.
 
 Arguments that do not match a tool's input schema fail the same way, with `request-invalid`. Each
 error's `path` points into the arguments, such as `/jobId`, where the errors of a request point
-into the request; its `schemaPath` names the tool. Only a request the protocol itself refuses
-is a JSON-RPC error: a tool the server does not offer gets `-32602` (invalid params), over HTTP in
-an answer with status 200. A connection without jobs, such as over stdio, does not offer the job
-tools.
+into the request; its `schemaPath` names the tool.
+
+Only a request the protocol itself refuses is a JSON-RPC error: a tool the server does not offer
+gets `-32602` (invalid params), over HTTP in an answer with status 200. So does a job tool on a
+connection without jobs, such as over stdio.
 
 A client built on the TypeScript SDK of MCP gives up on a call after 60 seconds by default, the
 default of `limits.jobTimeoutMs` too: for a large report, `start_job` is the safer way.

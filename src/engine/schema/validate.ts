@@ -52,7 +52,8 @@ export const LARGEST = {
     LIMITS.lineItems,
   ),
   text: 2 * Math.max(LIMITS.text, LIMITS.address),
-  // a group's tokens and groups, and its $type and $description
+  // a group's tokens and groups, and its $type and $description; also the most fields
+  // validateWith reads, such as an MCP tool's arguments
   fields: LIMITS.tokensPerGroup + 2,
   name: LIMITS.name,
 };
