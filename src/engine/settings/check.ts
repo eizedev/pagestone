@@ -9,7 +9,7 @@ import path, { delimiter } from "node:path";
 import { checkIssuers } from "../auth/issuers.ts";
 import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
-import { NAMED, printableName, UNPRINTABLE } from "../util/printable.ts";
+import { printableName, UNPRINTABLE } from "../util/printable.ts";
 import {
   SETTINGS,
   settingsWith,
@@ -20,6 +20,8 @@ import {
 } from "./settings.ts";
 import { MEASURED_IN } from "./ceilings.ts";
 import { FILE_ONLY_PREFIXES, UNBOUNDED, VARIABLE_PREFIXES } from "./define.ts";
+import { nearest } from "./nearest.ts";
+import { unreadVariable, type UnreadVariable } from "./unread.ts";
 import { pathSetting, type LineSetting, type NamesSetting } from "./kinds.ts";
 import { isHost, isPath } from "./values.ts";
 import { isPublicUrl } from "./webhooks.ts";
@@ -35,6 +37,8 @@ export interface SettingsProblem {
 export interface SettingsLayer {
   readonly values: Readonly<Record<string, SettingValue>>;
   readonly problems: readonly SettingsProblem[];
+  /** The environment's `PAGESTONE_` variables nothing reads, for a warning: none from a file. */
+  readonly unread?: readonly UnreadVariable[];
 }
 
 /** The longest piece of a wrong value a problem quotes. */
@@ -243,31 +247,10 @@ export function resolvedPaths(
   return resolved;
 }
 
-/** The number of edits that turn `a` into `b`. */
-function distance(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i += 1) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      next[j] = Math.min((row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1, (row[j - 1] ?? 0) + cost);
-    }
-    row = next;
-  }
-  return row[b.length] ?? 0;
-}
-
 /** " Did you mean ...?" with the nearest name, or "" when none is near enough to be a typo. */
 function didYouMean(name: string, names: Iterable<string>): string {
-  if (name.length > NAMED) return "";
-  let best = "";
-  // up to three edits: a slip of a letter or two, not another word
-  let bestDistance = 4;
-  for (const candidate of names) {
-    const edits = distance(name.toLowerCase(), candidate.toLowerCase());
-    if (edits < bestDistance) [best, bestDistance] = [candidate, edits];
-  }
-  return best === "" ? "" : ` Did you mean ${best}?`;
+  const best = nearest(name, names);
+  return best === undefined ? "" : ` Did you mean ${best}?`;
 }
 
 /** The groups of keys, such as `limits` and `limits.budget`: what an object in a file may be. */
@@ -335,7 +318,8 @@ export function settingsFromObject(
  * The settings in the PAGESTONE_ variables of `env`. An empty variable counts as not set. A
  * variable under the prefix of a group of settings (VARIABLE_PREFIXES) that names no setting is a
  * problem, so a typo does not leave a setting at its default unnoticed, and so is a variable of a
- * group set only in the file (FILE_ONLY_PREFIXES), such as the API tokens. A yes or no is written
+ * group set only in the file (FILE_ONLY_PREFIXES), such as the API tokens. Any other `PAGESTONE_`
+ * variable that nothing reads is `unread`: a warning, since it changes nothing. A yes or no is written
  * `true` or `false`, and `none` switches off a line of text that can be. A relative path counts
  * from the working folder (resolvedPaths).
  */
@@ -343,6 +327,7 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
   const prefixes = Object.values(VARIABLE_PREFIXES);
   const values: Record<string, SettingValue> = {};
   const problems: SettingsProblem[] = [];
+  const unread: UnreadVariable[] = [];
   for (const [variable, raw] of Object.entries(env)) {
     const text = raw?.trim() ?? "";
     if (text === "") continue;
@@ -351,7 +336,11 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
       problems.push({ source: printableName(variable), message });
       continue;
     }
-    if (!prefixes.some((prefix) => variable.startsWith(prefix))) continue;
+    if (!prefixes.some((prefix) => variable.startsWith(prefix))) {
+      const outside = unreadVariable(variable, text, BY_VARIABLE.keys());
+      if (outside !== undefined) unread.push(outside);
+      continue;
+    }
     const setting = BY_VARIABLE.get(variable);
     if (setting === undefined) {
       const message = `There is no such setting.${didYouMean(variable, BY_VARIABLE.keys())}`;
@@ -362,7 +351,7 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
     if ("value" in result) values[setting.key] = result.value;
     else problems.push({ source: variable, message: result.wrong });
   }
-  return { values: resolvedPaths(values, process.cwd()), problems };
+  return { values: resolvedPaths(values, process.cwd()), problems, unread };
 }
 
 /** The settings from the layers over the defaults, a later layer winning, or every problem. */

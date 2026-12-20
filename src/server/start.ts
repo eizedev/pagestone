@@ -48,7 +48,7 @@ import { servedSchemas } from "./schemas.ts";
 import { startBrowser, startingState, type ReadyState } from "./readiness.ts";
 import { BROWSER_STEPS, gatedEngine, prepareBrowser, type BrowserSteps } from "./browser.ts";
 import { handle, type Routes } from "./routes.ts";
-import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
+import { SETTINGS_EXIT_CODE, settingsOrExit, warnUnread } from "./settings.ts";
 import { stopper } from "./stop.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
 import { connectionsProblem, createHttpServer } from "./connections.ts";
@@ -156,6 +156,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   const settings = await settingsOrExit(layers, options.env, options.stderr);
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const log = createLog(settings.log, options.stderr);
+  warnUnread(log, layers);
   // written at every level but off: an operator who sees nothing else must see why
   const refuse = (msg: string, code?: string, docs?: string): typeof SETTINGS_EXIT_CODE => {
     log.write("error", "error", `The server does not start: ${msg}`, { code, docs }, true);
