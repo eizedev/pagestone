@@ -45,7 +45,7 @@ function toolProblem(error: unknown, routes: Routes): ToolProblem {
   const retry = error instanceof HttpProblem ? error.headers["retry-after"] : undefined;
   const hint =
     error instanceof JobTimeoutError
-      ? "Start it with start_job: a job renders without a waiting call, within jobs.timeoutMs."
+      ? "limits.jobTimeoutMs limits a call, its wait included. Start it with start_job: a job renders without a waiting call, within jobs.timeoutMs."
       : problem.hint;
   return {
     ...problem,

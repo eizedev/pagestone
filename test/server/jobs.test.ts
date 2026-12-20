@@ -210,7 +210,7 @@ test("a job past its time to live answers 404 and its PDF is gone", async () => 
   }
 });
 
-test("a synchronous render past its limit names its step and points to the jobs", async () => {
+test("a synchronous render past its limit names its step, its setting and the jobs", async () => {
   // time for the steps before the print, also on a busy machine: the time runs out in the print
   const running = await started({
     PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2000",
@@ -228,7 +228,10 @@ test("a synchronous render past its limit names its step and points to the jobs"
       step: string;
     };
     assert.deepEqual([body.status, body.code, body.step], [422, "job-timeout", "print"]);
-    assert.match(body.hint, /\/v1\/jobs/);
+    assert.match(
+      body.hint,
+      /^limits\.jobTimeoutMs limits a render here.*\/v1\/jobs.*jobs\.timeoutMs/,
+    );
     // its log line names the step too
     await waitFor("the job-timeout line", () =>
       /"code":"job-timeout","step":"print"/.test(running.stderr),

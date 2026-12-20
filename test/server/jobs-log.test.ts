@@ -62,6 +62,9 @@ test("a job past its time limit is logged with the step that ran out of time", a
     // the print never ends: the job fails once its 2 s are up
     const status = await until(running, id, "failed");
     assert.deepEqual([status.problem?.code, status.problem?.step], ["job-timeout", "print"]);
+    // the hint names the job's own limit, not the one of a synchronous render
+    assert.match(status.problem?.hint ?? "", /jobs\.timeoutMs/);
+    assert.doesNotMatch(status.problem?.hint ?? "", /limits\.jobTimeoutMs|as a job/);
     const [job] = await jobLines(running, 1);
     assert.deepEqual([job?.code, job?.step, job?.path], ["job-timeout", "print", undefined]);
   } finally {
