@@ -46,6 +46,12 @@ function mountOf(routes: Routes): Mount {
 }
 
 /**
+ * How many requests the MCP endpoint of `routes` holds now, whose body is read or held.
+ * @internal a test seam: the tests wait until a request is held, rather than for a guessed time.
+ */
+export const heldRequests = (routes: Routes): number => mounts.get(routes)?.inFlight ?? 0;
+
+/**
  * Counts a request against the requests the endpoint holds at once, before its body is read: as
  * many as the server renders and lets wait, since each may hold a body of limits.requestBytes,
  * and one more, whose render reads the tool result server-busy. Past it, 429 with Retry-After,

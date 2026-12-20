@@ -1,7 +1,6 @@
 // What the tests of sign-in with an issuer's tokens share: an issuer's entry, a log that keeps its
 // lines, started issuers and a clock the test moves.
-import assert from "node:assert/strict";
-import { setTimeout as sleep } from "node:timers/promises";
+import { waitFor } from "../../wait.ts";
 import type { IssuerEntry } from "../../../src/engine/index.ts";
 import { issuersOf, type Issuers } from "../../../src/server/auth/issuers.ts";
 import type { LocalIssuer } from "./issuer.ts";
@@ -35,11 +34,11 @@ export function started(...args: Parameters<typeof issuersOf>): Issuers {
 
 /** Waits until the issuers that are not loaded are `expected`. */
 export async function settled(issuers: Issuers, expected: string[] = []): Promise<void> {
-  for (let i = 0; i < 200; i += 1) {
-    if (JSON.stringify(issuers.notLoaded()) === JSON.stringify(expected)) return;
-    await sleep(10);
-  }
-  assert.deepEqual(issuers.notLoaded(), expected);
+  const wanted = JSON.stringify(expected);
+  await waitFor(
+    `the issuers not loaded: ${wanted}`,
+    () => JSON.stringify(issuers.notLoaded()) === wanted,
+  );
 }
 
 /** A clock the test moves forward. */

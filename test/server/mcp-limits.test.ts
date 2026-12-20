@@ -8,10 +8,10 @@ import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { setTimeout as sleep } from "node:timers/promises";
 import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { call, httpClient } from "../mcp/client.ts";
-import { FAKE_PDF, invoice, linesOf, started } from "./helpers.ts";
+import { heldRequests } from "../../src/server/mcp/route.ts";
+import { FAKE_PDF, invoice, linesOf, started, waiting } from "./helpers.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 import { waitFor } from "../wait.ts";
 
@@ -48,12 +48,11 @@ test("logs the tool of a call and a failed call's code, and nothing of the reque
     await call(client, "validate_report", { request: { report: "secret-title" } });
     const job = await call(client, "start_job", { request: invoice() });
     const jobId = String(job.data?.["jobId"]);
-    await sleep(50);
-    const lines = running.stderr
-      .split("\n")
-      .filter((text) => text !== "")
-      .map((text) => JSON.parse(text) as Record<string, unknown>);
-    const calls = lines.filter((line) => line.tool !== undefined);
+    // a call's line comes once its answer's connection closes
+    const calls = await waitFor("a line for each of the three calls", () => {
+      const lines = linesOf(running).filter((line) => line.tool !== undefined);
+      return lines.length === 3 && lines;
+    });
     assert.deepEqual(
       calls.map(({ tool, outcome, code }) => ({ tool, outcome, code })),
       [
@@ -84,7 +83,8 @@ test("refuses a request past those it holds with 429, before reading its body", 
     const first = call(client, "render_report", { request: invoice() });
     await held.printing();
     slow.write("{");
-    await sleep(50);
+    // the render's call and the body that never ends
+    await waitFor("the endpoint holds two requests", () => heldRequests(busy.routes) === 2);
     const refused = await fetch(new URL("/mcp", busy.server.url), {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -243,13 +243,13 @@ test("cancels only the first of two calls with one id from one caller", async ()
       .catch((error: unknown) => error);
     await held.printing();
     // the same JSON-RPC id from another client of the same caller, waiting for the one place
-    const waiting = call(second, "render_report", { request: invoice() });
-    await sleep(50);
+    const waitingCall = call(second, "render_report", { request: invoice() });
+    await waiting(running, 1);
     controller.abort();
     await cancelled;
     await waitFor("the first call's render stopped", () => held.aborted());
     running.engine.print = () => Promise.resolve(FAKE_PDF);
-    const done = await waiting;
+    const done = await waitingCall;
     assert.equal(done.isError, false, done.text);
   } finally {
     await first.close();

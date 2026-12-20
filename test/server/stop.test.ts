@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { connect } from "node:net";
 import { test } from "node:test";
 import { startServer } from "../../src/server/index.ts";
-import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started } from "./helpers.ts";
+import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started, waiting } from "./helpers.ts";
 import { waitFor } from "../wait.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 
@@ -54,8 +54,7 @@ test("a caller that leaves while it waits is never rendered", async () => {
       body: JSON.stringify(invoice()),
       signal: leaving.signal,
     });
-    // time for the second request to reach the wait list; were it slower, the test checks less
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await waiting(running, 1);
     leaving.abort();
     await assert.rejects(second);
     // the place comes free only once the server has seen the caller go: its request line
