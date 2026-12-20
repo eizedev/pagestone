@@ -31,13 +31,16 @@ whole picture, and [Pagestone in a chain](chain.md) shows it as the last step af
 
 The look of a report comes from three parts of the request, each on a page of its own:
 
-- **Colours, fonts and the page:** the [design tokens](design-tokens.md) in the request's
-  `tokens`. A token such as `color.accent` changes every template that uses it.
-- **The logo:** the `logo` of a [cover](../reference/layout-blocks.md#cover), a PNG or JPEG sent as
-  base64 in its `content`. Make that text from a file with
-  `base64 < logo.png | tr -d '\n'` in a shell, or
-  `[Convert]::ToBase64String([IO.File]::ReadAllBytes("logo.png"))` in PowerShell. An operator can
-  set one logo for every cover that sends none, with the setting `branding.logo`.
+- **Colours, fonts and the page:** the [design tokens](design-tokens.md) the request's `tokens`
+  carries, in a design of [their own format](design-tokens.md#the-format). A token such as
+  `color.accent` changes every template that uses it.
+- **The logo:** the `logo` of a [cover](../reference/layout-blocks.md#cover), a block that goes
+  into a section like any other. It takes `mediaType` (`image/png` or `image/jpeg`), `alt` and
+  `content`: the picture as base64. Make that text from a file with
+  `base64 < logo.png | tr -d '\n' > logo.b64` in a POSIX shell, or with
+  `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path logo.png))) | Set-Content logo.b64` in
+  PowerShell. An operator can set one logo for every cover that sends none, with the setting
+  `branding.logo`.
 - **The layout:** the [template](templates.md) the request's `template` names, one of the built-in
   ones or the operator's own.
 

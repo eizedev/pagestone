@@ -53,6 +53,15 @@ suite("errors", () => {
     );
     assert.deepEqual(brief(found), ["/schemaVersion const"]);
   });
+});
+
+suite("fields", () => {
+  test("point a key figure's number format, sent as format, to its field number", () => {
+    const kpi = { type: "kpi", label: "Uptime", value: 1, format: { style: "percent" } };
+    const found = errors(validateReport(report(kpi)));
+    assert.deepEqual(brief(found), ["/sections/0/blocks/0/format additionalProperties"]);
+    assert.match(found[0]?.hint ?? "", /\bnumber\b/);
+  });
 
   test("name each missing and each unknown field", () => {
     const found = errors(validateRequest({ report: report(), colour: 1, font: 2 }));
