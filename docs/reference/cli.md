@@ -58,7 +58,7 @@ a larger one is refused before it is read.
 | `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
 | `--scope <scope>` | `token new` | A [scope](tokens.md#scopes) the token allows. Once per scope; at least one. |
 | `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
-| `--json` | all | Writes an error, or the warnings, as one JSON object to standard error; `token new` and `explain` write their output as one JSON object too. |
+| `--json` | all | Writes an error, or the warnings, as one JSON object to standard error; `token new` and `explain` write their output as one JSON object too, and `validate` its answer for a valid request ([errors](#errors)). |
 | `-h`, `--help` | all | Shows the help of the command. |
 | `--version` | none | Shows the version, on a second line the print browser's build and whether it is installed, and on a third the sandbox level `browser.sandbox` sets. Given without a command. |
 
@@ -266,7 +266,14 @@ pagestone: warning: The axis has no room for all 365 labels: one in every 4 prin
 ```
 
 With `--json`, the warnings are one line `{"warnings":[...]}`, each with the fields of an error's
-item. With `--fail-on warning`, or the operator's `render.failOn` set to `warning`, the same render
+item.
+
+`validate` says that a request is valid on standard output, after its warnings: as text, the line
+`request.json is a valid render request.`; with `--json`, the line the
+[REST API](rest-api.md) answers, `{"valid":true}`, with a `warnings` list when there are any and
+nothing on standard error. A script can read the result or go by the exit code alone.
+
+With `--fail-on warning`, or the operator's `render.failOn` set to `warning`, the same render
 fails with `render-warnings` and exit code 1, and writes no PDF.
 
 ## Exit codes

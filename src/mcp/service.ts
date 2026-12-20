@@ -52,10 +52,18 @@ export interface JobStatus {
   readonly warnings?: readonly RenderWarning[];
 }
 
-/** What validate_report answers for a valid request: with the warnings of what would print. */
+/**
+ * What validate_report answers for a valid request: with the warnings of what would print. REST's
+ * POST /v1/validate and `pagestone validate --json` answer the same.
+ */
 export interface Validity {
   readonly valid: true;
   readonly warnings?: readonly RenderWarning[];
+}
+
+/** The answer for a valid request with these warnings: `warnings` only when there are any. */
+export function validity(warnings: readonly RenderWarning[]): Validity {
+  return warnings.length === 0 ? { valid: true } : { valid: true, warnings };
 }
 
 /** The jobs of one caller: only over HTTP, where a job outlives the call that started it. */

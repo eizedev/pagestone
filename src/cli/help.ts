@@ -78,7 +78,9 @@ and the template are left to render. ${REQUEST}
 Options:
 ${DATA_OPTIONS}
 ${CONFIG_OPTION}
-${JSON_WARNINGS_OPTION}
+  --json              Write an error as one JSON object to standard error. A valid
+                      request is the line {"valid":true} on standard output, with its
+                      "warnings" when it has any.
   -h, --help          Show this help.
 
 Examples:
