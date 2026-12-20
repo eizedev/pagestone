@@ -123,13 +123,16 @@ test("the package's copy of ECharts' build keys its LRU caches with plain names"
   assert.equal(copy.split("this._map=Object.create(null)").length - 1, 2);
 });
 
-test("the release build leaves out the design tokens' source, which only scripts/tokens.ts reads", () => {
+test("the release build leaves out the modules only scripts/ reads: the tokens' source and the configuration schema with its sentences", () => {
   // the files tsc compiles into dist/, after tsconfig.build.json's include, exclude and imports
   const listed = releaseTsc(["--listFilesOnly"], "pipe");
   assert.equal(listed.status, 0, listed.stderr);
   const compiled = listed.stdout.split(/\r?\n/).map((path) => path.replaceAll("\\", "/"));
   assert.ok(compiled.some((path) => path.endsWith("/src/engine/tokens/generated/default.ts")));
   assert.ok(!compiled.some((path) => path.endsWith("/src/engine/tokens/default.ts")));
+  assert.ok(compiled.some((path) => path.endsWith("/src/engine/settings/settings.ts")));
+  assert.ok(!compiled.some((path) => path.endsWith("/src/engine/settings/schema.ts")));
+  assert.ok(!compiled.some((path) => path.endsWith("/src/engine/settings/meanings.ts")));
 });
 
 test("package.json is unreleased and private, or released with its command and changelog section", () => {
@@ -188,4 +191,41 @@ test("the package exports no JavaScript module: they are not public interface", 
   // docs/versioning.md: the modules inside the package can change in any release, so nothing in
   // dist/ can be imported; the commands of bin are the way in
   assert.deepEqual(manifest.exports, { "./package.json": "./package.json" });
+});
+
+test("the Kubernetes manifest runs the image by the digest that was checked", () => {
+  const example = readFileSync(new URL("docker/kubernetes.example.yaml", root), "utf8");
+  const images = [...example.matchAll(/^\s*image: (\S+)/gm)].map(([, image]) => image);
+  assert.deepEqual(images, ["ghcr.io/eizedev/pagestone@sha256:<digest>"]);
+  const page = readFileSync(new URL("docs/getting-started/kubernetes.md", root), "utf8");
+  const check = page.indexOf("(container.md#container-image)");
+  assert.ok(check > 0, "the page checks the image on the container page");
+  assert.ok(
+    check < page.indexOf("kubectl apply"),
+    "the check comes before the manifest is applied",
+  );
+  assert.match(example, /image value with the image whose signature you checked/);
+});
+
+test("the container page runs the release's files and the image of its minor line", () => {
+  // the docs site follows releases, so the page clones the tag of the release people read it for
+  // and runs the image of its line; before the first release, that is 0.1.0. A release pull
+  // request that changes the version changes the page with it.
+  const version = manifest.version === "0.0.0" ? "0.1.0" : manifest.version;
+  const line = version.replace(/\.\d+$/, "");
+  const page = readFileSync(new URL("docs/getting-started/container.md", root), "utf8");
+  // every published tag the page names is the release's minor line
+  const tags = [...page.matchAll(/ghcr\.io\/eizedev\/pagestone:([^\s`"')]+)/g)];
+  assert.ok(tags.length > 0, "the page names the published image");
+  for (const [, tag] of tags) assert.equal(tag, line);
+  assert.ok(
+    page.includes(`docker buildx imagetools inspect ghcr.io/eizedev/pagestone:${line} `),
+    "the first block resolves the published image's digest",
+  );
+  // the signature is checked before anything runs the image
+  assert.ok(page.indexOf('cosign verify "$PAGESTONE_IMAGE"') < page.indexOf("compose.yaml up "));
+  assert.ok(
+    page.includes(`git clone --depth 1 --branch v${version} `),
+    `the page clones v${version}`,
+  );
 });

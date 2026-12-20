@@ -175,6 +175,7 @@ async function contextOf(
       timeZone: locale.timeZone,
       limits: limits.data,
       total: limits.dataTotal,
+      warn,
       ...(options.contents === undefined ? {} : { contents: options.contents }),
     }),
   );

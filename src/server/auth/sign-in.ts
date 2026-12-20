@@ -21,6 +21,7 @@ import type { ReadyState } from "../readiness.ts";
 import type { Said } from "../requests.ts";
 import { addressProblem } from "./discovery.ts";
 import { isJwt, issuersOf, type Issuers } from "./issuers.ts";
+import type { AuthReason } from "./refusal.ts";
 
 /** One configured token, ready to compare: its entry, the bytes of its hash and its scopes. */
 interface Key {
@@ -119,8 +120,13 @@ function challenge(fields: string[], metadata: string | undefined): string {
   return all.length === 0 ? "Bearer" : `Bearer ${all.join(", ")}`;
 }
 
-/** The problem of a request without a known, valid token; `sent` when it sent one. */
-function unauthenticated(sent: boolean, metadata?: string): HttpProblem {
+/**
+ * The problem of a request without a known, valid token. `reason` goes into `said` for the log line
+ * only: the answer is the same for every token it refuses.
+ */
+function unauthenticated(said: Said, reason: AuthReason, metadata?: string): HttpProblem {
+  said.authReason = reason;
+  const sent = reason !== "no_token";
   return new HttpProblem(
     {
       code: "sign-in-required",
@@ -133,11 +139,11 @@ function unauthenticated(sent: boolean, metadata?: string): HttpProblem {
 }
 
 /** The bearer token `message` sends, or a 401. */
-function bearerOf(message: IncomingMessage, metadata: string | undefined): string {
+function bearerOf(message: IncomingMessage, said: Said, metadata: string | undefined): string {
   const header = message.headers.authorization;
-  if (header === undefined) throw unauthenticated(false, metadata);
+  if (header === undefined) throw unauthenticated(said, "no_token", metadata);
   const token = BEARER.exec(header)?.[1];
-  if (token === undefined) throw unauthenticated(true, metadata);
+  if (token === undefined) throw unauthenticated(said, "malformed", metadata);
   return token;
 }
 
@@ -145,17 +151,20 @@ function bearerOf(message: IncomingMessage, metadata: string | undefined): strin
  * The configured static token `token` is, or a 401. Its hash is compared with every configured
  * hash in constant time, the loop never ends early, so the answer takes as long whichever entry
  * matches, or none. An expired token gets the same answer as an unknown one, so the answer does
- * not tell whether a guessed token once existed.
+ * not tell whether a guessed token once existed; only its log line names it.
  */
-function keyOf(token: string, signIn: SignIn, metadata: string | undefined): Key {
+function keyOf(token: string, signIn: SignIn, said: Said, metadata: string | undefined): Key {
   const hash = tokenHash(token);
   let found: Key | undefined;
   for (const key of signIn.keys) {
     const equal = timingSafeEqual(hash, key.hash);
     if (equal && found === undefined) found = key;
   }
-  if (found === undefined || isExpired(found.entry, new Date())) {
-    throw unauthenticated(true, metadata);
+  if (found === undefined) throw unauthenticated(said, "unknown_token", metadata);
+  if (isExpired(found.entry, new Date())) {
+    // its name, for the operator to renew it: the caller holds the token itself
+    said.caller = found.entry.name;
+    throw unauthenticated(said, "expired", metadata);
   }
   return found;
 }
@@ -171,7 +180,7 @@ async function issuerScopes(
   metadata: string | undefined,
 ): Promise<Set<Scope>> {
   const verdict = await issuers.verify(token);
-  if (verdict.kind === "refused") throw unauthenticated(true, metadata);
+  if (verdict.kind === "refused") throw unauthenticated(said, verdict.reason, metadata);
   if (verdict.kind === "not-loaded") {
     throw new HttpProblem(
       {
@@ -202,12 +211,12 @@ export async function authorize(
   metadata?: string,
 ): Promise<void> {
   if (signIn === undefined) return;
-  const token = bearerOf(message, metadata);
+  const token = bearerOf(message, said, metadata);
   let scopes: ReadonlySet<Scope>;
   if (signIn.issuers !== undefined && isJwt(token)) {
     scopes = await issuerScopes(token, signIn.issuers, said, metadata);
   } else {
-    const key = keyOf(token, signIn, metadata);
+    const key = keyOf(token, signIn, said, metadata);
     said.caller = key.entry.name;
     scopes = key.scopes;
   }

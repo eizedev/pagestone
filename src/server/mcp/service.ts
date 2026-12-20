@@ -13,6 +13,7 @@ import {
   type StoredPdf,
   type ToolProblem,
   type Validity,
+  validity,
 } from "../../mcp/index.ts";
 import type { JobRecord } from "../jobs/store.ts";
 import { statusOf } from "../jobs/routes.ts";
@@ -134,7 +135,7 @@ async function checked(
   // a check its client cancels stops, as a render does (decision on #40)
   const warnings = await check(sent, routes, stop, at.caller, { stopRender: true });
   at.warned(warnings);
-  return warnings.length === 0 ? { valid: true } : { valid: true, warnings };
+  return validity(warnings);
 }
 
 /** The job tools of `at`: REST's jobs, each answered with its status. */
@@ -171,5 +172,11 @@ export function httpService(routes: Routes, at: McpCaller): McpService {
     validate: (request, signal) => outcome(() => checked(routes, at, request, signal), routes, at),
     render: (request, signal) => outcome(() => renderKept(routes, at, request, signal), routes, at),
     jobs: jobsOf(routes, at),
+    refused: (problem) => {
+      const error = new HttpProblem(problem);
+      const typed = toolProblem(error, routes);
+      at.failed(typed, error);
+      return typed;
+    },
   };
 }

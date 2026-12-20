@@ -30,16 +30,23 @@ Check each on your cluster before the first report ([check it](#check)).
 ## Set it up { #setup }
 
 1. Put the seccomp profile on every node the pod may run on ([seccomp](#seccomp)).
-2. Make a token and note its `sha256`. The token itself goes to your callers:
+2. Check the image's signature: run the commands of the
+   [container image](container.md#container-image) section from `digest=` to `cosign verify`, in
+   the shell you go on in. The tag in the first of them is the release's minor line. Go on only if
+   `cosign` reports the signature as verified. `PAGESTONE_IMAGE` then names the image by the digest
+   that was checked. The pod runs that digest, not a tag, so a node that pulls again gets the same
+   image.
+3. Make a token and note its `sha256`. The token itself goes to your callers:
 
     ```bash
-    docker run --rm --entrypoint pagestone ghcr.io/eizedev/pagestone:<version> \
+    docker run --rm --entrypoint pagestone "$PAGESTONE_IMAGE" \
       token new --name reports --scope render
     ```
 
-3. In a copy of the manifest, replace what its header lists: the image's version, the host name
-   `reports.example.com`, the token's `sha256` and the namespace of your ingress controller.
-4. Apply it:
+4. In a copy of the manifest, replace what its header lists. The whole `image:` value becomes what
+   `echo "$PAGESTONE_IMAGE"` prints, and the comment above it the tag you checked. Then the host
+   name `reports.example.com`, the token's `sha256` and the namespace of your ingress controller.
+5. Apply it:
 
     ```bash
     kubectl apply -f kubernetes.yaml
@@ -179,6 +186,7 @@ use `/v1/render` only.
 
 ## Update { #update }
 
-Change the image's tag or digest and apply again. The new pod starts its browser and becomes ready;
-the old one finishes the requests that wait for their answer within the grace period. Its jobs are
-cancelled and gone with it, so their callers get 404.
+Check the new image as in [setup](#setup), put the new `image:` value and its tag into the
+manifest, and apply again. The new pod starts its browser and becomes ready; the old one finishes
+the requests that wait for their answer within the grace period. Its jobs are cancelled and gone
+with it, so their callers get 404.

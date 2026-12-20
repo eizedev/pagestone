@@ -17,12 +17,12 @@ function meets(value: Decimal, target: Decimal, better: "higher" | "lower"): boo
 }
 
 export function renderKpi(block: KpiBlock, context: BlockContext): Html {
-  const show = formatOf(context.locale, block.format, "/format");
+  const show = formatOf(context.locale, block.number, "/number");
   const value = decimalValue(block.value, "/value");
   const head = markup`<div class="ps-kpi-label">${block.label}</div><div class="ps-kpi-value">${show(value)}</div>`;
   if (block.target === undefined) return markup`<div class="ps-kpi">${head}</div>`;
   const target = decimalValue(block.target.value, "/target/value");
-  const signed = formatOf(context.locale, block.format, "/format", { signed: true });
+  const signed = formatOf(context.locale, block.number, "/number", { signed: true });
   const state = meets(value, target, block.target.better ?? "higher") ? "met" : "missed";
   const difference = subtractDecimal(value, target);
   // a deviation that rounds to zero keeps its sign, so it says what the mark says; only an exact

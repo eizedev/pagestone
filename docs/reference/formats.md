@@ -7,10 +7,12 @@ description: The number and date formats of tables, key figures, key-value pairs
 
 A [table](blocks.md#table)'s columns, a [key figure](blocks.md#key-figure),
 [key-value pairs](blocks.md#key-value-pairs) (also a cover's details) and a
-[chart](blocks.md#chart) take a format that says how their numbers or dates show.
+[chart](blocks.md#chart) take a format that says how their numbers or dates show. The field
+`number` holds a number format, and `date` a date format; a key figure has only `number`.
 [Line items](blocks.md#line-items) take none: they show amounts in their currency and read
-quantities and prices as [exact numbers](#exact-numbers). A [pivot](blocks.md#pivot) uses
-pivotkit's formats. How a format looks in each language is on the
+quantities and prices as [exact numbers](#exact-numbers). A [pivot](blocks.md#pivot)'s
+measures take [pivotkit's formats](https://pivotkit.eize.dev/concepts/values/) instead: a name such as `"format": "percent100:2"`, not these
+objects. How a format looks in each language is on the
 [locale page](../concepts/locale.md#formats).
 
 ## Number formats

@@ -52,7 +52,8 @@ export const LARGEST = {
     LIMITS.lineItems,
   ),
   text: 2 * Math.max(LIMITS.text, LIMITS.address),
-  // a group's tokens and groups, and its $type and $description
+  // a group's tokens and groups, and its $type and $description; also the most fields
+  // validateWith reads, such as an MCP tool's arguments
   fields: LIMITS.tokensPerGroup + 2,
   name: LIMITS.name,
 };
@@ -88,9 +89,9 @@ const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
  * on it: it nests deeper than LIMITS.depth; holds text that is not well-formed Unicode or a number
  * that is not finite (JSON.parse reads `1e999` as Infinity); holds more than LIMITS.values values,
  * or a list, a text or an object larger than any schema allows, except a data set's or a block's
- * content, each with its limit in the message; or a field name no schema has. Field names are checked before they become part of a path, so an
- * error never echoes a long or control-laden name. Walked without recursion, so no input
- * overflows the stack.
+ * content, each with its limit in the message; or a field name no schema has. Field names are
+ * checked before they become part of a path, so an error never echoes a long or control-laden
+ * name. Walked without recursion, so no input overflows the stack.
  */
 function unreadable(document: unknown, file: SchemaFile): SchemaError | undefined {
   const stack: [unknown, number, string][] = [[document, 0, ""]];
@@ -102,10 +103,8 @@ function unreadable(document: unknown, file: SchemaFile): SchemaError | undefine
     if (refused !== undefined) return withViewHint(refused, path);
     if (typeof value !== "object" || value === null) continue;
     for (const [key, inner] of Object.entries(value)) {
-      if (!key.isWellFormed()) return { ...UNREADABLE.unicode, path };
-      // in characters, as the schemas count; the first test spares the count for short names
-      const long = key.length > LARGEST.name && Array.from(key).length > LARGEST.name;
-      if (long || FOREIGN_NAME.test(key)) return { ...UNREADABLE.name, path };
+      const name = unreadableName(key);
+      if (name !== undefined) return { ...name, path };
       stack.push([inner, depth + 1, `${path}/${escape(key)}`]);
     }
   }
@@ -116,6 +115,14 @@ function unreadable(document: unknown, file: SchemaFile): SchemaError | undefine
 function withViewHint(refused: SchemaError, path: string): SchemaError {
   const inView = refused.code === "maxSize" && PIVOT_VIEW.test(path);
   return { ...refused, path, ...(inView ? { hint: SMALLER_IN_VIEW } : {}) };
+}
+
+/** Why a field name cannot become part of a path: not well-formed Unicode, too long or foreign. */
+function unreadableName(key: string): SchemaError | undefined {
+  if (!key.isWellFormed()) return UNREADABLE.unicode;
+  // in characters, as the schemas count; the first test spares the count for short names
+  const long = key.length > LARGEST.name && Array.from(key).length > LARGEST.name;
+  return long || FOREIGN_NAME.test(key) ? UNREADABLE.name : undefined;
 }
 
 /**
@@ -339,4 +346,32 @@ export function validateRequest(
   options: ValidateOptions = {},
 ): Validation<RenderRequest> {
   return check(REQUEST_FILE, document, "/tokens", options);
+}
+
+const ownValidators = new WeakMap<object, Validator>();
+
+/**
+ * Checks a document against `schema`, a schema of one object that refers to no other, such as the
+ * arguments of an MCP tool: every error with its path, its keyword and a hint, as for the
+ * documents above. `name` stands for the schema in each error's schemaPath. Its fields' names and
+ * their number are checked first, as unreadable() checks them, so no error echoes a long or
+ * control-laden name. Values below the top are not pre-checked: the schema must not walk into
+ * them, and whoever reads one bounds it, as validateRequest bounds a tool's request.
+ */
+export function validateWith<T>(schema: object, name: string, document: unknown): Validation<T> {
+  const names = typeof document === "object" && document !== null ? Object.keys(document) : [];
+  if (names.length > LARGEST.fields) return { valid: false, errors: [UNREADABLE.object] };
+  for (const key of names) {
+    const refused = unreadableName(key);
+    if (refused !== undefined) return { valid: false, errors: [refused] };
+  }
+  let found = ownValidators.get(schema);
+  if (found === undefined) {
+    found = new Validator(schema, "2020-12", false);
+    ownValidators.set(schema, found);
+  }
+  const output = found.validate(document);
+  if (output.valid) return { valid: true, value: document as T };
+  const set = { schemas: { [name]: schema }, root: name };
+  return { valid: false, errors: capped(schemaErrors(output.errors, document, set)) };
 }

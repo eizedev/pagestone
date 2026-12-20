@@ -18,7 +18,8 @@ line, a REST service and an MCP server, as an npm package and a container image.
   blocks), optional design tokens, a template by name, data sets and the locale. Every part has a
   JSON Schema, and a bad request is answered with every error, its path and a hint.
 - [Data sets](https://pagestone.dev/concepts/data/) in JSON or CSV, inline or as files, with
-  column types, exact decimals and limits on their size.
+  column types, exact decimals and limits on their size. The warning `data-delimiter` says when a
+  CSV reads as one column that another delimiter would split.
 - [Text](https://pagestone.dev/concepts/text/) from Markdown or HTML fragments, sanitised to a
   fixed allowlist. The warning `text-content-dropped` counts what sanitising removed.
 - [Pictures](https://pagestone.dev/reference/blocks/#image) as PNG, JPEG or SVG, sent in the
@@ -44,7 +45,8 @@ line, a REST service and an MCP server, as an npm package and a container image.
   zone separately, never taken from the machine.
 - [Bundled fonts](https://pagestone.dev/concepts/templates/): Inter and JetBrains Mono for Latin
   text, and DejaVu Sans for Greek, Cyrillic, Hebrew and symbols, embedded in each PDF. Diagrams and
-  SVG drawings carry only the body font.
+  SVG drawings carry only the body font. A design that names another family first warns with
+  `text-font-unavailable`.
 - [Warnings](https://pagestone.dev/reference/problems/) beside the PDF when a report prints but
   looks poor, and errors with a code only when it cannot print. Every code is on the problems page
   and in `pagestone explain <code>`, with the exit code and HTTP status it leads to.

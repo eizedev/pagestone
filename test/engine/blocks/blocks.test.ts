@@ -37,7 +37,7 @@ const uptime: KpiBlock = {
   type: "kpi",
   label: "Uptime",
   value: 99.95,
-  format: { style: "percent", digits: 2 },
+  number: { style: "percent", digits: 2 },
   target: { value: 99.9, label: "Target" },
 };
 
@@ -47,7 +47,7 @@ suite("key figures", () => {
       type: "kpi",
       label: "Uptime",
       value: 99.95,
-      format: { style: "percent", digits: 2 },
+      number: { style: "percent", digits: 2 },
     };
     assert.equal(
       render(plain),
@@ -80,7 +80,7 @@ suite("key figures", () => {
         type: "kpi",
         label: "Kosten",
         value: "1234567890123456789.05",
-        format: { style: "currency", currency: "CHF" },
+        number: { style: "currency", currency: "CHF" },
         target: { value: "1234567890123456789", label: "Budget", better: "lower" },
       },
       { locale: swiss },
@@ -142,11 +142,11 @@ suite("key figures that cannot be shown", () => {
   test("a value or format the schema lets through but the renderer cannot use names its field", () => {
     fails(() => render({ ...uptime, value: "1e3" }), "block-value", "/value");
     fails(() => render({ ...uptime, value: 1e30 }), "block-value", "/value");
-    fails(() => render({ ...uptime, format: { style: "currency" } }), "block-format", "/format");
+    fails(() => render({ ...uptime, number: { style: "currency" } }), "block-format", "/number");
     fails(
-      () => render({ ...uptime, format: { style: "currency", currency: "XYZ" } }),
+      () => render({ ...uptime, number: { style: "currency", currency: "XYZ" } }),
       "block-format",
-      "/format",
+      "/number",
     );
   });
 
