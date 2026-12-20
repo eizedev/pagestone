@@ -88,6 +88,20 @@ suite("the look of a diagram", () => {
   });
 });
 
+suite("the lengths of a diagram", () => {
+  test("reads the body size in every unit and with every digit a token takes", () => {
+    for (const [value, unit] of [
+      [0.5, "rem"],
+      [23.799999999999997, "pt"],
+    ] as const) {
+      const tree = {
+        font: { size: { body: { $type: "dimension", $value: { value, unit } } } },
+      } as unknown as TokenGroup;
+      assert.equal(diagramTheme(tree).fontSize, cssPixels({ value, unit }));
+    }
+  });
+});
+
 suite("a report's diagrams in its design", () => {
   const report: Report = {
     schemaVersion: 1,

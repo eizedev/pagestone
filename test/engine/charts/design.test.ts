@@ -158,17 +158,25 @@ suite("chart lengths", () => {
     assert.match(await render(chart, { design }), /<svg/);
   });
 
-  test("refuses a negative length and one beyond 1000 px", () => {
-    for (const value of [-1, 751]) {
-      const tree = {
-        font: { size: { kpi: { $type: "dimension", $value: { value, unit: "pt" } } } },
-      } as const;
+  test("reads a length up to 1000 px, and refuses a negative one and one beyond", () => {
+    const kpi = (value: number, unit: "pt" | "rem") =>
+      chartTheme(
+        chartDesign({
+          font: { size: { kpi: { $type: "dimension", $value: { value, unit } } } },
+        } as const),
+      ).size.value;
+    assert.equal(kpi(62.5, "rem"), 1000);
+    for (const [value, unit] of [
+      [-1, "pt"],
+      [62.50001, "rem"],
+    ] as const) {
       assert.throws(
-        () => chartTheme(chartDesign(tree)),
+        () => kpi(value, unit),
         (error: unknown) =>
           error instanceof ChartError &&
           error.code === "chart-design" &&
           error.message.startsWith("font.size.kpi must be a length from 0 to"),
+        `${String(value)}${unit}`,
       );
     }
   });

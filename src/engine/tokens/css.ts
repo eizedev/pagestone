@@ -3,7 +3,7 @@
 import type { ResolvedToken, TokenGroup } from "./dtcg.ts";
 import { resolveTokens } from "./dtcg.ts";
 import type { ColorValue, DimensionValue, FontFamilyValue } from "./values.ts";
-import { FONT_NAME_PATTERN, valueFits } from "./values.ts";
+import { DIMENSION_UNITS, FONT_NAME_PATTERN, valueFits, type DimensionUnit } from "./values.ts";
 
 /** The prefix of every custom property. Token names are public interface (docs/versioning.md). */
 const CSS_PREFIX = "--ps-";
@@ -46,6 +46,15 @@ function colorCss({ components, alpha }: ColorValue): string {
 
 function dimensionCss({ value, unit }: DimensionValue): string {
   return `${String(finite(value))}${unit}`;
+}
+
+// the text dimensionCss writes: every digit of the number, in exponent form for a tiny one
+const DIMENSION = new RegExp(`^(-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)(${DIMENSION_UNITS.join("|")})$`);
+
+/** The length in the CSS text of a dimension token, as dimensionCss writes it, or undefined. */
+export function readDimension(text: unknown): DimensionValue | undefined {
+  const match = typeof text === "string" ? DIMENSION.exec(text) : null;
+  return match ? { value: Number(match[1]), unit: match[2] as DimensionUnit } : undefined;
 }
 
 const FONT_NAME = new RegExp(FONT_NAME_PATTERN, "u");

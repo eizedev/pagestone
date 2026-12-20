@@ -200,8 +200,9 @@ line's outline is a wider line beneath it, with its dash. A value printed on a f
 
 A colour token with an `alpha` below 1 fails with `chart-design` at the token, such as
 `/tokens/tokens/color/chart/1`: the contrast above cannot be judged on a fill the page shows
-through. So does a font family that is not plain names, and a length below 0 or beyond 1000 `px`
-(750 `pt`); a chart reads a length in every unit the [design tokens](design-tokens.md) take.
+through. So does a font family that is not plain names, and a length beyond 1000 `px`: 750 `pt`,
+about 264.6 `mm` or 62.5 `rem`. Below that, a chart reads a length in every unit and with every
+digit the [design tokens](design-tokens.md) take.
 
 ### Telling series apart
 

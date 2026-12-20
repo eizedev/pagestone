@@ -1,10 +1,8 @@
 // The default design's tokens as numbers, read from the CSS text the generator wrote
 // (generated/default.ts): for code that reckons with a token where the request's design has none.
-import { cssName } from "./css.ts";
+import { cssName, readDimension } from "./css.ts";
 import { tokens as defaults } from "./generated/default.ts";
-import { DIMENSION_UNITS, points, type DimensionUnit } from "./values.ts";
-
-const LENGTH = new RegExp(`^(-?\\d+(?:\\.\\d+)?)(${DIMENSION_UNITS.join("|")})$`);
+import { points } from "./values.ts";
 
 /** The default design's node at `path`: the CSS text of a token, a group, or undefined. */
 function nodeAt(path: readonly string[]): unknown {
@@ -25,9 +23,9 @@ export function defaultText(path: readonly string[]): string | undefined {
 /** A length of the default design, in points. */
 export function defaultLength(name: string): number {
   const text = defaultText(name.split("."));
-  const match = text === undefined ? null : LENGTH.exec(text);
-  if (match === null) throw new Error(`The default design has no length ${name}`);
-  return points({ value: Number(match[1]), unit: match[2] as DimensionUnit });
+  const length = readDimension(text);
+  if (length === undefined) throw new Error(`The default design has no length ${name}`);
+  return points(length);
 }
 
 /** A number of the default design, such as a line height. */

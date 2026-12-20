@@ -67,8 +67,9 @@ sizes for parts of their text, such as the title of a quadrant chart. Parts the 
 such as the notes of a sequence diagram, keep Mermaid's own colours.
 
 A diagram refuses the same values as a chart: a colour with alpha, a font name with other
-characters than letters, digits, spaces, `_` and `-`, and a length below 0 or beyond 1000 `px`. One
-fails the request with `diagram-design` at the token, where a chart fails with `chart-design`. A check fails it as well, without drawing.
+characters than letters, digits, spaces, `_` and `-`, and a length beyond 1000 `px`
+([charts](charts.md#design)). One fails the request with `diagram-design` at the token, where a
+chart fails with `chart-design`. A check fails it as well, without drawing.
 
 The diagram is measured and drawn in the body font, and the image carries the bundled Inter with
 it, so its text fits its boxes in the PDF too ([fonts](templates.md#fonts)). It carries Inter only:

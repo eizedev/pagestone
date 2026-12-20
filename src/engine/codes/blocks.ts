@@ -98,9 +98,9 @@ export const BLOCK_CODES = inArea(
     ),
     "chart-design": entry(
       "critical",
-      "A design token the chart cannot use, such as a colour in a form it does not read.",
-      "Give the token in a form the design tokens take.",
-      { see: "concepts/design-tokens.md" },
+      "A design token the chart cannot use: a colour with alpha, a font name that is not plain, or a length beyond 1000 px.",
+      "Give the token an opaque colour, a plain font name or a length up to 1000 px.",
+      { see: "concepts/charts.md#design" },
     ),
     "chart-output-too-large": entry(
       "critical",
@@ -138,8 +138,8 @@ export const BLOCK_CODES = inArea(
     ),
     "diagram-design": entry(
       "critical",
-      "A design token a diagram cannot use, such as a colour with alpha or a font name with other characters than letters, digits, spaces, `_` and `-`.",
-      "Give the token an opaque colour or a plain font name.",
+      "A design token a diagram cannot use: a colour with alpha, a font name with other characters than letters, digits, spaces, `_` and `-`, or a length beyond 1000 px.",
+      "Give the token an opaque colour, a plain font name or a length up to 1000 px.",
       { see: "concepts/diagrams.md#the-design" },
     ),
     "diagram-source-too-large": entry(
