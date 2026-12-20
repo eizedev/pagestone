@@ -4,7 +4,7 @@
 // reach any host (webhooks/start.ts) and a lowered sandbox (sandbox.ts), which also counts a server
 // on loopback as reached from other machines when its settings name an address beyond it.
 import { isIP } from "node:net";
-import type { Branding, Settings } from "../engine/index.ts";
+import type { Settings } from "../engine/index.ts";
 import { openSandboxProblem } from "./sandbox.ts";
 import { openWebhooksProblem } from "./webhooks/start.ts";
 
@@ -39,7 +39,6 @@ function reachedThrough(settings: Settings): string | undefined {
  */
 export function openServer(
   settings: Settings,
-  branding: Branding,
   signedIn: boolean,
 ): { open: boolean; reach?: string; problem?: string; docs?: string } {
   const { host, allowUnauthenticated } = settings.server;
@@ -54,9 +53,9 @@ export function openServer(
   const through = signedIn || open ? undefined : reachedThrough(settings);
   const reach = open ? "it listens beyond loopback (server.host)" : through;
   const result = reach === undefined ? { open } : { open, reach };
-  const webhooks = openWebhooksProblem(settings, branding, { open, host });
+  const webhooks = openWebhooksProblem(settings, { open, host });
   if (webhooks !== undefined) return { ...result, problem: webhooks };
-  const sandbox = openSandboxProblem(settings, branding, { reach });
+  const sandbox = openSandboxProblem(settings, { reach });
   if (sandbox === undefined) return result;
   const { message, docs } = sandbox;
   return docs === undefined

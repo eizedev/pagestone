@@ -109,10 +109,12 @@ the folder:
   `Trial` and one section that holds one empty block. The second time it gets no title and none of
   the template's optional fields, and two sections: one with a title and no block, one with a block
   and no title. So Liquid that does not parse, or a variable or a partial that does not exist,
-  stops the start rather than the first report. The problem names the file, line and column, not
-  the variable; most often it is an optional value printed without `{% if %}`. A template must print
-  such short reports too: guard a second section with `{% if sections.size > 1 %}`. What only
-  longer content reaches shows when that report renders.
+  stops the start rather than the first report. The problem names the file, line and column. When
+  the missing variable is a field a contract can name, the problem names it too: an optional field
+  printed without `{% if %}`, or one the contract leaves out. It names no other variable, since a
+  problem never quotes the template. A template must print such short reports too: guard a second
+  section with `{% if sections.size > 1 %}`. What only longer content reaches shows when that
+  report renders.
 
 A folder or a template that cannot be used is a wrong setting: the server does not start, and
 `render`, `validate` and `mcp` stop with [`settings-invalid`](cli.md#errors). The

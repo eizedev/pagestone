@@ -168,7 +168,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
     return refuse(signIn.problem, "settings-invalid");
   const { host } = settings.server;
   // without sign-in, beyond loopback: refused, or allowed with a warning (open.ts)
-  const opened = openServer(settings, settings.branding, signIn !== undefined);
+  const opened = openServer(settings, signIn !== undefined);
   const { open, reach, problem } = opened;
   if (problem !== undefined) return refuse(problem, undefined, opened.docs);
   for (const { name, expires } of expiredTokens(signIn, new Date())) {
@@ -249,12 +249,11 @@ function routesOf(
   const renderer = {
     engine,
     settings,
-    branding,
     logo,
     slots: new Slots(slots),
     times: new RenderTimes(),
   };
-  const using = { settings, branding, log, means: webhookMeans };
+  const using = { settings, log, means: webhookMeans };
   const webhooks = webhooksOf(webhookKeys, using, (id, webhook) => {
     jobs.recordWebhook(id, webhook).catch(() => undefined);
   });
