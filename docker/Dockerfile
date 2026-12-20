@@ -8,8 +8,8 @@
 #   docker build --file docker/Dockerfile --tag pagestone .
 #
 # The base image is pinned by the digest of its multi-platform index, so amd64 and arm64 build from
-# the same release; Dependabot raises it, in the stage "base" and in the docs stage alike. Its Node.js major version is the one of .node-version
-# (test/repository/node-version.test.ts). Debian 13 (trixie) rather than 12: 13 has regular
+# the same release; Dependabot raises it, in the stage "base" and in the docs stage alike. Its
+# Node.js major version is the one of .node-version (test/repository/node-version.test.ts). Debian 13 (trixie) rather than 12: 13 has regular
 # security support. Slim, with its shell and package tools, rather than distroless: the image runs
 # without root on a read-only root, so nothing can install with them, and scanners recognise the
 # packages from dpkg's records; Chromium's libraries change with its versions, which a distroless
@@ -101,9 +101,9 @@ COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
 COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
 ADD --checksum=sha256:31e9b7ef865d7459215f16cf972334564e68f38a6b58a9ed94fdf74da63ed0cd https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
-# The image names no address of its own, so nothing names pagestone.dev as its home. llms.txt needs a site_url,
-# and Zensical takes only a full address, so the build gets the placeholder http://docs.invalid/docs/,
-# a name reserved never to resolve. Afterwards each link to it in llms.txt and the pages' Markdown
+# The image names no address of its own, so nothing names pagestone.dev as its home. llms.txt needs
+# a site_url, and Zensical takes only a full address, so the build gets the placeholder
+# http://docs.invalid/docs/, a name reserved never to resolve. Afterwards each link to it in llms.txt and the pages' Markdown
 # files becomes relative to its file, so the links hold under a path prefix of a proxy too. The pages
 # carry no link preview tags (overrides/main.html adds them only for an https:// site_url), their
 # canonical links are taken out, and the sitemap and robots.txt, which need the site's address and
