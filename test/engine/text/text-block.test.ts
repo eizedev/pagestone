@@ -1,6 +1,7 @@
 // A text block from start to end: both formats through the one sanitising path, and its limits.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { CODES } from "../../../src/engine/codes/index.ts";
 import { TEXT_LIMITS, TextLimitError } from "../../../src/engine/text/limits.ts";
 import { renderTextBlock, type TextFormat } from "../../../src/engine/text/text-block.ts";
 
@@ -103,5 +104,21 @@ suite("tables", () => {
     assert.throws(() => html(`<table><tr><th>a</th>${"<td>x</td>".repeat(4)}</tr></table>`), {
       code: "text-table-too-large",
     });
+  });
+});
+
+suite("the message of a limit", () => {
+  test("a source over the limit says its size and the limit in KiB, and what to do", () => {
+    const content = "x".repeat(3 * 1024 * 1024);
+    assert.throws(
+      () => render("markdown", content),
+      (error: unknown) => {
+        assert.ok(error instanceof TextLimitError);
+        assert.match(error.message, /\b3072 KiB\b.*\b256 KiB\b/);
+        assert.ok(error.message.endsWith(CODES["text-source-too-large"].action), error.message);
+        assert.match(error.message, /limits\.text\.sourceBytes/);
+        return true;
+      },
+    );
   });
 });

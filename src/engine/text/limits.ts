@@ -2,6 +2,7 @@
 // block from taking the time or memory of the whole job. These are the defaults; the operator sets
 // them (limits.text.*, settings/settings.ts), never a caller, and docs/concepts/text.md says what
 // raising them costs.
+import { CODES } from "../codes/index.ts";
 
 /** The limits one text block is checked against. */
 export interface TextLimits {
@@ -44,17 +45,48 @@ export type TextLimitCode =
   | "text-nesting-too-deep";
 
 /**
+ * A size in KiB with one decimal, rounded `up` or down, without a trailing ".0": 256, 3072.5.
+ * Below 1 KiB it stays in bytes, so a small limit does not read as 0.
+ */
+function kib(bytes: number, up: boolean): string {
+  if (bytes < 1024) return `${String(bytes)} bytes`;
+  const tenths = (up ? Math.ceil : Math.floor)((bytes / 1024) * 10);
+  return `${String(tenths / 10)} KiB`;
+}
+
+/**
+ * What each limit counts, as a message says it: the limit, and what was counted where the check
+ * knows it. Sizes are in KiB, so a limit reads as the setting's docs give it.
+ */
+const SAYS: Readonly<Record<TextLimitCode, (limit: number, counted?: number) => string>> = {
+  "text-source-too-large": (limit, counted) =>
+    counted === undefined
+      ? `The text has more Markdown or HTML than its limit of ${kib(limit, false)}.`
+      : `The text has ${kib(counted, true)} of Markdown or HTML; the limit is ${kib(limit, false)}.`,
+  "text-output-too-large": (limit, counted) =>
+    counted === undefined
+      ? `The text makes more HTML than its limit of ${kib(limit, false)}.`
+      : `The text makes ${kib(counted, true)} of HTML; the limit is ${kib(limit, false)}.`,
+  "text-table-too-large": (limit) =>
+    `The tables of the text have more than ${String(limit)} cells, the limit.`,
+  "text-nesting-too-deep": (limit) =>
+    `The text nests its elements more than ${String(limit)} levels deep, the limit.`,
+};
+
+/**
  * A text block over one of its limits. The job fails with it; nothing of the block is printed.
- * `path` points into the block at its content, as a BlockError's does; renderDocument puts the
- * block's place in the report in front of it.
+ * Its message says what was over which limit, in KiB for a size, and what to do: the action of
+ * its code (codes/), which names the setting. `path` points into the block at its content, as a
+ * BlockError's does; renderDocument puts the block's place in the report in front of it.
  */
 export class TextLimitError extends Error {
   readonly code: TextLimitCode;
   readonly limit: number;
   path = "/content";
 
-  constructor(code: TextLimitCode, limit: number) {
-    super(`${code}: the limit is ${String(limit)}`);
+  /** `counted` is what the check counted, where it knows it, such as the source's bytes. */
+  constructor(code: TextLimitCode, limit: number, counted?: number) {
+    super(`${SAYS[code](limit, counted)} ${CODES[code].action}`);
     this.name = "TextLimitError";
     this.code = code;
     this.limit = limit;
