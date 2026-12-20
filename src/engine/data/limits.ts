@@ -27,7 +27,7 @@ export const DATA_LIMITS: DataLimits = Object.freeze({
 
 /**
  * `defaults` with the given limits in their place, checked as renderPdf checks them (limitsWith),
- * but refused as a DataError `option`, the error of a data reader's options.
+ * but refused as a DataError `data-option`, the error of a data reader's options.
  */
 export function dataLimitsWith<T extends { readonly [K in keyof T]: number }>(
   defaults: T,
@@ -37,7 +37,7 @@ export function dataLimitsWith<T extends { readonly [K in keyof T]: number }>(
   try {
     return limitsWith(defaults, given, { option });
   } catch (error) {
-    if (error instanceof RangeError) throw dataError("option", `The option ${error.message}.`);
+    if (error instanceof RangeError) throw dataError("data-option", `The option ${error.message}.`);
     throw error;
   }
 }
@@ -51,7 +51,7 @@ export function limitsOf(given: Partial<DataLimits> = {}): DataLimits {
 export function checkBytes(size: number, limits: DataLimits): void {
   if (size > limits.bytes) {
     throw dataError(
-      "too-large",
+      "data-too-large",
       `The data has ${String(size)} bytes; the limit is ${String(limits.bytes)}. Nothing was read.`,
     );
   }
@@ -62,7 +62,7 @@ export function checkColumns(count: number, limits: DataLimits, line?: number): 
   if (count > limits.columns) {
     const place = line === undefined ? {} : { line };
     throw dataError(
-      "too-many-columns",
+      "data-too-many-columns",
       `The data has more than ${String(limits.columns)} columns, the limit. Nothing was read.`,
       place,
     );
@@ -73,13 +73,13 @@ export function checkColumns(count: number, limits: DataLimits, line?: number): 
 export function checkRows(rows: number, columns: number, limits: DataLimits): void {
   if (rows > limits.rows) {
     throw dataError(
-      "too-many-rows",
+      "data-too-many-rows",
       `The data has more than ${String(limits.rows)} rows, the limit. Nothing was read.`,
     );
   }
   if (rows * columns > limits.cells) {
     throw dataError(
-      "too-many-cells",
+      "data-too-many-cells",
       `The data has more than ${String(limits.cells)} cells (rows times columns), the limit. Nothing was read.`,
     );
   }

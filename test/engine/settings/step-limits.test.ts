@@ -53,30 +53,30 @@ test("a setting reaches the render: the limits of each data set and of all of th
   await checkUnder({}, request([TABLE]));
   await assert.rejects(
     checkUnder({ PAGESTONE_LIMITS_DATA_ROWS: "2" }, request([TABLE])),
-    (error) => error instanceof DataError && error.code === "too-many-rows",
+    (error) => error instanceof DataError && error.code === "data-too-many-rows",
   );
   await assert.rejects(
     checkUnder({ PAGESTONE_LIMITS_DATA_COLUMNS: "2" }, request([TABLE])),
-    (error) => error instanceof DataError && error.code === "too-many-columns",
+    (error) => error instanceof DataError && error.code === "data-too-many-columns",
   );
   await assert.rejects(
     checkUnder({ PAGESTONE_LIMITS_DATA_CELLS: "8" }, request([TABLE])),
-    (error) => error instanceof DataError && error.code === "too-many-cells",
+    (error) => error instanceof DataError && error.code === "data-too-many-cells",
   );
   await assert.rejects(
     checkUnder({ PAGESTONE_LIMITS_DATA_BYTES: "10" }, request([TABLE])),
-    (error) => error instanceof DataError && error.code === "too-large",
+    (error) => error instanceof DataError && error.code === "data-too-large",
   );
   const second = { name: "more", format: "csv", content: "k,v\na,1\nb,2\n" };
   const both = request([TABLE, { type: "table", data: "more" }], [second]);
   await checkUnder({ PAGESTONE_LIMITS_DATA_TOTAL_CELLS: "13" }, both);
   await assert.rejects(
     checkUnder({ PAGESTONE_LIMITS_DATA_TOTAL_CELLS: "12" }, both),
-    (error) => error instanceof DataError && error.code === "too-many-cells",
+    (error) => error instanceof DataError && error.code === "data-too-many-cells",
   );
   await assert.rejects(
     checkUnder({ PAGESTONE_LIMITS_DATA_TOTAL_BYTES: "50" }, both),
-    (error) => error instanceof DataError && error.code === "too-large",
+    (error) => error instanceof DataError && error.code === "data-too-large",
   );
 });
 
@@ -230,7 +230,7 @@ test("a raised data limit lets through what the default refuses", async () => {
   };
   await assert.rejects(
     checkUnder({}, request([TABLE], [wide])),
-    (error) => error instanceof DataError && error.code === "too-many-columns",
+    (error) => error instanceof DataError && error.code === "data-too-many-columns",
   );
   await checkUnder({ PAGESTONE_LIMITS_DATA_COLUMNS: "201" }, request([TABLE], [wide]));
 });

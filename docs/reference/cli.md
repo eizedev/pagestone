@@ -32,7 +32,7 @@ pagestone render --help
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints nothing, and leaves diagrams, which it does not draw or measure, and the template's own run to `render`. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
-| `explain <code>` | Prints what a code of an error or a warning means: its level, what happened, what to do, an example where one helps, and the docs page with more. `--json` writes one object of `code`, `level`, `meaning`, `action`, `example`, `docs` and `see`, the last two links. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
+| `explain <code>` | Prints what a code of an error or a warning means: its level, the exit code and the HTTP status it leads to, what happened and what to do. It adds an example where one helps, and the docs page with more. `--json` writes one object of `code`, `level`, `exit`, `status`, `meaning`, `action`, `example`, `docs` and `see`, the last two links; a field a code does not have is left out. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
 | `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
 | `mcp` | Serves the [MCP tools](mcp.md#over-stdio) on standard input and output, for an AI client that starts it, until the client closes standard input. |
 
@@ -168,15 +168,15 @@ gives the line
 `Sandbox: not checked, a setting is wrong (validate names it)`.
 `--check` first shows the build, the folder and whether the build is installed. If
 the browser is not installed, it exits with 4 and `browser-missing`. If it does not start, it exits
-with 4 and the code `sandbox` when the host does not let the browser set up its sandbox, or the
+with 4 and the code `browser-sandbox` when the host does not let the browser set up its sandbox, or the
 sandbox lacks a layer the level requires ([printing](../concepts/printing.md#the-sandbox)). For
-any other reason the code is `launch`, such as a missing system library
+any other reason the code is `browser-launch`, such as a missing system library
 ([below](#libraries-on-linux)). A failed download exits with 4 and the code `browser-install`.
 
 ### System libraries on Linux { #libraries-on-linux }
 
 On Linux, the print browser needs system libraries that a small system may lack, such as a Debian
-slim container. Without them it does not start: the code is `launch`, and the message names the
+slim container. Without them it does not start: the code is `browser-launch`, and the message names the
 first missing library, such as `libnspr4.so`. The system names only one at a time, so install the
 whole list. On Debian 13 and Ubuntu 24.04, these packages install them:
 
@@ -202,7 +202,7 @@ sudo apt-get install --no-install-recommends libasound2 libatk-bridge2.0-0 libat
 - Other distributions name the same libraries in their own way.
 
 If the message names no library, the browser did not start for another reason
-([`launch`](problems.md#launch)).
+([`browser-launch`](problems.md#browser-launch)).
 
 ## Errors
 
@@ -247,7 +247,7 @@ With `--json`, the same error is one JSON object on one line:
 | `step` | for `job-timeout`: the step that was running when the time ran out ([the time limit](../concepts/index.md#the-time-limit-of-a-render)) |
 | `issues` | for `block-view`: every issue of a pivot's view: pivotkit's `code` and the issue's `path` in the request ([blocks](blocks.md#errors)). As text, each is a line of its own |
 | `warnings` | for `render-warnings`: the warnings the render stopped on |
-| `docs` | the code's entry on the [problems](problems.md) page, or for `launch`, `sandbox` and `unsafe` the page of the fix, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |
+| `docs` | the code's entry on the [problems](problems.md) page, or for `browser-launch`, `browser-sandbox` and `browser-unsafe` the page of the fix, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |
 
 The codes of the engine pass through unchanged, and the [REST API](rest-api.md#answers) answers
 with the same codes. The command line renders with the limits of the
@@ -270,6 +270,8 @@ item. With `--fail-on warning`, or the operator's `render.failOn` set to `warnin
 fails with `render-warnings` and exit code 1, and writes no PDF.
 
 ## Exit codes
+
+Each code keeps its exit code; the [problems](problems.md) page names it in its table.
 
 | Exit code | Meaning |
 | --- | --- |

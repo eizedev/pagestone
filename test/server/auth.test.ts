@@ -177,7 +177,7 @@ suite("a server with tokens refuses", () => {
     for (const path of ["/v1/render", "/v1/validate"]) {
       const response = await post(running, path);
       assert.equal(response.headers.get("www-authenticate"), "Bearer", path);
-      assert.deepEqual(await problemOf(response), [401, "unauthenticated"], path);
+      assert.deepEqual(await problemOf(response), [401, "sign-in-required"], path);
     }
   });
 
@@ -197,7 +197,7 @@ suite("a server with tokens refuses", () => {
     }
     assert.deepEqual(answers[0], answers[1]);
     assert.deepEqual(answers[1], answers[2]);
-    assert.equal((answers[0]?.[1] as { code: string }).code, "unauthenticated");
+    assert.equal((answers[0]?.[1] as { code: string }).code, "sign-in-required");
   });
 
   test("answers 403 to a token without the scope, and names the scope", async () => {
@@ -239,7 +239,7 @@ suite("the jobs of a server with tokens", () => {
 
   test("need a token with the scope render", async () => {
     const none = await post(running, "/v1/jobs");
-    assert.deepEqual(await problemOf(none), [401, "unauthenticated"]);
+    assert.deepEqual(await problemOf(none), [401, "sign-in-required"]);
     const scopeless = await post(running, "/v1/jobs", bearer(TOKENS.none));
     assert.deepEqual(await problemOf(scopeless), [403, "insufficient-scope"]);
   });
@@ -284,7 +284,7 @@ suite("the start with tokens", () => {
     try {
       assert.deepEqual(await problemOf(await post(running, "/v1/render")), [
         401,
-        "unauthenticated",
+        "sign-in-required",
       ]);
     } finally {
       await running.server.close();
@@ -303,7 +303,7 @@ suite("the start with tokens", () => {
       const url = new URL("/v1/validate", running.server.url);
       url.hostname = "127.0.0.1";
       const sent = { method: "POST", headers: { "content-type": "application/json" }, body: "{}" };
-      assert.deepEqual(await problemOf(await fetch(url, sent)), [401, "unauthenticated"]);
+      assert.deepEqual(await problemOf(await fetch(url, sent)), [401, "sign-in-required"]);
     } finally {
       await running.server.close();
     }
@@ -318,7 +318,7 @@ suite("the start with tokens", () => {
     try {
       assert.deepEqual(await problemOf(await post(running, "/v1/validate")), [
         401,
-        "unauthenticated",
+        "sign-in-required",
       ]);
     } finally {
       await running.server.close();

@@ -259,7 +259,7 @@ Node.js itself, without a body. `HEAD` answers 405 on every route, so health pro
   without a file name, must be UTF-8 and hold no replacement character (U+FFFD), or the answer is
   400 `request-syntax`: the server cannot tell the two apart. Send such data, and the request too if
   it must, as a file part, which the data's own check reads ([data](../concepts/data.md#errors)).
-  `/v1/render` answers 422 with the code `content` for a part whose name the request does not have,
+  `/v1/render` answers 422 with the code `data-content` for a part whose name the request does not have,
   and for a data set without content or part.
 
 ```bash
@@ -319,7 +319,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | Status | When |
 | --- | --- |
 | 400 | the body or its part `request` is not JSON in UTF-8: `request-syntax`. The same for a multipart body that cannot be read, has no part `request` or more than 51 parts. It also applies to a boundary over 70 characters, part headers over 16 KiB, a name twice, or a text part that is not UTF-8. The same for a token in the address. |
-| 401 | with sign-in, no token, or an unknown or expired one: `unauthenticated` ([tokens](tokens.md#answers)) |
+| 401 | with sign-in, no token, or an unknown or expired one: `sign-in-required` ([tokens](tokens.md#answers)) |
 | 403 | with sign-in, a token without the scope the route needs: `insufficient-scope`; on every route but the health probes, a foreign `Host` or any `Origin`: `host-refused`, `origin-refused` ([Host and Origin](#host-and-origin)) |
 | 404 | a path the server does not have (`not-found`), or a [job](#jobs) that does not exist, expired or is another caller's (`job-not-found`) |
 | 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
@@ -327,8 +327,8 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md), `job-timeout` and `render-warnings`; or a job's [webhook](webhooks.md#asking-for-one) is refused. `POST /v1/jobs` answers 422 only for the schemas and the webhook; the other codes end the [job](#jobs) `failed` |
 | 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
-| 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
-| 503 | the print engine failed on its own: `browser-missing`, `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
+| 500 | an error nobody planned for: `internal-error`. It names the kind of error and nothing of the request |
+| 503 | the print engine failed on its own: `browser-missing`, `browser-launch`, `browser-sandbox` and `browser-unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `print-crash` and `print-closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `server-stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
 
 ## The time limit
 

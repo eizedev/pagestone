@@ -81,7 +81,7 @@ suite("the stream", () => {
       [1.5 * MIB, [MIB, 0.5 * MIB + 1]],
     ] as const) {
       const { page, seen } = streamingPage(pdf);
-      await rejectsWith(printToPdf(page, "", limit), "unreadable");
+      await rejectsWith(printToPdf(page, "", limit), "pdf-unreadable");
       assert.deepEqual(seen.sizes, sizes);
       assert.equal(seen.closed, true);
     }
@@ -92,7 +92,7 @@ suite("the stream", () => {
     assert.ok(pdf.equals(await printToPdf(page, "", pdf.length)));
     await rejectsWith(
       printToPdf(streamingPage(pdf, { perRead: 300 * 1024 }).page, "", MIB),
-      "unreadable",
+      "pdf-unreadable",
     );
     assert.equal(seen.closed, true);
   });
@@ -129,7 +129,7 @@ suite("in Chromium", () => {
   test("a PDF over the size limit fails, one of exactly the limit prints", async () => {
     const report = page("", "<p>Report");
     const size = (await printPage(browser, report)).byteLength;
-    await rejectsWith(printPage(browser, report, { maxBytes: size - 1 }), "unreadable");
+    await rejectsWith(printPage(browser, report, { maxBytes: size - 1 }), "pdf-unreadable");
     assert.equal((await printPage(browser, report, { maxBytes: size })).byteLength, size);
     assert.equal(browser.contexts().length, 0);
   });

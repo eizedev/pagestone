@@ -18,7 +18,7 @@ const MOST_HEADER_BYTES = 16 * 1024;
 
 /** The problem of a multipart body that breaks one of the bounds, or cannot be read. */
 function refused(detail: string, hint: string): HttpProblem {
-  return new HttpProblem(400, { code: "request-syntax", detail, hint });
+  return new HttpProblem({ code: "request-syntax", detail, hint });
 }
 
 /** The problem of a multipart body the server cannot read. */

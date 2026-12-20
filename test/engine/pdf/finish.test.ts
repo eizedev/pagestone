@@ -15,7 +15,7 @@ const DATE = METADATA.date;
 suite("the check refuses", () => {
   for (const [name, objects] of Object.entries(HOSTILE)) {
     test(name, async () => {
-      await assert.rejects(finishPdf(buildPdf(objects), METADATA), failsWith("refused"));
+      await assert.rejects(finishPdf(buildPdf(objects), METADATA), failsWith("pdf-refused"));
     });
   }
 
@@ -23,7 +23,7 @@ suite("the check refuses", () => {
     const objects = basics("/Names 4 0 R").concat("<< /JavaScript 5 0 R >>", "<< /Names [] >>");
     const pdf = buildPdf(objects, { packed: [1, 4] });
     assert.ok(!Buffer.from(pdf).toString("latin1").includes("JavaScript"));
-    await assert.rejects(finishPdf(pdf, METADATA), failsWith("refused"));
+    await assert.rejects(finishPdf(pdf, METADATA), failsWith("pdf-refused"));
   });
 
   test("a second object of the same number in a later generation", async () => {
@@ -31,7 +31,7 @@ suite("the check refuses", () => {
       buildPdf(linkWith("/A 5 0 R").concat("<< /S /URI /URI (https://example.com/) >>")),
       Buffer.from("5 1 obj\n<< /S /Launch /F (calc.exe) >>\nendobj\n", "latin1"),
     ]);
-    await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
+    await assert.rejects(finishPdf(pdf, METADATA), failsWith("pdf-unreadable"));
   });
 
   test("references that name no object, which a viewer might follow elsewhere", async () => {
@@ -42,7 +42,7 @@ suite("the check refuses", () => {
       linkWith("/A 5 1 R").concat("<< /S /Launch /F (x) >>"),
     ];
     for (const objects of cases) {
-      await assert.rejects(finishPdf(buildPdf(objects), METADATA), failsWith("unreadable"));
+      await assert.rejects(finishPdf(buildPdf(objects), METADATA), failsWith("pdf-unreadable"));
     }
   });
 
@@ -51,7 +51,7 @@ suite("the check refuses", () => {
       buildPdf(basics()),
       Buffer.from("4 0 obj\n<< /S /JavaScript /JS (1) >>\nendobj\n", "latin1"),
     ]);
-    await assert.rejects(finishPdf(pdf, METADATA), failsWith("refused"));
+    await assert.rejects(finishPdf(pdf, METADATA), failsWith("pdf-refused"));
   });
 });
 
@@ -176,7 +176,7 @@ suite("every engine's PDF passes the check", () => {
 
   test("a hostile PDF from the engine fails the job", async () => {
     const { engine } = fakeEngine(buildPdf(HOSTILE["a form"] ?? []));
-    await assert.rejects(finished(engine).print("<p>Report"), failsWith("refused"));
+    await assert.rejects(finished(engine).print("<p>Report"), failsWith("pdf-refused"));
   });
 
   test("a harmless one gets its metadata, with the producer of the job", async () => {

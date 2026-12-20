@@ -63,6 +63,7 @@ test("the Compose file runs the image hardened, with the seccomp profile", () =>
   ]) {
     assert.ok(compose.includes(setting), setting);
   }
+  assert.match(compose, /^\s+pids_limit: \d+$/m, "pids_limit");
   const memory = /^\s+mem_limit: (\S+)$/m.exec(compose)?.[1];
   assert.ok(memory, "mem_limit");
   assert.match(compose, new RegExp(`^\\s+memswap_limit: ${memory}$`, "m"), "no swap");
@@ -93,6 +94,12 @@ test("the Compose file publishes the server without sign-in on the host's loopba
   assert.match(compose, /^\s+PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"$/m);
   const published = [...compose.matchAll(/^\s+- "([^"]+:\d+:\d+)"$/gm)].map(([, port]) => port);
   assert.deepEqual(published, ["127.0.0.1:8080:8080"]);
+});
+
+test("the Compose file starts the server again after it exits, unless it was stopped", () => {
+  // Docker does not act on the health check's "unhealthy": only a restart policy brings back a
+  // server whose browser did not start or that ran out of memory
+  assert.match(read("docker/compose.yaml"), /^\s+restart: unless-stopped$/m);
 });
 
 test("the Compose file keeps the jobs in a volume, in the folder the image makes for its user", () => {

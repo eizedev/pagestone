@@ -306,7 +306,7 @@ test("jobs that are closed take no new job", async () => {
   const { jobs, close } = await ownJobs();
   await close();
   await assert.rejects(jobs.create("alice", sent()), (error: { problem?: { code: string } }) => {
-    assert.equal(error.problem?.code, "stopping");
+    assert.equal(error.problem?.code, "server-stopping");
     return true;
   });
 });

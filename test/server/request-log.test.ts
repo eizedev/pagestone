@@ -220,7 +220,7 @@ suite("an unexpected error", () => {
         running.engine.print = () => Promise.reject(new TypeError("broken in print"));
         const response = await postJson(running.server, "/v1/render", invoice());
         const body = (await response.json()) as { code: string; requestId: string };
-        assert.equal(body.code, "internal");
+        assert.equal(body.code, "internal-error");
         await settle();
         const [error] = linesOf(running).filter((line) => line.event === "error");
         assert.equal(error?.level, "error");
@@ -230,7 +230,7 @@ suite("an unexpected error", () => {
         assert.equal(error.detail, level === "debug" ? "broken in print" : undefined);
         assert.equal(running.stderr.includes("broken in print"), level === "debug");
         const [line] = linesOf(running).filter((each) => each.event === "request");
-        assert.deepEqual([line?.status, line?.level, line?.code], [500, "error", "internal"]);
+        assert.deepEqual([line?.status, line?.level, line?.code], [500, "error", "internal-error"]);
       } finally {
         await running.server.close();
       }

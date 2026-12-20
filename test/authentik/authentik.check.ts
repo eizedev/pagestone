@@ -191,5 +191,5 @@ test("answers 403 to a token whose groups map to no scope", async () => {
 test("answers 401 to a token with a changed signature", async () => {
   const [head, payload] = withGroup.split(".");
   const forged = `${String(head)}.${String(payload)}.${randomBytes(256).toString("base64url")}`;
-  assert.deepEqual(await problemOf(await validate(forged)), [401, "unauthenticated"]);
+  assert.deepEqual(await problemOf(await validate(forged)), [401, "sign-in-required"]);
 });
