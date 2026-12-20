@@ -98,6 +98,7 @@ the other tokens of its side.
 | The page, the type and the logo have a size. | `page.width`, `page.height`, the `font.size`, `font.line-height` and `logo` tokens above zero | `tokenRange` |
 | Distances are not negative. | the `page.margin`, `space` and `border` tokens zero or more | `tokenRange` |
 | These tokens keep their type. | the tokens above are `dimension`s, `font.line-height` tokens `number`s | `typeMismatch` |
+| No two tokens make one CSS property ([in a template](#in-a-template)). A token of the design changes a default token only at that token's own path. | every token of the design, against the design and the default design | `cssNameClash` |
 
 Lengths compare across units: 72 `pt` or 25.4 `mm` to the inch, 96 `px`, and a `rem` as 16 `px`.
 The margins are checked against the page as the design sets it, upright: a landscape template turns
@@ -113,10 +114,6 @@ or `font.size.chart` below 7 pt, the report still prints, with the warning
 
 Each token is a CSS custom property: `--ps-` and its path, joined with hyphens. A template writes
 `color: var(--ps-color-text-muted)` and `margin-block: var(--ps-space-4)`.
-
-Because the parts of a path join with hyphens, two paths can make one property: `a.b-c` and
-`a-b.c`, or `font.line.height.body` and the default design's `font.line-height.body`. A design
-with such a pair is refused with `cssNameClash`; to change a default token, use its own path.
 
 Pagestone's own code and stylesheets take their colours and absolute lengths from the tokens. A
 check fails on any other, apart from a short list of exceptions with their reasons.

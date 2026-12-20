@@ -274,17 +274,25 @@ suite("design token trees", () => {
 suite("a design over the default design", () => {
   test("a token with the CSS property of a default token at another path is refused", () => {
     // `font.line.height.body` would replace `font.line-height.body` and print with no warning
-    const tree = {
-      font: { line: { height: { body: { $type: "number", $value: 4 } } } },
-      border: { width: { strong: { $type: "dimension", $value: { value: 3, unit: "pt" } } } },
-    };
+    const tree = { font: { line: { height: { body: { $type: "number", $value: 4 } } } } };
     const result = errors(validateTokens(tokens(tree)));
-    assert.deepEqual(brief(result), [
-      "/tokens/font/line/height/body cssNameClash",
-      "/tokens/border/width/strong cssNameClash",
-    ]);
+    assert.deepEqual(brief(result), ["/tokens/font/line/height/body cssNameClash"]);
     assert.match(result[0]?.message ?? "", /font\.line-height\.body/);
     assert.match(result[0]?.hint ?? "", /Write it as font\.line-height\.body/);
+  });
+
+  test("beside the default token's own path, the clash is in the design and names it", () => {
+    const tree = {
+      font: {
+        "line-height": { body: { $type: "number", $value: 1.6 } },
+        line: { height: { body: { $type: "number", $value: 4 } } },
+      },
+    };
+    const [clash, ...rest] = errors(validateTokens(tokens(tree)));
+    assert.deepEqual(rest, []);
+    assert.ok(clash !== undefined);
+    assert.equal(clash.path, "/tokens/font/line/height/body");
+    assert.match(clash.message, /and font\.line-height\.body both become/);
   });
 
   test("a token at the path of a default token takes its place without a clash", () => {
