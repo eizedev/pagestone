@@ -6,8 +6,12 @@ import {
   createCsvReader,
   csvReader,
   DataError,
+  checkRender,
+  RenderWarningsError,
+  validateRequest,
   type ColumnType,
   type DataErrorCode,
+  type DataSet,
 } from "../../../src/engine/index.ts";
 import { cpuTime } from "../cpu-time.ts";
 
@@ -108,9 +112,70 @@ suite("delimiter and header", () => {
     refuses(() => csvReader.read("a,b\n1,2,3\n"), "data-shape", { row: 1, line: 2 });
   });
 
+  test("a short row after a first row of one value that holds another delimiter names it", () => {
+    // a semicolon file read with the default comma: a decimal comma makes the rows two values
+    const hinted = (text: string, options = {}) => {
+      try {
+        csvReader.read(text, options);
+      } catch (error) {
+        assert.ok(error instanceof DataError && error.code === "data-shape");
+        return error.message;
+      }
+      assert.fail("no shape error");
+    };
+    assert.match(hinted("region;sales\nNorth;1,5\n"), /holds ";"/);
+    assert.match(hinted("a\tb\n1,5\tx\n"), /holds a tab/);
+    assert.match(hinted("a|b\n1;2|3\n", { delimiter: ";" }), /holds "\|"/);
+    assert.doesNotMatch(hinted("a,b\n1,2,3\n"), /holds/);
+  });
+
   test("empty input is an empty table; a header alone has no rows", () => {
     assert.deepEqual(csvReader.read(""), { columns: [], rows: [] });
     assert.deepEqual(csvReader.read("a,b\r\n"), { columns: ["a", "b"], rows: [] });
+  });
+});
+
+suite("a data set read as one column", () => {
+  /** A request that shows one CSV data set as a table. */
+  const request = (set: Omit<DataSet, "name" | "format">) => {
+    const checked = validateRequest({
+      schemaVersion: 1,
+      data: [{ name: "sales", format: "csv", ...set }],
+      report: { schemaVersion: 1, sections: [{ blocks: [{ type: "table", data: "sales" }] }] },
+    });
+    assert.ok(checked.valid, JSON.stringify(checked));
+    return checked.value;
+  };
+  /** The codes and paths of the warnings of checking that request as a render does. */
+  const warningsOf = async (set: Omit<DataSet, "name" | "format">) =>
+    (await checkRender(request(set), {})).map(({ code, path }) => ({ code, path }));
+  const warned = [{ code: "data-delimiter", path: "/data/0" }];
+
+  test("warns with data-delimiter when another delimiter splits its first rows alike", async () => {
+    assert.deepEqual(await warningsOf({ content: "region;sales;target\nNorth;120;100\n" }), warned);
+    assert.deepEqual(
+      await warningsOf({ content: "region|sales\nNorth|120\n", delimiter: ";" }),
+      warned,
+    );
+    assert.deepEqual(await warningsOf({ content: "a\tb\n1\t2\n", header: false }), warned);
+  });
+
+  test("fails a render that fails on warnings", async () => {
+    const content = "region;sales\nNorth;120\n";
+    await assert.rejects(
+      checkRender(request({ content }), { failOn: "warning" }),
+      (error) => error instanceof RenderWarningsError,
+    );
+  });
+
+  test("stays silent for data read with its delimiter, or a name that only holds one", async () => {
+    assert.deepEqual(
+      await warningsOf({ content: "region;sales\nNorth;120\n", delimiter: ";" }),
+      [],
+    );
+    assert.deepEqual(await warningsOf({ content: "Notes | remarks\nfirst\nsecond\n" }), []);
+    assert.deepEqual(await warningsOf({ content: "region\nNorth;South\n" }), []);
+    assert.deepEqual(await warningsOf({ content: "region;sales\n" }), []);
   });
 });
 
