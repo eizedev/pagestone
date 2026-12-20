@@ -213,7 +213,7 @@ suite("errors", () => {
   });
 
   test("a crash or a navigation while drawing names the block's path", async () => {
-    for (const code of ["crash", "navigation"] as const) {
+    for (const code of ["print-crash", "print-navigation"] as const) {
       const failing: MermaidRenderer = {
         renderMermaid: () => Promise.reject(new PdfEngineError(code, "x")),
       };

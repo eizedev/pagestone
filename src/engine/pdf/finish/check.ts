@@ -67,7 +67,7 @@ const ALLOWED_URI = /^(?:https:|mailto:)[\x21-\x7e]*$/i;
 /** The job's error for something the check refuses, with where it stands. */
 function refused(what: string, object: number | undefined): PdfEngineError {
   const where = object === undefined ? "in its trailer" : `in object ${String(object)}`;
-  return new PdfEngineError("refused", `The finished PDF holds ${what} (${where}).`);
+  return new PdfEngineError("pdf-refused", `The finished PDF holds ${what} (${where}).`);
 }
 
 /** The objects a key holds: one, or each of an array, resolved. */
@@ -181,7 +181,7 @@ function checkCatalog(context: PDFContext): void {
   const catalog = resolve(context, root);
   const object = root instanceof PDFRef ? root.objectNumber : undefined;
   if (!(catalog instanceof PDFDict) || nameOf(context, catalog, "Type") !== "Catalog") {
-    throw new PdfEngineError("unreadable", "The finished PDF has no document catalogue.");
+    throw new PdfEngineError("pdf-unreadable", "The finished PDF has no document catalogue.");
   }
   if (catalog.has(PDFName.of("URI"))) throw refused("a base address for links", object);
   const names = resolve(context, catalog.get(PDFName.of("Names")));
@@ -203,13 +203,13 @@ function checkReadable(context: PDFContext): void {
     const number = String(ref.objectNumber);
     if (value instanceof PDFInvalidObject) {
       throw new PdfEngineError(
-        "unreadable",
+        "pdf-unreadable",
         `The finished PDF holds an object that cannot be read (object ${number}).`,
       );
     }
     if (ref.generationNumber !== 0) {
       throw new PdfEngineError(
-        "unreadable",
+        "pdf-unreadable",
         `The finished PDF holds an object of a later generation (object ${number}).`,
       );
     }
@@ -224,7 +224,7 @@ function checkReferences(context: PDFContext): void {
   for (const reference of references(context)) {
     if (reference.generationNumber !== 0 || context.lookup(reference) === undefined) {
       throw new PdfEngineError(
-        "unreadable",
+        "pdf-unreadable",
         `The finished PDF holds a reference to no object (${reference.toString()}).`,
       );
     }
@@ -242,8 +242,8 @@ function checkStreams(context: PDFContext): void {
 }
 
 /**
- * Checks every object of a PDF and throws a PdfEngineError "refused" at the first thing it refuses,
- * or "unreadable" when the PDF has no catalogue.
+ * Checks every object of a PDF and throws a PdfEngineError "pdf-refused" at the first thing it refuses,
+ * or "pdf-unreadable" when the PDF has no catalogue.
  */
 export function checkPdf(context: PDFContext): void {
   checkReadable(context);

@@ -82,7 +82,7 @@ suite("close", () => {
     const launched: Browser[] = [];
     const watched = testEngine({ launch: launchInto(trap, launched) });
     await watched.start();
-    const job = rejectsWith(watched.print(DOCUMENT.repeat(20_000)), "closed");
+    const job = rejectsWith(watched.print(DOCUMENT.repeat(20_000)), "print-closed");
     // close while the job's page exists
     while (launched[0]?.contexts().every((context) => context.pages().length === 0) ?? true) {
       await new Promise((resolve) => setTimeout(resolve, 5));
@@ -95,7 +95,7 @@ suite("close", () => {
     const engine = testEngine({ launch: launchInto(trap) });
     await engine.start();
     await engine.close();
-    await rejectsWith(engine.print(DOCUMENT), "closed");
+    await rejectsWith(engine.print(DOCUMENT), "print-closed");
   });
 });
 
@@ -111,10 +111,10 @@ async function refusesLaunch(change: (options: LaunchOptions) => LaunchOptions):
     launch: (profile, options) => launchInto(trap, launched)(profile, change(options)),
     now: () => now,
   });
-  await rejectsWith(engine.start(), "unsafe");
+  await rejectsWith(engine.start(), "browser-unsafe");
   for (let job = 0; job < 10; job += 1) {
     now += 6 * 60_000;
-    await rejectsWith(engine.print(DOCUMENT), "unsafe");
+    await rejectsWith(engine.print(DOCUMENT), "browser-unsafe");
   }
   assert.equal(launched.length, 1);
   assert.equal(launched[0]?.isConnected(), false);
@@ -166,7 +166,7 @@ suite("the check at start", () => {
         executablePath: join(tmpdir(), "no-chromium-here"),
       });
     const engine = createChromiumEngine({ launch: missing });
-    await rejectsWith(engine.start(), "launch");
+    await rejectsWith(engine.start(), "browser-launch");
     await engine.close();
   });
 });
@@ -196,7 +196,7 @@ suite("a browser that does not start", () => {
           errors.push(error);
           throw error;
         }),
-        "launch",
+        "browser-launch",
       );
     }
     assert.equal(state.launches, 1);
@@ -227,12 +227,12 @@ suite("the wait after a failed start", () => {
     const waits: number[] = [];
     let since = 0;
     for (let failure = 0; failure < 9; failure += 1) {
-      await rejectsWith(engine.print(DOCUMENT), "launch");
+      await rejectsWith(engine.print(DOCUMENT), "browser-launch");
       // the job a millisecond before the wait ends fails without a start
       const launches = state.launches;
       const wait = Math.min(FIRST_WAIT_MS * 2 ** failure, LONGEST_WAIT_MS);
       state.now = since + wait - 1;
-      await rejectsWith(engine.print(DOCUMENT), "launch");
+      await rejectsWith(engine.print(DOCUMENT), "browser-launch");
       assert.equal(state.launches, launches);
       state.now = since + wait;
       since = state.now;
@@ -245,12 +245,12 @@ suite("the wait after a failed start", () => {
 
   test("a missing sandbox waits as long, and is not refused for good", async () => {
     const { engine, state } = brokenEngine("Chromium sandboxing failed!");
-    await rejectsWith(engine.print(DOCUMENT), "sandbox");
-    await rejectsWith(engine.print(DOCUMENT), "sandbox");
+    await rejectsWith(engine.print(DOCUMENT), "browser-sandbox");
+    await rejectsWith(engine.print(DOCUMENT), "browser-sandbox");
     assert.equal(state.launches, 1);
     // unlike unsafe, the next start comes once the wait is over
     state.now = FIRST_WAIT_MS;
-    await rejectsWith(engine.print(DOCUMENT), "sandbox");
+    await rejectsWith(engine.print(DOCUMENT), "browser-sandbox");
     assert.equal(state.launches, 2);
     await engine.close();
   });
@@ -263,7 +263,7 @@ suite("the wait after a failed start", () => {
         broken ? Promise.reject(new Error("no browser")) : launchInto(trap)(profile, options),
       now: () => now,
     });
-    await rejectsWith(engine.print(DOCUMENT), "launch");
+    await rejectsWith(engine.print(DOCUMENT), "browser-launch");
     broken = false;
     now += FIRST_WAIT_MS;
     assert.ok(isPdf(await engine.print(DOCUMENT)));

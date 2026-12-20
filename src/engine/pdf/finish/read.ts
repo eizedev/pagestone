@@ -10,9 +10,9 @@ import { PdfEngineError } from "../pdf-engine.ts";
 import { StreamInflater, StreamRefusal, type InflateLimits } from "./inflate.ts";
 import { unpackObjects, xrefEntries } from "./streams.ts";
 
-/** A PdfEngineError "unreadable" with `message`, and what pdf-lib threw as its cause. */
+/** A PdfEngineError "pdf-unreadable" with `message`, and what pdf-lib threw as its cause. */
 export function unreadable(message: string, cause?: unknown): PdfEngineError {
-  return new PdfEngineError("unreadable", message, cause === undefined ? undefined : { cause });
+  return new PdfEngineError("pdf-unreadable", message, cause === undefined ? undefined : { cause });
 }
 
 /**
@@ -107,7 +107,7 @@ export interface ReadLimits extends InflateLimits {
 
 /**
  * The objects of `pdf`, read within `limits`. An object stored again by a later revision counts
- * again, as reading it costs again. Throws "unreadable" for a PDF over a limit, one pdf-lib cannot
+ * again, as reading it costs again. Throws "pdf-unreadable" for a PDF over a limit, one pdf-lib cannot
  * read and an encrypted one.
  */
 export async function readPdf(pdf: Uint8Array, limits: ReadLimits): Promise<PDFContext> {

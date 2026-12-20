@@ -91,10 +91,7 @@ function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus
 /** A checked request as the render takes it, or the problem REST would answer with. */
 function sentOf(request: unknown, settings: Settings) {
   const checked = checkRequest(request, settings);
-  if ("problem" in checked) {
-    const { code } = checked.problem;
-    throw new HttpProblem(code === "request-too-large" ? 413 : 422, checked.problem);
-  }
+  if ("problem" in checked) throw new HttpProblem(checked.problem);
   return { request: checked.value, contents: new Map<string, Uint8Array>() };
 }
 

@@ -16,7 +16,7 @@ function startsWithUtf16Bom(bytes: Uint8Array): boolean {
 export function decode(input: Uint8Array | string, limits: DataLimits): string {
   // the types say so, but a caller in JavaScript can pass anything
   if (typeof input !== "string" && !((input as unknown) instanceof Uint8Array)) {
-    throw dataError("shape", "The data must be text or bytes.");
+    throw dataError("data-shape", "The data must be text or bytes.");
   }
   if (typeof input === "string") {
     checkBytes(Buffer.byteLength(input, "utf8"), limits);
@@ -24,11 +24,11 @@ export function decode(input: Uint8Array | string, limits: DataLimits): string {
   }
   checkBytes(input.byteLength, limits);
   if (startsWithUtf16Bom(input)) {
-    throw dataError("encoding", "The data is UTF-16; save it as UTF-8.");
+    throw dataError("data-encoding", "The data is UTF-16; save it as UTF-8.");
   }
   try {
     return UTF8.decode(input);
   } catch {
-    throw dataError("encoding", "The data is not valid UTF-8; save it as UTF-8.");
+    throw dataError("data-encoding", "The data is not valid UTF-8; save it as UTF-8.");
   }
 }

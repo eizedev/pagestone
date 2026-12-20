@@ -64,7 +64,7 @@ test("an engine error exits with 1 and keeps its code and its path into the requ
   assert.equal(missing.code, EXIT_CODES.input);
   assert.deepEqual(problem(missing.stderr), {
     ...problem(missing.stderr),
-    code: "content",
+    code: "data-content",
     path: "/data/0",
   });
   const unknown = await pagestone(["render", "-", "--json"], {

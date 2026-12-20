@@ -162,8 +162,8 @@ jobs:
           docker compose "${setuid[@]}" run --rm -T --env PAGESTONE_BROWSER_SANDBOX=full \
             --entrypoint pagestone pagestone install-browser --check 2> "$RUNNER_TEMP/full.txt" || status=$?
           cat "$RUNNER_TEMP/full.txt"
-          if [ "$status" != 4 ] || ! grep -q "(sandbox)" "$RUNNER_TEMP/full.txt"; then
-            echo "::error::At the level full, exit code $status, not 4 with sandbox"; exit 1
+          if [ "$status" != 4 ] || ! grep -q "(browser-sandbox)" "$RUNNER_TEMP/full.txt"; then
+            echo "::error::At the level full, exit code $status, not 4 with browser-sandbox"; exit 1
           fi
           docker compose "${setuid[@]}" run --rm -T --entrypoint pagestone pagestone \
             install-browser --check | tee "$RUNNER_TEMP/setuid.txt"
@@ -295,7 +295,7 @@ jobs:
       - name: Without the seccomp profile the browser refuses to start
         # Docker's default profile keeps Chromium out of new namespaces, and no-new-privileges keeps
         # the setuid helper from gaining rights, so Chromium cannot sandbox itself and Pagestone
-        # exits with 4, the code `sandbox`: the profile is what lets it start
+        # exits with 4, the code `browser-sandbox`: the profile is what lets it start
         run: |
           status=0
           docker run --rm --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL \

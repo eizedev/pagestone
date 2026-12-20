@@ -226,8 +226,8 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `duplicateName` | two data sets of a request have the same name |
 | `duplicateColumn` | a data set declares the type of a column twice |
 | `block-data-missing` | a block names a data set the request does not have |
-| `locale` | a tag of the locale settings is not a BCP 47 tag, has an extension, or names a language without locale data |
-| `time-zone` | the time zone of the locale settings is neither an IANA time zone nor an offset |
+| `locale-invalid` | a tag of the locale settings is not a BCP 47 tag, has an extension, or names a language without locale data |
+| `time-zone-invalid` | the time zone of the locale settings is neither an IANA time zone nor an offset |
 
 ## Limits
 

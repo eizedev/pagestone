@@ -65,7 +65,7 @@ test("a job past its time limit is logged with the step that ran out of time", a
 test("a failed job is logged at the level of its problem, a cancelled one at info", async () => {
   const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
   try {
-    running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
+    running.engine.print = () => Promise.reject(new PdfEngineError("print-crash", "Crashed."));
     const failed = (await (await create(running)).json()) as Status;
     await until(running, failed.id, "failed");
     const held = holdPrints(running.engine);
@@ -78,7 +78,7 @@ test("a failed job is logged at the level of its problem, a cancelled one at inf
     assert.deepEqual(
       jobs.map(({ jobId, level, state, outcome, code }) => [jobId, level, state, outcome, code]),
       [
-        [failed.id, "error", "failed", "error", "crash"],
+        [failed.id, "error", "failed", "error", "print-crash"],
         [cancelled.id, "info", "cancelled", "ok", undefined],
       ],
     );

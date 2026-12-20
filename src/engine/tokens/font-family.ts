@@ -31,7 +31,7 @@ export function fontFamilyWarnings(tokens: TokenDocument | undefined): RenderWar
     const message =
       `${name} starts with a font family that is not always embedded: its text prints in that ` +
       "family only where the machine has it, otherwise in the next family of the list.";
-    warnings.push(warning("font-unavailable", message, tokenPath(name)));
+    warnings.push(warning("text-font-unavailable", message, tokenPath(name)));
   }
   return warnings;
 }

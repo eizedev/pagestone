@@ -200,8 +200,9 @@ prints with it. The [templates reference](../reference/templates.md#your-own-tem
 rules of the folder, its limits, the trial render at the start and the problems it reports.
 
 An own template renders in the same worker, within the same [limits](#limits), as a built-in one.
-It prints whatever its files hold, so the folder belongs to the operator alone: whoever may write
-to it changes every report that picks its templates.
+It is trusted, as the operator's own code: it prints whatever its files hold. The worker bounds its
+time, memory and output, but does not defend against the template's author. So the folder belongs
+to the operator alone: whoever may write to it changes every report that picks its templates.
 
 ## Fonts
 
@@ -233,7 +234,7 @@ that the document embeds or the machine has. Every document embeds `Inter` and `
 `DejaVu Sans` only for a character they lack. Any other family, a generic one such as `sans-serif`
 included, comes from the machine where it has one. So a design whose list starts with another
 family, `DejaVu Sans` included, prints differently from machine to machine. The PDF still prints,
-with the warning [`font-unavailable`](../reference/problems.md#font-unavailable) at that token.
+with the warning [`text-font-unavailable`](../reference/problems.md#text-font-unavailable) at that token.
 
 No bundled font has Chinese, Japanese, Korean, Thai or Devanagari letters. DejaVu Sans has only a
 few emoji, and lacks some symbols such as `ⓘ` or `⏱`. Such a character prints in a font of the

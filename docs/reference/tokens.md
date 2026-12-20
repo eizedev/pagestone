@@ -119,8 +119,8 @@ Errors are [Problem Details](rest-api.md#answers) with the `WWW-Authenticate` he
 
 | Case | Status | `code` | `WWW-Authenticate` |
 | --- | --- | --- | --- |
-| No token | 401 | `unauthenticated` | `Bearer` |
-| An unknown or expired token, or another kind of `Authorization` | 401 | `unauthenticated` | `Bearer error="invalid_token"` |
+| No token | 401 | `sign-in-required` | `Bearer` |
+| An unknown or expired token, or another kind of `Authorization` | 401 | `sign-in-required` | `Bearer error="invalid_token"` |
 | A valid token without the scope the route needs | 403 | `insufficient-scope`, with the scope in `scope` | `Bearer error="insufficient_scope", scope="render"` |
 | A token in the address | 400 | `request-syntax` | `Bearer error="invalid_request"` |
 | An issuer's token while the server has not read that issuer's keys | 503 | `sign-in-unavailable`, with `Retry-After` | none |

@@ -41,11 +41,12 @@ The [REST server](rest-api.md#starting-the-server) reads the logo's file once wh
 `render` and `validate` read it before the request, whether the request has a cover or not. A
 relative path counts from the configuration file's folder, or in a variable from the working folder
 ([configuration](configuration.md#where-the-settings-come-from)). Each reads the file the same way
-and refuses the same files with the code `branding-invalid`:
+and refuses the same files:
 
-- a file that cannot be read as a regular file
-- a file that is no PNG or JPEG
-- a file that is larger or has more pixels than an [image](blocks.md#image) may have
+- a file that cannot be read as a regular file, with the code `branding-unreadable`
+- a file that is no PNG or JPEG, with the code `branding-invalid`
+- a file that is larger or has more pixels than an [image](blocks.md#image) may have, with the
+  code `branding-invalid`
 
 The server then does not start, with exit code 2. `render` and `validate` stop with exit code 3
 for a file they cannot read, and with exit code 2 for the others. The MCP server over standard input starts, and

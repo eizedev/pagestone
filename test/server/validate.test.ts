@@ -37,7 +37,7 @@ suite("validate with the data", () => {
     ]);
     assert.deepEqual([parts.status, await parts.json()], [200, { valid: true }]);
     const without = await post([["request", JSON.stringify(request("up"))]]);
-    assert.deepEqual(await problemOf(without), [422, "content"]);
+    assert.deepEqual(await problemOf(without), [422, "data-content"]);
   });
 });
 

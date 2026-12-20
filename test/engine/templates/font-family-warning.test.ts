@@ -25,8 +25,8 @@ test("a list that starts with another family, a generic one included, warns at i
   assert.deepEqual(
     warnings.map(({ code, path }) => ({ code, path })),
     [
-      { code: "font-unavailable", path: "/tokens/tokens/font/family/body" },
-      { code: "font-unavailable", path: "/tokens/tokens/font/family/mono" },
+      { code: "text-font-unavailable", path: "/tokens/tokens/font/family/body" },
+      { code: "text-font-unavailable", path: "/tokens/tokens/font/family/mono" },
     ],
   );
   const [first] = warnings;
@@ -67,6 +67,6 @@ test("DejaVu Sans first warns: a document embeds it only for a character Inter l
   const warnings = await warningsOf({ body: family("DejaVu Sans", "Inter") });
   assert.deepEqual(
     warnings.map(({ code }) => code),
-    ["font-unavailable"],
+    ["text-font-unavailable"],
   );
 });

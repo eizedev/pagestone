@@ -44,6 +44,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | What Pagestone is, for whom, what it is not, what comes when | [PRODUCT.md](PRODUCT.md) |
 | The five questions a feature answers, what a pull request delivers | [PRODUCT.md](PRODUCT.md#before-building-a-feature), [PRODUCT.md](PRODUCT.md#what-a-contribution-delivers) |
 | Every network connection Pagestone makes | [docs/network-requests.md](docs/network-requests.md) |
+| What Pagestone guarantees about security, each promise with its code and test | [docs/security.md](docs/security.md) |
 | How Chromium prints, its sandbox and the layers of the print page | [docs/concepts/printing.md](docs/concepts/printing.md) |
 | Lasting decisions and their reasons | [docs/decisions/](docs/decisions/index.md), format in [0001](docs/decisions/0001-record-decisions.md) |
 | The public interface, what counts as breaking, deprecations | [docs/versioning.md](docs/versioning.md) |
@@ -105,7 +106,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...).
   `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
   boundaries and the design tokens' literals. It also checks the doc images, the decision records,
-  what the npm package holds and a released version's changelog.
+  the code and tests the security baseline names, what the npm package holds and a released
+  version's changelog.
   `test/golden/` holds the golden tests; its README says how to update their references.
 - `dist/` - the release build of `src/` (`npm run build`: [scripts/build.ts](scripts/build.ts) with
   [tsconfig.build.json](tsconfig.build.json)), JavaScript with the other files of `src/` such as the
