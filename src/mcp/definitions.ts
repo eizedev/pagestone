@@ -74,7 +74,7 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   validate_report: {
     title: "Check a render request",
     description:
-      "Checks a render request against the schemas, then reads its data and renders its blocks as render_report would, without printing. Returns valid, or the errors with the path and a hint for each. A valid request may come with warnings: the PDF would print, but may mislead. Fix the request, or tell the user each warning before they render it.",
+      "Checks a render request against the schemas, then reads its data and renders its blocks as render_report would, without printing. It does not draw diagrams or run the template; render_report does. Returns valid, or the errors with the path and a hint for each. A valid request may come with warnings: the PDF would print, but may mislead. Fix the request, or tell the user each warning before they render it.",
     input: object({ request: REQUEST }, ["request"]),
     output: object({ valid: { const: true }, warnings: WARNINGS_SCHEMA }, ["valid"]),
     readOnly: true,

@@ -105,17 +105,18 @@ uses yet another name, such as a service name on a Compose network, needs it in
 
 | Tool | Over | What it does |
 | --- | --- | --- |
-| `validate_report` | both | Checks a render request as `POST /v1/validate` does: the schemas, then its data and its blocks, without printing. `{ "valid": true }` with any [warnings](#warnings), or the errors. Over HTTP it takes its turn in the wait list. |
+| `validate_report` | both | Checks a render request as `POST /v1/validate` does: the schemas, then its data and its blocks, without printing. Diagrams and the template's own run are left to `render_report`. `{ "valid": true }` with any [warnings](#warnings), or the errors. Over HTTP it takes its turn in the wait list. |
 | `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a [linked PDF](#the-pdf) of the caller from its start. |
 | `get_schema` | both | The JSON Schema of `document` (`request`, `report` or `tokens`), or with `block` the part of the report schema for one block type, such as `table`. |
 | `start_job` | HTTP | Starts a request as a [job](rest-api.md#jobs), for a report too large for the time limit: the job's status, with its id in `jobId`. |
 | `get_job` | HTTP | The status of the job `jobId`, with the link to its PDF once it succeeded. |
 | `cancel_job` | HTTP | Cancels the job `jobId` if it waits or runs, or removes it once finished: `{ "jobId", "done": "cancelled" }` or `"removed"`. |
 
-Every tool names a job `jobId`: in the results of `start_job`, `get_job`, `cancel_job` and
-`render_report`, and as the one argument of `get_job` and `cancel_job`. REST names the same id
-`id`. The tools that take a request describe it briefly; a model asks `get_schema` for what it
-needs.
+`validate_report`, `render_report` and `start_job` take the render request as their one argument,
+`request`: the [request](schemas.md) the command line and REST take. The tools name a job
+`jobId`: in the results of `start_job`, `get_job`, `cancel_job` and `render_report`, and as the
+one argument of `get_job` and `cancel_job`. REST names the same id `id`. The tools that take a
+request describe it briefly; a model asks `get_schema` for what it needs.
 Their names and schemas are public interface ([versioning](../versioning.md)). A client may keep
 the list of tools for five minutes. A release that changes a tool's description or schema says so;
 clients see it once their list expires or they reconnect.

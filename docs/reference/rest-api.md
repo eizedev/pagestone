@@ -239,6 +239,11 @@ proxy in front should close its own idle connections to the server sooner.
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.
 
+No setting switches off `/v1/render`, `/v1/validate`, the job routes, `/mcp`, `/v1/downloads/`,
+`/v1/openapi.json`, `/v1/schemas/` or the health probes. The other routes come and go with their
+setting, as the table says. To keep a route from callers, block its path in the proxy in front of
+the server.
+
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
 method 405 with the code `method-not-allowed` and an `Allow` header. Every answer but a schema
 has `Cache-Control: no-store`, since none is to be stored; a schema has `no-cache`, so a cache may
