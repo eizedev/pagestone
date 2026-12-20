@@ -32,8 +32,8 @@ Markdown follows [CommonMark](https://commonmark.org/), with GitHub's
 [tables and strikethrough](https://github.github.com/gfm/).
 
 - Raw HTML in Markdown is printed as text, as you wrote it.
-- An image prints as its alternative text. Images come as image blocks, with their own limits
-  ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- An image prints as its alternative text, and the block warns that it left an image out. Images
+  come as image blocks, with their own limits ([#14](https://github.com/eizedev/pagestone/issues/14)).
 - A bare address stays text. Write a link as `[text](https://...)` or `<https://...>`.
 
 ## HTML fragments
@@ -68,7 +68,7 @@ A link points to `https`, `mailto` or a place in the document (`#name`), as in e
 makes. Any other address is dropped:
 
 - In HTML, and in Markdown for `http` or a relative path, the link keeps its text and loses its
-  address.
+  address. The block warns that it left a link address out.
 - In Markdown, a link to `javascript:`, `vbscript:`, `file:` or `data:` is no link at all: its source
   is printed as written.
 

@@ -69,7 +69,30 @@ suite("a text block that loses something", () => {
       [],
     );
     assert.deepEqual(warningsOf("html", '<p>A <!-- note --> <a href="#top">top</a></p>'), []);
+    // the language of a fenced block, tables with alignment, titles and numbered lists print too
+    const markdown =
+      "```js\nlet a = 1;\n```\n\n| a | b |\n| :- | -: |\n| 1 | 2 |\n\n" +
+      '[x](https://example.com "Title")\n\n3. three\n4. four';
+    assert.deepEqual(warningsOf("markdown", markdown), []);
     // raw HTML in Markdown prints as text, as written: nothing is dropped
     assert.deepEqual(warningsOf("markdown", '<span style="color:red">x</span>'), []);
   });
+});
+
+// what DOMPurify records as removed, and how each counts: text/dropped.ts relies on it
+suite("what counts as one", () => {
+  const shapes: readonly (readonly [string, string])[] = [
+    ['<picture><source srcset="a.png"><img src="a.png"></picture>', "1 image"],
+    ['<svg><g><circle r="5"/><rect width="5"/></g></svg>', "1 image"],
+    ["<form><input><button>Send</button></form>", "3 elements"],
+    ['<p data-id="7" onclick="x()">Text</p>', "2 attributes"],
+    ['<p id="ps-chart">Text</p>', "1 attribute"],
+    ["<template><p>Text</p></template><p>More</p>", "1 element"],
+    ["<script>x()</script><p>Text</p>", "1 element"],
+  ];
+  for (const [html, what] of shapes) {
+    test(`counts ${what} in ${html}`, () => {
+      assert.deepEqual(messages("html", html), dropped(what));
+    });
+  }
 });

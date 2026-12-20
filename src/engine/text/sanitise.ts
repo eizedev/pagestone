@@ -10,6 +10,7 @@ import type { Config } from "dompurify";
 import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { createPurifier } from "../purifier.ts";
+import { droppedOf, type Dropped } from "./dropped.ts";
 import { TextLimitError, utf8Bytes, type TextLimits } from "./limits.ts";
 
 /**
@@ -135,8 +136,9 @@ function checkTree(html: string, limits: TreeLimits): Counted & { headElements: 
     const children = [...node.childNodes, ...("content" in node ? node.content.childNodes : [])];
     for (const child of children) pending.push({ node: child, depth: depth + 1 });
   }
-  if (utf8Bytes(serialize(document)) > limits.outputBytes) {
-    throw new TextLimitError("text-output-too-large", limits.outputBytes);
+  const bytes = utf8Bytes(serialize(document));
+  if (bytes > limits.outputBytes) {
+    throw new TextLimitError("text-output-too-large", limits.outputBytes, bytes);
   }
   return { tableCells: cells, elements, headElements: inHead.length };
 }
@@ -149,47 +151,10 @@ interface Counted {
   readonly elements: number;
 }
 
-/**
- * What sanitising left out of a fragment, by kind, for the warning text-content-dropped. Counts
- * only: never a value, an address or a name from the text.
- */
-export interface Dropped {
-  /** Link addresses outside `https`, `mailto` and `#`; the link's text stays. */
-  readonly links: number;
-  /** Images and drawings: `img`, `svg`, `picture`, and the images of a Markdown text. */
-  readonly images: number;
-  /** Other elements, such as `form`, `iframe`, `script` or `style`; the text of some stays. */
-  readonly elements: number;
-  /** Other attributes, such as `style`, `class` or an event handler. */
-  readonly attributes: number;
-}
-
 /** A sanitised fragment, with what it prints as checkTree counted it, and what it left out. */
 export interface Sanitised extends Counted {
   readonly html: string;
   readonly dropped: Dropped;
-}
-
-/** Elements that print a picture, as DOMPurify names them: HTML ones upper case, SVG lower. */
-const IMAGES: ReadonlySet<string> = new Set(["IMG", "PICTURE", "svg"]);
-
-/** What DOMPurify records as removed that is no content: its own wrapper, and comments. */
-const NOT_CONTENT: ReadonlySet<string> = new Set(["BODY", "HEAD", "HTML", "#comment"]);
-
-/**
- * What the last sanitize call left out, from DOMPurify's record of it (`removed`), with the
- * elements the parser put into `head`, which DOMPurify drops without recording them.
- */
-function droppedOf(headElements: number): Dropped {
-  const dropped = { links: 0, images: 0, elements: headElements, attributes: 0 };
-  for (const item of purifier.removed) {
-    if ("attribute" in item) {
-      if (item.attribute?.name === "href") dropped.links += 1;
-      else dropped.attributes += 1;
-    } else if (IMAGES.has(item.element.nodeName)) dropped.images += 1;
-    else if (!NOT_CONTENT.has(item.element.nodeName)) dropped.elements += 1;
-  }
-  return dropped;
 }
 
 /**
@@ -203,5 +168,5 @@ function droppedOf(headElements: number): Dropped {
 export function sanitiseHtml(html: string, limits: TreeLimits): Sanitised {
   const { headElements, ...counted } = checkTree(html, limits);
   const clean = purifier.sanitize(html, CONFIG);
-  return { html: clean, ...counted, dropped: droppedOf(headElements) };
+  return { html: clean, ...counted, dropped: droppedOf(purifier.removed, headElements) };
 }

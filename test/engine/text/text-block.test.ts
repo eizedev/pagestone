@@ -108,17 +108,50 @@ suite("tables", () => {
 });
 
 suite("the message of a limit", () => {
-  test("a source over the limit says its size and the limit in KiB, and what to do", () => {
-    const content = "x".repeat(3 * 1024 * 1024);
-    assert.throws(
-      () => render("markdown", content),
-      (error: unknown) => {
-        assert.ok(error instanceof TextLimitError);
-        assert.match(error.message, /\b3072 KiB\b.*\b256 KiB\b/);
-        assert.ok(error.message.endsWith(CODES["text-source-too-large"].action), error.message);
-        assert.match(error.message, /limits\.text\.sourceBytes/);
-        return true;
-      },
+  /** The message of the TextLimitError that rendering `content` with `limits` throws. */
+  function messageOf(content: string, limits: Partial<typeof TEXT_LIMITS>, format: TextFormat) {
+    try {
+      renderTextBlock({ type: "text", format, content }, { limits });
+    } catch (error) {
+      assert.ok(error instanceof TextLimitError);
+      assert.ok(error.message.endsWith(CODES[error.code].action), error.message);
+      return error.message.slice(0, -CODES[error.code].action.length - 1);
+    }
+    assert.fail("no limit was hit");
+  }
+
+  test("a size is in KiB, the limit rounded down and the counted size up", () => {
+    const say = (bytes: number) => messageOf("x".repeat(bytes), {}, "html");
+    assert.equal(
+      say(3 * 1024 * 1024),
+      "The text has 3072 KiB of Markdown or HTML; the limit is 256 KiB.",
     );
+    assert.equal(
+      say(256 * 1024 + 1),
+      "The text has 256.1 KiB of Markdown or HTML; the limit is 256 KiB.",
+    );
+  });
+
+  test("a size against a limit under 1 KiB is in bytes, both of them", () => {
+    assert.equal(
+      messageOf("x".repeat(2000), { sourceBytes: 1000 }, "html"),
+      "The text has 2000 bytes of Markdown or HTML; the limit is 1000 bytes.",
+    );
+  });
+
+  test("each limit names what it counts, and its setting through the action", () => {
+    assert.equal(
+      messageOf("x".repeat(3000), { outputBytes: 2048 }, "html"),
+      "The text makes 3 KiB of HTML; the limit is 2 KiB.",
+    );
+    assert.equal(
+      messageOf("| a | b |\n| - | - |\n| 1 | 2 |", { tableCells: 3 }, "markdown"),
+      "The tables of the text have more than 3 cells, the limit.",
+    );
+    assert.equal(
+      messageOf("<div><div><div>x</div></div></div>", { nestingDepth: 2 }, "html"),
+      "The text nests its elements more than 2 levels deep, the limit.",
+    );
+    assert.match(CODES["text-source-too-large"].action, /limits\.text\.sourceBytes/);
   });
 });

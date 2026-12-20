@@ -59,6 +59,16 @@ function alignCells(state: StateCore) {
   }
 }
 
+/**
+ * Takes the language off a fenced code block, such as the `js` of a fence written as three
+ * backticks and js. The renderer would make it a `class`, which the sanitiser drops: the author
+ * wrote no class, so the block would warn that it lost something (text-content-dropped) while it
+ * prints as written.
+ */
+function plainFences(state: StateCore) {
+  for (const token of state.tokens) if (token.type === "fence") token.info = "";
+}
+
 function createParser(): MarkdownIt {
   // the default preset is CommonMark with tables and strikethrough; linkify and typographer stay off
   const md = markdownit("default", { html: false, linkify: false, typographer: false });
@@ -66,6 +76,7 @@ function createParser(): MarkdownIt {
     alt: ["paragraph", "reference"],
   });
   md.core.ruler.push("align_cells", alignCells);
+  md.core.ruler.push("plain_fences", plainFences);
   // images come only as image blocks, with their own limits; in text an image is its alt text
   md.renderer.rules.image = (tokens, index, options, env, renderer) => {
     (env as ParseEnv).images += 1;

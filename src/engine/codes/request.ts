@@ -68,7 +68,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "text-content-dropped": entry(
     "warning",
-    "Sanitising left something out of a text block that a report does not print. It may be a link address other than `https`, `mailto` or `#`, whose link text prints. It may be an image or a drawing; a Markdown image prints its alternative text. It may be an element such as a form or a style sheet, or an attribute such as `style` or `class`. The message counts each kind and names nothing of the text.",
+    "Sanitising left out of a text block what a report does not print. It may be a link address other than `https`, `mailto` or `#`, whose link text prints. It may be an image, whose alternative text prints in Markdown, an element such as a form, or an attribute such as `style`. The message counts each kind and names nothing of the text.",
     "Link to `https` addresses, send pictures as `image` or `svg` blocks, and leave the look to the design; or leave out of the text what does not print.",
     {
       example:

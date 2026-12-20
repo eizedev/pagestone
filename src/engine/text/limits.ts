@@ -45,28 +45,39 @@ export type TextLimitCode =
   | "text-nesting-too-deep";
 
 /**
- * A size in KiB with one decimal, rounded `up` or down, without a trailing ".0": 256, 3072.5.
- * Below 1 KiB it stays in bytes, so a small limit does not read as 0.
+ * A size as a message says it, in the unit of its limit: in KiB with one decimal and without a
+ * trailing ".0", such as 256 or 3072.5, or in bytes for a limit under 1 KiB, so a small limit does
+ * not read as 0. A limit rounds down and a counted size up, so a size over its limit never reads
+ * as the limit itself.
  */
-function kib(bytes: number, up: boolean): string {
-  if (bytes < 1024) return `${String(bytes)} bytes`;
-  const tenths = (up ? Math.ceil : Math.floor)((bytes / 1024) * 10);
-  return `${String(tenths / 10)} KiB`;
+function size(bytes: number, limit: number, round: (tenths: number) => number): string {
+  if (limit < 1024) return `${String(bytes)} bytes`;
+  return `${String(round((bytes / 1024) * 10) / 10)} KiB`;
 }
+
+/** A limit and what was counted against it, each as size() says it. */
+const sizes = (limit: number, counted = limit) => ({
+  limit: size(limit, limit, Math.floor),
+  counted: size(counted, limit, Math.ceil),
+});
 
 /**
  * What each limit counts, as a message says it: the limit, and what was counted where the check
- * knows it. Sizes are in KiB, so a limit reads as the setting's docs give it.
+ * knows it. Sizes are in KiB, as the settings' docs give them (size()).
  */
 const SAYS: Readonly<Record<TextLimitCode, (limit: number, counted?: number) => string>> = {
-  "text-source-too-large": (limit, counted) =>
-    counted === undefined
-      ? `The text has more Markdown or HTML than its limit of ${kib(limit, false)}.`
-      : `The text has ${kib(counted, true)} of Markdown or HTML; the limit is ${kib(limit, false)}.`,
-  "text-output-too-large": (limit, counted) =>
-    counted === undefined
-      ? `The text makes more HTML than its limit of ${kib(limit, false)}.`
-      : `The text makes ${kib(counted, true)} of HTML; the limit is ${kib(limit, false)}.`,
+  "text-source-too-large": (limit, counted) => {
+    const say = sizes(limit, counted);
+    return counted === undefined
+      ? `The text has more Markdown or HTML than its limit of ${say.limit}.`
+      : `The text has ${say.counted} of Markdown or HTML; the limit is ${say.limit}.`;
+  },
+  "text-output-too-large": (limit, counted) => {
+    const say = sizes(limit, counted);
+    return counted === undefined
+      ? `The text makes more HTML than its limit of ${say.limit}.`
+      : `The text makes ${say.counted} of HTML; the limit is ${say.limit}.`;
+  },
   "text-table-too-large": (limit) =>
     `The tables of the text have more than ${String(limit)} cells, the limit.`,
   "text-nesting-too-deep": (limit) =>
@@ -76,7 +87,8 @@ const SAYS: Readonly<Record<TextLimitCode, (limit: number, counted?: number) => 
 /**
  * A text block over one of its limits. The job fails with it; nothing of the block is printed.
  * Its message says what was over which limit, in KiB for a size, and what to do: the action of
- * its code (codes/), which names the setting. `path` points into the block at its content, as a
+ * its code (codes/), which names the setting. The problem it becomes carries no hint of its own,
+ * as a ReportTooLargeError's does not, so the action is part of the message. `path` points into the block at its content, as a
  * BlockError's does; renderDocument puts the block's place in the report in front of it.
  */
 export class TextLimitError extends Error {
