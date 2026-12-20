@@ -202,9 +202,11 @@ test("the container page runs the release's files and the image of its minor lin
   assert.ok(tags.length > 0, "the page names the published image");
   for (const [, tag] of tags) assert.equal(tag, line);
   assert.ok(
-    page.includes(`\ndocker pull ghcr.io/eizedev/pagestone:${line}\n`),
-    "the first block pulls the published image",
+    page.includes(`docker buildx imagetools inspect ghcr.io/eizedev/pagestone:${line} `),
+    "the first block resolves the published image's digest",
   );
+  // the signature is checked before anything runs the image
+  assert.ok(page.indexOf('cosign verify "$PAGESTONE_IMAGE"') < page.indexOf("compose.yaml up "));
   assert.ok(
     page.includes(`git clone --depth 1 --branch v${version} `),
     `the page clones v${version}`,

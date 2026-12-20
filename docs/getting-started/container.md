@@ -13,20 +13,27 @@ Chrome Headless Shell. It downloads nothing when it runs. It runs the
 
 Each release publishes the image as `ghcr.io/eizedev/pagestone`
 ([published images](#published-images)). The repository's Compose file runs it hardened, with the
-seccomp profile beside it, so fetch both with the release's tag. The block pulls the image, checks
-its signature with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), and
-starts the server only if the check passes, with the digest it checked in `PAGESTONE_IMAGE`:
+seccomp profile beside it, so fetch both with the release's tag. Then check the image's signature
+with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), by the digest the tag
+names now:
 
 ```bash
 git clone --depth 1 --branch v0.1.0 https://github.com/eizedev/pagestone.git
 cd pagestone
-export PAGESTONE_REPORTS=../examples
-docker pull ghcr.io/eizedev/pagestone:0.1
-export PAGESTONE_IMAGE=$(docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/eizedev/pagestone:0.1)
+digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ .Manifest.Digest }}')
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone@$digest
 cosign verify "$PAGESTONE_IMAGE" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$' \
-  && docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
+  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$'
+```
+
+Go on only if `cosign` reports the signature as verified. The Compose file runs the image
+`PAGESTONE_IMAGE` names, in every shell that sets it:
+
+```bash
+export PAGESTONE_REPORTS=../examples
+docker compose --file docker/compose.yaml pull
+docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
 curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
   render /reports/report.json > report.pdf
@@ -34,24 +41,21 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
 
 `up` starts the server and waits until it is healthy, for up to 2 minutes. A server that does not
 start keeps restarting rather than exiting, so without the time limit the command could wait for
-ever. `curl` sends it a request from the host, and the last command prints with the command line
-instead. `docker compose --file docker/compose.yaml down` stops the server. The tag `0.1` gets
-rebuilds and patch releases: to take a newer image, run the block again from `docker pull`. A
-patch release can change the Compose file or the seccomp profile too: take its files first with
-`git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`, such as `v0.1.1`.
+ever. `curl` sends it a request from the host, and the last command prints with the command line.
+`docker compose --file docker/compose.yaml down` stops it. The tag `0.1` gets rebuilds and patch
+releases. To take a newer image, run both blocks again from `digest=`; for a patch release, first
+take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`.
 
-To build the image from a checkout instead, such as for the state of `main`, clone without
-`--depth 1 --branch`, run `unset PAGESTONE_IMAGE`, and run
-`docker compose --file docker/compose.yaml build` in place of `docker pull` and `cosign`. The
-Compose file and the `docker run` examples on this page then name the image `pagestone`.
+To build the image from a full clone instead, such as for `main`, run `unset PAGESTONE_IMAGE` and
+`docker compose --file docker/compose.yaml build` in place of the digest, `cosign` and `pull`. The
+Compose file and the `docker run` examples then name the image `pagestone`.
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
 `build` and the host check too. The files must be readable by the user 10001, such as with mode
 0644. The container sees the folder, read-only, as `/reports`, so no PDF is written there. The
 command line sends the PDF to standard output, as above, rather than to a file with `--output`,
-and jobs keep theirs in [the jobs' folder](#the-jobs-folder). The example above prints the
-repository's examples.
+and jobs keep theirs in [the jobs' folder](#the-jobs-folder).
 
 ## The server in the image
 
@@ -159,9 +163,8 @@ moves, or a digest, to pin one image. CI scans each image for known vulnerabilit
 after it is pushed, and the published image again every week. A critical or high one with a fix
 leads to a rebuild, or to a patch release when a rebuild does not fix it.
 
-Each image carries a provenance and an SBOM attestation. The workflow that built it signs its
-digest with cosign, without a key; the [first block](#container-image) checks that signature, by the digest it pulled. Read
-the SBOM:
+Each image carries a provenance and an SBOM attestation, and the workflow that built it signs its
+digest with cosign, without a key ([checked above](#container-image)). Read the SBOM:
 
 ```bash
 docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json .SBOM }}'
