@@ -14,14 +14,14 @@ name. Source: [#541](https://github.com/eizedev/pagestone/issues/541) and
 
 ## Context and Problem Statement
 
-Token names are public interface, and they freeze with 0.1.0. Reviews of the names before that
-found that the default design named its tokens in several ways. `border.width` was a token and
+Token names are public interface, and they freeze with 0.1.0. Reviews of the names before that found
+that the default design named its tokens in several ways. `border.width` was a token and
 `border.width-strong` its variant with a hyphen suffix, while `color.line.default` and
-`color.line.strong` were tokens of one group. The status colours were `ok`, `warn` and `bad`, while the problems they colour have the
-levels `warning` and `critical`. In CSS a dot and a hyphen both become a hyphen, so a design that
-wrote `border.width.strong` made the same property as the default `border.width-strong`, and the
-clash check did not compare with the default design. A design with `font.line.height.body` printed
-3 pages instead of 2, with no warning (#547).
+`color.line.strong` were tokens of one group. The status colours were `ok`, `warn` and `bad`, while
+the problems they colour have the levels `warning` and `critical`. In CSS a dot and a hyphen both
+become a hyphen, so a design that wrote `border.width.strong` made the same property as the default
+`border.width-strong`, and the clash check did not compare with the default design. A design with
+`font.line.height.body` printed 3 pages instead of 2, with no warning (#547).
 
 ## Considered Options
 
@@ -39,10 +39,10 @@ interface, they follow one scheme, and a token cannot also be a group.
   one, it is named `default`: `border.width.default` and `border.width.strong`.
 - A variant is never a hyphen suffix of another token's name. A design token whose CSS property a
   default token has at another path is refused with `cssNameClash`, and the hint names the
-  default's path (#547).
+  default's path (#547, built in #625).
 - A thing with one value is one token, such as `color.accent` and `border.radius`. A token holds
   no tokens, and a group is no token: a design token inside a default token, or where the default
-  design has a group, is refused with `tokenPath`.
+  design has a group, is refused with `tokenPath` (#625).
 - The status colours are named as the [levels](../reference/problems.md) of a problem: `ok`,
   `warning` and `critical`.
 - The other names stay, with the reasons the decision comment on #541 gives:
