@@ -1,48 +1,16 @@
-// What a new job must pass before it is created (jobs.ts): the limits of the jobs, and the bound
-// on the job requests whose bodies the server reads now. A body is read into memory before its job
-// is created, so the requests being read count as waiting jobs, and the server reads at most as
-// many at once as it renders and lets wait: as many as the render routes, and as the MCP endpoint,
-// hold each (docs/reference/operations.md#the-defaults-and-their-reasons).
+// What a new job must pass before it is created (jobs.ts): the limits of the jobs. A body is read
+// into memory before its job is created, so the requests being read count as waiting jobs; how many
+// the server reads at once is bounded as for every route that reads a render request (reading.ts).
 import type { JobSettings } from "../../engine/index.ts";
 import { busy } from "../problem.ts";
 import type { Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
 import { REMOVE_HINT } from "./problems.ts";
+import type { Receiving } from "../reading.ts";
 import type { JobRecord } from "./store.ts";
 
 /** Seconds from `now` until `at`, at least 1, as Retry-After takes them. */
 const secondsUntil = (at: number, now: number) => String(Math.max(1, Math.ceil((at - now) / 1000)));
-
-/** The requests of new jobs being read, in all and by owner. */
-export class Receiving {
-  readonly #byOwner = new Map<string, number>();
-  #total = 0;
-
-  /** How many are being read. */
-  get total(): number {
-    return this.#total;
-  }
-
-  /** How many of `owner`'s are being read. */
-  of(owner: string): number {
-    return this.#byOwner.get(owner) ?? 0;
-  }
-
-  /** Counts one of `owner`'s, and returns the function that stops counting it, once. */
-  add(owner: string): () => void {
-    this.#total += 1;
-    this.#byOwner.set(owner, this.of(owner) + 1);
-    let done = false;
-    return () => {
-      if (done) return;
-      done = true;
-      this.#total -= 1;
-      const left = this.of(owner) - 1;
-      if (left > 0) this.#byOwner.set(owner, left);
-      else this.#byOwner.delete(owner);
-    };
-  }
-}
 
 /** What the checks read: the jobs' settings, the renderer's slots and times, and the time now. */
 export interface Limits {
@@ -98,17 +66,6 @@ export function checkLimits(
       "The stored PDFs take all of jobs.maxStoredBytes.",
       secondsUntil(freed(stored), now),
       REMOVE_HINT,
-    );
-  }
-}
-
-/** Refuses a new job when the server reads as many job bodies as it renders and lets wait. */
-export function checkReading(renderer: Renderer, receiving: Receiving): void {
-  const { slots, settings } = renderer;
-  if (receiving.total >= slots.count + settings.concurrency.waitList) {
-    throw busy(
-      "The server reads as many job requests at once as it renders and lets wait.",
-      untilSlot(renderer),
     );
   }
 }

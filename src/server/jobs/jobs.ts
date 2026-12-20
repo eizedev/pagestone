@@ -24,7 +24,8 @@ import {
 } from "./problems.ts";
 import { renderNow, type Rendered, type Renderer } from "../render.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
-import { checkLimits, checkReading, Receiving } from "./admission.ts";
+import { checkReading, Receiving } from "../reading.ts";
+import { checkLimits } from "./admission.ts";
 import type {
   JobChange,
   JobRecord,
@@ -114,7 +115,7 @@ export class Jobs {
   async admit(owner: string): Promise<() => void> {
     if (this.#closed) throw stopping();
     this.#checkLimits(owner, await this.#store.all(), false, this.#receiving);
-    checkReading(this.#renderer, this.#receiving);
+    checkReading(this.#renderer, this.#receiving, "job requests");
     // counted in the same turn as the check, so two new jobs at once see each other
     return this.#receiving.add(owner);
   }

@@ -1,16 +1,27 @@
 // The slots over HTTP (#33): a request past the wait list, or one that could not finish in time,
 // gets 429 with Retry-After at once, one whose wait ran past the time limit job-timeout, a
-// signed-in caller's share is its token's, and the start's line says how many slots there are and
-// why. A check (/v1/validate) takes its turn as a render does (#325).
+// signed-in caller's share is its token's, the render routes read no more bodies at once than the
+// server renders and lets wait, and the start's line says how many slots there are and why. A
+// check (/v1/validate) takes its turn as a render does (#325).
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { request } from "node:http";
+import { request, type ClientRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { retryAfter } from "../../src/server/render-times.ts";
-import { invoice, postJson, problemOf, started, TYPICAL_RENDER_MS, waiting } from "./helpers.ts";
+import { rendersHeld } from "../../src/server/reading.ts";
+import {
+  announced,
+  invoice,
+  postJson,
+  problemOf,
+  started,
+  TYPICAL_RENDER_MS,
+  waiting,
+} from "./helpers.ts";
+import { waitFor } from "../wait.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 
 /** The routes that take a turn in the wait list: a render, and a check. */
@@ -87,6 +98,41 @@ for (const path of IN_TURN) {
     }
   });
 }
+
+test("the render routes read as many bodies at once as the server renders and lets wait", async () => {
+  // the slot is free and nobody waits, so only the bodies being read hold the server's memory
+  const running = await started({
+    PAGESTONE_LIMITS_CONCURRENCY_SLOTS: "1",
+    PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "1",
+  });
+  const sent: ClientRequest[] = [];
+  try {
+    // a render and a check share the bound
+    for (const [index, path] of IN_TURN.entries()) {
+      sent.push(announced(running, path).sending);
+      await waitFor(
+        `${String(index + 1)} bodies held`,
+        () => rendersHeld(running.routes).total === index + 1,
+      );
+    }
+    for (const path of IN_TURN) {
+      const refused = announced(running, path);
+      sent.push(refused.sending);
+      const answer = await refused.answer;
+      assert.ok(Number(answer.headers.get("retry-after")) >= 1);
+      assert.deepEqual(await problemOf(answer), [429, "server-busy"]);
+    }
+    // a body that never came frees its place
+    for (const sending of sent) sending.destroy();
+    await waitFor("no body held", () => rendersHeld(running.routes).total === 0);
+    // an answered request frees its place too
+    assert.equal((await postJson(running.server, "/v1/render", invoice())).status, 200);
+    await waitFor("no body held after the answer", () => rendersHeld(running.routes).total === 0);
+  } finally {
+    for (const sending of sent) sending.destroy();
+    await running.server.close();
+  }
+});
 
 for (const path of IN_TURN) {
   test(`${path} whose wait and render would pass limits.jobTimeoutMs gets 429 at once`, async () => {

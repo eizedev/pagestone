@@ -7,8 +7,15 @@ import type { ServerResponse } from "node:http";
 /** The steps each response runs when it closes, in the order they were added. */
 const steps = new WeakMap<ServerResponse, (() => void)[]>();
 
-/** Runs `step` once `response` closes, after the steps added before it. */
+/**
+ * Runs `step` once `response` closes, after the steps added before it; at once when it has closed
+ * already, as when a caller left while its request was signed in, so nothing counted stays counted.
+ */
 export function onClose(response: ServerResponse, step: () => void): void {
+  if (response.closed) {
+    step();
+    return;
+  }
   const list = steps.get(response);
   if (list !== undefined) {
     list.push(step);
