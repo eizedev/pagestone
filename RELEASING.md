@@ -12,9 +12,10 @@ trusted publishers are described by `npm help stage` and `npm help trust`.
 Before the first release, a maintainer sets up what the workflows name: a trusted publisher on npm
 for `release.yml` and the environment `npm`, the GitHub environments `npm`, `ghcr` and
 `ghcr-rebuild`, and the repository variables `NPM_RELEASE_ENABLED` and `IMAGE_RELEASE_ENABLED`.
-Set the environment `github-pages` to deploy from tags `v*` only, and remove its rule for `main`:
-the docs site follows releases ([GitHub release](#5-github-release)). Until the first release, the
-site stays as main last published it.
+
+The docs site follows releases ([GitHub release](#5-github-release)). So, also before the first
+release, set the environment `github-pages` to deploy from tags `v*` only, and remove its rule for
+`main`. Until the first release, the site stays as main last published it.
 
 Prerelease versions such as `0.2.0-rc.1` are not supported: npm needs a dist-tag for them, and the
 workflow sets none.
@@ -140,6 +141,8 @@ and an unapproved version never goes live. After the approval,
   width. Each image must show. A problem here is fixed in the docs and released with the next patch
   release. "Run workflow" on `docs.yml` with the release tag as its ref publishes that tag's docs
   again; run on a branch, it publishes nothing.
+- A patch release of an older line, such as 0.1.5 after 0.2.0, publishes that line's docs too. Run
+  `docs.yml` by hand on the newest release tag afterwards, so the site shows the latest release.
 
 ## When something goes wrong
 

@@ -42,8 +42,8 @@ line, a REST service and an MCP server, as an npm package and a container image.
 - [Locale per aspect](https://pagestone.dev/concepts/locale/): language, numbers, dates and time
   zone separately, never taken from the machine.
 - [Bundled fonts](https://pagestone.dev/concepts/templates/): Inter and JetBrains Mono for Latin
-  text, and DejaVu Sans for Greek, Cyrillic, Hebrew and symbols, so the text of a PDF looks the
-  same on every machine. Diagrams and SVG drawings carry only the body font.
+  text, and DejaVu Sans for Greek, Cyrillic, Hebrew and symbols, embedded in each PDF. Diagrams and
+  SVG drawings carry only the body font.
 - [Warnings](https://pagestone.dev/reference/problems/) beside the PDF when a report prints but
   looks poor, and errors with a code only when it cannot print. Every code is on the problems page
   and in `pagestone explain <code>`. `--fail-on warning` and `render.failOn` make warnings fail.

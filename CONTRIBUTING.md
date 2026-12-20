@@ -36,16 +36,16 @@ The webhook tests over TLS make their certificate with the `openssl` command; wi
 skipped locally, and CI runs them.
 
 Node.js runs the TypeScript files as they are, so working on Pagestone needs no build step; only the
-npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). To use the checkout as
-people use the package, build it and install it globally:
+npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). [`.npmrc`](.npmrc) runs no
+install scripts and saves exact versions. For the docs you need [Vale](https://vale.sh/docs/install),
+and [`uv`](https://docs.astral.sh/uv/) to build the site.
+
+To use the checkout as people use the package, build it and install it globally:
 
 ```bash
 npm run build
 npm install --global "$(npm pack --silent)"
 ```
-
-[`.npmrc`](.npmrc) runs no install scripts and saves exact versions. For the docs you need [Vale](https://vale.sh/docs/install),
-and [`uv`](https://docs.astral.sh/uv/) to build the site.
 
 ## Make a change
 

@@ -9,7 +9,8 @@ Release summary for the maintainer: every change people notice, with a picture w
 
 Before the merge:
 
-- [ ] For 0.1.0: the trusted publisher, the environments and the variables [RELEASING.md](https://github.com/eizedev/pagestone/blob/main/RELEASING.md) names before the first release are in place, `github-pages` deploying from tags `v*` only
+- [ ] For 0.1.0: the trusted publisher, the environments and the variables [RELEASING.md](https://github.com/eizedev/pagestone/blob/main/RELEASING.md) names before the first release are in place
+- [ ] For 0.1.0: the environment `github-pages` deploys from tags `v*` only, with no rule for `main`
 - [ ] 1. Docs walked through with the packed package; what did not run is fixed
 - [ ] 1. Docs reviewed by someone who did not write them
 - [ ] 1. Sizes on the getting-started page measured again with the packed package
@@ -26,4 +27,4 @@ After the merge:
 - [ ] 3. Tag `v<version>` on the merge commit pushed; one run of "Release"
 - [ ] 4. Staged tarball downloaded, its integrity equal to the run's summary, then approved on npm
 - [ ] Container image approved in the environment `ghcr`; `cosign verify` passes; its scan listed in code scanning; for 0.1.0, the package made public
-- [ ] 5. GitHub release published; its "Docs" run deployed the site; README on npm and the docs site looked at
+- [ ] 5. GitHub release published; its "Docs" run deployed the site, and for an older line run again on the newest tag; README on npm and the docs site looked at
