@@ -25,8 +25,8 @@ release may add one, and renaming or removing one is a break
 - A thing with one value is one token, such as `color.accent` and `border.radius`. It holds no
   tokens, so a design cannot add `color.accent.hover` (`tokenPath`); a name of its own, such as
   `brand.hover`, is free.
-- The status colours are named as the [levels](problems.md) of a problem: `ok`, `warning` and
-  `critical`.
+- The status colours are named as the [levels](problems.md) of a problem: `ok` and `critical`. A
+  template that shows the `warning` level adds `color.status.warning`.
 - A font size is named by what it prints, not by its place on a scale: `body`, `h1` to `h3`,
   `chart`, `code`, `kpi`, `cover`, and `small` for labels, page headers and footers. A design can
   make the cover's title smaller than a heading without a name that says otherwise.
@@ -50,7 +50,6 @@ release may add one, and renaming or removing one is a break
 | `color.line.default` | `--ps-color-line-default` | `color` | `#e5e7eb` |
 | `color.line.strong` | `--ps-color-line-strong` | `color` | `#8b929e` |
 | `color.status.ok` | `--ps-color-status-ok` | `color` | `#16a34a` |
-| `color.status.warning` | `--ps-color-status-warning` | `color` | `#d97706` |
 | `color.status.critical` | `--ps-color-status-critical` | `color` | `#dc2626` |
 | `color.chart.1` | `--ps-color-chart-1` | `color` | the value of `color.accent` |
 | `color.chart.2` | `--ps-color-chart-2` | `color` | `#facc15` |
@@ -72,7 +71,6 @@ release may add one, and renaming or removing one is a break
 | `font.size.kpi` | `--ps-font-size-kpi` | `dimension` | `17pt` |
 | `font.size.h1` | `--ps-font-size-h1` | `dimension` | `20pt` |
 | `font.size.cover` | `--ps-font-size-cover` | `dimension` | `28pt` |
-| `font.weight.regular` | `--ps-font-weight-regular` | `fontWeight` | `400` |
 | `font.weight.bold` | `--ps-font-weight-bold` | `fontWeight` | `700` |
 | `font.line-height.body` | `--ps-font-line-height-body` | `number` | `1.45` |
 | `font.line-height.heading` | `--ps-font-line-height-heading` | `number` | `1.2` |
