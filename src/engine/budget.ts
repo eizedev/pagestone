@@ -86,8 +86,9 @@ export interface PrintBudget {
   /**
    * The most drawing cost of all SVG blocks together, in the unit of svg/limits.ts: an element
    * drawn once, more for a filter, a mask or a pattern. One drawing at its own limit of 50,000
-   * took Chromium about 0.2 GB to print on a laptop, so two such fit the slot of a job; in the
-   * container, the ceiling's measurement took about 190 MiB a drawing (settings/ceilings.ts).
+   * took Chromium about 0.2 GB to print on a laptop, so two such fit the slot of a job. In the
+   * container, 8 drawings of a cost of about 49,000 each took 1507 MiB in all, the container's own
+   * memory included (settings/ceilings.ts).
    */
   readonly drawingCost: number;
   /**
