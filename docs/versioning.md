@@ -6,7 +6,8 @@ description: How Pagestone numbers its releases, what counts as its public inter
 # Versioning
 
 This page says when a release of Pagestone may break your setup, and what counts as a break.
-Pagestone follows [Semantic Versioning](https://semver.org/).
+Pagestone follows [Semantic Versioning](https://semver.org/). It publishes no prerelease versions
+such as `0.2.0-rc.1`: each release is a plain `x.y.z`.
 
 ## The promise
 

@@ -13,8 +13,8 @@ The maintainer releases Pagestone. A release is the npm package `pagestone` and 
   authentication. The image is signed with cosign and carries provenance and an SBOM.
 - **Docs.** The [docs site](https://pagestone.dev) is published from the release tag, so it
   describes the version people install, not main.
-- **Fixes.** A version that is live on npm is never replaced: a fix comes as the next patch
-  release.
+- **Fixes.** A version that is live on npm is never replaced. A bad one is deprecated, and the fix
+  comes as the next patch release.
 
 ## Check what you install
 
