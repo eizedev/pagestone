@@ -129,7 +129,8 @@ function rowHtml(row: Row, first: boolean): Html {
 /**
  * What each column needs (table/measure.ts), as its cells that span no other column. A pivot's
  * columns are mostly figures and its headers bold, which a count of characters misjudges: thirteen
- * months of "2026-01" broke on a landscape page (#447). A number never wraps; a label may wrap
+ * months of "2026-01" broke on a landscape page (#447). Twelve such headers fit on one line there;
+ * beyond that, some break at the hyphen and some not, by fractions of a point (#560). A number never wraps; a label may wrap
  * between its words. The columns of one value under the column field, such as twelve months of a
  * sum, need as much as the widest of them, so that their numbers have the same room whatever their
  * headers' figures.

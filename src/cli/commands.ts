@@ -28,6 +28,8 @@ import {
   writeStream,
   type Root,
 } from "./files.ts";
+import { validity } from "../mcp/index.ts";
+import { jsonLine } from "./output.ts";
 import { canAsk, ensureBrowser, warnTo } from "./browser.ts";
 import { COMMAND } from "./name.ts";
 import { CliError, EXIT_CODES, fileError, usageError, type ExitCode } from "./problems.ts";
@@ -94,6 +96,8 @@ export interface DataFlags {
   readonly failOn: FailOn | undefined;
   /** Says the report's warnings, once there are any. */
   readonly onWarnings: (warnings: readonly RenderWarning[]) => void;
+  /** --json: validate answers in one JSON line on standard output, its warnings in it. */
+  readonly json: boolean;
 }
 
 /** The options of a render or a check by the operator's settings and the command's flags. */
@@ -160,7 +164,8 @@ function rootOf(request: string, flags: DataFlags): Promise<Root> {
 
 /**
  * Checks the request against the schemas, then reads its data sets and renders its blocks as
- * `render` does, without printing, and says so when it is valid, after its warnings.
+ * `render` does, without printing, and says so when it is valid, after its warnings. With --json it
+ * answers as REST and MCP do, with the warnings in that one line.
  */
 export async function validate(
   request: string,
@@ -176,6 +181,10 @@ export async function validate(
   const contents = await readData(files, await rootOf(request, flags), settings);
   const options = { ...optionsOf(settings, flags), contents, ...(logo && { logo }) };
   const warnings = await checkRender(parsed, options);
+  if (flags.json) {
+    io.stdout.write(jsonLine(validity(warnings)));
+    return EXIT_CODES.ok;
+  }
   if (warnings.length > 0) flags.onWarnings(warnings);
   io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
   return EXIT_CODES.ok;

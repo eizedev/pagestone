@@ -20,6 +20,7 @@ import {
   metadataUrlOf,
   publicPathOf,
 } from "./auth/resource.ts";
+import { validity } from "../mcp/index.ts";
 import { MCP_ROUTE } from "./mcp/route.ts";
 import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
@@ -149,7 +150,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
       POST: async (message, response, routes, { said }) => {
         const warnings = await inTurn(message, response, routes, said, check);
         said.warnings = warningCodes(warnings);
-        json(response, 200, warnings.length === 0 ? { valid: true } : { valid: true, warnings });
+        json(response, 200, validity(warnings));
       },
     },
   },
