@@ -3,7 +3,6 @@
 // one table for each group of STARTS, in its order. The prose around them is written by hand. test/server/settings-docs.test.ts fails until the committed tables are what this writes:
 // run `npm run settings` after a change to the settings.
 import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { ceilingOf } from "../src/engine/settings/schema.ts";
 import { UNBOUNDED } from "../src/engine/settings/define.ts";
 import { SETTINGS, type IntegerSetting, type Setting } from "../src/engine/settings/settings.ts";
@@ -126,7 +125,6 @@ export function pageWith(page: string): string {
   return written;
 }
 
-// run as a script (npm run settings), not when the test imports it
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   writeFileSync(PAGE, pageWith(readFileSync(PAGE, "utf8")));
 }

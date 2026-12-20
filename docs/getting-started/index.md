@@ -52,5 +52,6 @@ little on other systems.
 | the [container image](container.md), its files counted inside it | 529 MiB on amd64, 551 MiB on arm64 |
 
 The package carries its own builds of Mermaid and ECharts, so it does not install either as a
-dependency.
+dependency. Their licences, with those of the libraries their builds hold, are beside them in the
+installed package's `dist/vendor/` folder; Mermaid's are in `mermaid/THIRD_PARTY_LICENSES.txt` there.
 The image's size is measured by CI's `image` job on Linux.

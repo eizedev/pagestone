@@ -7,7 +7,7 @@
 // jobs' part is in jobs/openapi.ts, the pieces all parts use in openapi-answers.ts. The contract
 // test (test/server/contract.test.ts) checks every answer of the server against this document.
 import { buildSchemas, packageVersion, WARNINGS_SCHEMA, type Branding } from "../engine/index.ts";
-import { JOB, jobPaths, WEBHOOK_KEY_PATHS } from "./jobs/openapi.ts";
+import { JOB, jobPaths, WEBHOOK_KEY_PATHS, WEBHOOKS } from "./jobs/openapi.ts";
 import {
   BODY_PROBLEMS,
   busyProblem,
@@ -178,18 +178,32 @@ function withGuard(responses: object, path: string): object {
   return { ...responses, "403": { ...problem(description) } };
 }
 
+/** The header of every answer (routes.ts), the id its log line and a problem's requestId give. */
+const REQUEST_ID_HEADER = {
+  description: "The request's id, as the server's log line and a problem's requestId give it.",
+  required: true,
+  schema: { type: "string" },
+};
+
 /**
  * The operation on `path` with what every route answers: a token in the address with 400, a method
- * it does not take with 405, and, but on the probes, a foreign Host or an Origin with 403.
+ * it does not take with 405, and, but on the probes, a foreign Host or an Origin with 403; every
+ * answer with its X-Request-Id.
  */
 function withCommonAnswers(operation: Operation, path: string): Operation {
+  const responses = {
+    "400": TOKEN_IN_ADDRESS,
+    ...withGuard(operation.responses, path),
+    "405": WRONG_METHOD,
+  } as Record<string, { headers?: object }>;
   return {
     ...operation,
-    responses: {
-      "400": TOKEN_IN_ADDRESS,
-      ...withGuard(operation.responses, path),
-      "405": WRONG_METHOD,
-    },
+    responses: Object.fromEntries(
+      Object.entries(responses).map(([status, answer]) => [
+        status,
+        { ...answer, headers: { "X-Request-Id": REQUEST_ID_HEADER, ...answer.headers } },
+      ]),
+    ),
   };
 }
 
@@ -237,8 +251,8 @@ function withIssuers(responses: object): object {
 /**
  * The OpenAPI document for the operator's `branding`, with the token on the routes that need one
  * when the server has sign-in (`issuers` when OpenID Connect issuers sign in too), the routes of
- * the docs where they are served, the start page unless it is off, and the webhooks' keys where
- * webhooks are on. A path it does not list answers 404.
+ * the docs where they are served, the start page unless it is off, and the webhooks' keys and
+ * message where webhooks are on. A path it does not list answers 404.
  */
 export function openApiDocument(
   branding: Branding,
@@ -280,6 +294,7 @@ export function openApiDocument(
       },
       withCommonAnswers,
     ),
+    ...(webhooks ? { webhooks: WEBHOOKS } : {}),
     components: {
       schemas: { Problem: PROBLEM, Job: JOB },
       ...(signIn ? { securitySchemes: { [BEARER]: { type: "http", scheme: "bearer" } } } : {}),

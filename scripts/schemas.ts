@@ -3,7 +3,6 @@
 // configuration file src/engine/settings/; run
 // `npm run schemas` after a change there. test/engine/schema.test.ts fails while a file is stale.
 import { writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
 import { buildSchemas, DEFAULT_SCHEMA_BASE } from "../src/engine/schema/schemas.ts";
 import { CONFIG_FILE, configSchema } from "../src/engine/settings/schema.ts";
@@ -25,8 +24,7 @@ export async function generate(): Promise<Record<string, string>> {
   return Object.fromEntries(await Promise.all(files)) as Record<string, string>;
 }
 
-// run as a script, not imported by the test
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   for (const [file, text] of Object.entries(await generate())) {
     await writeFile(new URL(`../${SCHEMA_FOLDER}${file}`, import.meta.url), text);
     console.log(`wrote ${SCHEMA_FOLDER}${file}`);

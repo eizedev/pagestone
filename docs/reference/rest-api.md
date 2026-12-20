@@ -351,7 +351,8 @@ caller who sends many requests holds up no one else. A request waits and renders
 at most that long for its answer, counted from when its body has been read. Past it, the answer
 is 422 with the code `job-timeout`. Its `step` says whether the request was still waiting for its
 turn (`queue`) or which step was running: `data`, `diagrams`, `blocks`, `template` or `print`.
-Its `detail` says the same in words, and its `hint` points to [jobs](#jobs). A caller that goes away
+Its `detail` says the same in words. Its `hint` names `limits.jobTimeoutMs`, and for a render it
+points to [jobs](#jobs), which have their own limit, `jobs.timeoutMs`. A caller that goes away
 while it waits leaves the wait list; a render that has started runs to its end.
 
 A request that cannot be served in time gets 429 `server-busy` at once, before its body is read, or
@@ -522,10 +523,16 @@ An installation from npm has no docs to serve.
 ## The OpenAPI document
 
 `GET /v1/openapi.json` answers with an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)
-document of these routes, their bodies and every status they answer with. With sign-in, it names
-the token each route needs and the answers 401 and 403. Its title is the
-[branding](branding.md) setting `name`. It refers to the request schema by its `$id`, below the
-branding setting `schemaBaseUrl`; the server serves the schemas itself
-([the schemas](#the-schemas)). The default base is the docs site, so a client generator or an
+document of these routes, their bodies, every status they answer with and the headers of the
+answers, `X-Request-Id` on each. With webhooks on, its `webhooks` section holds the
+[message](webhooks.md#the-message) a job's webhook sends. Its title is the
+[branding](branding.md) setting `name`.
+
+With sign-in, the document names the token each route needs and the answers 401 and 403. Without
+sign-in it has no security scheme, and a client generated from it sends no token. Generate a client
+from a server with sign-in, such as a test server with one token.
+
+The document refers to the request schema by its `$id`, below the branding setting
+`schemaBaseUrl`; the server serves the schemas itself ([the schemas](#the-schemas)). The default base is the docs site, so a client generator or an
 editor needs the internet to resolve the document. To resolve it offline, point the base to the
 server's own copy as [the schemas](#the-schemas) say.

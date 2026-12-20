@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { jobs } from "./workflow-jobs.ts";
 
 const folder = new URL("../../.github/workflows/", import.meta.url);
 const TESTS = /\b(npm (?:run )?(?:test|golden|mutation)|npm t|node --test)\b/;
@@ -13,21 +14,6 @@ const BROWSER = [
   "npx playwright-core install chromium-headless-shell",
   "apparmor_parser --replace /etc/apparmor.d/chrome-headless-shell",
 ];
-
-/** The jobs of a workflow by name, each as the lines below its key, comments left out. */
-function jobs(workflow: string): Map<string, string> {
-  const found = new Map<string, string>();
-  const body = workflow.split(/^jobs:\n/m)[1] ?? "";
-  for (const part of body.split(/^(?= {2}[\w-]+:\s*$)/m)) {
-    const [, name = ""] = /^ {2}([\w-]+):/.exec(part) ?? [];
-    const code = part
-      .split("\n")
-      .filter((line) => !/^\s*#/.test(line))
-      .join("\n");
-    if (name) found.set(name, code);
-  }
-  return found;
-}
 
 test("jobs splits a workflow at its job keys", () => {
   const workflow =

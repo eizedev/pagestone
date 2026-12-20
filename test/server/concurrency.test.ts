@@ -166,9 +166,16 @@ for (const path of IN_TURN) {
       await held.printing();
       const begun = performance.now();
       const waited = await postJson(running.server, path, invoice());
-      const body = (await waited.json()) as { code: string; detail: string };
+      const body = (await waited.json()) as { code: string; detail: string; hint: string };
       assert.deepEqual([waited.status, body.code], [422, "job-timeout"]);
       assert.match(body.detail, /while waiting for its turn/);
+      // a render may go to a job, a check has none to go to
+      const hints = {
+        "/v1/render":
+          "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs. Or send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
+        "/v1/validate": "Check a smaller report, or ask the operator to raise limits.jobTimeoutMs.",
+      };
+      assert.equal(body.hint, hints[path]);
       assert.ok(performance.now() - begun >= limit - 50, "answered once the limit passed");
       held.finish();
     } finally {

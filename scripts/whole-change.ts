@@ -7,7 +7,6 @@
 // compared, never run. Environment: PR_NUMBER (empty outside a pull request: nothing to check),
 // GITHUB_REPOSITORY, GITHUB_TOKEN and GITHUB_API_URL, which GitHub Actions sets.
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
 /** The heading of the section, as the template writes it. */
 export const HEADING = "Whole-change check";
@@ -155,8 +154,7 @@ async function readPullRequest(repository: string, number: string): Promise<Pull
   return { author: pr.user.login, body: pr.body, files };
 }
 
-// Run as a script (the workflow), not when the test imports it; see scripts/doc-images.ts.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const number = process.env.PR_NUMBER ?? "";
   const repository = process.env.GITHUB_REPOSITORY ?? "";
   if (!/^\d+$/.test(number)) {

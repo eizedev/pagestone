@@ -9,7 +9,8 @@
 // then each file adds minutes more. Not every survivor is a gap:
 // - A changed message text survives by design: tests check codes and values, not wording.
 // - Some mutants give the same result, such as `>=` for `>` where both sides are equal.
-// - No type check runs (disableTypeChecks below), so a mutant TypeScript would refuse can survive.
+// - No type checker is configured (see disableTypeChecks below), so a mutant TypeScript would
+//   refuse can survive.
 // - Code that runs in the browser page (passed to Playwright's page.evaluate) is wrapped in
 //   `// Stryker disable all` and `// Stryker restore all`: the page has no StrykerJS counters, so a
 //   mutant there would fail every print, and no coverage could be read from it anyway. A comment

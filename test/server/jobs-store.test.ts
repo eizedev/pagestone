@@ -1,5 +1,5 @@
-// Where the jobs keep their PDFs, what a stop does to them, and who sees a job (#32). The server
-// signs nobody in yet (#34, #35), so a second owner is tested on the jobs themselves.
+// Where the jobs keep their PDFs, what a stop does to them, and who sees a job (#32). A second
+// owner is tested on the jobs themselves, without sign-in; test/server/auth.test.ts signs in.
 import assert from "node:assert/strict";
 import {
   chmodSync,
@@ -142,7 +142,7 @@ async function ownJobs(
 const sent = () => ({ request: invoice(), contents: new Map<string, Uint8Array>() });
 
 test("another owner's job answers as one that does not exist", async () => {
-  // the server signs nobody in yet (#34, #35); its jobs take the owner from the routes
+  // the jobs take the owner from the routes, which test/server/auth.test.ts covers with sign-in
   const { jobs, close } = await ownJobs();
   try {
     const record = await jobs.create("alice", sent());

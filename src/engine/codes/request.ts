@@ -156,7 +156,7 @@ export const REQUEST_CODES = inArea(
     "job-timeout": entry(
       "critical",
       "The render took longer than its time limit. The message names the step that was running.",
-      "Render a smaller report, or send it to the REST API as a job, which has a longer limit.",
+      "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs.",
       { see: "concepts/index.md#the-time-limit-of-a-render" },
     ),
     "locale-invalid": entry(

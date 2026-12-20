@@ -243,3 +243,19 @@ test("the container page runs the release's files and the image of its minor lin
     `the page clones v${version}`,
   );
 });
+
+test("the MCP and service pages take the package of the release's minor line", () => {
+  // npx takes the latest release a name allows; the minor line keeps a client on the fixes of the
+  // release people read the page for. A release pull request that changes the minor changes it.
+  const version = manifest.version === "0.0.0" ? "0.1.0" : manifest.version;
+  const line = version.replace(/\.\d+$/, "");
+  const page = readFileSync(new URL("docs/reference/mcp.md", root), "utf8");
+  const started = [...page.matchAll(/"args": \[[^\]]*?"(pagestone[^"]*)"/g)].map(
+    ([, name]) => name,
+  );
+  assert.ok(started.length > 0, "the page starts the package with npx");
+  for (const name of started) assert.equal(name, `pagestone@${line}`);
+  const service = readFileSync(new URL("docs/getting-started/service.md", root), "utf8");
+  assert.match(service, new RegExp(`--ignore-scripts pagestone@${line.replace(".", "\\.")}\\n`));
+  assert.ok(service.includes(`\`@${line}\`, the minor version`), "the service page says which");
+});

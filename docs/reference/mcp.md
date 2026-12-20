@@ -33,7 +33,9 @@ instead. Without the browser, every render fails with `browser-missing` in the t
 
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
 the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
-the client does not show. Prefer an absolute path for the folder. Settings go into `env` as
+the client does not show. The minor version after `pagestone@` takes that line's latest release,
+with its fixes, and never a new minor version unless you change it;
+[check the package](../getting-started/quick-start.md#verify) it installs. Prefer an absolute path for the folder. Settings go into `env` as
 [`PAGESTONE_` variables](configuration.md):
 
 ```json
@@ -41,7 +43,7 @@ the client does not show. Prefer an absolute path for the folder. Settings go in
   "mcpServers": {
     "reports": {
       "command": "npx",
-      "args": ["-y", "pagestone", "mcp", "--output", "/home/me/reports"],
+      "args": ["-y", "pagestone@0.1", "mcp", "--output", "/home/me/reports"],
       "env": { "PAGESTONE_LIMITS_JOB_TIMEOUT_MS": "120000" }
     }
   }
@@ -131,8 +133,8 @@ A request that fails is a tool result with `isError`, so the model reads why: it
 `detail` and the fields of that code, such as `errors` for `request-invalid`. Over HTTP the problem
 has the same `type`, `title` and `status` as on REST, and a full wait list (`server-busy`) has
 `retryAfterSeconds`, the seconds to wait before trying again. A render past the time limit fails
-with `job-timeout`, with the `step` that ran out of time; its hint says to use `start_job` over
-HTTP, or to raise the limit over stdio.
+with `job-timeout`, with the `step` that ran out of time. Its hint names `limits.jobTimeoutMs`;
+a render over HTTP also points to `start_job`.
 
 Arguments that do not match a tool's input schema fail the same way, with `request-invalid`. Each
 error's `path` points into the arguments, such as `/jobId`, where the errors of a request point

@@ -203,7 +203,8 @@ The image keeps the licence of each part it holds:
 - Pagestone: `/opt/pagestone/LICENSE`.
 - The npm packages, the three font packages among them: their licence files in
   `/opt/pagestone/node_modules/`.
-- ECharts and Mermaid, which the package carries: `/opt/pagestone/dist/vendor/`.
+- ECharts and Mermaid, which the package carries, with the licences of the libraries their builds
+  hold: `/opt/pagestone/dist/vendor/`. Mermaid's are in `mermaid/THIRD_PARTY_LICENSES.txt` there.
 - Node.js, with what it bundles: `/usr/local/LICENSE`.
 - The print browser: `LICENSE.headless_shell` in its folder in `/opt/pagestone/browsers/`.
 - Debian's packages: `/usr/share/doc/<package>/copyright`.

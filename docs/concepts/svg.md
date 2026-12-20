@@ -164,10 +164,10 @@ it counts once.
 
 One drawing may cost at most 50,000, and the drawings of all SVG blocks of a report together at most
 `drawingCost` of the [print budget](limits.md#the-print-budget). At 50,000, a drawing of plain
-elements, or of 5,000 small filtered ones, took Chromium about 0.2 GB to print on a laptop. These
-weights are provisional: they come from measurements on a laptop, not yet from the container the
-rest of the budget was measured in. A flowchart of 500 edges costs about 26,000, most other diagrams
-under 2,000. The bytes of all SVG blocks and of every drawn diagram count against `totalSvgBytes`,
+elements, or of 5,000 small filtered ones, took Chromium about 0.2 GB to print on a laptop, which
+is where the weights come from. In a container, 8 drawings of about 49,000 each took about 1.5 GiB
+in all, which sets the [ceiling](../reference/configuration.md#ceilings) of `drawingCost`. A
+flowchart of 500 edges costs about 26,000, most other diagrams under 2,000. The bytes of all SVG blocks and of every drawn diagram count against `totalSvgBytes`,
 since the check's time grows with them. A diagram's or a chart's cost is checked against the limit
 of one drawing, but not added to `drawingCost`: the budget's `diagrams` setting and a chart's [own
 limits](charts.md#limits) bound them.

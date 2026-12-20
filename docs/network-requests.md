@@ -82,8 +82,8 @@ The server connects to these. Each connection to a host name starts with a DNS l
   `https`, or plain `http` to loopback for a test issuer; no redirects, at most 256 KiB and
   10 seconds per answer ([the issuer's keys](reference/tokens.md#the-issuers-keys))
 - the webhook a caller gives a job, sent when the job succeeds or fails. Webhooks are off by
-  default; the operator switches them on. A webhook never reaches the server's own network
-  ([what a webhook may reach](reference/webhooks.md#what-a-webhook-may-reach)).
+  default; the operator switches them on. A webhook does not reach the server's own network, apart
+  from the cases [what a webhook may reach](reference/webhooks.md#what-a-webhook-may-reach) names.
 
 Planned, not built:
 

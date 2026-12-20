@@ -71,7 +71,7 @@ The server runs a few renders at once, in slots. A slot is one render: its templ
 browser page. A check of `/v1/validate` takes a slot and a place in the wait list too, without a
 browser page, since it reads the data and draws the charts. The slots together must fit in the container's memory. Under Kubernetes with cgroup
 v2, an out-of-memory kill may end the whole container and every render in it
-(`memory.oom.group`), which is not checked yet.
+(`memory.oom.group`), which Pagestone does not check.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -202,9 +202,9 @@ limits say what each one counts: [the print budget](../concepts/limits.md#the-pr
 
 The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
 with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
-approximate, and your server's numbers differ. The default of 20 images is not measured yet. What the
-defaults of image pixels and bytes cost was measured later, on GitHub's runners, and the elements
-of text on a laptop (below).
+approximate, and your server's numbers differ. The default of 20 images was not measured, only its
+[ceiling](configuration.md#ceilings). What the defaults of image pixels and bytes cost was measured
+later, on GitHub's runners, and the elements of text on a laptop (below).
 
 | Measured | About |
 | --- | --- |

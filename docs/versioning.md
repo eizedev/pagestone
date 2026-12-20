@@ -50,23 +50,31 @@ A change is breaking when a request, a file, a command or a configuration that w
 or gives a different meaning, without a change on the caller's side. Adding something new, such as
 an optional field, a route or a flag, is not breaking.
 
-- **The REST API under `/v1`**: its routes, methods, status codes and the OpenAPI document. From
-  1.0.0 on, a break of the API needs a new path, `/v2`. The health routes `/healthz` and `/readyz`
-  and their answers count too.
+- **The REST API under `/v1`**: its routes, methods, status codes, the bodies and headers of its
+  answers that the OpenAPI document lists, such as `Location`, `Retry-After`, `X-Request-Id`,
+  `Report-Warnings` and `Report-Warnings-Count`, and the OpenAPI document itself. From 1.0.0 on, a break of the API needs a new path, `/v2`. The health routes `/healthz`
+  and `/readyz` and their answers count too.
+- **Webhooks**: the `Webhook-Url` header, the [message](reference/webhooks.md#the-message) with its
+  types and fields, and its [signature](reference/webhooks.md#verifying-a-webhook): its headers, its
+  scheme and the route of the public keys.
 - **Error and warning codes**, on every interface: the `code` of each error and each warning, its
   level, and the names of the fields they carry; the [problems](reference/problems.md) page lists
   them. A code keeps the exit code it leads to on the command line, and the `status` of
   the RFC 9457 Problem Details answer it leads to over REST. The codes of validation come inside
-  the `errors` of `request-invalid`. Match on `code` and `path`, not on the text or on
-  `schemaPath`, which points into a schema file and changes when a schema is rearranged. A new code
+  the `errors` of `request-invalid`; the [schemas](reference/schemas.md#errors) page lists them.
+  Match on `code` and `path`, not on the text or on `schemaPath`, which points into a schema file
+  and changes when a schema is rearranged. A new code
   for a new kind of failure is no break. Renaming or removing a code, changing its exit code or
   status, or giving a failure a new code in place of its old one, such as `maxSize` for
   `maxLength`, is one. A new warning is no break either, though a render that
   [fails on warnings](reference/problems.md#failing-on-warnings) fails on it too.
 - **`schemaVersion` and the field names of every schema**: the request, the report schema, the
-  design tokens and the data formats Pagestone reads.
+  design tokens and the data formats Pagestone reads. The names of the schema files count too, such
+  as `report-1.json`, with their `$id` addresses below the branding setting `schemaBaseUrl`.
   [Versions of a schema](#versions-of-a-schema) says what a change means.
-- **Design token names.** Templates and design files refer to them by name.
+- **Design token names**, and the CSS names they become, such as `--ps-color-accent`
+  ([how the names are built](reference/design-tokens.md#how-the-names-are-built)). Templates and
+  design files refer to them by name.
 - **The commands**: the server's command name `pagestone-server`, and the command line: its
   command name `pagestone`, its commands, flags, exit codes, and what it
   writes to standard output. The display name an operator sets for help and messages
