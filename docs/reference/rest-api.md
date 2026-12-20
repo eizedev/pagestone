@@ -23,7 +23,9 @@ npx pagestone install-browser
 npx pagestone-server
 ```
 
-On Linux, the browser also needs some [system libraries](cli.md#libraries-on-linux).
+On Linux, the browser also needs some [system libraries](cli.md#libraries-on-linux). To run it as
+a systemd service, with its own user and the jobs' folder, see
+[the npm server as a service](../getting-started/service.md).
 
 It takes no arguments but `--help`, which prints its usage, and `--version`, which prints its
 version, each without starting it. Any other argument stops it with exit code 2 and says so,

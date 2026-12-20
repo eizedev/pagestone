@@ -1,6 +1,6 @@
 ---
 title: Operations and logs
-description: Running the Pagestone REST server - how many renders it runs at once and how many wait, measured in containers, its log on standard error, the settings log.level, log.format and log.address, the fields and events of a line, request ids and trace ids, what is never logged, and how the fields map to the OpenTelemetry log data model.
+description: Running the Pagestone REST server - how many renders it runs at once and how many wait, measured in containers, what each limit of a render costs in memory and time, its log on standard error, the settings log.level, log.format and log.address, the fields and events of a line, request ids and trace ids, what is never logged, and how the fields map to the OpenTelemetry log data model.
 ---
 
 # Operations and logs
@@ -83,7 +83,7 @@ the number as `slots`, and where it came from as `slotsFrom`: `setting`, `contai
 Each slot counts what one render may take: 450 MiB for a render at the print budget's defaults, or
 the memory of pictures at `limits.budget.totalImageBytes`, whichever is more. The bytes of pictures
 cost about 380 MiB at 8 MiB and about 30 MiB for each MiB past that, counted as 32
-([image bytes](../concepts/limits.md#where-the-defaults-come-from)).
+([image bytes](#the-print-budget)).
 
 | `totalImageBytes` | Each slot | 1 GiB | 2 GiB | 4 GiB |
 | --- | --- | --- | --- | --- |
@@ -153,10 +153,10 @@ budget's defaults leave some room.
 The PDF of the report takes 301 KiB. Nothing ran out of memory but the jobs past the budget's
 defaults in 1 GiB. The kernel ended a process of their render and the job failed, but the server
 went on and answered the job's status. A heatmap at the limit of one chart holds up the server while
-it is drawn ([chart values](../concepts/limits.md#the-print-budget)).
+it is drawn ([charts](#charts)).
 
-The workflow also renders pictures at and past the image budgets; the limits page has those numbers
-([image pixels and bytes](../concepts/limits.md#where-the-defaults-come-from)). Run the workflow by
+The workflow also renders pictures at and past the image budgets
+([image pixels and bytes](#the-print-budget)). Run the workflow by
 hand, or add the label `capacity` to a pull request, to measure again. Run by hand with the set
 `ceilings`, it grows each limit in steps past its default until the server breaks, in a few hours.
 Its results set the [ceilings](configuration.md#ceilings).
@@ -183,6 +183,175 @@ Its results set the [ceilings](configuration.md#ceilings).
 
 A server whose print budget is raised by any other limit needs fewer slots than its memory
 suggests: set `limits.concurrency.slots`.
+
+## What the limits cost { #limit-costs }
+
+What each limit of a render costs the server in memory and time, as measured. The pages of the
+limits say what each one counts: [the print budget](../concepts/limits.md#the-print-budget),
+[data sets](../concepts/data.md#limits), [text blocks](../concepts/text.md#limits) and
+[charts](../concepts/charts.md#limits).
+
+### The print budget
+
+The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
+with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
+approximate, and your server's numbers differ. The default of 20 images is not measured yet. What the
+defaults of image pixels and bytes cost was measured later, on GitHub's runners, and the elements
+of text on a laptop (below).
+
+| Measured | About |
+| --- | --- |
+| a container with nothing to print | 300 MiB |
+| each printed cell, in Chromium's renderer | 21 KB |
+| each printed page, in Chromium's renderer | 4.3 MiB |
+| 20 charts | 50 to 90 MiB |
+| 20 Mermaid diagrams | 185 MiB |
+
+The target is one job in a slot of 512 MiB, on top of what the container takes with nothing to
+print:
+
+- At 25,000 cells and 120 pages, the renderer took about 585 MiB, more than the slot. Estimated from
+  the measurements, 20,000 cells and 100 pages take it about 450 MiB.
+- At 25,000 cells, a table of five columns laid out 132 pages, and one of ten columns 120. So at
+  the cell limit, a table of five columns would print about 106 pages, and fails on the page limit
+  first. The two limits measure much the same memory, seen two ways, so their costs do not add up.
+- A table of 20,000 rows of one column, within the cell limit, laid out 527 pages before the page
+  limit refused it. Counted from its rows, it fills at least 486, and fails before Chromium.
+- When a job ran out of memory under plain Docker, only Chromium's renderer was ended. Kubernetes
+  may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
+
+For an image, the count alone does not bound the memory. Chromium decodes each image to four bytes
+per pixel, which the pixel budget bounds. The [capacity
+measurement](#capacity) renders two kinds of PNG pictures, each scenario
+in a fresh container. Pictures of 25 million pixels each are at the limit of one image. Pictures of
+noise of about 2 MiB each do not compress and have few pixels, so mainly their bytes cost memory.
+The table gives the medians of three runs: how much the container's memory grew, and the time. After
+one small render it held about 220 MiB with 1 CPU and 240 MiB with 2 CPUs:
+
+| Pictures | 1 CPU, 1 GiB: growth, time | 2 CPUs, 2 GiB: growth, time |
+| --- | --- | --- |
+| 1 of 25 million pixels | about 360 MiB, 0.5 s | about 370 MiB, 0.4 s |
+| 2 of 25 million pixels, the default of 50 million | about 385 MiB, 1.1 s | about 395 MiB, 0.8 s |
+| 4 of 25 million pixels, the budget raised, as a job | about 405 MiB, 2.0 s | about 420 MiB, 1.5 s |
+| 4 of 2 MiB, 8 MiB in all | about 380 MiB, 2.2 s | about 365 MiB, 1.7 s |
+| 8 of 2 MiB, the default of 16 MiB | about 630 MiB, 4.3 s | about 630 MiB, 3.2 s |
+| 16 of 2 MiB, the budget raised, as a job | killed out of memory in each run | about 1085 MiB, 7.3 s |
+
+So the pixels cost little past the first picture, as if Chromium did not keep the decoded pictures:
+the default of 50 million pixels stays within the slot, and so do 100 million. The bytes cost about
+30 MiB of memory for each MiB past 8 MiB. At the default of 16 MiB a job takes about 630 MiB, more
+than the slot of 512 MiB, but one such job fits a container of 1 GiB. At 32 MiB the kernel ended a
+process of the render in 1 GiB, and the server went on. So the server counts each slot with the
+memory of the pictures this setting allows
+([capacity](#capacity)). The document also carries the SVG
+drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
+210 KB per drawing. The limits are not added up.
+
+For text, the pages bound printing but not laying out: Chromium lays out the whole document before
+it knows the pages. A measurement on the same laptop took the peak of all Chromium processes, at
+about 280 MiB before. Each text block is Markdown of 250 KiB source, just under its limit, unless
+the row says otherwise:
+
+| Text blocks | Elements | HTML | Peak of all Chromium processes |
+| --- | --- | --- | --- |
+| 1 of 3,840 short paragraphs, 60 KiB source | 3,840 | 0.08 MiB | about 350 MiB |
+| 1 of short paragraphs | 16,000 | 0.34 MiB | about 550 MiB |
+| 4 of short paragraphs | 64,000 | 1.4 MiB | about 1,230 MiB |
+| 16 of short paragraphs | 256,000 | 5.4 MiB | about 3,710 MiB |
+| 4 of long paragraphs | about 670 | 0.97 MiB | about 390 MiB |
+| 16 of long paragraphs | about 2,700 | 3.9 MiB | about 580 MiB |
+| 64 of long paragraphs | about 10,750 | 15.6 MiB | about 1,390 MiB |
+| 64 of a single paragraph each | 64 | 15.6 MiB | about 1,340 MiB |
+
+Each of these failed on the page limit, but only after the layout. In the default template, even the
+block of 3,840 short paragraphs printed more than 100 pages. Paragraphs with links or bold words
+have more elements per page, so the default of 20,000 elements leaves room for 100 pages of such
+text. Plain short paragraphs reach the page limit first, which still fails after the layout, but at
+a cost the element limit bounds. Estimated from the row of 16,000 elements, 20,000 grow Chromium
+by about 330 MiB over what it takes before.
+
+Long paragraphs cost far less per byte than short ones. Chromium still grew by about 70 to 100 MiB
+per MiB of their HTML, more per byte in small reports, and blocks of a single paragraph each pass
+the element limit at any size. At the default of 100 pages, such prose holds less than 1 MiB of
+HTML: the four blocks of 0.97 MiB already failed on the page limit. So the default of 2 MiB leaves
+room for twice that and grows Chromium by about 150 to 170 MiB, between the rows of four and 16
+blocks. An operator who raises the pages may need to raise the text bytes too. The limits are not
+added up: a report near several of them at once may take more than the slot, and has not been
+measured. A container has not confirmed these numbers.
+
+For the chart values, the [capacity measurement](#capacity) renders a report of one heatmap at the
+limit of one chart, 10,000 cells. It took about 4 seconds in all on 1 CPU and 2 seconds on 2 CPUs,
+the print in Chromium included. Meanwhile the server answered `/healthz` after up to 3 seconds on 1
+CPU and 1.3 seconds on 2 CPUs. It added about 230 MiB to the server's memory, less than the 420 MiB
+of a render at the budget's defaults. On a laptop, drawing and checking the heatmap alone took 0.4
+seconds; how the runner's longer wait divides between drawing, the data and Chromium on the same CPU
+is not measured. The labels of the heatmap print only where every one fits, so none were drawn. With
+every label drawn, at 1,200 points wide, the laptop took 0.9 seconds for 3 MiB of SVG instead of 1
+MiB.
+
+An operator with more memory may raise the limits up to their
+[ceilings](configuration.md#ceilings), for example on a separate instance for large
+reports.
+
+### Data sets
+
+A data set's memory and time grow with its cells, counted over every column of the input, also
+those no block uses. The [capacity measurement](#capacity) read data sets
+of 40 columns and summed them up with a pivot, in containers of 1 CPU and 1 GiB and of 2 CPUs and
+2 GiB:
+
+- Each million cells took about 70 to 85 MiB of memory. On 1 CPU, it held the server's thread for
+  about 0.4 to 0.6 seconds, while the server answered nothing else.
+- At the defaults, a data set of a million cells, 6 MiB of CSV, took 0.7 seconds and grew the small
+  container by about 110 MiB. So it fits beside a render at the print budget's defaults.
+- Four data sets of 2 million cells took what one of 8 million did, so the total of a request, not
+  the count of its data sets, bounds the memory.
+- The columns cost nothing of their own: a million cells in 10,000 columns took what 40 columns
+  took.
+- As JSON, the same cells take more than twice the bytes of CSV: a million cells took 6 MiB as CSV
+  and 14 MiB as JSON. Raise the size with the cells when callers send JSON.
+
+An operator may raise each limit up to its
+[ceiling](configuration.md#ceilings). At 8 million cells, the ceiling of
+`limits.data.cells` and `limits.data.totalCells`, a data set took about 850 MiB in the larger
+container and held the thread about 3.3 seconds. On 1 CPU, at 0.4 to 0.6 seconds for each million
+cells, that is about 3 to 5 seconds, close to the image's health check of 5 seconds. That was not
+measured at this size. In 1 GiB it ended the server in one of three runs:
+reading data that large ends Node.js itself, not only the job. Inline data sets also count against
+the size of a request ([limits](../concepts/limits.md#the-size-of-a-request)), which `limits.requestBytes`
+sets apart.
+
+### Text blocks
+
+A text block is converted and sanitised in Node.js, on the thread that answers every other request.
+The [capacity measurement](#capacity) on 1 CPU:
+
+- Each MiB of Markdown held the thread about 0.4 seconds. A block of 1 MiB, four times the default,
+  took 1.5 seconds and about 420 MiB; one of 4 MiB took 5.4 seconds and about 920 MiB.
+- The time of sanitising grows with the square of the nesting. 1,000 levels took about 0.2 seconds,
+  5,000 about 1.5 seconds and 20,000 about 27 seconds, while the server answered nothing else.
+
+An operator may raise each limit up to its [ceiling](configuration.md#ceilings). A
+block of more source also needs `limits.text.outputBytes` raised with it, since its HTML is at least
+as large; that ceiling follows the source's and was not measured on its own. It also needs the
+print budget's `totalTextBytes` and `totalTextElements` for what it prints.
+
+### Charts
+
+The print budget bounds what the charts of a report cost together; the values of one chart,
+`limits.chart.values`, bound how long it holds the server's thread. On 1 CPU, the
+[capacity measurement](#capacity) found:
+
+- A heatmap of 10,000 values, the default, held `/healthz` for up to 3 seconds. One of 25,000 held
+  it 4.3 seconds, and one of 40,000 left it unanswered within the image's health check of 5
+  seconds. Raising `limits.chart.values` lengthens that wait; raising the budget alone does not,
+  since each chart holds the thread on its own.
+- 1,000 series of 10 values took 5 seconds and held `/healthz` 4 seconds: the legend costs time
+  of its own.
+- 1,000 labels of 4,000 characters each took 1.4 seconds: a long label is measured and shortened.
+
+An operator may raise each limit up to its [ceiling](configuration.md#ceilings). A
+chart of more values also needs the budget's `chartValues` for them.
 
 ## Lines { #lines }
 

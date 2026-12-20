@@ -21,7 +21,7 @@ const SLOT_MIB = 450;
 /**
  * The memory a render of pictures at the image byte budget adds: 8 MiB of pictures that do not
  * compress took about 380 MiB, and each MiB past that about 30 MiB, counted as 32 for room
- * (docs/concepts/limits.md#where-the-defaults-come-from).
+ * (docs/reference/operations.md#limit-costs).
  */
 const IMAGES = Object.freeze({ mib: 8, slotMib: 380, perMib: 32 });
 
