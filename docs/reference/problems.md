@@ -19,13 +19,12 @@ every installation: match on the code, not on the message. This page lists every
 | `critical` | No PDF: the request or its data cannot be printed as sent, or a protective limit stops it. | 1, 2 or 3, a 4xx status | whoever sends the request, or the operator for a limit |
 | `fault` | No PDF: Pagestone itself failed, or the host does not let it work. | 4 or 5, a 5xx status | the operator; a later request may succeed |
 
-A template, a diagram or the print page that crashes is a `fault`: `template-crash`,
-`diagram-aborted` and `print-crash`. The other codes of templates and of the print page stay
-`critical`, although today only the operator writes templates: `template-syntax`,
-`template-render`, `template-contract`, `print-markup`, `print-navigation` and `pdf-refused`. With
-templates sent per request ([#44](https://github.com/eizedev/pagestone/issues/44)), they become the
-caller's to fix, and a code's level cannot change without a breaking change
-([versioning](../versioning.md)). Until then, alert on these codes in the log as well as on 5xx.
+A template's worker, a diagram's page or the print page that crashes is a `fault`:
+`template-crash`, `diagram-aborted` and `print-crash`. The other codes of templates and of the print
+page are `critical`, although the operator writes the templates. With templates sent per request
+([#44](https://github.com/eizedev/pagestone/issues/44)) they become the caller's to fix, and a
+code's level is part of the [public interface](../versioning.md). An operator who changes templates
+therefore watches the log for `warn` lines with these codes, not only for 5xx.
 
 ## How warnings arrive
 

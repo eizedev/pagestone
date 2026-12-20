@@ -288,7 +288,7 @@ Each code keeps its exit code; the [problems](problems.md) page names it in its 
 | 1 | The request or its data cannot be rendered as sent: it is not valid, or the engine refused it. |
 | 2 | Wrong usage: an unknown command or option, a missing value, or a wrong setting. |
 | 3 | A file cannot be read or written, or is refused: outside the root, too large, not a file. A logo file that is too large is refused with exit code 2, as the server refuses it. |
-| 4 | The print browser cannot be installed or does not start, or the PDF engine failed on its own. |
+| 4 | The print browser cannot be installed or does not start, or the PDF engine, a template's worker or a diagram's page failed on its own. |
 | 5 | An unexpected error: a bug, to be reported. |
 
 ## The display name
