@@ -54,10 +54,13 @@ suite("the catalogue of codes", () => {
   });
 
   test("each code names what it is about and what went wrong, and its area where words repeat", () => {
-    // a bare word such as `value` would sit beside `block-value` and `chart-value`: the areas whose
-    // problems repeat other areas' words name their subject first
+    // a bare word such as `value` would sit beside `block-value` and `chart-value`: the engine's
+    // areas name their subject first (decision 0010). The request's, the server's and the command
+    // line's areas say which program answers, so their codes name their own subject instead.
     const prefixes: Partial<Record<string, RegExp>> = {
       data: /^data-/,
+      blocks: /^(?:block|chart|text|diagram)-/,
+      warnings: /^(?:chart|text|pie|gauge|columns)-/,
       templates: /^template-/,
       printing: /^(?:print|browser|pdf)-/,
     };

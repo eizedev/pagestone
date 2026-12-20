@@ -640,8 +640,8 @@ All notable changes to Pagestone are listed here. The format follows
   print engine's with `browser-`, `print-` or `pdf-` (`browser-sandbox`, `print-timeout`,
   `pdf-refused`), and `locale-invalid`, `time-zone-invalid`, `currency-invalid`,
   `format-invalid`, `sign-in-required`, `server-stopping`, `internal-error` and `usage-error`
-  replace the single words. The problems page gives each code's exit code and HTTP status; a code
-  keeps both. A logo file that cannot be read has the code `branding-unreadable` with exit code 3,
+  replace the single words. The problems page and `pagestone explain` (`exit` and `status` with
+  `--json`) give each code's exit code and HTTP status; a code keeps both. A logo file that cannot be read has the code `branding-unreadable` with exit code 3,
   so `branding-invalid` always exits with 2
   ([#548](https://github.com/eizedev/pagestone/issues/548),
   [#549](https://github.com/eizedev/pagestone/issues/549)).

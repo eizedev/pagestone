@@ -83,13 +83,16 @@ exit code or status ([versioning](../versioning.md)). The [REST API](rest-api.md
 with the same codes as the command line, in Problem Details.
 
 Each code starts with what it is about, such as `data-value` beside `block-value` and
-`chart-value`. Each table gives a code's exit code on the [command line](cli.md#exit-codes) and
-the HTTP status of its [REST answer](rest-api.md#answers). `pagestone explain <code> --json`
-gives both as `exit` and `status`. A dash in Exit means the command line never ends with the code,
-such as `request-media-type`, since it sends no HTTP body. A dash in Status means no REST answer
-carries it. A failed call of an [MCP tool](mcp.md#results-and-errors) carries the same code, over
-HTTP with the same status. The exit code is the command line's: the REST server's own exit codes
-when it does not start are on [starting the server](rest-api.md#starting-the-server).
+`chart-value` ([decision 0010](../decisions/0010-problem-code-names.md)).
+
+Each table gives a code's exit code on the [command line](cli.md#exit-codes) and the HTTP status
+of its [REST answer](rest-api.md#answers). `pagestone explain <code> --json` gives both as `exit`
+and `status`. A dash in Exit means the command line never ends with the code, such as
+`request-media-type`, since it sends no HTTP body. A dash in Status means no REST answer carries
+it. A code with neither, such as `tool-unknown`, is only an MCP tool's. A failed call of an
+[MCP tool](mcp.md#results-and-errors) carries the same code, over HTTP with the same status. The
+exit code is the command line's: the REST server's own exit codes when it does not start are on
+[starting the server](rest-api.md#starting-the-server).
 
 <!-- The codes below are written by npm run codes. Do not edit them by hand. -->
 
