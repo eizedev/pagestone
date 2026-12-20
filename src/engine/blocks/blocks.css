@@ -274,6 +274,22 @@ h3.ps-heading {
 .ps-text :is(h3, h4, h5, h6) {
   font-size: var(--ps-font-size-body);
 }
+/*
+ * A link takes the accent, and stays underlined: on paper and in grey it is a link by its line, not
+ * by its colour alone. A quote stands apart by a rule in the strong line colour, not the browser's
+ * indent on both sides.
+ */
+.ps-text a {
+  color: var(--ps-color-accent);
+  text-decoration: underline;
+  text-decoration-thickness: var(--ps-border-width);
+  text-underline-offset: 0.15em;
+}
+.ps-text blockquote {
+  margin: 0 0 var(--ps-space-4);
+  padding-left: var(--ps-space-4);
+  border-left: var(--ps-border-width-strong) solid var(--ps-color-line-strong);
+}
 .ps-text pre {
   padding: var(--ps-space-3) var(--ps-space-4);
   background: var(--ps-color-surface-subtle);
