@@ -147,8 +147,8 @@ test("the image builds its docs with the commit of the shared design the docs si
   }
   assert.doesNotMatch(
     dockerfile,
-    /^ADD (?!--checksum=)/m,
-    "every ADD from the network carries its SHA-256",
+    /^ADD (?!--checksum=sha256:)[^\n]*https?:\/\//m,
+    "every ADD of an address carries the SHA-256 of what it fetches",
   );
 });
 

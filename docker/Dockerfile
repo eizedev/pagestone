@@ -8,7 +8,7 @@
 #   docker build --file docker/Dockerfile --tag pagestone .
 #
 # The base image is pinned by the digest of its multi-platform index, so amd64 and arm64 build from
-# the same release; Dependabot raises it. Its Node.js major version is the one of .node-version
+# the same release; Dependabot raises it, in the stage "base" and in the docs stage alike. Its Node.js major version is the one of .node-version
 # (test/repository/node-version.test.ts). Debian 13 (trixie) rather than 12: 13 has regular
 # security support. Slim, with its shell and package tools, rather than distroless: the image runs
 # without root on a read-only root, so nothing can install with them, and scanners recognise the
@@ -74,19 +74,13 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell chr
 
 # The docs site (pagestone.dev) of the same commit, which the server serves under /docs/ (#38): built
 # as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
-# the same commit of eizedev/brand (docs-site/), so it needs nothing but the repository and that
-# commit. The two files fetched from it carry their SHA-256, so a changed download stops the build.
-# test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins, and says what to
-# change when that pin moves. The pages are the same on every platform, so this stage runs on the
-# build machine's platform: the arm64 image does not build them again under emulation. Its base is
-# the base image of the stage "base", pinned alike (test/repository/node-version.test.ts). The image
-# names no address of its own, so nothing names pagestone.dev as its home. llms.txt needs a site_url,
-# and Zensical takes only a full address, so the build gets the placeholder http://docs.invalid/docs/,
-# a name reserved never to resolve. Afterwards each link to it in llms.txt and the pages' Markdown
-# files becomes relative to its file, so the links hold under a path prefix of a proxy too. The pages
-# carry no link preview tags (overrides/main.html adds them only for an https:// site_url), their
-# canonical links are taken out, and the sitemap and robots.txt, which need the site's address and
-# mean nothing under /docs/, are left out.
+# the same commit of eizedev/brand (docs-site/). The two files fetched from that commit carry their
+# SHA-256: the checksums cover these two files, and a changed download of either stops the build.
+# test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins, and prints what
+# to change when that pin moves.
+# The pages are the same on every platform, so this stage runs on the build machine's platform: the
+# arm64 image does not build them again under emulation. It therefore names the base image again,
+# pinned as the stage "base" pins it (test/repository/node-version.test.ts).
 FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS docs
 ARG BRAND_COMMIT=3d07cfc4efe22b31d04cbabe02fd52b446bd349e
 WORKDIR /src
@@ -107,6 +101,13 @@ COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
 COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
 ADD --checksum=sha256:31e9b7ef865d7459215f16cf972334564e68f38a6b58a9ed94fdf74da63ed0cd https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+# The image names no address of its own, so nothing names pagestone.dev as its home. llms.txt needs a site_url,
+# and Zensical takes only a full address, so the build gets the placeholder http://docs.invalid/docs/,
+# a name reserved never to resolve. Afterwards each link to it in llms.txt and the pages' Markdown
+# files becomes relative to its file, so the links hold under a path prefix of a proxy too. The pages
+# carry no link preview tags (overrides/main.html adds them only for an https:// site_url), their
+# canonical links are taken out, and the sitemap and robots.txt, which need the site's address and
+# mean nothing under /docs/, are left out.
 RUN sh scripts/docs-assets.sh \
   && sed -i -e 's|^site_url = .*|site_url = "http://docs.invalid/docs/"|' -e '/^repo_url = /d' \
     -e '/^repo_name = /d' -e '/^edit_uri = /d' zensical.toml \

@@ -110,9 +110,16 @@ test("the container image's base image is of that major version, pinned alike in
     bases.map(([, version]) => version),
     [major, major],
   );
+  for (const [, , rest] of bases) {
+    assert.match(
+      rest ?? "",
+      /@sha256:[0-9a-f]{64}$/,
+      "each stage pins the base image by its digest",
+    );
+  }
   assert.equal(
     new Set(bases.map(([, , rest]) => rest)).size,
     1,
-    "every stage pins the same base image",
+    "every stage pins the same base image: Dependabot raises both FROM lines; set the other one like it",
   );
 });
