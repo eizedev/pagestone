@@ -96,6 +96,12 @@ test("the Compose file publishes the server without sign-in on the host's loopba
   assert.deepEqual(published, ["127.0.0.1:8080:8080"]);
 });
 
+test("the Compose file starts the server again after it exits, unless it was stopped", () => {
+  // Docker does not act on the health check's "unhealthy": only a restart policy brings back a
+  // server whose browser did not start or that ran out of memory
+  assert.match(read("docker/compose.yaml"), /^\s+restart: unless-stopped$/m);
+});
+
 test("the Compose file keeps the jobs in a volume, in the folder the image makes for its user", () => {
   const dockerfile = read("docker/Dockerfile");
   const compose = read("docker/compose.yaml");
