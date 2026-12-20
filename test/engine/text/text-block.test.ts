@@ -146,11 +146,11 @@ suite("the message of a limit", () => {
     );
     assert.equal(
       messageOf("| a | b |\n| - | - |\n| 1 | 2 |", { tableCells: 3 }, "markdown"),
-      "The tables of the text have more than 3 cells, the limit.",
+      "The tables of the text have more cells than the limit of 3.",
     );
     assert.equal(
       messageOf("<div><div><div>x</div></div></div>", { nestingDepth: 2 }, "html"),
-      "The text nests its elements more than 2 levels deep, the limit.",
+      "The text nests its elements deeper than the limit of 2 levels.",
     );
     assert.match(CODES["text-source-too-large"].action, /limits\.text\.sourceBytes/);
   });

@@ -79,17 +79,18 @@ const SAYS: Readonly<Record<TextLimitCode, (limit: number, counted?: number) => 
       : `The text makes ${say.counted} of HTML; the limit is ${say.limit}.`;
   },
   "text-table-too-large": (limit) =>
-    `The tables of the text have more than ${String(limit)} cells, the limit.`,
+    `The tables of the text have more cells than the limit of ${String(limit)}.`,
   "text-nesting-too-deep": (limit) =>
-    `The text nests its elements more than ${String(limit)} levels deep, the limit.`,
+    `The text nests its elements deeper than the limit of ${String(limit)} levels.`,
 };
 
 /**
  * A text block over one of its limits. The job fails with it; nothing of the block is printed.
  * Its message says what was over which limit, in KiB for a size, and what to do: the action of
  * its code (codes/), which names the setting. The problem it becomes carries no hint of its own,
- * as a ReportTooLargeError's does not, so the action is part of the message. `path` points into the block at its content, as a
- * BlockError's does; renderDocument puts the block's place in the report in front of it.
+ * as a ReportTooLargeError's does not, so the action is part of the message. `path` points into
+ * the block at its content, as a BlockError's does; renderDocument puts the block's place in the
+ * report in front of it.
  */
 export class TextLimitError extends Error {
   readonly code: TextLimitCode;
