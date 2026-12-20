@@ -75,6 +75,25 @@ for (const era of Object.keys(ERAS) as Era[]) {
 }
 
 for (const era of Object.keys(ERAS) as Era[]) {
+  test(`answers without a process warning, which would reach the log as a line that is no JSON, ${era}`, async () => {
+    const warnings: string[] = [];
+    const note = (warning: Error) => warnings.push(`${warning.name}: ${warning.message}`);
+    process.on("warning", note);
+    try {
+      const client = await httpClient(endpoint(), era);
+      await client.listTools();
+      await call(client, "get_schema", { document: "request" });
+      await client.close();
+      // a warning is emitted on the next turn of the event loop
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.off("warning", note);
+    }
+    assert.deepEqual(warnings, []);
+  });
+}
+
+for (const era of Object.keys(ERAS) as Era[]) {
   describe(`a tool's errors over HTTP, ${era}`, () => {
     test("answers arguments the input schema refuses as REST answers a request the schemas refuse", async () => {
       const client = await httpClient(endpoint(), era);

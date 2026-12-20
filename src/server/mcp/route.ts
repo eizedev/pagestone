@@ -19,6 +19,7 @@ import { retryAfter } from "../render-times.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
 import { baseOf, MCP_PATH, publicPathOf } from "../auth/resource.ts";
 import { httpService } from "./service.ts";
+import { onClose } from "../closed.ts";
 
 /** What a server's endpoint keeps: the SDK's handler, the calls that run, and how many requests. */
 interface Mount {
@@ -60,7 +61,7 @@ function admitRequest(mount: Mount, routes: Routes, response: ServerResponse): v
     );
   }
   mount.inFlight += 1;
-  response.once("close", () => {
+  onClose(response, () => {
     mount.inFlight -= 1;
   });
 }
@@ -190,7 +191,7 @@ function register(
   // a call with the same key keeps its place: an id that runs twice cancels only the first
   if (key === undefined || mount.running.has(key)) return;
   mount.running.set(key, gone);
-  response.once("close", () => mount.running.delete(key));
+  onClose(response, () => mount.running.delete(key));
 }
 
 const post: Handler = async (message, response, routes, { said }) => {
@@ -199,7 +200,7 @@ const post: Handler = async (message, response, routes, { said }) => {
   const mount = mountOf(routes);
   admitRequest(mount, routes, response);
   const gone = new AbortController();
-  response.once("close", () => {
+  onClose(response, () => {
     if (!response.writableFinished) gone.abort(new Error("The caller went away."));
   });
   const bytes = await readBody(message, routes.settings.requestBytes + ENVELOPE_BYTES);

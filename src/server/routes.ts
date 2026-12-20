@@ -37,6 +37,7 @@ import {
 import { answerServed, type Served } from "./schemas.ts";
 import { warningCodes, warningHeaders } from "./warnings.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
+import { onClose } from "./closed.ts";
 
 /**
  * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the schemas,
@@ -71,7 +72,7 @@ const sent = (message: IncomingMessage, routes: Routes): Promise<Sent> =>
 /** A signal that aborts when the caller goes away before the answer is written. */
 function goneSignal(response: ServerResponse): AbortSignal {
   const controller = new AbortController();
-  response.on("close", () => {
+  onClose(response, () => {
     if (!response.writableFinished) controller.abort(new Error("The caller went away."));
   });
   return controller.signal;
