@@ -69,7 +69,7 @@ line, a REST service and an MCP server, as an npm package and a container image.
   `pagestone install-browser`.
 - The [container image](https://pagestone.dev/getting-started/container/)
   `ghcr.io/eizedev/pagestone` for amd64 and arm64, with the browser, signed, with provenance and
-  an SBOM, rebuilt weekly with Debian's fixes. A Compose file runs it hardened, and an untested
+  an SBOM, rebuilt weekly with Debian's fixes. A Compose file runs it hardened and starts the server again after it exits, and an untested
   [Kubernetes](https://pagestone.dev/getting-started/kubernetes/) manifest shows the same settings.
 - Sign-in with static API tokens or OpenID Connect access tokens from up to 10 issuers
   ([tokens](https://pagestone.dev/reference/tokens/)).
