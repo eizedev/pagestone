@@ -76,9 +76,11 @@ test("holds every setting with its kind, range and default, nested as its key", 
 test("says what each setting does, then where it is set, and what each group holds", () => {
   // one meaning per setting, and none for a key that is not one
   assert.deepEqual(Object.keys(MEANINGS).sort(), SETTINGS.map(({ key }) => key).sort());
+  assert.equal(new Set(Object.values(MEANINGS)).size, SETTINGS.length, "each meaning is its own");
   for (const setting of SETTINGS) {
     const { description } = nodeOf(setting.key) as { description: string };
     assert.ok(description.startsWith(`${MEANINGS[setting.key] ?? ""} `), setting.key);
+    assert.doesNotMatch(description, /^The setting /, setting.key);
     const where =
       setting.variable === null ? "Set only in this file." : `${setting.variable} wins over`;
     assert.ok(description.includes(where), setting.key);

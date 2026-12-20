@@ -1,7 +1,9 @@
 // What each of the operator's settings does, in one sentence, by its key. The configuration
 // schema's descriptions start with it, so an editor shows what a key is for where the operator
 // writes it; schema.ts adds where it is set and what values it takes. Its reasons and measurements
-// stay on the docs page each setting links (settings.ts). A test keeps the keys equal to SETTINGS'.
+// stay on the docs page each setting links (settings.ts). This is the one place for what a setting
+// does: the JSDoc of the settings' interfaces describes their fields for the code. A test keeps
+// the keys equal to SETTINGS'.
 
 /** One sentence per setting: what it changes, for an operator who has not read the docs. */
 export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
@@ -24,8 +26,9 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
   "limits.budget.diagrams": "The most diagram blocks of a report.",
   "limits.budget.charts": "The most chart blocks of a report.",
   "limits.budget.chartValues":
-    "The most values all charts of a report draw: series times categories, heatmap cells and pie slices.",
-  "limits.budget.drawingCost": "The most drawing cost of all SVG blocks of a report.",
+    "The most values all charts of a report draw: series times categories, heatmap cells, pie slices and a gauge's one value.",
+  "limits.budget.drawingCost":
+    "The most drawing cost of all SVG blocks of a report: what they cost the browser to print, in units of one plain element drawn once.",
   "limits.budget.totalSvgBytes":
     "The most UTF-8 bytes of all SVG blocks and drawn diagrams of a report.",
   "limits.block.tableRows":
@@ -95,9 +98,9 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
   "jobs.maxStoredBytes": "The most bytes of all stored PDFs together.",
   "jobs.maxPerOwner": "How many jobs one caller may hold at a time, whatever their state.",
   "jobs.maxLinkedPerOwner":
-    "How many PDFs of the MCP tool render_report one caller may hold at a time, each kept for its download link's hour.",
+    "How many PDFs of the MCP tool render_report over HTTP one caller may hold at a time, each kept for its download link's hour.",
   "log.level":
-    "The lowest level the log writes: info writes a line per request, warn only what failed, error only server errors, off nothing.",
+    "The lowest level the log writes: debug adds refused paths and error details, info a line per request but the health probes and per job, warn failures and warnings, error server errors only, off nothing.",
   "log.format":
     "The format of a log line: json, text for a person at a terminal, or auto, which picks text at a terminal.",
   "log.address":
@@ -119,14 +122,15 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
   "render.namesInProblems":
     "Whether a problem's message names the column and the data set it is about, which can be customer data.",
   "locale.tag":
-    "The operator's default locale for every aspect of a report: language, numbers and dates.",
+    "The default locale of every report for language, numbers and dates, after a request's own.",
   "locale.language":
-    "The operator's default language of the text a report writes itself, such as labels.",
+    "The default language of the text a report writes itself, such as labels; it comes before locale.tag.",
   "locale.numbers":
-    "The operator's default locale of numbers: the decimal mark, grouping, the percent sign and the currency's place.",
+    "The default locale of numbers: the decimal mark, grouping, the percent sign and the currency's place; it comes before locale.tag.",
   "locale.dates":
-    "The operator's default locale of dates and times: their order, separators and month names.",
-  "locale.timeZone": "The operator's default time zone a date and time with an offset is shown in.",
+    "The default locale of dates and times: their order, separators and month names; it comes before locale.tag.",
+  "locale.timeZone":
+    "The default time zone a date and time with an offset is shown in, after a request's own.",
   "templates.dir":
     "The folder of the operator's own templates, one template per folder in it, offered beside the built-in ones. They are trusted code.",
   "browser.autoInstall":
@@ -135,8 +139,9 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "The sandbox the browser prints in: full needs user namespaces and the filter of system calls, setuid also allows its setuid helper without that filter.",
   "webhooks.enabled": "Whether a caller may give a job a webhook address.",
   "webhooks.keyFiles":
-    "The files of the Ed25519 private keys that sign webhooks: the first signs, every other one too, for a change of key.",
-  "webhooks.allowedHosts": "The host names a webhook may reach; empty for any public one.",
+    "The files of the Ed25519 private keys that sign webhooks. Every key signs each message; list a new key first and keep the old one while receivers change.",
+  "webhooks.allowedHosts":
+    "The host names a webhook may reach. Empty: any public host, so any caller may have the server send signed requests there.",
   "auth.tokens": "The static API tokens that sign callers in.",
   "auth.issuers": "The OpenID Connect issuers whose access tokens sign callers in.",
   "auth.allowInsecureIssuers":

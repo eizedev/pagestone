@@ -105,14 +105,14 @@
             },
             "chartValues": {
               "type": "integer",
-              "description": "The most values all charts of a report draw: series times categories, heatmap cells and pie slices. The environment variable PAGESTONE_LIMITS_BUDGET_CHART_VALUES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 20 charts of 10,000 values each took 1525 MiB.",
+              "description": "The most values all charts of a report draw: series times categories, heatmap cells, pie slices and a gauge's one value. The environment variable PAGESTONE_LIMITS_BUDGET_CHART_VALUES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 20 charts of 10,000 values each took 1525 MiB.",
               "minimum": 0,
               "maximum": 200000,
               "default": 10000
             },
             "drawingCost": {
               "type": "integer",
-              "description": "The most drawing cost of all SVG blocks of a report. The environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium.",
+              "description": "The most drawing cost of all SVG blocks of a report: what they cost the browser to print, in units of one plain element drawn once. The environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium.",
               "minimum": 0,
               "maximum": 400000,
               "default": 100000
@@ -488,7 +488,7 @@
         },
         "maxLinkedPerOwner": {
           "type": "integer",
-          "description": "How many PDFs of the MCP tool render_report one caller may hold at a time, each kept for its download link's hour. The environment variable PAGESTONE_JOBS_MAX_LINKED_PER_OWNER wins over this file.",
+          "description": "How many PDFs of the MCP tool render_report over HTTP one caller may hold at a time, each kept for its download link's hour. The environment variable PAGESTONE_JOBS_MAX_LINKED_PER_OWNER wins over this file.",
           "minimum": 1,
           "default": 5
         }
@@ -501,7 +501,7 @@
       "properties": {
         "level": {
           "type": "string",
-          "description": "The lowest level the log writes: info writes a line per request, warn only what failed, error only server errors, off nothing. The environment variable PAGESTONE_LOG_LEVEL wins over this file.",
+          "description": "The lowest level the log writes: debug adds refused paths and error details, info a line per request but the health probes and per job, warn failures and warnings, error server errors only, off nothing. The environment variable PAGESTONE_LOG_LEVEL wins over this file.",
           "enum": ["debug", "info", "warn", "error", "off"],
           "default": "info"
         },
@@ -657,14 +657,14 @@
         },
         "keyFiles": {
           "type": "array",
-          "description": "The files of the Ed25519 private keys that sign webhooks: the first signs, every other one too, for a change of key. The environment variable PAGESTONE_WEBHOOKS_KEY_FILES wins over this file. The variable separates them as PATH does. A relative path counts from the folder of this file.",
+          "description": "The files of the Ed25519 private keys that sign webhooks. Every key signs each message; list a new key first and keep the old one while receivers change. The environment variable PAGESTONE_WEBHOOKS_KEY_FILES wins over this file. The variable separates them as PATH does. A relative path counts from the folder of this file.",
           "maxItems": 4,
           "items": { "type": "string", "description": "A path." },
           "default": []
         },
         "allowedHosts": {
           "type": "array",
-          "description": "The host names a webhook may reach; empty for any public one. The environment variable PAGESTONE_WEBHOOKS_ALLOWED_HOSTS wins over this file. The variable separates them by commas.",
+          "description": "The host names a webhook may reach. Empty: any public host, so any caller may have the server send signed requests there. The environment variable PAGESTONE_WEBHOOKS_ALLOWED_HOSTS wins over this file. The variable separates them by commas.",
           "maxItems": 256,
           "items": { "type": "string", "description": "A host name." },
           "default": []
@@ -769,31 +769,31 @@
       "properties": {
         "tag": {
           "type": "string",
-          "description": "The operator's default locale for every aspect of a report: language, numbers and dates. The environment variable PAGESTONE_LOCALE_TAG wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
+          "description": "The default locale of every report for language, numbers and dates, after a request's own. The environment variable PAGESTONE_LOCALE_TAG wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
           "minLength": 1,
           "maxLength": 35
         },
         "language": {
           "type": "string",
-          "description": "The operator's default language of the text a report writes itself, such as labels. The environment variable PAGESTONE_LOCALE_LANGUAGE wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
+          "description": "The default language of the text a report writes itself, such as labels; it comes before locale.tag. The environment variable PAGESTONE_LOCALE_LANGUAGE wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
           "minLength": 1,
           "maxLength": 35
         },
         "numbers": {
           "type": "string",
-          "description": "The operator's default locale of numbers: the decimal mark, grouping, the percent sign and the currency's place. The environment variable PAGESTONE_LOCALE_NUMBERS wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
+          "description": "The default locale of numbers: the decimal mark, grouping, the percent sign and the currency's place; it comes before locale.tag. The environment variable PAGESTONE_LOCALE_NUMBERS wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
           "minLength": 1,
           "maxLength": 35
         },
         "dates": {
           "type": "string",
-          "description": "The operator's default locale of dates and times: their order, separators and month names. The environment variable PAGESTONE_LOCALE_DATES wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
+          "description": "The default locale of dates and times: their order, separators and month names; it comes before locale.tag. The environment variable PAGESTONE_LOCALE_DATES wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
           "minLength": 1,
           "maxLength": 35
         },
         "timeZone": {
           "type": "string",
-          "description": "The operator's default time zone a date and time with an offset is shown in. The environment variable PAGESTONE_LOCALE_TIME_ZONE wins over this file. An IANA time zone, such as Europe/Zurich, or an offset, such as +01:00.",
+          "description": "The default time zone a date and time with an offset is shown in, after a request's own. The environment variable PAGESTONE_LOCALE_TIME_ZONE wins over this file. An IANA time zone, such as Europe/Zurich, or an offset, such as +01:00.",
           "minLength": 1,
           "maxLength": 64
         }
