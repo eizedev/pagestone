@@ -40,6 +40,13 @@ npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). [`.npmr
 install scripts and saves exact versions. For the docs you need [Vale](https://vale.sh/docs/install),
 and [`uv`](https://docs.astral.sh/uv/) to build the site.
 
+To use the checkout as people use the package, build it and install it globally:
+
+```bash
+npm run build
+npm install --global "$(npm pack --silent)"
+```
+
 ## Make a change
 
 1. Fork the repository.
@@ -130,7 +137,8 @@ runs one guard. When one fails:
 
 The [documentation site](https://pagestone.dev) is built with [Zensical](https://zensical.org/)
 and the shared design of [eizedev/brand](https://github.com/eizedev/brand) (`docs-site/`). CI builds
-it on every pull request, and [`docs.yml`](.github/workflows/docs.yml) publishes it from main. For a
+it on every pull request, and [`docs.yml`](.github/workflows/docs.yml) publishes it from each
+release, so the site describes the latest release, not main. For a
 change to the docs, build it strictly as CI does and look at it locally, from the repository root:
 
 ```bash
@@ -204,7 +212,13 @@ comment on each job there says what it checks. This list says what each job mean
 - Add an entry under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for a change people notice. It
   is welcome, not required: if it is missing, the maintainer adds it before the merge. A break is
   marked **Breaking**, with who is affected and a link to its steps on the
-  [upgrading page](docs/upgrading.md) ([versioning](docs/versioning.md)).
+  [upgrading page](docs/upgrading.md) ([versioning](docs/versioning.md)). There, the first break
+  since the last release adds the section `## In the next release { #next }` above "Releases".
+  Each break is a heading that names it, then "Who is affected:" and "What to do:".
+- The changelog is the release notes for users. An entry says what a user of the latest release
+  gets or must do, in a few lines; the docs hold the details. A change to something no release has
+  yet changes that thing's entry instead of adding one, so a fix of a new feature has no entry of
+  its own. How it was built stays in the commits and pull requests.
 - Once your pull request is open, end your entry with it and your name, after any issue link:
   `([#123](https://github.com/eizedev/pagestone/pull/123), thanks @you)`. If you leave it out, the
   maintainer adds it.

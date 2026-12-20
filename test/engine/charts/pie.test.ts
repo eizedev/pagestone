@@ -34,6 +34,18 @@ suite("a pie's labels", () => {
     assert.deepEqual(shown, ["s0", "1", `25,0${NBSP}%`, "s1", "3", `75,0${NBSP}%`, "s0", "s1"]);
   });
 
+  test("give slices of the same name a legend entry each, with their own figures", async () => {
+    const same = {
+      type: "pie",
+      slices: [1, 3, 2].map((value, i) => ({ label: i === 1 ? "b" : "a", value })),
+    };
+    // the labels outside, then one legend entry per slice
+    assert.deepEqual(texts(await render(same)), ["a", "1", "b", "3", "a", "2", "a", "b", "a"]);
+    // a narrow pie carries its figures on the slices and in the legend
+    const narrow = texts(await render({ ...same, share: true }, { width: 120, height: 200 }));
+    assert.equal(narrow.filter((text) => text.startsWith("a")).length, 2, narrow.join(" | "));
+  });
+
   test("never show a slice with a value as 0.0 % or, beside others, as 100.0 %", async () => {
     const shown = texts(await render(pie([100_000, 1, 2], true)));
     assert.deepEqual(

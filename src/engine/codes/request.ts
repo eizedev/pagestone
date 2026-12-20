@@ -114,7 +114,7 @@ export const REQUEST_CODES = inArea(
     ),
     "request-invalid": entry(
       "critical",
-      "The request does not match the schemas. `errors` lists every error with its path, its code and a hint.",
+      "The request, or the arguments of an MCP tool, do not match the schemas. `errors` lists every error with its path, its code and a hint.",
       "Fix each error at its path.",
     ),
     "request-too-large": entry(
