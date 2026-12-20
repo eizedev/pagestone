@@ -72,17 +72,17 @@ function run(command: string, args: string[], cwd: string): string {
 }
 
 /**
- * Runs a command of the installed package through npm's link, as people run it. The `--` ends
- * npx's own options: without it npx takes a flag such as `--version` as its own, prints npm's
- * version and never starts the command.
+ * Runs a command of the installed package through npm's link. The script puts `--` before the
+ * command on purpose: npx takes a flag such as `--version` after the package's name as its own,
+ * prints npm's version and never starts the command.
  */
 function npx(command: string, args: string[], cwd: string): string {
   return run("npx", ["--no", "--", command, ...args], cwd);
 }
 
 /**
- * Why the output of `pagestone --version` does not name the installed version, if it does not:
- * its first line is the version of the package.
+ * Undefined when the first line of `pagestone --version`'s output is the installed version;
+ * otherwise what it printed instead.
  */
 export function versionProblem(printed: string, version: string): string | undefined {
   const first = printed.split("\n", 1)[0]?.trim();
@@ -189,11 +189,13 @@ async function checkBundledVersions(installed: string): Promise<void> {
 }
 
 /**
- * Runs each command of the installed package as people run it, through npm's link, imports the
- * entry of each part (ENTRY) and renders a report's HTML with the installed engine.
+ * Runs each command of the installed package through npm's link, checks that `--version` names
+ * `version`, imports the entry of each part (ENTRY) and renders a report's HTML with the installed
+ * engine.
  */
 async function checkInstalled(
   clean: string,
+  version: string,
   paths: readonly string[],
   bin: Record<string, string>,
 ): Promise<void> {
@@ -205,9 +207,6 @@ async function checkInstalled(
     }
     return path;
   });
-  const { version } = JSON.parse(readFileSync(join(installed, "package.json"), "utf8")) as {
-    version: string;
-  };
   const problem = versionProblem(npx("pagestone", ["--version"], clean), version);
   if (problem !== undefined) throw new Error(problem);
   const heading = { type: "heading", text: "Staged" };
@@ -288,7 +287,7 @@ async function stage(out: string): Promise<void> {
     if (manifest.version !== expected.version) {
       throw new Error(`installed ${manifest.version}, package.json says ${expected.version}`);
     }
-    await checkInstalled(clean, paths, manifest.bin ?? {});
+    await checkInstalled(clean, manifest.version, paths, manifest.bin ?? {});
     console.log(
       "Installed in a clean folder; the commands run, the entries load, the HTML renders.",
     );
