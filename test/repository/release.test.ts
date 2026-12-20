@@ -123,7 +123,7 @@ test("the package's copy of ECharts' build keys its LRU caches with plain names"
   assert.equal(copy.split("this._map=Object.create(null)").length - 1, 2);
 });
 
-test("the release build leaves out the modules only scripts/ reads: the tokens' source and the configuration schema", () => {
+test("the release build leaves out the modules only scripts/ reads: the tokens' source and the configuration schema with its sentences", () => {
   // the files tsc compiles into dist/, after tsconfig.build.json's include, exclude and imports
   const listed = releaseTsc(["--listFilesOnly"], "pipe");
   assert.equal(listed.status, 0, listed.stderr);
@@ -132,6 +132,7 @@ test("the release build leaves out the modules only scripts/ reads: the tokens' 
   assert.ok(!compiled.some((path) => path.endsWith("/src/engine/tokens/default.ts")));
   assert.ok(compiled.some((path) => path.endsWith("/src/engine/settings/settings.ts")));
   assert.ok(!compiled.some((path) => path.endsWith("/src/engine/settings/schema.ts")));
+  assert.ok(!compiled.some((path) => path.endsWith("/src/engine/settings/meanings.ts")));
 });
 
 test("package.json is unreleased and private, or released with its command and changelog section", () => {
