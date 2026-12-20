@@ -65,17 +65,18 @@ suite("a JSON line", () => {
 
 test("the lines of the server itself repeat msg as message; a request's line does not", () => {
   const { log, lines } = kept("info", "json");
-  log.write("info", "info", "started", { url: "http://127.0.0.1:8080" }, true);
+  log.write("info", "started", "started", { url: "http://127.0.0.1:8080" }, true);
+  log.write("info", "ready", "ready: the browser started");
   log.write("error", "error", "The server does not start: no", { code: "x" }, true);
   log.write("warn", "request", "POST /v1/render: 422 request-invalid");
   const parsed = lines.map((text) => JSON.parse(text) as Record<string, unknown>);
   assert.deepEqual(
     parsed.map((line) => line.message),
-    ["started", "The server does not start: no", undefined],
+    ["started", "ready: the browser started", "The server does not start: no", undefined],
   );
   assert.deepEqual(Object.keys(parsed[0] ?? {}).slice(6, 8), ["version", "message"]);
   const text = kept("info", "text");
-  text.log.write("info", "info", "ready", {}, true);
+  text.log.write("info", "ready", "ready", {}, true);
   assert.ok(!(text.lines[0] ?? "").includes("message="));
 });
 
@@ -115,10 +116,10 @@ suite("the text format", () => {
       empty: "",
       quoted: 'a "b" c\\d',
     });
-    log.write("info", "info", "started", { url: "http://127.0.0.1:8080" });
+    log.write("info", "started", "started", { url: "http://127.0.0.1:8080" });
     assert.deepEqual(lines, [
       'time=2026-12-18T09:30:00.123Z level=info event=request msg="POST /v1/render: 200" route="POST /v1/render" status=200 empty="" quoted="a \\"b\\" c\\\\d"\n',
-      `time=2026-12-18T09:30:00.123Z level=info event=info msg=started version=${packageVersion()} url=http://127.0.0.1:8080\n`,
+      `time=2026-12-18T09:30:00.123Z level=info event=started msg=started version=${packageVersion()} url=http://127.0.0.1:8080\n`,
     ]);
   });
 

@@ -66,7 +66,7 @@ export function startBrowser(
   let stopping = false;
   const close = () => {
     stopping = true;
-    if (!ready.stopping) log.write("info", "info", "not ready: the server stops");
+    if (!ready.stopping) log.write("info", "not_ready", "not ready: the server stops");
     ready.stopping = true;
     return stop();
   };
@@ -83,7 +83,7 @@ export function startBrowser(
       // a browser that started while the server stops makes it ready no more
       if (stopping || sandbox === undefined) return;
       ready.browserStarted = true;
-      log.write("info", "info", "ready: the browser started and passed its check", { sandbox });
+      log.write("info", "ready", "ready: the browser started and passed its check", { sandbox });
       const level = settings.browser.sandbox;
       const warning = sandboxWarning(sandbox, level);
       // at every level but off, like the line of a server without sign-in: at full, layers it
