@@ -20,6 +20,7 @@ test("links are found in Markdown and HTML outside code blocks, and only on the 
     `<a href="${SITE_URL}/">docs</a>`,
     `[other](${SITE_URL}.example/x/) [file](docs/security.md) [repo](CONTRIBUTING.md)`,
     `[ref]: ${SITE_URL}/versioning/`,
+    `[titled](${SITE_URL}/security/ "Security") \`[inline](${SITE_URL}/in-code/)\``,
     `<a href='../docs/index.md'>up</a> <img srcset="${SITE_URL}/a.svg 1x, ${SITE_URL}/b.svg 2x">`,
     "```",
     `[example](${SITE_URL}/in-a-code-block/)`,
@@ -29,6 +30,7 @@ test("links are found in Markdown and HTML outside code blocks, and only on the 
     site: [
       `${SITE_URL}/reference/cli/#the-print-browser`,
       `${SITE_URL}/versioning/`,
+      `${SITE_URL}/security/`,
       `${SITE_URL}/`,
       `${SITE_URL}/a.svg`,
       `${SITE_URL}/b.svg`,

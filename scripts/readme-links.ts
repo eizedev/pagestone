@@ -24,9 +24,11 @@ export const SITE_URL = (() => {
  * [text](url), ![alt](url) and [label]: url, and HTML href, src and each candidate of srcset.
  */
 export function links(text: string): string[] {
-  const prose = text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "");
+  const prose = text
+    .replace(/^ {0,3}(```|~~~)[^\n]*\n[\s\S]*?^ {0,3}\1[^\n]*$/gm, "")
+    .replace(/`[^`\n]+`/g, "");
   const markdown = [
-    ...prose.matchAll(/\]\(<?([^)\s>]+)>?\)|^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gm),
+    ...prose.matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)|^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gm),
   ].map((match) => match[1] ?? match[2] ?? "");
   const html = [...prose.matchAll(/(?<![\w-])(href|src|srcset)=(["'])(.+?)\2/g)].flatMap((match) =>
     match[1] === "srcset"
@@ -53,7 +55,8 @@ export function siteLinks(text: string): { site: string[]; docsFiles: string[] }
 export function checkSite(urls: string[], siteDir: string): string[] {
   const problems: string[] = [];
   for (const url of urls) {
-    const [path = "", anchor] = url.slice(SITE_URL.length).split("#");
+    const [address = "", anchor] = url.slice(SITE_URL.length).split("#");
+    const path = address.split("?")[0] ?? "";
     const file = join(siteDir, path === "" || path.endsWith("/") ? join(path, "index.html") : path);
     if (!existsSync(file)) problems.push(`no page or file for ${url}`);
     else if (anchor && !readFileSync(file, "utf8").includes(`id="${anchor}"`))
