@@ -107,12 +107,6 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
     "Use a host from `webhooks.allowedHosts`, or ask the operator to add it.",
     { see: "reference/webhooks.md#what-a-webhook-may-reach", status: 422 },
   ),
-  "tool-unknown": entry(
-    "critical",
-    "An MCP call names a tool the server does not offer.",
-    "List the tools again; the job tools need the REST server.",
-    { see: "reference/mcp.md#the-tools" },
-  ),
   "schema-block-unknown": entry(
     "critical",
     "`get_schema` names a block type the schema does not have.",

@@ -1,12 +1,14 @@
-# Publishes the documentation site (pagestone.dev) to GitHub Pages from every push to main.
-# Pagestone has no release yet, so the site follows main. ci.yml builds the site on every pull
-# request; both use docs-build.yml. The custom domain is a Pages setting of the repository
-# (Settings > Pages), not a file: GitHub ignores a CNAME file when Actions deploy the site.
+# Publishes the documentation site (pagestone.dev) to GitHub Pages when a GitHub release is
+# published, from the release's tag, so the site describes the release people install, not main.
+# "Run workflow" on a release tag publishes that tag's docs again (RELEASING.md). ci.yml builds the
+# site on every pull request; both use docs-build.yml. The custom domain is a Pages setting of the
+# repository (Settings > Pages), not a file: GitHub ignores a CNAME file when Actions deploy the
+# site.
 name: Docs
 
 on:
-  push:
-    branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +21,8 @@ concurrency:
 
 jobs:
   build:
+    # only a release tag is published: run by hand on main or a branch, the run does nothing
+    if: startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/docs-build.yml
 
   deploy:

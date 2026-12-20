@@ -6,7 +6,8 @@ import type { TableBlock } from "../../schema/types.ts";
 import { dataOf, type BlockContext } from "../context.ts";
 import { BLOCK_LIMITS, BlockError } from "../limits.ts";
 import { columnFormat, type ColumnFormat } from "./cells.ts";
-import { columnWidth, printTable, td, widest } from "./print.ts";
+import { textNeed, widestNeed, type ColumnNeed } from "./measure.ts";
+import { printTable, td, widest } from "./print.ts";
 import { selectRows, type Selection } from "./rows.ts";
 import { totals, type Sums } from "./total.ts";
 
@@ -17,7 +18,7 @@ interface Column {
   format: ColumnFormat;
   /** Holds numbers only, so it aligns right. */
   numeric: boolean;
-  width: number;
+  width: ColumnNeed;
 }
 
 function columnsOf(
@@ -31,21 +32,25 @@ function columnsOf(
     const format = columnFormat(given, position, context.locale);
     const label = given?.label ?? table.columns[index] ?? "";
     let numeric = true;
-    let width = label.length;
+    let width = textNeed({ text: label, bold: true, tabular: false, wraps: true });
     for (const row of shown.rows) {
       const cell = row[index] ?? null;
       if (cell !== null && typeof cell !== "number") numeric = false;
-      // the width is measured on the raw value: formatting every cell twice costs more than it tells
-      if (!widest(width)) width = Math.max(width, rawLength(cell));
+      // measured as the cell prints, formatted, until the column is as wide as a column gets
+      if (!widest(width)) width = widestNeed([width, cellNeed(cell, format)]);
     }
-    return { label, format, numeric, width: columnWidth(width) };
+    return { label, format, numeric, width };
   });
 }
 
-/** About as many characters as the value shows: a date as its ISO form. */
-function rawLength(cell: Cell): number {
-  if (cell === null) return 0;
-  return typeof cell === "object" ? (cell.kind === "date" ? 10 : 16) : String(cell).length;
+/**
+ * What a cell needs as it prints: a number in tabular figures, and a number, a date or a boolean
+ * on one line. Text may wrap between its words.
+ */
+function cellNeed(cell: Cell, format: ColumnFormat): ColumnNeed {
+  const text = format.cell(cell);
+  const tabular = typeof cell === "number";
+  return textNeed({ text, bold: false, tabular, wraps: typeof cell === "string" });
 }
 
 /** The header row, the same in every chunk. */
@@ -60,18 +65,41 @@ function row(cells: readonly string[], columns: readonly Column[]): Html[] {
   return cells.map((text, i) => td(text, columns[i]?.numeric === true));
 }
 
-function totalRow(total: TableTotal, sums: Sums, columns: readonly Column[]): Html {
+/** The total row's texts, and the column of its label, or -1 where every column is added up. */
+interface TotalCells {
+  readonly texts: readonly string[];
+  readonly at: number;
+}
+
+function totalCells(total: TableTotal, sums: Sums, columns: readonly Column[]): TotalCells {
   // the label stands in the first column that is not added up; with none, the row has no label
   const at = columns.findIndex((_, i) => !sums.has(i));
-  const cells = columns.map((column, i) => {
+  const texts = columns.map((column, i) => {
     const sum = sums.get(i);
     return sum === undefined ? (i === at ? total.label : "") : column.format.total(sum);
   });
+  return { texts, at };
+}
+
+function totalRow({ texts, at }: TotalCells, columns: readonly Column[]): Html {
   // the label is text, so its cell aligns left also in a column of numbers
-  const tds = row(cells, columns).map((cell, i) =>
-    i === at ? markup`<td>${total.label}</td>` : cell,
+  const tds = row(texts, columns).map((cell, i) =>
+    i === at ? markup`<td>${texts[i] ?? ""}</td>` : cell,
   );
   return markup`<tr class="ps-table-total">${tds}</tr>`;
+}
+
+/**
+ * What each column needs with the total row, which prints in bold: a sum on one line in tabular
+ * figures, the label wrapping between its words.
+ */
+function withTotal(columns: readonly Column[], total: TotalCells | undefined): ColumnNeed[] {
+  return columns.map(({ width }, i) => {
+    const text = total?.texts[i] ?? "";
+    if (text === "") return width;
+    const label = i === total?.at;
+    return widestNeed([width, textNeed({ text, bold: true, tabular: !label, wraps: label })]);
+  });
 }
 
 /** The body rows from `start` to before `end`. */
@@ -93,16 +121,19 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
     // the limit is the field to change where the block sets one; without it, the block is
     throw new BlockError("block-too-large", message, block.limit === undefined ? "" : "/limit");
   }
+  // the sums first, so a value no sum can take names the total rather than its column
+  const sums = block.total && totals(block, table, shown);
   const columns = columnsOf(block, table, shown, context);
+  const total = block.total && sums && totalCells(block.total, sums, columns);
   return printTable(
     {
-      widths: columns.map((column) => column.width),
+      widths: withTotal(columns, total),
       header: [header(columns)],
       rowCount: shown.rows.length,
       rows: (start, end) => bodyRows(shown, columns, start, end),
-      end: block.total && [totalRow(block.total, totals(block, table, shown), columns)],
+      end: total && [totalRow(total, columns)],
     },
     limits,
-    context.budget,
+    context,
   );
 }
