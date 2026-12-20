@@ -274,8 +274,9 @@ the line `request.json is a valid render request.` With `--json`, it writes the 
 there are any, and nothing on standard error. A script can read the result or go by the exit code
 alone.
 
-With `--fail-on warning`, or the operator's `render.failOn` set to `warning`, the same render
-fails with `render-warnings` and exit code 1, and writes no PDF.
+With `--fail-on warning`, or the operator's `render.failOn` set to `warning`, a render or a check
+with warnings fails with `render-warnings` and exit code 1, on standard error, also with `--json`.
+A render then writes no PDF.
 
 ## Exit codes
 
