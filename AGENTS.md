@@ -61,7 +61,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
 | The design tokens: names and values of the default design | [src/engine/tokens/default.ts](src/engine/tokens/default.ts) |
 | The token format and the CSS names of tokens | [design tokens](docs/concepts/design-tokens.md), [decision 0003](docs/decisions/0003-design-tokens.md) |
-| How token names are built, and the list of every token | [design token names](docs/reference/design-tokens.md), [decision 0011](docs/decisions/0011-design-token-names.md) |
+| How token names are built, and the list of every token | [design token names](docs/reference/design-tokens.md), [decision 0012](docs/decisions/0012-design-token-names.md) |
 | The JSON Schemas of the report, the design tokens and the render request, and their limits | `src/engine/schema/`, limits in [limits.ts](src/engine/schema/limits.ts), token values in [values.ts](src/engine/tokens/values.ts); described for callers on [schemas](docs/reference/schemas.md) |
 | Branding defaults: name, links and support line | [src/engine/branding.ts](src/engine/branding.ts), described for operators in [branding](docs/reference/branding.md) |
 | Logo, icon, headers and social preview | [eizedev/brand](https://github.com/eizedev/brand), copied into `assets/` |

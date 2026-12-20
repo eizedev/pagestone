@@ -79,7 +79,7 @@ npm run growth   # the growth guards, below
   The rule's comments name what it cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
 - A change to the design tokens goes into `src/engine/tokens/default.ts`, named as
-  [0011](docs/decisions/0011-design-token-names.md) says. Then run `npm run tokens`: it writes the
+  [0012](docs/decisions/0012-design-token-names.md) says. Then run `npm run tokens`: it writes the
   stylesheet and the constants in `generated/` and the table on the
   [design token names](docs/reference/design-tokens.md) page, and a test fails while they are stale.
 - A change to the schemas goes into `src/engine/schema/`, a limit into its `limits.ts`. Then run

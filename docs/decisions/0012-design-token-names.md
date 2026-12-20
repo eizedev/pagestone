@@ -5,7 +5,7 @@ status: accepted
 date: 2026-12-20
 ---
 
-# 0011 Design token names follow one scheme of groups and variants
+# 0012 Design token names follow one scheme of groups and variants
 
 Amends [0003](0003-design-tokens.md), which names only the prefix and the characters of a token
 name. Source: [#541](https://github.com/eizedev/pagestone/issues/541) and

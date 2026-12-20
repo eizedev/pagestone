@@ -9,7 +9,7 @@ date: 2026-12-16
 
 Source: [#4](https://github.com/eizedev/pagestone/issues/4). Amended by
 [0004](0004-dtcg-subset.md), which names the part of DTCG Pagestone reads, and by
-[0011](0011-design-token-names.md), which names the scheme of token names.
+[0012](0012-design-token-names.md), which names the scheme of token names.
 
 ## Context and Problem Statement
 
