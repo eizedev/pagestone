@@ -25,8 +25,8 @@ release may add one, and renaming or removing one is a break
 - A thing with one value is one token, such as `color.accent` and `border.radius`. It holds no
   tokens, so a design cannot add `color.accent.hover` (`tokenPath`); a name of its own, such as
   `brand.hover`, is free.
-- The status colours are named as the [levels](problems.md) of a problem: `ok`, `warning` and
-  `critical`.
+- The status colours are named as the [levels](problems.md) of a problem: `ok` and `critical`. A
+  template that shows the `warning` level adds `color.status.warning`.
 - A font size is named by what it prints, not by its place on a scale: `body`, `h1` to `h3`,
   `chart`, `code`, `kpi`, `cover`, and `small` for labels, page headers and footers. A design can
   make the cover's title smaller than a heading without a name that says otherwise.
