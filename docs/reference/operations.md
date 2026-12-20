@@ -209,6 +209,7 @@ The line of a request adds:
 | `route` | The route it reached, such as `POST /v1/render` or `GET /v1/jobs/{id}`. A request that reached none has no `route` |
 | `token` | The name of the static [token](tokens.md) it signed in with, on a server with sign-in, also on a 403; never the token or its hash |
 | `issuer`, `subject` | The issuer and the subject (`sub`) of the [access token](tokens.md#openid-connect) it signed in with, also on a 403; never the token. Some providers put an e-mail address in `sub`, which makes it personal data |
+| `authReason` | Why a request got 401: `no_token`; `malformed`, an `Authorization` that is no Bearer token, or an access token that does not parse; `unknown_token` or `expired`, for a static token; and for an issuer's access token `unknown_issuer`, `audience`, `expired`, `not_yet_valid`, `claims` (no `sub` or `exp`), `algorithm`, `unknown_key` (its `kid`), `signature` or `invalid`. The caller's answer is the same for each ([tokens](tokens.md#answers)) |
 | `jobId` | The [job](rest-api.md#jobs) the request created or reached, once it is the caller's: an id that names no job of the caller is not logged |
 | `tool` | The [MCP tool](mcp.md#the-tools) a call to `/mcp` named |
 | `status` | The HTTP status of the answer. A caller that went away before its answer ended has none |

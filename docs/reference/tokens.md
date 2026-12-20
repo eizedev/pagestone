@@ -130,7 +130,9 @@ A token in the address is refused first, on every route. Then a path that does n
 and takes the method. An expired token gets the same answer as an unknown one, so the answer does
 not tell whether a guessed token once existed. Neither the answer nor the server's log ever holds
 the token or its hash. The line of each request names a static token's `name` in its field
-`token`, or an access token's `issuer` and `subject` ([operations and logs](operations.md)).
+`token`, or an access token's `issuer` and `subject` ([operations and logs](operations.md)). The
+line of a 401 says why in `authReason`, such as `expired` or `audience`, so you can find a wrong
+issuer setting without the caller learning which check failed.
 
 ## Expiry, rotation and removal
 

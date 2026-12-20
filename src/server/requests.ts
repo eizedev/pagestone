@@ -10,6 +10,7 @@ import type { JobStep } from "../engine/index.ts";
 import type { Fields, Level, Log } from "./log.ts";
 import { problemFields } from "./log-path.ts";
 import { HttpProblem } from "./problem.ts";
+import type { AuthReason } from "./auth/refusal.ts";
 
 /** A request as the log knows it, from its first byte to its answer. */
 export interface RequestScope {
@@ -76,6 +77,8 @@ export interface Outcome {
   readonly reason?: string | undefined;
   /** The name of the static token it signed in with; never the token or its hash. */
   readonly caller?: string | undefined;
+  /** Why it did not sign in, on a 401: a reason of a fixed list, never a value of the token. */
+  readonly authReason?: AuthReason | undefined;
   /** The issuer and the subject of the issuer's access token it signed in with. */
   readonly issuer?: string | undefined;
   readonly subject?: string | undefined;
@@ -124,8 +127,9 @@ export function logOnClose(
   response.once("close", () => {
     const said = outcome();
     if (said === undefined) return;
-    const { route, code, path, step, reason, caller, issuer, subject, jobId, tool, warnings } =
+    const { route, code, path, step, reason, authReason, caller, issuer, subject, jobId, tool } =
       said;
+    const { warnings } = said;
     const error = said.systemError;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
@@ -158,6 +162,7 @@ export function logOnClose(
       ...(failed ? { code, path, step, error } : {}),
       warnings,
       reason: finished ? reason : (reason ?? "gone"),
+      authReason,
       ms: Math.round(performance.now() - scope.start),
     });
   });
