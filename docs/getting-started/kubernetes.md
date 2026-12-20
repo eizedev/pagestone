@@ -69,7 +69,7 @@ kubectl -n pagestone rollout status deployment/pagestone
 kubectl -n pagestone exec deploy/pagestone -- pagestone install-browser --check
 kubectl -n pagestone port-forward deploy/pagestone 8080:8080 &
 sleep 2
-curl --fail-with-body --json @examples/invoice.json \
+curl --fail-with-body --json @invoice.json \
   --header "Authorization: Bearer <token>" http://127.0.0.1:8080/v1/render --output invoice.pdf
 kill %1
 ```
@@ -78,7 +78,8 @@ The pod becomes ready once the browser started and passed its check. `install-br
 starts the browser the way every print does, and exits with 4 and the code `browser-sandbox` when the node
 does not let Chromium set up its sandbox ([printing](../concepts/printing.md#the-sandbox)). The
 last three commands send a request through a port of your machine; `localhost` passes the
-[Host check](../reference/rest-api.md#host-and-origin).
+[Host check](../reference/rest-api.md#host-and-origin). `invoice.json` is any request, such as
+[the repository's example](https://github.com/eizedev/pagestone/blob/main/examples/invoice.json).
 
 ## The Deployment { #deployment }
 

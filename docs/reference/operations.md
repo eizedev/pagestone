@@ -460,8 +460,8 @@ A line never holds what a caller sent:
 The one exception is `debug`: the message of an unexpected error may quote a request. The caller's
 address is on a line unless `log.address` is `off` ([why](#settings)).
 
-A line of a job holds its `jobId`. Until the server signs callers in, the id is all a caller needs
-to fetch the job's PDF ([jobs](rest-api.md#jobs)), so whoever reads the log can fetch it too, until
+A line of a job holds its `jobId`. On a server without sign-in, the id is all a caller needs to
+fetch the job's PDF ([jobs](rest-api.md#jobs)), so whoever reads the log can fetch it too, until
 the job expires. Give the log the same care as the PDFs.
 
 ## OpenTelemetry { #opentelemetry }

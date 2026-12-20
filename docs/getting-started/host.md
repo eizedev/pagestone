@@ -1,6 +1,6 @@
 ---
 title: What the host needs
-description: What a host needs for the sandbox of Pagestone's print browser in a container - user namespaces and seccomp, a one-line check, the seccomp profile of the Compose file - and how a host without user namespaces and seccomp prints with a lowered sandbox level.
+description: What a host needs for Pagestone's container image - Docker with BuildKit, user namespaces and seccomp for the print browser's sandbox, a one-line check, the seccomp profile of the Compose file - and how a host without user namespaces and seccomp prints with a lowered sandbox level.
 ---
 
 # What the host needs
@@ -54,6 +54,16 @@ These calls let any process in the container create namespaces, which opens more
 it than Docker's default does. Chromium's own sandbox needs them. Every other call stays as in
 Docker's default profile.
 
+## Docker { #docker }
+
+The image is built and its digest read with [BuildKit](https://docs.docker.com/build/buildkit/)
+and the `buildx` plugin, which Docker Desktop and Docker Engine 23 or later bring. The Dockerfile
+uses `FROM --platform` and `ADD --checksum`, at which the classic builder stops, and the
+[container page](container.md) reads the published image's digest with
+`docker buildx imagetools`. On a host without the plugin, install it, such as
+`docker-buildx-plugin` from Docker's repository on Debian and Ubuntu, or build on another host and
+push the image to a registry of your own.
+
 ## A host without user namespaces { #a-host-without-user-namespaces }
 
 On a kernel without user namespaces, Chromium sandboxes its pages with its `setuid` helper
@@ -74,13 +84,31 @@ as `chrome-sandbox` next to `chrome-headless-shell`, owned by root with mode 475
 sets it up over the Compose file. It needs tokens, as a server at this level does not start without
 sign-in beyond loopback: put `config.json` with the tokens
 ([the server in the image](container.md#the-server-in-the-image)) into a folder and name it, relative to
-`docker/`, in `PAGESTONE_CONFIG_DIR`. Docker Compose 2.24 or later reads the file's `!reset`.
+`docker/`, in `PAGESTONE_CONFIG_DIR`. The file needs Docker Compose 2.24 or later, which reads its
+`!reset`.
 
 ```bash
 export PAGESTONE_REPORTS=../examples PAGESTONE_CONFIG_DIR=./pagestone
 docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml run --rm --entrypoint pagestone pagestone install-browser --check
 docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach --wait --wait-timeout 120
 ```
+
+An older Compose, or none, runs the same with `docker run`: the hardening of
+[the server without Compose](container.md#the-server-in-the-image), with the two capabilities, no
+`--security-opt` and the tokens' folder:
+
+```bash
+docker run --rm --user 10001:10001 --read-only \
+  --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL --cap-add SYS_ADMIN --cap-add SYS_CHROOT \
+  --memory 2g --memory-swap 2g --pids-limit 512 --stop-timeout 70 \
+  --volume pagestone-jobs:/var/lib/pagestone/jobs --env PAGESTONE_JOBS_DIR=/var/lib/pagestone/jobs \
+  --volume "$PWD/docker/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json \
+  --env PAGESTONE_BROWSER_SANDBOX=setuid --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=false \
+  --publish 127.0.0.1:8080:8080 "${PAGESTONE_IMAGE:-pagestone}"
+```
+
+For the check, run the same line with `--entrypoint pagestone` in place of `--publish ...` and
+`install-browser --check` after the image.
 
 The check shows `Sandbox: setuid`, the level and a warning. The file changes four things:
 
