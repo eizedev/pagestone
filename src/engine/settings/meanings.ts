@@ -141,7 +141,7 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
   "webhooks.keyFiles":
     "The files of the Ed25519 private keys that sign webhooks. Every key signs each message; list a new key first and keep the old one while receivers change.",
   "webhooks.allowedHosts":
-    "The host names a webhook may reach. Empty: any public host, so any caller may have the server send signed requests there.",
+    "The host names a webhook may reach, on any port. Empty: port 443 of any public host, so any caller may have the server send signed requests there.",
   "auth.tokens": "The static API tokens that sign callers in.",
   "auth.issuers": "The OpenID Connect issuers whose access tokens sign callers in.",
   "auth.allowInsecureIssuers":

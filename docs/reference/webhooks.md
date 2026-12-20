@@ -166,14 +166,16 @@ The [configuration](configuration.md#the-webhooks-settings) lists the keys and t
   receiver keeps verifying with the old key until it has fetched the new one from
   `/v1/webhook-keys`. Then remove the old key. The server reads its keys when it starts, so each
   change takes a restart.
-- **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names, up to 256.
-  Write an international name in its `xn--` form, as an address holds it. A listed host may take
-  any port. Without the list, a webhook may reach port 443 of any host with a public address. So
-  any caller may have the server send up to 5 signed messages per job to any public `https:`
-  address, and learn from the job's `reason` whether it answered. A server [without sign-in](rest-api.md#running-without-sign-in)
-  that listens beyond loopback therefore does not start with webhooks on and no list: list the
-  hosts, or set up [sign-in](tokens.md). Behind a proxy on the same machine, the server listens on
-  loopback and cannot tell whether the proxy signs callers in. If it does not, list the hosts too.
+- **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names, up to 256,
+  on any port. Write an international name in its `xn--` form, as an address holds it. Listing a
+  host for one port opens all of its ports. Without the list, a webhook may reach port 443 of any
+  host with a public address. So any caller may have the server send up to 5 signed messages per
+  job to any public `https:` host. The job's `reason` tells the caller whether the host answered:
+  the receiver's status, or how the connection failed. A server
+  [without sign-in](rest-api.md#running-without-sign-in) that listens beyond loopback therefore
+  does not start with webhooks on and no list: list the hosts, or set up [sign-in](tokens.md).
+  Behind a proxy on the same machine, the server listens on loopback and cannot tell whether the
+  proxy signs callers in. If it does not, list the hosts too.
 - **`server.publicUrl`**: the address callers reach the server at, such as
   `https://reports.example.com`, with a path if a proxy serves it under one. Behind a proxy, only
   the operator knows it, so the server never builds it from a request's `Host` header.

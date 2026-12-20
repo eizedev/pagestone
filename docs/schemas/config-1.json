@@ -664,7 +664,7 @@
         },
         "allowedHosts": {
           "type": "array",
-          "description": "The host names a webhook may reach. Empty: any public host, so any caller may have the server send signed requests there. The environment variable PAGESTONE_WEBHOOKS_ALLOWED_HOSTS wins over this file. The variable separates them by commas.",
+          "description": "The host names a webhook may reach, on any port. Empty: port 443 of any public host, so any caller may have the server send signed requests there. The environment variable PAGESTONE_WEBHOOKS_ALLOWED_HOSTS wins over this file. The variable separates them by commas.",
           "maxItems": 256,
           "items": { "type": "string", "description": "A host name." },
           "default": []

@@ -11,11 +11,11 @@ export interface WebhookSettings {
    * one too.
    */
   readonly keyFiles: readonly string[];
-  /** The host names a webhook may reach; empty for any public one. */
+  /** The host names a webhook may reach, on any port; empty for port 443 of any public one. */
   readonly allowedHosts: readonly string[];
 }
 
-/** No webhooks until the operator switches them on, and then to any public address. */
+/** No webhooks until the operator switches them on, and then to port 443 of any public address. */
 export const WEBHOOK_DEFAULTS: WebhookSettings = {
   enabled: false,
   keyFiles: [],
