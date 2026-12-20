@@ -3,7 +3,12 @@
 // A render_report counts as a linked PDF of its caller from its start, and its PDF is kept as a
 // finished job for its link (Jobs.keep). The link of render_report and of a job that succeeded opens it with a download key of its
 // own, as a user's client has no token.
-import { JobTimeoutError, type RenderWarning, type Settings } from "../../engine/index.ts";
+import {
+  codeEntry,
+  JobTimeoutError,
+  type RenderWarning,
+  type Settings,
+} from "../../engine/index.ts";
 import {
   checkRequest,
   type JobStatus,
@@ -173,6 +178,11 @@ export function httpService(routes: Routes, at: McpCaller): McpService {
     render: (request, signal) => outcome(() => renderKept(routes, at, request, signal), routes, at),
     jobs: jobsOf(routes, at),
     refused: (problem) => {
+      // a code no REST answer carries, such as schema-block-unknown, goes out as the tools wrote it
+      if (codeEntry(problem.code)?.status === undefined) {
+        at.failed(problem, undefined);
+        return problem;
+      }
       const error = new HttpProblem(problem);
       const typed = toolProblem(error, routes);
       at.failed(typed, error);

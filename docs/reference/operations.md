@@ -395,9 +395,10 @@ The line of a request adds:
 
 The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `error`. An MCP tool
 call that failed answers 200, and its line takes the level of its problem's status over REST, so
-`report-too-large` is `warn`. A caller that went away is `warn`, an answer the server broke off
-`error`. A text on a line is cut to 500
-characters.
+`report-too-large` is `warn`; a code no REST answer carries, such as `schema-block-unknown`, is
+`warn` too. A JSON-RPC error of the protocol, such as an unknown tool or method, is no failed
+tool call: its line is `info`. A caller that went away is `warn`, an answer the server broke off
+`error`. A text on a line is cut to 500 characters.
 
 ## Events { #events }
 
