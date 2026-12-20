@@ -36,3 +36,33 @@ test("every job that runs the tests installs the print browser and its sandbox p
     }
   }
 });
+
+test("the image is signed and tagged only after the image check passed on the pushed digest", () => {
+  const read = (file: string) => readFileSync(new URL(file, folder), "utf8");
+  const publish = jobs(read("image-publish.yml"));
+  const push = publish.get("publish") ?? "";
+  // the push names no tag: an image that fails its check gets none
+  assert.match(push, /push-by-digest=true/);
+  assert.doesNotMatch(push, /^\s+tags:/m);
+  assert.doesNotMatch(push, /cosign sign|imagetools create/);
+  const check = publish.get("check") ?? "";
+  assert.match(check, /uses: \.\/\.github\/workflows\/image-check\.yml/);
+  assert.match(check, /image: \$\{\{ needs\.publish\.outputs\.image \}\}/);
+  const tags = publish.get("tags") ?? "";
+  assert.match(tags, /needs: \[publish, check\]/);
+  // it signs and tags the digest that was checked, and nothing skips the check before it
+  assert.match(tags, /DIGEST: \$\{\{ needs\.publish\.outputs\.digest \}\}/);
+  for (const job of ["check", "tags", "scan"]) {
+    assert.doesNotMatch(publish.get(job) ?? "", /^ {4}if:/m, job);
+  }
+  assert.match(tags, /cosign sign/);
+  assert.match(tags, /imagetools create/);
+  assert.match(publish.get("scan") ?? "", /needs: \[publish, tags\]/);
+  // given an image, the check pulls it instead of building one
+  const steps = (jobs(read("image-check.yml")).get("image") ?? "").split(/^ {6}- /m);
+  const build = steps.find((step) => step.startsWith("name: Build\n")) ?? "";
+  assert.match(build, /if: inputs\.image == ''/);
+  assert.ok(
+    steps.some((step) => /docker pull "\$IMAGE"/.test(step) && /inputs\.image != ''/.test(step)),
+  );
+});

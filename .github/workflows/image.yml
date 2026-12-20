@@ -3,8 +3,8 @@
 # fetches the fixes. A rebuild that installs the same Debian packages as the published image on
 # amd64, or of a release whose image is not published, pushes nothing. Before the first release
 # tag, the run does nothing. Otherwise it checks the rebuild as CI does (image-check.yml), then
-# pushes it as <version>-r<n>, which never moves, signs it, with provenance and SBOM, moves
-# <major>.<minor> and latest to it, and scans it (image-publish.yml). <version> stays the image
+# pushes it as <version>-r<n>, which never moves, with provenance and SBOM, checks the pushed image
+# again, signs it, moves <major>.<minor> and latest to it, and scans it (image-publish.yml). <version> stays the image
 # that was released. A week without a rebuild scans the published <major>.<minor> instead, so
 # every week scans what operators pull. Runs from main only, in the environment "ghcr-rebuild",
 # and only while the repository variable IMAGE_RELEASE_ENABLED is "true". A failed
@@ -153,6 +153,8 @@ jobs:
     permissions:
       contents: read
       security-events: write
+      # image-check.yml asks for it to pull a pushed image; it pulls none here
+      packages: read
     uses: ./.github/workflows/image-check.yml
     with:
       ref: ${{ needs.changes.outputs.tag }}

@@ -182,6 +182,8 @@ jobs:
     permissions:
       contents: read
       security-events: write
+      # image-check.yml asks for it to pull a pushed image; it pulls none here
+      packages: read
     uses: ./.github/workflows/image-check.yml
     with:
       ref: ${{ github.ref_name }}
