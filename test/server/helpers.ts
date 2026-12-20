@@ -2,6 +2,7 @@
 // with fixed bytes, or what a test makes it do, so the routes are tested without a browser.
 // test/server/render.test.ts prints with Chromium.
 import assert from "node:assert/strict";
+import { request, type ClientRequest } from "node:http";
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -227,4 +228,36 @@ export async function problemOf(response: Response): Promise<[number, string]> {
   assert.equal(body.type, "about:blank");
   assert.equal(body.status, response.status);
   return [response.status, body.code];
+}
+
+/** A request to `path` whose body is announced but never sent; `answer` settles once the server answers. */
+export function announced(
+  running: Started,
+  path: string,
+): { sending: ClientRequest; answer: Promise<Response> } {
+  const sending = request(new URL(path, running.server.url), {
+    method: "POST",
+    headers: { "content-type": "application/json", "content-length": "1000000" },
+  });
+  const answer = new Promise<Response>((resolve, reject) => {
+    sending.on("response", (response) => {
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(response.headers)) {
+        if (typeof value === "string") headers.set(name, value);
+      }
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        resolve(
+          new Response(Buffer.concat(chunks), { status: response.statusCode ?? 500, headers }),
+        );
+      });
+    });
+    // a request the test ends itself has no answer to wait for
+    sending.on("error", (error) => {
+      if (!sending.destroyed) reject(error);
+    });
+  });
+  sending.flushHeaders();
+  return { sending, answer };
 }

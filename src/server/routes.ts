@@ -26,6 +26,7 @@ import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError, type Problem } from "./problem.ts";
 import { notReadyBecause, PROBES, type ReadyState } from "./readiness.ts";
+import { checkReading, rendersHeld } from "./reading.ts";
 import { admit, check, render, type Renderer } from "./render.ts";
 import {
   logOnClose,
@@ -103,8 +104,9 @@ export interface Route {
 
 /**
  * What `work` makes of the request in the body, a render or a check, in the caller's turn. A
- * request the server has no room for is refused before its body is read, and past the time limit
- * the answer is `job-timeout`.
+ * request the server has no room for is refused before its body is read: past the wait list, or
+ * when the render routes together read or hold as many bodies as the server renders and lets wait
+ * (reading.ts). Past the time limit the answer is `job-timeout`.
  */
 async function inTurn<T>(
   message: IncomingMessage,
@@ -119,6 +121,10 @@ async function inTurn<T>(
   const caller = routes.callerOf(message.socket.remoteAddress, said);
   // a request the server has no room for is refused before its body is read
   admit(routes, caller);
+  // its body is held from the first byte until the answer is written
+  const receiving = rendersHeld(routes);
+  checkReading(routes, receiving, "render requests");
+  onClose(response, receiving.add(caller));
   return work(await sent(message, routes), routes, gone, caller).catch((error: unknown) => {
     throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
   });
