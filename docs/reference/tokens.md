@@ -21,8 +21,9 @@ and it listens only on loopback unless `server.allowUnauthenticated` is `true`
 
 A scope says what a token allows. `render` is the only scope: there is no read-only or
 administrator scope. A token without a scope reaches only the
-[open routes](rest-api.md#routes), which need no token: they hold no customer data, and a client
-or a webhook receiver reads them before it has a token.
+[open routes](rest-api.md#routes), which need no token: a client or a webhook receiver reads them
+before it has one. The one with a report is a [linked PDF](mcp.md#the-pdf), which the key in its
+address protects.
 
 | Scope | What it allows |
 | --- | --- |
@@ -201,12 +202,12 @@ key: without one, Authentik signs with HMAC, which the server refuses. Its scope
 jobs belong to them.
 
 A program without a person, such as a nightly job, signs in with the client credentials grant.
-Authentik makes a service account for it, `ak-<application slug>-client_credentials`: put that
-account into the group the map names, then ask for the token with the scopes that carry the
-claim, `openid profile` for `groups` in Authentik:
+Authentik makes a service account for it, named after the provider,
+`ak-<provider name>-client_credentials`: put that account into the group the map names, then ask
+for the token with the scopes that carry the claim, `openid profile` for `groups` in Authentik:
 
 ```bash
-token=$(curl --fail-with-body --silent https://auth.example.org/application/o/token/ \
+token=$(curl --fail-with-body --silent --show-error https://auth.example.org/application/o/token/ \
   --data grant_type=client_credentials --data client_id=pagestone \
   --data-urlencode client_secret="$CLIENT_SECRET" --data-urlencode "scope=openid profile" \
   | jq --raw-output .access_token)
@@ -214,9 +215,9 @@ curl --fail-with-body --json @invoice.json --header "Authorization: Bearer $toke
   https://pagestone.example.org/v1/render --output invoice.pdf
 ```
 
-Without those scopes the token has no `groups`, so it reaches only the open routes and gets 403
-`insufficient-scope`. Another provider names the grant's account and the scope that carries the
-claim differently; the token's claims show what the server reads.
+In Authentik, a token without `profile` has no `groups`, so it reaches only the open routes and
+gets 403 `insufficient-scope`. Another provider names the grant's account and the scope that
+carries the claim differently; the token's claims show what the server reads.
 
 The server checks every token with the keys of the issuer it names, and only with that issuer's
 audience and mapping:

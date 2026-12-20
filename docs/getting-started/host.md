@@ -15,6 +15,8 @@ This line on the host prints a line for each; a missing line is a missing featur
 ls /proc/self/ns/user && grep Seccomp: /proc/self/status
 ```
 
+Building the image needs [BuildKit](#docker) as well.
+
 On a kernel without them, such as Linux 4.4 on some NAS appliances, `docker compose up` stops:
 "seccomp is not enabled in your kernel". Such a host prints with fewer layers of the sandbox, as
 [below](#a-host-without-user-namespaces) says.
@@ -56,13 +58,13 @@ Docker's default profile.
 
 ## Docker { #docker }
 
-The image is built and its digest read with [BuildKit](https://docs.docker.com/build/buildkit/)
-and the `buildx` plugin, which Docker Desktop and Docker Engine 23 or later bring. The Dockerfile
-uses `FROM --platform` and `ADD --checksum`, at which the classic builder stops, and the
-[container page](container.md) reads the published image's digest with
-`docker buildx imagetools`. On a host without the plugin, install it, such as
-`docker-buildx-plugin` from Docker's repository on Debian and Ubuntu, or build on another host and
-push the image to a registry of your own.
+Building the image needs [BuildKit](https://docs.docker.com/build/buildkit/) with the `buildx`
+plugin: the Dockerfile uses `FROM --platform` and `ADD --checksum`, at which the classic builder
+stops. The published image runs without it; only the [container page](container.md)'s digest step
+reads the digest with `docker buildx imagetools`. Docker Desktop and Docker's own Engine packages
+from version 23 bring the plugin; a distribution's own Docker package may lack it. On such a host,
+install `docker-buildx-plugin` from Docker's repository, or build or read the digest on another
+host.
 
 ## A host without user namespaces { #a-host-without-user-namespaces }
 
@@ -103,14 +105,14 @@ docker run --rm --user 10001:10001 --read-only \
   --memory 2g --memory-swap 2g --pids-limit 512 --stop-timeout 70 \
   --volume pagestone-jobs:/var/lib/pagestone/jobs --env PAGESTONE_JOBS_DIR=/var/lib/pagestone/jobs \
   --volume "$PWD/docker/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json \
-  --env PAGESTONE_BROWSER_SANDBOX=setuid --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=false \
-  --publish 127.0.0.1:8080:8080 "${PAGESTONE_IMAGE:-pagestone}"
+  --env PAGESTONE_BROWSER_SANDBOX=setuid --publish 127.0.0.1:8080:8080 "${PAGESTONE_IMAGE:-pagestone}"
 ```
 
 For the check, run the same line with `--entrypoint pagestone` in place of `--publish ...` and
 `install-browser --check` after the image.
 
-The check shows `Sandbox: setuid`, the level and a warning. The file changes four things:
+The check shows `Sandbox: setuid`, the level and a warning. `compose.setuid.yaml` changes four
+things:
 
 | Setting | Value | Why |
 | --- | --- | --- |

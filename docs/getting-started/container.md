@@ -42,15 +42,16 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
 `up` starts the server and waits until it is healthy, for up to 2 minutes. A server that does not
 start keeps restarting rather than exiting, so without the time limit the command could wait for
 ever. `curl` sends it a request from the host, and the last command prints with the command line.
-`docker compose --file docker/compose.yaml down` stops it. The tag of the minor version gets
-rebuilds and patch releases. To take a newer image, run both blocks again from `digest=`; for a patch release, first
+`docker compose --file docker/compose.yaml down` stops it. The tag of the minor version, which the
+commands use, gets rebuilds and patch releases. To take a newer image, run both blocks again from `digest=`; for a patch release, first
 take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`.
 
 To build the image from a full clone instead, such as for `main`, run `unset PAGESTONE_IMAGE` and
 `docker compose --file docker/compose.yaml build` in place of the digest, `cosign` and `pull`. The
 Compose file and the `docker run` examples then name the image `pagestone`.
 
-Both ways need Docker's `buildx` plugin ([what the host needs](host.md#docker)).
+Building needs BuildKit, and the digest step above Docker's `buildx` plugin
+([what the host needs](host.md#docker)).
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
@@ -293,8 +294,8 @@ backup. Remote storage such as S3 is not supported yet
 ## What the host needs
 
 The print browser's sandbox needs user namespaces and seccomp from the host's kernel, and the
-Compose file's seccomp profile; Docker needs its `buildx` plugin. [What the host needs](host.md)
-gives a one-line check of a host, explains the profile, and says how a host without user
-namespaces prints. There, a server without sign-in behind a proxy in the same container, or on the
-host's loopback, is not detected: give it sign-in ([running without sign-in](../reference/rest-api.md#running-without-sign-in)).
+Compose file's seccomp profile. [What the host needs](host.md) gives a one-line check of a host,
+explains the profile, and says how a host without user namespaces prints. There, a server without
+sign-in behind a proxy in the same container, or on the host's loopback, is not detected: give it
+sign-in ([running without sign-in](../reference/rest-api.md#running-without-sign-in)).
 
