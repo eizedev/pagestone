@@ -1,6 +1,6 @@
-// The warnings on the command line: validate lists them on standard error as text or JSON and exits
-// with 0, render writes them after the PDF, --fail-on warning makes the same request fail with
-// render-warnings.
+// The warnings on the command line: validate lists them on standard error as text, or with --json in
+// its answer on standard output, and exits with 0. render writes them after the PDF. --fail-on
+// warning makes the same request fail with render-warnings.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
@@ -37,11 +37,15 @@ suite("warnings", () => {
     assert.match(result.stdout.toString(), /is a valid render request/);
   });
 
-  test("with --json, the warnings are one JSON line", async () => {
+  test("with --json, validate answers as REST does: one JSON line on standard output, the warnings in it", async () => {
     const result = await pagestone(["validate", "--json"], { stdin: ZERO_PIE });
-    const { warnings } = JSON.parse(result.stderr) as {
+    assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+    assert.equal(result.stderr, "");
+    const { valid, warnings } = JSON.parse(result.stdout.toString()) as {
+      valid: boolean;
       warnings: { code: string; docs: string }[];
     };
+    assert.equal(valid, true);
     assert.deepEqual(
       warnings.map(({ code, docs }) => [code, docs]),
       [["pie-all-zero", ENTRY]],

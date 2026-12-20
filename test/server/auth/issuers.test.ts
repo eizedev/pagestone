@@ -5,7 +5,7 @@ import { after, before, describe, it } from "node:test";
 import { base64url, SignJWT } from "jose";
 import { isJwt, type Issuers } from "../../../src/server/auth/issuers.ts";
 import { clock, entryOf, settled, started, testLog } from "./helpers.ts";
-import { issuerKey, startIssuer, type LocalIssuer } from "./issuer.ts";
+import { issuerKey, startIssuer, type IssuerKey, type LocalIssuer } from "./issuer.ts";
 
 /** An unsigned token, as `alg: none` writes it. */
 const unsigned = (claims: object) =>
@@ -87,6 +87,13 @@ describe("the checks of an issuer's token", () => {
     }
   });
 
+  it("takes an aud list that holds the audience, and refuses one that does not", async () => {
+    const holds = await local.sign({ aud: ["another", "pagestone"] });
+    assert.equal((await issuers.verify(holds)).kind, "signed-in");
+    const lacks = await local.sign({ aud: ["another", "third"] });
+    assert.deepEqual(await issuers.verify(lacks), { kind: "refused" });
+  });
+
   it("refuses an HMAC token signed with the issuer's public key as its secret", async () => {
     const [own] = local.keys;
     assert.ok(own);
@@ -118,5 +125,52 @@ describe("the scopes of a claim", () => {
   it("reads a token with three parts as a JWT", () => {
     assert.equal(isJwt("a.b.c"), true);
     assert.equal(isJwt("IqW8JLoE3uq08wD8YZfzckJGx-CQKCdncHIYfG06kHo"), false);
+  });
+});
+
+describe("the algorithm of a token and its key", () => {
+  /** A token signed with `key`, valid on the test clock, which the tests above moved ahead. */
+  const signed = (key: IssuerKey) => local.sign({ exp: Math.floor(time.now() / 1000) + 300 }, key);
+
+  /**
+   * Serves `keys` and makes the issuer read them, so a refusal below is the check's and not a key
+   * the server has not read: a probe key's token signs in only after the read.
+   */
+  async function served(...keys: IssuerKey[]): Promise<void> {
+    const probe = await issuerKey();
+    local.keys.push(...keys, probe);
+    time.offset += 61_000;
+    assert.equal((await issuers.verify(await signed(probe))).kind, "signed-in");
+  }
+
+  /** `key` as the key set serves it without an `alg`. */
+  const withoutAlg = (key: IssuerKey): IssuerKey => {
+    const jwk = { ...key.jwk };
+    delete jwk.alg;
+    return { ...key, jwk };
+  };
+
+  it("refuses a token signed with an algorithm outside the list, whether or not its key names one", async () => {
+    const rs512 = await issuerKey("RS512");
+    const es384 = await issuerKey("ES384");
+    const bare = withoutAlg(await issuerKey("RS512"));
+    await served(rs512, es384, bare);
+    for (const key of [rs512, es384, bare]) {
+      assert.deepEqual(await issuers.verify(await signed(key)), { kind: "refused" }, key.kid);
+    }
+  });
+
+  it("refuses a token whose alg differs from its key's alg", async () => {
+    // signed with PS256, while the key set names the key RS256
+    const pss = await issuerKey("PS256");
+    const labelled: IssuerKey = { ...pss, jwk: { ...pss.jwk, alg: "RS256" } };
+    await served(labelled);
+    assert.deepEqual(await issuers.verify(await signed(labelled)), { kind: "refused" });
+  });
+
+  it("signs in with a key that names no alg", async () => {
+    const bare = withoutAlg(await issuerKey("ES256"));
+    await served(bare);
+    assert.equal((await issuers.verify(await signed(bare))).kind, "signed-in");
   });
 });

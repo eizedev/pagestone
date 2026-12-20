@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { retryAfter } from "../../src/server/render-times.ts";
-import { invoice, postJson, problemOf, started, TYPICAL_RENDER_MS } from "./helpers.ts";
+import { invoice, postJson, problemOf, started, TYPICAL_RENDER_MS, waiting } from "./helpers.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 
 /** The routes that take a turn in the wait list: a render, and a check. */
@@ -26,9 +26,6 @@ const post = (running: Awaited<ReturnType<typeof started>>, token?: string) =>
         body: JSON.stringify(invoice()),
       });
 
-/** Lets a request that was sent be read and join the wait list. */
-const joined = () => new Promise((resolve) => setTimeout(resolve, 200));
-
 for (const path of IN_TURN) {
   test(`${path} past limits.concurrency.waitList gets 429 at once, the waiting one its answer`, async () => {
     const running = await started({ PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "1" });
@@ -38,7 +35,7 @@ for (const path of IN_TURN) {
       await held.printing();
       const second = postJson(running.server, path, invoice());
       // the second is read and waits for its turn before the third comes
-      await joined();
+      await waiting(running, 1);
       const refused = await postJson(running.server, path, invoice());
       assert.deepEqual(await problemOf(refused), [429, "server-busy"]);
       // two ahead of it, the render that runs and the request that waits
@@ -156,11 +153,11 @@ test("a signed-in caller's share of the wait list is its token's, not its addres
     const answers = [post(running, first)];
     await held.printing();
     answers.push(post(running, first));
-    await joined();
+    await waiting(running, 1);
     // the first token's share is taken; the second, from the same address, still may wait
     assert.deepEqual(await problemOf(await post(running, first)), [429, "server-busy"]);
     answers.push(post(running, second));
-    await joined();
+    await waiting(running, 2);
     for (const [index, answer] of answers.entries()) {
       if (index > 0) await held.printing();
       held.finish();
