@@ -46,10 +46,10 @@ little on other systems.
 
 | Part | About |
 | --- | --- |
-| the npm package, packed | 2.2 MiB |
-| the package installed with its dependencies | 99 MiB, in 53 packages |
-| Chromium's headless shell, installed in its folder ([the print browser](../reference/cli.md#the-print-browser)) | 206 MiB on disk |
-| the [container image](container.md), its files counted inside it | 529 MiB on amd64, 551 MiB on arm64 |
+| the npm package, packed | 2.3 MiB |
+| the package installed with its dependencies | 117 MiB, in 58 packages |
+| Chromium's headless shell, installed in its folder ([the print browser](../reference/cli.md#the-print-browser)) | 210 MiB on disk |
+| the [container image](container.md), its files counted inside it | 579 MiB on amd64, 599 MiB on arm64 |
 
 The package carries its own builds of Mermaid and ECharts, so it does not install either as a
 dependency. Their licences, with those of the libraries their builds hold, are beside them in the
