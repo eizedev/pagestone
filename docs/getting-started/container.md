@@ -237,11 +237,9 @@ What you set:
   of `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` ([the server in the image](#the-server-in-the-image)).
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
 - The [branding](../reference/branding.md), in the configuration file or with an `environment:`
-  entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`.
-- Your own [templates](../concepts/templates.md#your-own-templates), if any: their folder as a
-  read-only volume, such as `/srv/pagestone/templates:/templates:ro`, and
-  `PAGESTONE_TEMPLATES_DIR: /templates`. The user 10001 must be able to read its files. The server
-  reads it once at its start.
+  entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`, and a
+  [logo in a container](../reference/branding.md#the-logo-in-a-container).
+- Your own [templates](../concepts/templates.md#your-own-templates), if any, as a read-only volume.
 
 Without Compose, `docker run` takes the same settings:
 

@@ -134,8 +134,9 @@ the token or its hash. The line of each request names a static token's `name` in
 
 ## Expiry, rotation and removal
 
-The server reads `auth.tokens` when it starts. A change takes effect with the next start, which
-ends the renders that run.
+The server reads `auth.tokens` when it starts. A change takes effect with the next start. A stop
+lets the requests it has finish and cancels its jobs
+([starting the server](rest-api.md#starting-the-server)).
 
 - **Expiry.** A token is valid through its last day, in UTC, and gets 401 from the next day on. At
   the start, the server logs a `token_expired` line at `warn` for each expired entry, with its name,
@@ -185,7 +186,8 @@ The server checks every token with the keys of the issuer it names, and only wit
 audience and mapping:
 
 - the signature, with a key of the issuer that matches the token's `kid`
-- the algorithm: `RS256`, `PS256`, `ES256` or `EdDSA`; `none` and the HMAC algorithms are refused
+- the algorithm: `RS256`, `PS256`, `ES256` or `EdDSA`; `none` and the HMAC algorithms are refused,
+  and a key that names an `alg` checks only tokens of that `alg`
 - `iss`, `aud` (the `audience`, or the MCP resource with `server.publicUrl`), `exp` and `nbf`,
   with 60 seconds of allowed clock difference; a token needs `exp` and `sub`
 

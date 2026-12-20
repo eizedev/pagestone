@@ -37,7 +37,8 @@ everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, 
   `PAGESTONE_BRANDING_`, must be a setting, and no variable may start with `PAGESTONE_AUTH_`. On
   Kubernetes, a Service named after a group, such as `pagestone-server`, `pagestone-branding` or
   `pagestone-auth`, makes Kubernetes set such variables in every pod of its namespace: give it
-  another name, or set `enableServiceLinks: false`.
+  another name, or set `enableServiceLinks: false`. Any other `PAGESTONE_` variable nothing reads,
+  such as `PAGESTONE_PORT`, does not stop the start: the server warns of it.
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)). With `server.allowUnauthenticated` set, so do webhooks
   that are on while `webhooks.allowedHosts` is empty, and the sandbox level `setuid` without
@@ -237,6 +238,11 @@ proxy in front should close its own idle connections to the server sooner.
 
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.
+
+No setting switches off `/v1/render`, `/v1/validate`, the job routes, `/mcp`, `/v1/downloads/`,
+`/v1/openapi.json`, `/v1/schemas/` or the health probes. The other routes come and go with their
+setting, as the table says. To keep a route from callers, block its path in the proxy in front of
+the server.
 
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
 method 405 with the code `method-not-allowed` and an `Allow` header. Every answer but a schema

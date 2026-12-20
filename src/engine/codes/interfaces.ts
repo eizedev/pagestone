@@ -19,15 +19,15 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   ),
   "host-refused": entry(
     "critical",
-    "A call to `/mcp` names a `Host` the server does not take.",
-    "Set `server.publicUrl` to the address clients reach; a proxy passes on the `Host` the client sent.",
-    { see: "reference/mcp.md#over-http", status: 403 },
+    "A request names a `Host` the server does not take. Every route but the health probes checks it.",
+    "Set `server.publicUrl` to the address clients reach, or add the name to `server.allowedHosts`; a proxy passes on the `Host` the client sent.",
+    { see: "reference/rest-api.md#host-and-origin", status: 403 },
   ),
   "origin-refused": entry(
     "critical",
-    "A call to /mcp carries an `Origin` header, as a web page's call does.",
-    "Call `/mcp` from an MCP client, not from a web page.",
-    { see: "reference/mcp.md#over-http", status: 403 },
+    "A request carries an `Origin` header, as a web page's request does. Every route but the health probes refuses it.",
+    "Call the server from a program or an MCP client, not from a web page.",
+    { see: "reference/rest-api.md#host-and-origin", status: 403 },
   ),
   "not-found": entry(
     "critical",

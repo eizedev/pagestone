@@ -2,6 +2,7 @@
 // and annotations. The names are public interface and chosen once (decision on #40). The
 // descriptions are fixed text: no operator setting and no value of a request goes into them.
 // tools.ts offers them and runs them.
+import { JOB_STATES, WARNINGS_SCHEMA } from "../engine/index.ts";
 import { SCHEMA_DOCUMENTS } from "./schema.ts";
 
 export type Json = Record<string, unknown>;
@@ -11,22 +12,6 @@ const REQUEST: Json = {
   type: "object",
   description:
     "The render request, as POST /v1/render takes it: report, data and tokens. get_schema with document request returns its schema.",
-};
-
-/** A report's warnings: what prints, but may mislead (docs/reference/problems.md). */
-const WARNINGS: Json = {
-  type: "array",
-  items: {
-    type: "object",
-    properties: {
-      code: { type: "string" },
-      message: { type: "string" },
-      path: { type: "string" },
-      hint: { type: "string" },
-      docs: { type: "string" },
-    },
-    required: ["code", "message", "hint"],
-  },
 };
 
 const JOB_ID: Json = {
@@ -44,7 +29,7 @@ const PDF: Json = {
     bytes: { type: "integer" },
     expiresAt: { type: "string" },
     jobId: { type: "string" },
-    warnings: WARNINGS,
+    warnings: WARNINGS_SCHEMA,
   },
   required: ["uri", "name", "bytes"],
 };
@@ -53,14 +38,14 @@ const JOB: Json = {
   type: "object",
   properties: {
     jobId: { type: "string" },
-    state: { enum: ["queued", "running", "succeeded", "failed", "cancelled"] },
+    state: { enum: JOB_STATES },
     createdAt: { type: "string" },
     startedAt: { type: "string" },
     finishedAt: { type: "string" },
     expiresAt: { type: "string" },
     problem: { type: "object" },
     result: PDF,
-    warnings: WARNINGS,
+    warnings: WARNINGS_SCHEMA,
   },
   required: ["jobId", "state", "createdAt"],
 };
@@ -89,9 +74,9 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   validate_report: {
     title: "Check a render request",
     description:
-      "Checks a render request against the schemas, then reads its data and renders its blocks as render_report would, without printing. Returns valid, or the errors with the path and a hint for each. A valid request may come with warnings: the PDF would print, but may mislead. Fix the request, or tell the user each warning before they render it.",
+      "Checks a render request against the schemas, then reads its data and renders its blocks as render_report would, without printing. It does not draw diagrams or run the template; render_report does. Returns valid, or the errors with the path and a hint for each. A valid request may come with warnings: the PDF would print, but may mislead. Fix the request, or tell the user each warning before they render it.",
     input: object({ request: REQUEST }, ["request"]),
-    output: object({ valid: { const: true }, warnings: WARNINGS }, ["valid"]),
+    output: object({ valid: { const: true }, warnings: WARNINGS_SCHEMA }, ["valid"]),
     readOnly: true,
     destructive: false,
     idempotent: true,

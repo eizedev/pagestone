@@ -1,6 +1,8 @@
 // The CSV reader. RFC 4180 fields (csv-scan.ts) with a delimiter the caller names, a header row by
 // default, and every row as wide as the first. Values stay text unless the request declares their
-// column's type.
+// column's type. The delimiter is never guessed: data that reads as one column of whole lines, its
+// first row holding another delimiter, prints with a warning, and a later row of another width
+// fails with a hint at the delimiter.
 import { csvRows, type CsvRow } from "./csv-scan.ts";
 import { decode } from "./decode.ts";
 import { inColumns } from "../problem-names.ts";
@@ -10,6 +12,7 @@ import { readingOf, type ReadOptions, type Reading } from "./options.ts";
 import type { Reader, ReaderFactory } from "./reader.ts";
 import type { Cell, ColumnType, Table } from "./table.ts";
 import { typedText } from "./values.ts";
+import { warning, type RenderWarning } from "../warnings.ts";
 
 /** The delimiters a caller can choose; a comma is the default, as in RFC 4180. */
 export const CSV_DELIMITERS = [",", ";", "\t", "|"] as const;
@@ -44,6 +47,63 @@ function headerNames(first: CsvRow): string[] {
     seen.set(name, column);
   });
   return first.fields;
+}
+
+/** A delimiter as a message names it: in quotes, or "a tab". */
+const delimiterName = (delimiter: string) => (delimiter === "\t" ? "a tab" : `"${delimiter}"`);
+
+/**
+ * How many values each other delimiter splits a row of one text value into, for those that split
+ * it into at least two, such as ";" in "region;sales" read with ",". Empty for a row of more than
+ * one value: a header such as "Sales, EUR;Target" is read as two and not checked.
+ */
+function splitters(row: readonly unknown[] | undefined, delimiter: string): Map<string, number> {
+  const found = new Map<string, number>();
+  const [value] = row ?? [];
+  if (row?.length !== 1 || typeof value !== "string") return found;
+  for (const other of DELIMITERS) {
+    const width = value.split(other).length;
+    if (other !== delimiter && width >= 2) found.set(other, width);
+  }
+  return found;
+}
+
+/**
+ * The first other delimiter that splits both rows into as many values, so a column whose name only
+ * happens to hold one, such as "Notes | remarks", is not taken for a delimiter. A column whose
+ * values all hold it the same number of times, such as "a | b", still is: its warning is a guess.
+ */
+function splitsAlike(first: readonly unknown[], next: readonly unknown[], delimiter: string) {
+  const below = splitters(next, delimiter);
+  return [...splitters(first, delimiter)].find(([other, width]) => below.get(other) === width)?.[0];
+}
+
+/** What a first row of one value that `other` splits says about the delimiter, or "" for none. */
+const delimiterHint = (other: string | undefined) =>
+  other === undefined
+    ? ""
+    : ` The first row is one value that holds ${delimiterName(other)}: is that the data's delimiter?`;
+
+/**
+ * The warning data-delimiter for a table read from CSV as one column whose first two rows another
+ * delimiter splits alike: it prints as one column of whole lines. Undefined for any other table.
+ * A header without rows prints no line and so needs no warning; a single row without a header
+ * cannot be told from a value that holds the character. `path` is the data set's place in the
+ * request.
+ */
+export function delimiterWarning(
+  table: Table,
+  options: CsvOptions,
+  path: string,
+): RenderWarning | undefined {
+  const { delimiter, header } = csvSettings(options);
+  const rows = header ? [table.columns, ...table.rows.slice(0, 1)] : table.rows.slice(0, 2);
+  const [first, next] = rows;
+  if (rows.length < 2 || first === undefined || next === undefined) return undefined;
+  const other = splitsAlike(first, next, delimiter);
+  if (other === undefined) return undefined;
+  const message = `The CSV reads as one column with ${delimiterName(delimiter)}; ${delimiterName(other)} would split its first two rows into the same number of values.`;
+  return warning("data-delimiter", message, path);
 }
 
 function generatedNames(width: number): string[] {
@@ -92,18 +152,24 @@ function read(input: Uint8Array | string, options: CsvOptions, limits: DataLimit
     ? inColumns(first.value.fields, () => headerNames(first.value))
     : generatedNames(first.value.fields.length);
   const types = columns.map((name) => reading.typeOf(name));
+  // the hint needs no second row: a row of another width already shows that something is wrong
+  const [hinted] = splitters(first.value.fields, delimiter).keys();
+  const hint = delimiterHint(hinted);
   const rows = inColumns(columns, () =>
-    readRows(header ? lines : withFirst(first.value, lines), types, reading, limits),
+    readRows(header ? lines : withFirst(first.value, lines), types, reading, { limits, hint }),
   );
   return { columns, rows };
 }
 
-/** The rows after the header, each as wide as the first, typed where the column is declared. */
+/**
+ * The rows after the header, each as wide as the first, typed where the column is declared. A row
+ * of another width fails with `hint` after its message: what the first row says about the delimiter.
+ */
 function readRows(
   lines: Iterable<CsvRow>,
   types: readonly (ColumnType | undefined)[],
   reading: Reading,
-  limits: DataLimits,
+  { limits, hint }: { limits: DataLimits; hint: string },
 ): Cell[][] {
   const columns = types.length;
   const rows: Cell[][] = [];
@@ -113,7 +179,7 @@ function readRows(
     if (line.fields.length !== columns) {
       throw dataError(
         "data-shape",
-        `The row has ${String(line.fields.length)} values; the first row has ${String(columns)}.`,
+        `The row has ${String(line.fields.length)} values; the first row has ${String(columns)}.${hint}`,
         place,
       );
     }
