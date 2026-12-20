@@ -15,7 +15,12 @@
   "include": ["src"],
   // Modules only scripts/ read, which no installation runs. The design tokens' source:
   // scripts/tokens.ts writes generated/ from it, and the engine imports generated/. The
-  // configuration file's schema: scripts/schemas.ts publishes it, and the server neither serves
-  // nor checks against it. A module of src/ that imports one of them brings it back in.
-  "exclude": ["src/engine/tokens/default.ts", "src/engine/settings/schema.ts"]
+  // configuration file's schema and the sentence of each setting it describes: scripts/schemas.ts
+  // publishes it, and the server neither serves nor checks against it. A module of src/ that
+  // imports one of them brings it back in.
+  "exclude": [
+    "src/engine/tokens/default.ts",
+    "src/engine/settings/schema.ts",
+    "src/engine/settings/meanings.ts"
+  ]
 }
