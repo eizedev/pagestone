@@ -9,9 +9,9 @@ import { waitFor } from "../wait.ts";
 import {
   invoice,
   linesOf,
+  linesUntilNow,
   postJson,
   problemOf,
-  linesUntilNow,
   started,
   type LogLine,
   type Started,
@@ -286,6 +286,7 @@ test("a caller that goes away while its body is read gets a gone line, and no er
       sent.on("error", () => {
         resolve();
       });
+      // time for the server to take the headers; nothing it exposes says when it has
       sent.write('{"schemaVersion":', () => {
         setTimeout(() => {
           sent.destroy();

@@ -97,6 +97,7 @@ test(
     socket.write(
       "POST /v1/render HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{",
     );
+    // time for the server to take the request; nothing it exposes says when it has
     await new Promise((resolve) => setTimeout(resolve, 200));
     const begun = performance.now();
     await running.server.close();
@@ -115,6 +116,7 @@ test("a server that stops answers /readyz with 503 on a request it still has", a
   const ended = new Promise((resolve) => socket.once("close", resolve));
   // the request has begun before the stop, so the stop waits for it
   socket.write("GET /readyz HTTP/1.1\r\nHost: test\r\n");
+  // time for the server to take the request; nothing it exposes says when it has
   await new Promise((resolve) => setTimeout(resolve, 100));
   const stop = running.server.close();
   socket.end("\r\n");

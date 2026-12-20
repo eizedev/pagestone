@@ -168,7 +168,7 @@ export function linesOf(running: Pick<Started, "stderr">): LogLine[] {
 
 /**
  * The log line of the request `response` answered, found by its X-Request-Id once written: the
- * line comes when the answer's connection closes.
+ * line comes when the response closes.
  */
 export function lineOf(running: Pick<Started, "stderr">, response: Response): Promise<LogLine> {
   const id = response.headers.get("x-request-id");
@@ -195,9 +195,10 @@ export async function linesUntilNow(running: Started, from: number): Promise<Log
 
 /** Waits until `count` requests wait for a slot of a started server. */
 export function waiting(running: Started, count: number): Promise<true> {
+  const { slots } = running.routes;
   return waitFor(
-    `${String(count)} waiting for a slot`,
-    () => running.routes.slots.waiting === count,
+    () => `${String(count)} waiting for a slot (${String(slots.waiting)} wait)`,
+    () => slots.waiting === count,
   );
 }
 

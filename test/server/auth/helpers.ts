@@ -36,7 +36,7 @@ export function started(...args: Parameters<typeof issuersOf>): Issuers {
 export async function settled(issuers: Issuers, expected: string[] = []): Promise<void> {
   const wanted = JSON.stringify(expected);
   await waitFor(
-    `the issuers not loaded: ${wanted}`,
+    () => `the issuers not loaded: ${wanted}, not ${JSON.stringify(issuers.notLoaded())}`,
     () => JSON.stringify(issuers.notLoaded()) === wanted,
   );
 }

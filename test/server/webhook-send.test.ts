@@ -159,8 +159,7 @@ test("at most two lookups run at once; the others wait their turn within their t
   hooks.answer = { status: 200 };
   const attempts = [1, 2, 3].map(() => send(URL_OF, HEADERS, "{}", slow));
   // two lookups run, the third waits for one of them instead of failing
-  await waitFor("two lookups", () => waiting.length === 2);
-  assert.equal(waiting.length, 2);
+  await waitFor("exactly two lookups", () => waiting.length === 2);
   waiting[0]?.(null, [{ address: "127.0.0.1", family: 4 }]);
   await waitFor("the third lookup", () => waiting.length === 3);
   waiting[1]?.(null, [{ address: "127.0.0.1", family: 4 }]);
