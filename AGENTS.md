@@ -54,7 +54,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | The toolchain: commands, Node.js major version, TypeScript settings, lint rules and import boundaries | [package.json](package.json) `scripts`, [.node-version](.node-version), [tsconfig.json](tsconfig.json), [eslint.config.js](eslint.config.js) |
 | What a vulnerability is here and how to report it | [SECURITY.md](SECURITY.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
-| How to release, and the one-time setup on npm and GitHub | [RELEASING.md](RELEASING.md), the checklist in [the release template](.github/PULL_REQUEST_TEMPLATE/release.md) |
+| How to release | [RELEASING.md](RELEASING.md), the checklist in [the release template](.github/PULL_REQUEST_TEMPLATE/release.md) |
 | What to change when a release breaks something | [docs/upgrading.md](docs/upgrading.md) |
 | The docs site: pages, navigation, theme | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
