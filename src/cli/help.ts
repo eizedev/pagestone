@@ -72,8 +72,8 @@ const VALIDATE = `Usage: {name} validate [request] [options]
 
 Checks a render request against the schemas and lists every error. Then reads its data
 sets and renders its blocks as render does, charts included, and stops at the first error.
-It prints nothing, but lists the warnings. Diagrams, which it does not draw or measure,
-and the template are left to render. ${REQUEST}
+It prints no PDF: it lists the warnings and says the request is valid. Diagrams, which it
+does not draw or measure, and the template are left to render. ${REQUEST}
 
 Options:
 ${DATA_OPTIONS}

@@ -1,5 +1,5 @@
-// The warnings on the command line: validate lists them on standard error as text or JSON and exits
-// with 0, render writes them after the PDF, --fail-on warning makes the same request fail with
+// The warnings on the command line: validate lists them on standard error as text, or with --json in
+// its answer on standard output, and exits with 0; render writes them after the PDF, --fail-on warning makes the same request fail with
 // render-warnings.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
