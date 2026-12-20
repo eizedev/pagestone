@@ -26,8 +26,8 @@ const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 /** The files that hold the defaults by design. */
 const DEFAULTS = new Set(["engine/branding.ts"]);
 
-/** What a literal may hold: the variables and the command to type. */
-const ALLOWED = [/PAGESTONE_[A-Z_]+/g, /`pagestone install-browser`/g];
+/** What a literal may hold: the variables, their prefix and the command to type. */
+const ALLOWED = [/PAGESTONE_[A-Z_]*/g, /`pagestone install-browser`/g];
 
 /** The fixed names, each in the one file that defines it: the log's service. */
 const FIXED = [{ file: "server/log.ts", literal: "pagestone-server" }];
