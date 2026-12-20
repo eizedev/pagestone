@@ -64,16 +64,16 @@ groups:
 
 | Group | Holds |
 | --- | --- |
-| `color` | the accent, text, surfaces, lines, status colours (`ok`, `warn`, `bad`), the chart series (eight in the default design, and a design may add more) and `chart.negative` for the values of a heatmap below 0 |
+| `color` | the accent, text, surfaces, lines, status colours (`ok`, `warning`, `critical`), the chart series (eight in the default design, and a design may add more) and `chart.negative` for the values of a heatmap below 0 |
 | `font` | the families, a size for each role (`body`, `h1` to `h3`, `small`, `chart`, `code`, ...), weights and line heights |
 | `space` | one scale for every gap, padding and margin, from `1` (smallest) to `6` |
 | `border` | line widths and the corner radius |
 | `page` | the sheet's width and height, and its margins |
 | `logo` | the width and height a cover's logo fits in |
 
-The [generated stylesheet](https://github.com/eizedev/pagestone/blob/main/src/engine/tokens/generated/default.css)
-lists every token with its value. Token names are public interface: a release may add one, and
-renaming or removing one is a break ([versioning](../versioning.md#what-is-public-interface)).
+[Design token names](../reference/design-tokens.md) lists every token with its CSS property and
+its value, and says how the names are built. Token names are public interface: a release may add
+one, and renaming or removing one is a break ([versioning](../versioning.md#what-is-public-interface)).
 
 Text in the default design has a contrast of at least 4.5:1 against its background, and status
 colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. Some chart colours
@@ -98,7 +98,8 @@ the other tokens of its side.
 | The page, the type and the logo have a size. | `page.width`, `page.height`, the `font.size`, `font.line-height` and `logo` tokens above zero | `tokenRange` |
 | Distances are not negative. | the `page.margin`, `space` and `border` tokens zero or more | `tokenRange` |
 | These tokens keep their type. | the tokens above are `dimension`s, `font.line-height` tokens `number`s | `typeMismatch` |
-| No two tokens make one CSS property ([in a template](#in-a-template)). A token of the design changes a default token only at that token's own path. | every token of the design, against the design and the default design | `cssNameClash` |
+| No two tokens make one CSS property ([in a template](#in-a-template)). A token of the design changes a default token only at that token's own path: `border.width-strong` is refused, with the hint to write `border.width.strong`. | every token of the design, against the design and the default design | `cssNameClash` |
+| A token stands where the default design has a token or nothing. Where it has a group, such as `border.width`, a token is refused with one of the group's tokens as the hint; inside a default token, such as `color.accent.hover`, too. | every token of the design, against the default design | `tokenPath` |
 
 Lengths compare across units: 72 `pt` or 25.4 `mm` to the inch, 96 `px`, and a `rem` as 16 `px`.
 The margins are checked against the page as the design sets it, upright: a landscape template turns

@@ -33,10 +33,11 @@ export const defaultTokens = {
       default: color("#e5e7eb"),
       strong: color("#8b929e"),
     },
+    // named as the levels of a problem (docs/reference/problems.md)
     status: {
       ok: color("#16a34a"),
-      warn: color("#d97706"),
-      bad: color("#dc2626"),
+      warning: color("#d97706"),
+      critical: color("#dc2626"),
     },
     // the series of a chart, in order: hues that stay apart for the common colour vision
     // deficiencies and in lightness (test/engine/charts/palette.test.ts); a ninth series takes the
@@ -92,8 +93,10 @@ export const defaultTokens = {
     "6": pt(28),
   },
   border: {
-    width: pt(0.5),
-    "width-strong": pt(2),
+    width: {
+      default: pt(0.5),
+      strong: pt(2),
+    },
     radius: pt(3),
   },
   // the printed sheet: A4 portrait, with inside and outside margins for double-sided printing
@@ -128,8 +131,8 @@ export const contrastPairs: readonly { fore: string; back: string; use: Contrast
   { fore: "color.accent", back: "color.surface.subtle", use: "text" },
   { fore: "color.text.on-accent", back: "color.accent", use: "text" },
   { fore: "color.status.ok", back: "color.surface.page", use: "graphic" },
-  { fore: "color.status.warn", back: "color.surface.page", use: "graphic" },
-  { fore: "color.status.bad", back: "color.surface.page", use: "graphic" },
+  { fore: "color.status.warning", back: "color.surface.page", use: "graphic" },
+  { fore: "color.status.critical", back: "color.surface.page", use: "graphic" },
   { fore: "color.line.strong", back: "color.surface.page", use: "graphic" },
   { fore: "color.chart.negative", back: "color.surface.page", use: "graphic" },
 ];

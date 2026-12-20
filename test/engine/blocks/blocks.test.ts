@@ -116,7 +116,7 @@ suite("the state of a key figure", () => {
     const css = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
     const blocks = css("../../../src/engine/blocks/blocks.css");
     assert.match(blocks, /\.ps-kpi-met \{\s*--ps-kpi-state: var\(--ps-color-status-ok\);/);
-    assert.match(blocks, /\.ps-kpi-missed \{\s*--ps-kpi-state: var\(--ps-color-status-bad\);/);
+    assert.match(blocks, /\.ps-kpi-missed \{\s*--ps-kpi-state: var\(--ps-color-status-critical\);/);
     assert.match(
       blocks,
       /\.ps-kpi-arrow\.ps-kpi-up \{\s*border-bottom: [^;]+ var\(--ps-kpi-state\);/,
@@ -130,7 +130,7 @@ suite("the state of a key figure", () => {
     // the block has one thin border all round, in the default line colour, and no fill
     assert.match(
       blocks,
-      /\.ps-kpi \{[^}]*border: var\(--ps-border-width\) solid var\(--ps-color-line-default\);/,
+      /\.ps-kpi \{[^}]*border: var\(--ps-border-width-default\) solid var\(--ps-color-line-default\);/,
     );
     for (const sheet of [blocks, css("../../../src/engine/templates/builtin/sla.css")]) {
       assert.doesNotMatch(sheet, /\.ps-kpi(-met|-missed)? \{[^}]*(border-(left|top)|background)/);

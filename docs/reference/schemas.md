@@ -221,6 +221,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `tokenRange` | a length or line height the templates read is below zero, or at zero where a page or type size needs more |
 | `pageMargins` | the margins across one side of the page leave no room on it |
 | `cssNameClash` | two tokens become the same CSS property, such as `a.b-c` and `a-b.c`, in the design or with a token of the default design at another path |
+| `tokenPath` | a token of the design stands where the default design has a group, such as `border.width`, or inside a token of the default design, such as `color.accent.hover` |
 | `maxTokens` | the design holds more tokens than the limit below |
 | `moreErrors` | the errors past the limit below, counted |
 | `maxErrors` | the document has too many errors to list at all; check one part of it |

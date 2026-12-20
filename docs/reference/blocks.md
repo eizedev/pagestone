@@ -90,8 +90,8 @@ check, as met, and "Target 99.90%".
   its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
   one keeps its sign even where it rounds to zero, such as `-0.00%`.
 - A met target is marked by a check after the deviation and, unless the deviation is exactly zero,
-  by the triangle before it, in the colour `status.ok` of the design. A missed one gets a cross
-  and a triangle in `status.bad`.
+  by the triangle before it, in the colour `color.status.ok` of the design. A missed one gets a
+  cross and a triangle in `color.status.critical`.
   The triangle points up for a value above the target and down for one below it; an exact zero
   has none. The check and the cross are drawn in the deviation's text colour and need no font, so
   they read in black and white and for readers who cannot tell the colours apart. They are

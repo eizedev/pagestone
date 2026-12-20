@@ -19,7 +19,7 @@ suite("charts in a document", () => {
 
   test("each chart has ids of its own, and every chart takes the request's design", async () => {
     // a colour of the default design that is no chart colour
-    const OTHER = defaults.color.status.bad;
+    const OTHER = defaults.color.status.critical;
     const design = {
       schemaVersion: 1 as const,
       tokens: { color: { chart: { "1": { $type: "color" as const, $value: srgb(OTHER) } } } },
@@ -54,7 +54,7 @@ suite("the design of charts", () => {
   const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
 
   test("a design that sets only the accent colours the first series, an alias of it", async () => {
-    const OTHER = defaults.color.status.bad;
+    const OTHER = defaults.color.status.critical;
     const design = {
       schemaVersion: 1 as const,
       tokens: { color: { accent: { $type: "color" as const, $value: srgb(OTHER) } } },
@@ -188,7 +188,7 @@ suite("the print budget of charts", () => {
   });
 
   test("a design that puts a token inside a token of the default design fails at the tokens", async () => {
-    const hover = { $type: "color" as const, $value: srgb(defaults.color.status.bad) };
+    const hover = { $type: "color" as const, $value: srgb(defaults.color.status.critical) };
     const design = { schemaVersion: 1 as const, tokens: { color: { accent: { hover } } } };
     await assert.rejects(renderDocument({ report: report([bar()]), tokens: design }, context), {
       code: "chart-design",
@@ -199,7 +199,7 @@ suite("the print budget of charts", () => {
   test("a chart colour with alpha fails at its token, also in what a caller is told", async () => {
     const seeThrough = {
       $type: "color" as const,
-      $value: { ...srgb(defaults.color.status.bad), alpha: 0.5 },
+      $value: { ...srgb(defaults.color.status.critical), alpha: 0.5 },
     };
     const design = { schemaVersion: 1 as const, tokens: { color: { chart: { "1": seeThrough } } } };
     const error = await renderDocument({ report: report([bar()]), tokens: design }, context).catch(

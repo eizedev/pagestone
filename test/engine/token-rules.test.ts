@@ -89,7 +89,7 @@ suite("lengths and line heights the templates read", () => {
     const tree = {
       page: { margin: { top: length(0), bottom: length(0) } },
       space: { "1": length(0, "pt") },
-      border: { width: length(0, "pt") },
+      border: { width: { default: length(0, "pt") } },
     };
     assert.equal(valid(tree), true);
   });
