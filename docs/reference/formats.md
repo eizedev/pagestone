@@ -7,7 +7,8 @@ description: The number and date formats of tables, key figures, key-value pairs
 
 A [table](blocks.md#table)'s columns, a [key figure](blocks.md#key-figure),
 [key-value pairs](blocks.md#key-value-pairs) (also a cover's details) and a
-[chart](blocks.md#chart) take a format that says how their numbers or dates show.
+[chart](blocks.md#chart) take a format that says how their numbers or dates show. Each names a
+number format `number` and a date format `date`; a key figure takes only `number`.
 [Line items](blocks.md#line-items) take none: they show amounts in their currency and read
 quantities and prices as [exact numbers](#exact-numbers). A [pivot](blocks.md#pivot) uses
 pivotkit's formats. How a format looks in each language is on the

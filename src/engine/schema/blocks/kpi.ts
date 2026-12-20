@@ -8,7 +8,7 @@ export const kpi = object(
     type: blockType("kpi"),
     label: label("What the value is, such as Uptime."),
     value: decimal("The value."),
-    format: numberFormat,
+    number: numberFormat,
     target: object(
       "The value it is measured against. The block shows the target and the deviation from it.",
       {

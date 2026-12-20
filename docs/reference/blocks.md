@@ -69,7 +69,7 @@ deviation from it, and marks whether the target is met.
   "type": "kpi",
   "label": "Uptime",
   "value": 99.95,
-  "format": { "style": "percent", "digits": 2 },
+  "number": { "style": "percent", "digits": 2 },
   "target": { "value": 99.9, "label": "Target", "better": "higher" }
 }
 ```
@@ -81,7 +81,7 @@ check, as met, and "Target 99.90%".
 | --- | --- | --- |
 | `label` | yes | what the value is |
 | `value` | yes | the value: a number, or a [decimal as text](formats.md#exact-numbers) |
-| `format` | no | how the value shows: a [number format](formats.md#number-formats) |
+| `number` | no | how the value shows: a [number format](formats.md#number-formats), as in a table's column |
 | `target.value` | with `target` | the value to measure against |
 | `target.label` | with `target` | the word before the target, such as `Target` or `Ziel` |
 | `target.better` | no | `higher` (the default) when a value above the target is better, `lower` when one below it is |

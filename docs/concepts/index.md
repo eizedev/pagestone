@@ -1,6 +1,6 @@
 ---
 title: Concepts
-description: The three parts of a Pagestone request - your content, a description of the report and your design - the steps of one render, and the three interfaces that take it.
+description: The three parts of a Pagestone request - your content, a description of the report and your design - how to brand a report, the steps of one render, and the three interfaces that take it.
 ---
 
 # Concepts
@@ -26,6 +26,24 @@ The same request gives the same PDF on every interface (REST, the command line a
 from the creation date in its [metadata](printing.md#metadata).
 [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
 whole picture, and [Pagestone in a chain](chain.md) shows it as the last step after other tools.
+
+## Brand a report
+
+The look of a report comes from three parts of the request, each on a page of its own:
+
+- **Colours, fonts and the page:** the [design tokens](design-tokens.md) in the request's
+  `tokens`. A token such as `color.accent` changes every template that uses it.
+- **The logo:** the `logo` of a [cover](../reference/layout-blocks.md#cover), a PNG or JPEG sent as
+  base64 in its `content`. Make that text from a file with
+  `base64 < logo.png | tr -d '\n'` in a shell, or
+  `[Convert]::ToBase64String([IO.File]::ReadAllBytes("logo.png"))` in PowerShell. An operator can
+  set one logo for every cover that sends none, with the setting `branding.logo`.
+- **The layout:** the [template](templates.md) the request's `template` names, one of the built-in
+  ones or the operator's own.
+
+The other [branding settings](../reference/branding.md) are for the operator: they put the
+operator's name and links on the service, its messages and the PDF's metadata, not on the look of
+a report.
 
 ## One render
 
