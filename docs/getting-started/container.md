@@ -155,7 +155,7 @@ and Debian's fixes between releases.
 | --- | --- |
 | `<major>.<minor>` | The latest image of that minor version: its latest release, or the latest rebuild of it. |
 | `latest` | The latest image of the latest release. It moves to a new minor version too, which may change how the image behaves. |
-| `<version>` | The image of that release, built from its tag after its checks. It never moves. |
+| `<version>` | The image of that release, built from its tag. It is signed and tagged only after the pushed image passed CI's image checks. It never moves. |
 | `<version>-r<n>` | The rebuild number `n` of that release. It never moves. |
 
 The latest release is rebuilt every week when Debian has new packages for it. The rebuild gets

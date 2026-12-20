@@ -1,12 +1,15 @@
-# Builds the container image of a release tag for linux/amd64 and linux/arm64, pushes it to GHCR
-# with a provenance and an SBOM attestation, signs its digest with cosign (keyless, this workflow's
-# OIDC identity), and scans what it pushed. Called by release.yml for a new release (tags
-# <version>, <major>.<minor>, latest), whose push waits for a reviewer of the GitHub environment
-# "ghcr" as the npm release waits for its approval: no tag alone puts an image on GHCR. Called by
-# image.yml for the weekly rebuild of the latest release (tags <version>-r<n>, <major>.<minor>,
-# latest; <version> stays the image that was released), in the environment "ghcr-rebuild", which
-# deploys from main only. The caller checked the image first (image-check.yml). RELEASING.md
-# describes how a release runs.
+# Builds the container image of a release tag for linux/amd64 and linux/arm64 and pushes it to GHCR
+# by its digest alone, with a provenance and an SBOM attestation. Then it checks that pushed image
+# on a runner of each platform as CI checks a build (image-check.yml with the digest), and only
+# then signs the digest with cosign (keyless, this workflow's OIDC identity) and gives it its tags.
+# A build that fails its check gets no tag and no signature. Then it scans the tagged image: a
+# finding there calls for a patch release or a rebuild and takes no tag away. Called by release.yml
+# for a new release (tags <version>, <major>.<minor>, latest), whose push runs in the GitHub
+# environment "ghcr". Called by image.yml for the weekly rebuild of the latest release (tags
+# <version>-r<n>, <major>.<minor>, latest; <version> stays the image that was released), whose
+# push runs in the environment "ghcr-rebuild". The caller checked a build of the tag first
+# (image-check.yml); the build here runs apt-get upgrade again, so the check of the pushed image is
+# the one that counts. RELEASING.md describes how a release runs.
 name: Image publish
 
 on:
@@ -41,10 +44,11 @@ jobs:
       contents: read
       # to push the image and its attestations to GHCR
       packages: write
-      # the OIDC token for cosign's keyless signature
-      id-token: write
     outputs:
       digest: ${{ steps.build.outputs.digest }}
+      image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+      pinned: ${{ steps.meta.outputs.pinned }}
+      moving: ${{ steps.meta.outputs.moving }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,7 +83,7 @@ jobs:
           {
             echo "version=$version"
             if [ "$RELEASE" = "true" ]; then echo "pinned=$version"; else echo "pinned=$version-r$REVISION"; fi
-            # the tags that move follow once the pushed image runs and is signed
+            # the tags that move follow once the pushed image passed its check and is signed
             echo "moving<<END"
             echo "$IMAGE:$minor"
             if [ "$TAG" = "$highest" ]; then echo "$IMAGE:latest"; fi
@@ -120,15 +124,15 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null || { echo "::error::$IMAGE:$VERSION is not published: no rebuild"; exit 1; }
-      - name: Build and push (linux/amd64, linux/arm64) with provenance and SBOM
+      - name: Build and push by digest (linux/amd64, linux/arm64) with provenance and SBOM
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.pinned }}
+          # by its digest alone: the tags follow once this image passed its check
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
@@ -141,39 +145,84 @@ jobs:
             printed="$(docker run --rm --platform "$platform" --entrypoint pagestone "$IMAGE@$DIGEST" --version)"
             grep -qF "$VERSION" <<< "$printed" || { echo "::error::$platform printed '$printed', not $VERSION"; exit 1; }
           done
+
+  # every check CI runs on a build, here on the pushed image, natively on each platform
+  check:
+    needs: publish
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    uses: ./.github/workflows/image-check.yml
+    with:
+      ref: ${{ inputs.ref }}
+      image: ${{ needs.publish.outputs.image }}
+      # as its caller's check before the push: a release blocks on a finding, a rebuild does not
+      scan-blocks: ${{ inputs.release }}
+
+  # It runs only after the push above and its check, and needs no environment of its own.
+  tags:
+    needs: [publish, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # to tag the image on GHCR and push its signature
+      packages: write
+      # the OIDC token for cosign's keyless signature
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+          # every tag, to tell whether this one is still the highest release
+          fetch-depth: 0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign (keyless)
         # the digest, not a tag: a tag moves, the signature names what was built
         env:
-          DIGEST: ${{ steps.build.outputs.digest }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
-      - name: Move the tags to the signed image
+      - name: Tag the signed image
         # the same index, with its attestations and signature; a failed step above leaves them where
-        # they were. A release tagged while the rebuild ran owns the tags now: the rebuild stops
-        # before it moves them back.
+        # they were. A newer release tagged while this one ran owns `latest` now: a release leaves it
+        # out, a rebuild stops before it moves any tag back.
         env:
           TAG: ${{ inputs.ref }}
           RELEASE: ${{ inputs.release }}
-          DIGEST: ${{ steps.build.outputs.digest }}
-          MOVING: ${{ steps.meta.outputs.moving }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          PINNED: ${{ needs.publish.outputs.pinned }}
+          MOVING: ${{ needs.publish.outputs.moving }}
         run: |
           set -euo pipefail
-          if [ "$RELEASE" != "true" ]; then
-            git fetch --quiet --tags --force origin
-            highest="$(scripts/latest-release-tag.sh)"
-            if [ "$TAG" != "$highest" ]; then echo "::error::$highest was tagged while $TAG was rebuilt: the tags stay"; exit 1; fi
+          git fetch --quiet --tags --force origin
+          highest="$(scripts/latest-release-tag.sh)"
+          if [ "$TAG" != "$highest" ]; then
+            if [ "$RELEASE" != "true" ]; then echo "::error::$highest was tagged while $TAG was rebuilt: the tags stay"; exit 1; fi
+            MOVING="$(grep -vxF "$IMAGE:latest" <<< "$MOVING" || true)"
           fi
+          # <version> or <version>-r<n> first, which never moves: still not taken since the push
+          if out="$(docker buildx imagetools inspect "$IMAGE:$PINNED" 2>&1)"; then echo "::error::$IMAGE:$PINNED exists already"; exit 1; fi
+          grep -qiE 'not found|manifest unknown|name unknown' <<< "$out" || { echo "::error::The registry did not say whether $IMAGE:$PINNED exists: $out"; exit 1; }
+          tags="$IMAGE:$PINNED"$'\n'"$MOVING"
           args=()
-          while read -r tag; do args+=(--tag "$tag"); done <<< "$MOVING"
+          while read -r tag; do args+=(--tag "$tag"); done <<< "$tags"
           docker buildx imagetools create "${args[@]}" "$IMAGE@$DIGEST"
-          # the moved tags name the signed index itself, not a copy of it
+          # the tags name the signed index itself, not a copy of it
           while read -r tag; do
             moved="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
             [ "$moved" = "$DIGEST" ] || { echo "::error::$tag names $moved, not $DIGEST"; exit 1; }
-          done <<< "$MOVING"
+          done <<< "$tags"
 
   scan:
-    needs: publish
+    needs: [publish, tags]
     strategy:
       fail-fast: false
       matrix:

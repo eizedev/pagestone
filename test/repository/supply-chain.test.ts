@@ -50,7 +50,7 @@ test("the npm package is published with provenance through trusted publishing, w
 
 test("the image is pushed with a provenance and an SBOM attestation, and its digest is signed with cosign", () => {
   const publish = read("workflows/image-publish.yml");
-  assert.match(publish, /^\s*push: true\s*$/m);
+  assert.match(publish, /^\s*outputs: type=image,[^\n]*,push=true\s*$/m);
   assert.match(publish, /^\s*provenance: mode=max\s*$/m);
   assert.match(publish, /^\s*sbom: true\s*$/m);
   assert.match(publish, /^\s*run: cosign sign --yes "\$IMAGE@\$DIGEST"\s*$/m);
