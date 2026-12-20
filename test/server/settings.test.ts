@@ -108,7 +108,8 @@ test("warns of the PAGESTONE_ variables nothing reads, by name, at every level b
   const warning = linesOf(running).find(({ event }) => event === "unread_variables");
   assert.ok(warning, running.stderr);
   assert.equal(warning.level, "warn");
-  assert.equal(warning.variables, "PAGESTONE_PORT,PAGESTONE_CONFIG_FILE");
+  // sorted, so the line does not change with the order of the environment
+  assert.equal(warning.variables, "PAGESTONE_CONFIG_FILE,PAGESTONE_PORT");
   assert.match(String(warning.msg), /PAGESTONE_PORT \(did you mean PAGESTONE_SERVER_PORT\?\)/);
   assert.match(String(warning.msg), /PAGESTONE_CONFIG_FILE \(did you mean PAGESTONE_CONFIG\?\)/);
   // the names only: a value may be a secret

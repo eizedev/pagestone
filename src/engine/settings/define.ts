@@ -28,18 +28,29 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
  */
 export const FILE_ONLY_PREFIXES: readonly string[] = Object.freeze(["PAGESTONE_AUTH_"]);
 
+/** The start of every variable Pagestone reads. */
+export const VARIABLE_PREFIX = "PAGESTONE_";
+
 /** The variable that names the configuration file when no file is given. */
 export const CONFIG_VARIABLE = "PAGESTONE_CONFIG";
 
 /**
- * The `PAGESTONE_` variables outside every group that something reads: the configuration file's
- * (load.ts), the command line's name (src/cli/name.ts), and the folders the Compose files in
- * docker/ take from the operator's shell. Nothing reads any other variable outside a group, so the
- * server warns of each it is started with (settingsFromEnvironment's `unread`).
+ * The `PAGESTONE_` variables outside every group that Pagestone reads: the configuration file's
+ * (load.ts) and the command line's name (src/cli/name.ts). A warning of a variable nothing reads
+ * may name one of them as the one probably meant.
  */
-export const OTHER_VARIABLES: readonly string[] = Object.freeze([
+export const READ_VARIABLES: readonly string[] = Object.freeze([
   CONFIG_VARIABLE,
   "PAGESTONE_CLI_NAME",
+]);
+
+/**
+ * The `PAGESTONE_` variables the server leaves alone though it does not read them: READ_VARIABLES
+ * and the folders the Compose files in docker/ take from the operator's shell. The server warns of
+ * any other variable outside a group it is started with (settingsFromEnvironment's `unread`).
+ */
+export const OTHER_VARIABLES: readonly string[] = Object.freeze([
+  ...READ_VARIABLES,
   "PAGESTONE_REPORTS",
   "PAGESTONE_CONFIG_DIR",
 ]);

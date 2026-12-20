@@ -387,12 +387,13 @@ The command line reports the same problems as the error
   `PAGESTONE_BRANDING_`, but names no setting is a problem. So a typo after the prefix does not
   leave a setting at its default unnoticed. So is every variable that starts with
   `PAGESTONE_AUTH_`: the tokens are set only in the file.
-- Any other `PAGESTONE_` variable is read by nothing, except `PAGESTONE_CONFIG`,
-  `PAGESTONE_CLI_NAME`, and `PAGESTONE_REPORTS` and `PAGESTONE_CONFIG_DIR` of the
-  [Compose files](../getting-started/container.md). The server starts, and warns of each in an
-  [`unread_variables`](operations.md#events) line with its name and the variable probably meant,
-  such as `PAGESTONE_SERVER_PORT` for `PAGESTONE_PORT`. The variables Kubernetes sets for a Service
-  named `pagestone` are left out.
+- Any other `PAGESTONE_` variable, in any case, changes nothing. The server still starts and warns
+  of each in an [`unread_variables`](operations.md#events) line. The line names the variable and
+  the one probably meant, such as `PAGESTONE_SERVER_PORT` for `PAGESTONE_PORT`.
+- The warning leaves out `PAGESTONE_CONFIG` and `PAGESTONE_CLI_NAME`, which Pagestone reads. It
+  also leaves out `PAGESTONE_REPORTS` and `PAGESTONE_CONFIG_DIR`, which only the
+  [Compose files](../getting-started/container.md) read from your shell, and the variables
+  Kubernetes sets for a Service named `pagestone`.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
   characters. The problems of the branding, the locale and `server.publicUrl` quote nothing of the
   value.

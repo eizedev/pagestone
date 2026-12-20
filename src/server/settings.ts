@@ -70,7 +70,9 @@ export async function settingsOrExit(
  * its configuration file and its sign-in. The line names the variables, never their values.
  */
 export function warnUnread(log: Log, layers: readonly SettingsLayer[]): void {
-  const unread = layers.flatMap((layer) => layer.unread ?? []);
+  const unread = layers
+    .flatMap((layer) => layer.unread ?? [])
+    .sort((a, b) => a.variable.localeCompare(b.variable, "en"));
   if (unread.length === 0) return;
   const named = unread.map(({ variable, nearest }) =>
     nearest === undefined ? variable : `${variable} (did you mean ${nearest}?)`,

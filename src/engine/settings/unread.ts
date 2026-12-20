@@ -3,7 +3,7 @@
 // `unread`). The ones something else reads (OTHER_VARIABLES) and the ones Kubernetes sets for a
 // Service are none of them.
 import { printableName, NAMED } from "../util/printable.ts";
-import { OTHER_VARIABLES } from "./define.ts";
+import { OTHER_VARIABLES, READ_VARIABLES, VARIABLE_PREFIX } from "./define.ts";
 import { nearest } from "./nearest.ts";
 
 /** A `PAGESTONE_` variable nothing reads, as a warning shows it, and the known one nearest to it. */
@@ -24,20 +24,22 @@ const SERVICE_ADDRESS = /^(?:tcp|udp|sctp):\/\//;
  * The variable probably meant by `variable`, which nothing reads: the one variable that adds a
  * group to it (`PAGESTONE_PORT` for `PAGESTONE_SERVER_PORT`), else the longest it adds to
  * (`PAGESTONE_CONFIG_FILE` for `PAGESTONE_CONFIG`), else the nearest within three edits, of the
- * variables `known`.
+ * variables `known`. Case does not count, so `pagestone_server_port` means `PAGESTONE_SERVER_PORT`.
  */
 function meant(variable: string, known: readonly string[]): string | undefined {
-  const rest = variable.slice("PAGESTONE_".length);
+  const upper = variable.toUpperCase();
+  if (known.includes(upper)) return upper;
+  const rest = upper.slice(VARIABLE_PREFIX.length);
   const grouped = known.filter((name) => name.endsWith(`_${rest}`));
   if (grouped.length === 1) return grouped[0];
-  const shorter = known.filter((name) => variable.startsWith(`${name}_`));
+  const shorter = known.filter((name) => upper.startsWith(`${name}_`));
   const longest = shorter.sort((a, b) => b.length - a.length)[0];
-  return longest ?? nearest(variable, known);
+  return longest ?? nearest(upper, known);
 }
 
 /**
- * `variable` as an UnreadVariable, if it is a `PAGESTONE_` variable outside every group that
- * nothing reads, such as `PAGESTONE_PORT` for `PAGESTONE_SERVER_PORT`, and no service link;
+ * `variable` as an UnreadVariable, if it is a `PAGESTONE_` variable, in any case, outside every
+ * group that nothing reads, such as `PAGESTONE_PORT` for `PAGESTONE_SERVER_PORT`, and no service link;
  * `settings` are the settings' variables.
  */
 export function unreadVariable(
@@ -45,9 +47,10 @@ export function unreadVariable(
   value: string,
   settings: Iterable<string>,
 ): UnreadVariable | undefined {
-  if (!variable.startsWith("PAGESTONE_") || OTHER_VARIABLES.includes(variable)) return undefined;
+  const named = variable.toUpperCase().startsWith(VARIABLE_PREFIX);
+  if (!named || OTHER_VARIABLES.includes(variable)) return undefined;
   if (SERVICE_LINK.test(variable) || SERVICE_ADDRESS.test(value)) return undefined;
   const near =
-    variable.length > NAMED ? undefined : meant(variable, [...settings, ...OTHER_VARIABLES]);
+    variable.length > NAMED ? undefined : meant(variable, [...settings, ...READ_VARIABLES]);
   return { variable: printableName(variable), ...(near === undefined ? {} : { nearest: near }) };
 }

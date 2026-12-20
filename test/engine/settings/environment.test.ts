@@ -45,6 +45,21 @@ test("leaves the other PAGESTONE_ variables to their own readers, and names thos
   ]);
 });
 
+test("names a variable nothing reads in any case, and points only at variables something reads", () => {
+  const layer = settingsFromEnvironment({
+    pagestone_server_port: "9999",
+    PAGESTONE_port: "9999",
+    // PAGESTONE_CONFIG_DIR is the Compose files', never the server's
+    PAGESTONE_CONFIG_DIRR: "./x",
+  });
+  assert.deepEqual(layer.problems, []);
+  assert.deepEqual(layer.unread, [
+    { variable: "pagestone_server_port", nearest: "PAGESTONE_SERVER_PORT" },
+    { variable: "PAGESTONE_port", nearest: "PAGESTONE_SERVER_PORT" },
+    { variable: "PAGESTONE_CONFIG_DIRR", nearest: "PAGESTONE_CONFIG" },
+  ]);
+});
+
 test("leaves out what Kubernetes sets for a Service, where PAGESTONE_PORT holds an address", () => {
   const layer = settingsFromEnvironment({ PAGESTONE_PORT: "tcp://10.0.0.1:8080" });
   assert.deepEqual(layer.unread, []);
