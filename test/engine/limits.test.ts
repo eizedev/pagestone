@@ -103,6 +103,28 @@ suite("oversized documents", () => {
     ]);
   });
 
+  test("a part too large names the limit, and inside a pivot's view says the report's limits hold there", () => {
+    const refused = (part: unknown) => {
+      const block = { type: "pivot", data: "orders", view: { filters: [part] } };
+      const found = errors(validateReport({ schemaVersion: 1, sections: [{ blocks: [block] }] }));
+      const [first, ...rest] = found;
+      assert.ok(first !== undefined && rest.length === 0);
+      return first;
+    };
+    const list = refused({ field: "Region", items: Array.from({ length: 1500 }, () => "a") });
+    assert.equal(list.path, "/sections/0/blocks/0/view/filters/0/items");
+    assert.match(list.message, new RegExp(`more than ${String(LARGEST.list)} items`));
+    assert.match(list.hint, /inside a pivot's view/);
+    const fields = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`f${String(i)}`, 1]));
+    const object = refused(fields);
+    assert.match(object.message, new RegExp(`more than ${String(LARGEST.fields)} fields`));
+    assert.match(object.hint, /inside a pivot's view/);
+    // outside a view, the hint says nothing of one
+    const sections = Array.from({ length: LARGEST.list + 1 }, () => 1);
+    const [outside] = errors(validateReport({ schemaVersion: 1, sections }));
+    assert.doesNotMatch(outside?.hint ?? "", /view/);
+  });
+
   test("a field name no schema has is refused before it reaches a path", () => {
     for (const name of [
       "x".repeat(LIMITS.name + 1),

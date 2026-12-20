@@ -93,7 +93,7 @@ function unreadable(document: unknown, file: SchemaFile): SchemaError | undefine
     const [value, depth, path] = item;
     if (++count > LIMITS.values) return UNREADABLE.values;
     const refused = unreadableValue(value, depth, textBound(file, path));
-    if (refused !== undefined) return { ...refused, path };
+    if (refused !== undefined) return located(refused, path);
     if (typeof value !== "object" || value === null) continue;
     for (const [key, inner] of Object.entries(value)) {
       if (!key.isWellFormed()) return { ...UNREADABLE.unicode, path };
@@ -104,6 +104,12 @@ function unreadable(document: unknown, file: SchemaFile): SchemaError | undefine
     }
   }
   return undefined;
+}
+
+/** A pre-check error at `path`, with the hint for a pivot's view where it lies in one. */
+function located(refused: SchemaError, path: string): SchemaError {
+  const inView = refused.code === "maxSize" && PIVOT_VIEW.test(path);
+  return { ...refused, path, ...(inView ? { hint: SMALLER_IN_VIEW } : {}) };
 }
 
 /**
@@ -119,19 +125,32 @@ function textBound(file: SchemaFile, path: string): number {
 function unreadableValue(value: unknown, depth: number, bound: number): SchemaError | undefined {
   if (typeof value === "string") {
     if (!value.isWellFormed()) return UNREADABLE.unicode;
-    return value.length > bound ? UNREADABLE.size : undefined;
+    return value.length > bound ? UNREADABLE.text : undefined;
   }
   if (typeof value === "number") return Number.isFinite(value) ? undefined : UNREADABLE.number;
   if (typeof value !== "object" || value === null) return undefined;
   if (depth >= LIMITS.depth) return UNREADABLE.depth;
-  const size = Array.isArray(value) ? value.length : Object.keys(value).length;
-  return size > (Array.isArray(value) ? LARGEST.list : LARGEST.fields)
-    ? UNREADABLE.size
-    : undefined;
+  if (Array.isArray(value)) return value.length > LARGEST.list ? UNREADABLE.list : undefined;
+  return Object.keys(value).length > LARGEST.fields ? UNREADABLE.object : undefined;
 }
 
 /** Why a document cannot be checked at all, one error for each reason. */
-type Unreadable = "depth" | "unicode" | "number" | "size" | "values" | "name" | "errors";
+type Unreadable =
+  "depth" | "unicode" | "number" | "list" | "object" | "text" | "values" | "name" | "errors";
+
+/** What to do about a part larger than any schema allows (`maxSize`). */
+const SMALLER = "Send a smaller part. The limits of the schemas hold for every part of a document.";
+
+/**
+ * The hint of `maxSize` inside a pivot's `view`: the schema leaves the view open, so the limit is
+ * the report's, not one of the view's own.
+ */
+const SMALLER_IN_VIEW =
+  "The report's limits hold inside a pivot's view too, such as for the items of a filter. Send a smaller part.";
+
+/** Where a report holds a block's pivotkit view, also of a block in a column of a columns block. */
+const PIVOT_VIEW =
+  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?\/view(?:\/|$)/;
 
 /** The errors of a document too large, too deep or too broken to check; text-scan.ts shares them. */
 export const UNREADABLE: Readonly<Record<Unreadable, Readonly<SchemaError>>> = {
@@ -156,12 +175,26 @@ export const UNREADABLE: Readonly<Record<Unreadable, Readonly<SchemaError>>> = {
     message: "The document holds a number too large for JSON to hold, such as 1e999.",
     hint: "Send each number as a finite value.",
   },
-  size: {
+  list: {
     path: "",
     schemaPath: "",
     code: "maxSize",
-    message: "Is larger than the schema allows.",
-    hint: "See the limits of the schema: one document holds at most a set number of values, lists and characters.",
+    message: `Is a list of more than ${String(LARGEST.list)} items, which no list of the schemas allows.`,
+    hint: SMALLER,
+  },
+  object: {
+    path: "",
+    schemaPath: "",
+    code: "maxSize",
+    message: `Is an object of more than ${String(LARGEST.fields)} fields, which no object of the schemas allows.`,
+    hint: SMALLER,
+  },
+  text: {
+    path: "",
+    schemaPath: "",
+    code: "maxSize",
+    message: `Is a text of more than ${String(LARGEST.text)} UTF-16 units, which no text of the schemas allows.`,
+    hint: SMALLER,
   },
   values: {
     path: "",
