@@ -46,4 +46,4 @@ Until the fix is released, no issue, commit or pull request describes the vulner
 
 ## Supported versions
 
-Only the latest release is supported. Nothing is released yet; the first release is 0.1.0.
+Only the latest release is supported.

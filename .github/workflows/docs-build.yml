@@ -1,6 +1,6 @@
 # Builds the documentation site (pagestone.dev) strictly and uploads it as the Pages artifact.
 # ci.yml runs it on every pull request, so a broken site fails the required check "done"; docs.yml
-# runs it before it publishes the site from main.
+# runs it before it publishes the site from a release tag.
 name: Docs build
 
 on:

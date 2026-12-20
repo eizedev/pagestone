@@ -12,6 +12,8 @@ trusted publishers are described by `npm help stage` and `npm help trust`.
 Before the first release, a maintainer sets up what the workflows name: a trusted publisher on npm
 for `release.yml` and the environment `npm`, the GitHub environments `npm`, `ghcr` and
 `ghcr-rebuild`, and the repository variables `NPM_RELEASE_ENABLED` and `IMAGE_RELEASE_ENABLED`.
+The environment `github-pages` deploys from tags `v*` only, not from `main`: the docs site follows
+releases ([GitHub release](#5-github-release)).
 
 Prerelease versions such as `0.2.0-rc.1` are not supported: npm needs a dist-tag for them, and the
 workflow sets none.
@@ -24,6 +26,8 @@ workflow sets none.
   `node scripts/stage-package.ts --out <folder>` leaves the tarball there; install it with
   `npm install <folder>/pagestone-<version>.tgz` in an empty project.
 - Follow the getting-started pages exactly as written. Fix what does not run.
+- Measure the sizes in "What it takes on disk" on the
+  [getting-started page](docs/getting-started/index.md) again with that package, and correct them.
 - Have someone who did not write them review the whole documentation against the release: the
   README, the docs site and the changelog.
 
@@ -35,15 +39,19 @@ Open it from a branch `release/v<version>` with the release template:
 gh pr create --draft --template release.md
 ```
 
-- Move the `[Unreleased]` entries of [CHANGELOG.md](CHANGELOG.md) under `## [<version>] - <date>`.
+- Read `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) as the release notes it becomes, by the
+  rules in [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits), then move it under
+  `## [<version>] - <date>`.
 - On the [upgrading page](docs/upgrading.md), rename "In the next release" to
   "From 0.x to 0.y", with the anchor of the version it starts from: "From 0.1 to 0.2" is
   `{ #from-0-1 }`. In the changelog, point the links to
   `https://pagestone.dev/upgrading/#next` at that anchor. A release without a break has no
-  section there. The first section replaces the sentence that no release has a breaking change yet.
+  section there. A release with the first break replaces the page's sentence that no release has
+  one. Each break is a heading that names it, then "Who is affected:" and "What to do:".
 - Set `version` in `package.json` with `npm version <version> --no-git-tag-version`, which updates
   `package-lock.json` too. Pick the version by [versioning](docs/versioning.md). For 0.1.0, also
-  remove `"private": true`: it guards against publishing before the first release.
+  remove `"private": true`, the guard against an early publish, and the README's "Status" line
+  that 0.1.0 is not on npm yet: `test/repository/release.test.ts` fails while it is there.
 - For 0.1.0, check that `package.json` names the command `pagestone` in `bin`, and decide whether
   the package has `exports`. Without `exports`, every file in `dist/` can be imported. A test fails
   for a released version without `bin`, so 0.1.0 waits for the command line. `scripts/stage-package.ts` must run the command from the
@@ -124,8 +132,12 @@ and an unapproved version never goes live. After the approval,
 - Publish a GitHub release for the tag: a short summary, the changelog section and a link to it.
 - End it with a section `## Contributors`. It thanks everyone whose pull request is in the release,
   except maintainers and bots.
+- Publishing it publishes the docs site from the tag (`docs.yml`), so the site describes the release
+  people install, not main. Check that the run "Docs" of the release passed.
 - Once it is out, look at the README on npm and the docs site, light and dark, wide and at phone
-  width. Each image must show. A problem here is fixed in the docs, or with a patch release.
+  width. Each image must show. A problem here is fixed in the docs and released with the next patch
+  release. "Run workflow" on `docs.yml` with the release tag as its ref publishes that tag's docs
+  again; run on a branch, it publishes nothing.
 
 ## When something goes wrong
 

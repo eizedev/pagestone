@@ -23,7 +23,7 @@ hide:
 
 <div class="cards" markdown>
 
-- [**Getting started**](getting-started/index.md)<br>A first PDF from the command line, the REST service or an MCP client, built from the repository until the first release.
+- [**Getting started**](getting-started/index.md)<br>A first PDF from the command line, the REST service or an MCP client.
 - [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render, the three interfaces, and Pagestone in a chain of other tools.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
 - [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and the ones it never makes.
@@ -59,5 +59,6 @@ says more.
 
 ## Status
 
-Pagestone is in early development. Nothing is released yet; 0.1.0 is the first release. The
-[milestones](https://github.com/eizedev/pagestone/milestones) show the plan.
+Pagestone is at 0.x: a minor release may break things, each break marked in the changelog
+([versioning](versioning.md)). The [milestones](https://github.com/eizedev/pagestone/milestones)
+show the plan.

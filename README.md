@@ -37,40 +37,27 @@ Where each part of a page comes from: the content is the [blocks](docs/reference
 
 ## Quick start
 
-Pagestone has no release yet, so build it from the repository. The simplest first path is the
-[container image](docs/getting-started/container.md): it brings the print browser and needs no
-Node.js.
+With Node.js 24 from 24.15, or Node.js 26 or later:
 
 ```bash
-git clone https://github.com/eizedev/pagestone.git
-cd pagestone
-export PAGESTONE_REPORTS=../examples
-docker compose --file docker/compose.yaml build
-docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
-  render /reports/report.json > report.pdf
+npm install --global pagestone
 ```
 
-With Node.js 24 from 24.15, or Node.js 26 or later, install the npm package from the same checkout
-instead. From 0.1.0 on, `npm install --global pagestone` replaces the build steps.
-
-```bash
-npm ci
-npm run build
-npm install --global "$(npm pack --silent)"
-pagestone render examples/report.json -o report.pdf
-```
+The [quick start](docs/getting-started/quick-start.md) writes a first request and prints it with
+the command line, the REST service and an MCP client. The
+[container image](docs/getting-started/container.md) brings the print browser and needs no Node.js.
 
 The npm package brings no print browser. When it is missing, also after an update, `render` asks
 in a terminal whether to download it, then goes on. Scripts and servers download nothing unless you
 set `PAGESTONE_BROWSER_AUTO_INSTALL=true` or run `pagestone install-browser`
 ([the print browser](docs/reference/cli.md#the-print-browser)). On Linux, the browser also needs
-[system libraries](docs/reference/cli.md#libraries-on-linux). The
-[quick start](docs/getting-started/quick-start.md) prints the same report through the REST service
-and an MCP client.
+[system libraries](docs/reference/cli.md#libraries-on-linux).
 
 ## Status
 
-Pagestone is in early development. Nothing is released yet; 0.1.0 is the first release. The
+0.1.0 is not on npm yet. Until it is, build the package from a checkout, as
+[CONTRIBUTING.md](CONTRIBUTING.md#set-up) says, or the container image as its
+[page](docs/getting-started/container.md) shows. The
 [milestones](https://github.com/eizedev/pagestone/milestones) show the plan.
 
 ## Learn more

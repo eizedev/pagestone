@@ -6,7 +6,7 @@ description: How Pagestone numbers its releases, what counts as its public inter
 # Versioning
 
 This page says when a release of Pagestone may break your setup, and what counts as a break.
-Pagestone follows [Semantic Versioning](https://semver.org/) from its first release, 0.1.0.
+Pagestone follows [Semantic Versioning](https://semver.org/).
 
 ## The promise
 
@@ -89,8 +89,7 @@ an optional field, a route or a flag, is not breaking.
 - **The supported Node.js versions**, as `engines` in `package.json` names them: each long-term
   support line until Node.js ends its support, such as Node.js 24 until April 2028. Dropping a line
   or raising the lowest release of one is a break.
-- **The container image**: its tags, port, mount paths and entrypoint, once the image exists
-  ([#37](https://github.com/eizedev/pagestone/issues/37)).
+- **The container image**: its tags, port, mount paths and entrypoint.
 
 These are not public interface. They can change in any release, and the changelog names a change
 people will notice:
@@ -110,7 +109,7 @@ each version has a schema file of its own, such as `report-1.json` ([schemas](re
 - A new optional field, or a new allowed value such as a block type, comes without a new
   `schemaVersion`. An older Pagestone refuses a document that uses it, with the code
   `additionalProperties` or `enum`.
-- From the first release, renaming or removing a field, making a field required, or changing what
+- Renaming or removing a field, making a field required, or changing what
   a field or value means brings a new `schemaVersion` and a new file, such as `report-2.json`.
 - From 1.0.0, the old version goes away only through [a deprecation](#how-a-deprecation-works):
   Pagestone still reads it, turns it into the new one and warns, until the next major release.
