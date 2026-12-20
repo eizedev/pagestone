@@ -1,6 +1,7 @@
 // The bound on the request bodies a route reads and holds at once. A body is read into memory, up
 // to limits.requestBytes, before the request can wait for a slot or become a job, so a refused
-// request is not read but every admitted one holds its body. Each route that reads a render
+// request is not read but every admitted one holds its body: the render routes until their answer
+// is written, through the wait and the render, the jobs until the job is created. Each route that reads a render
 // request reads at most as many at once as the server renders and lets wait: the render routes
 // (routes.ts), the jobs (jobs/admission.ts) and the MCP endpoint (mcp/route.ts) each
 // (docs/reference/operations.md#the-defaults-and-their-reasons).

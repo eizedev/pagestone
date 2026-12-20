@@ -358,7 +358,11 @@ right after it if the wait list filled meanwhile:
 - when `limits.concurrency.waitList` requests wait already, or `limits.concurrency.waitPerCaller`
   of its own caller;
 - when its wait, estimated from the renders that start before it and the last renders' times,
-  plus one render would pass `limits.jobTimeoutMs`. A request that finds a render free always renders.
+  plus one render would pass `limits.jobTimeoutMs`. A request that finds a render free always renders;
+- when `/v1/render` and `/v1/validate` together hold as many requests as the server renders and
+  lets wait: the slots and `limits.concurrency.waitList` more. Each holds its body in memory from
+  its first byte until its answer is written
+  ([what ten requests at once see](operations.md#the-defaults-and-their-reasons)).
 
 Its `Retry-After` estimates the seconds until its turn would come
 ([capacity](operations.md#capacity)). Send the request

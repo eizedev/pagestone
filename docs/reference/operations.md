@@ -172,7 +172,8 @@ Its results set the [ceilings](configuration.md#ceilings).
   request is not read, but every request the server reads holds its body while it arrives. The
   render routes, `/v1/jobs` and `/mcp` each read at most the slots and `limits.concurrency.waitList`
   more bodies at once, so size memory for up to three times that many bodies of
-  `limits.requestBytes`.
+  `limits.requestBytes`. The bound is shared by all callers: one caller whose bodies arrive slowly
+  can hold it until `server.requestTimeoutMs` ends each of them.
 - **`jobs.timeoutMs`**, 5 min: memory bounds a report before time does. A report five times the
   budget's defaults renders in 5 s but needs about 1.5 GiB.
 - **`jobs.maxQueued`**, 20, and **`jobs.maxPerOwner`**, 10: ten jobs at the budget's defaults

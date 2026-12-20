@@ -76,7 +76,7 @@ const GET_PATHS = {
 
 /** Why a render or a check gets 429. */
 const BUSY_REASON =
-  "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After";
+  "No room in the wait list, the render routes hold as many requests as the server renders and lets wait, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After";
 
 /** The answer of a check the server has no room or no time for. */
 const BUSY = busyProblem(`${BUSY_REASON}.`);

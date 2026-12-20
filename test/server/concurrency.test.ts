@@ -125,7 +125,9 @@ test("the render routes read as many bodies at once as the server renders and le
     // a body that never came frees its place
     for (const sending of sent) sending.destroy();
     await waitFor("no body held", () => rendersHeld(running.routes).total === 0);
+    // an answered request frees its place too
     assert.equal((await postJson(running.server, "/v1/render", invoice())).status, 200);
+    await waitFor("no body held after the answer", () => rendersHeld(running.routes).total === 0);
   } finally {
     for (const sending of sent) sending.destroy();
     await running.server.close();
