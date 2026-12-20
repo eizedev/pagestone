@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BrowserInstallError, type PrintBrowser } from "../../src/engine/index.ts";
 import type { BrowserSteps } from "../../src/server/browser.ts";
+import type { Routes } from "../../src/server/routes.ts";
 import { startServer } from "../../src/server/index.ts";
+import { waitFor } from "../wait.ts";
 import { fakeEngine, freePort } from "./helpers.ts";
 
 const MISSING: PrintBrowser = {
@@ -36,19 +38,22 @@ async function serverWith(env: NodeJS.ProcessEnv, install: () => Promise<readonl
     },
   };
   const log = { text: "" };
+  let routes: Routes | undefined;
   const server = await startServer({
     env: { PAGESTONE_SERVER_PORT: await freePort(), PAGESTONE_LOG_FORMAT: "json", ...env },
     stderr: { write: (text: string) => (log.text += text) },
     engine,
     browserSteps,
+    onRoutes: (made) => (routes = made),
   });
-  assert.ok(typeof server !== "number");
+  assert.ok(typeof server !== "number" && routes !== undefined);
+  const { slots } = routes;
   const lines = () =>
     log.text
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line) as Record<string, unknown>);
-  return { server, calls, lines };
+  return { server, calls, lines, slots };
 }
 
 /** A request with one heading, which the fake engine prints. */
@@ -84,7 +89,7 @@ test("with browser.autoInstall, the server installs before it is ready, and logs
   let finish: (removed: readonly string[]) => void = () => undefined;
   const installing = new Promise<readonly string[]>((resolve) => (finish = resolve));
   const env = { PAGESTONE_BROWSER_AUTO_INSTALL: "true" };
-  const { server, calls, lines } = await serverWith(env, () => installing);
+  const { server, calls, lines, slots } = await serverWith(env, () => installing);
   try {
     // the install runs: the server listens, but is not ready, and a render waits for the install
     // rather than start the engine, which would remember a failed start (browser.ts)
@@ -94,7 +99,8 @@ test("with browser.autoInstall, the server installs before it is ready, and logs
       headers: { "content-type": "application/json" },
       body: JSON.stringify(REQUEST),
     });
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    // the render holds the one slot while its print waits for the install
+    await waitFor("the render holds its slot", () => slots.full);
     assert.deepEqual(calls, ["install"]);
     finish(["1250"]);
     await server.ready;

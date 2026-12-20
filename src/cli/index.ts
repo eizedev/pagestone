@@ -284,6 +284,7 @@ async function runRequest(
     root: given.root,
     data: given.data,
     failOn: failOnFlag(given["fail-on"], usage),
+    json: given.json === true,
     onWarnings: (warnings) => {
       io.stderr.write(warningsText(warnings, given.json === true, shown.name));
     },

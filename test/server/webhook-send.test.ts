@@ -4,6 +4,7 @@ import { request } from "node:http";
 import { after, before, test } from "node:test";
 import { send, type SendMeans } from "../../src/server/webhooks/send.ts";
 import { receiver, type Receiver } from "./webhook-helpers.ts";
+import { waitFor } from "../wait.ts";
 
 let hooks: Receiver;
 
@@ -157,12 +158,10 @@ test("at most two lookups run at once; the others wait their turn within their t
   };
   hooks.answer = { status: 200 };
   const attempts = [1, 2, 3].map(() => send(URL_OF, HEADERS, "{}", slow));
-  await new Promise((resolve) => setTimeout(resolve, 50));
   // two lookups run, the third waits for one of them instead of failing
-  assert.equal(waiting.length, 2);
+  await waitFor("exactly two lookups", () => waiting.length === 2);
   waiting[0]?.(null, [{ address: "127.0.0.1", family: 4 }]);
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  assert.equal(waiting.length, 3);
+  await waitFor("the third lookup", () => waiting.length === 3);
   waiting[1]?.(null, [{ address: "127.0.0.1", family: 4 }]);
   waiting[2]?.(null, [{ address: "127.0.0.1", family: 4 }]);
   const outcomes = (await Promise.all(attempts)).map(({ outcome }) => outcome);

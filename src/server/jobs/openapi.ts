@@ -1,6 +1,7 @@
 // The OpenAPI document's part for the jobs (docs/reference/rest-api.md#jobs), as jobs/routes.ts
 // answers them: create one, its status, its PDF, and cancel or remove it; and the public keys of
 // their webhooks (docs/reference/webhooks.md).
+import { JOB_STATES, WARNINGS_SCHEMA } from "../../engine/index.ts";
 import {
   BODY_PROBLEMS,
   busyProblem,
@@ -8,7 +9,6 @@ import {
   PROBLEM,
   requestBody,
   RETRY_AFTER_SCHEMA,
-  WARNINGS,
   type Paths,
 } from "../openapi-answers.ts";
 
@@ -19,7 +19,7 @@ export const JOB: object = {
   required: ["id", "state", "createdAt"],
   properties: {
     id: { type: "string", description: "128 random bits, base64url: the only way to the job." },
-    state: { enum: ["queued", "running", "succeeded", "failed", "cancelled"] },
+    state: { enum: JOB_STATES },
     createdAt: { type: "string", format: "date-time" },
     startedAt: { type: "string", format: "date-time" },
     finishedAt: { type: "string", format: "date-time" },
@@ -34,7 +34,7 @@ export const JOB: object = {
       required: ["bytes"],
       properties: { bytes: { type: "integer", minimum: 1 } },
     },
-    warnings: { ...WARNINGS, description: "The warnings of a job that printed with them." },
+    warnings: { ...WARNINGS_SCHEMA, description: "The warnings of a job that printed with them." },
     problem: {
       ...PROBLEM,
       description:

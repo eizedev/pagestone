@@ -9,7 +9,7 @@ const job = (caller: string) => ({ caller, bounded: false });
 const request = (caller: string) => ({ caller, bounded: true });
 
 /** Lets the renders a released slot started note their turn. */
-const settle = () => new Promise((resolve) => setImmediate(resolve));
+const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 /** Takes a slot for `caller` and notes in `order` when it got it. */
 function takeSlot(slots: Slots, caller: string, order: string[], name = caller) {
@@ -27,7 +27,7 @@ test("the slots give a slot in the order one caller asked, once the one before g
   const third = takeSlot(slots, "a", order, "third");
   first();
   first(); // giving it back twice frees no second slot
-  await settle();
+  await flush();
   assert.deepEqual(order, ["second"]);
   (await second)();
   (await third)();
@@ -43,7 +43,7 @@ test("the slots let callers take turns, so one caller's many renders hold up no 
   const waits = new Map(asked.map((name) => [name, takeSlot(slots, name[0] ?? "", order, name)]));
   for (let turn = 0; turn < asked.length; turn += 1) {
     release();
-    await settle();
+    await flush();
     // the render that just got the slot gives it back next
     release = await (waits.get(order.at(-1) ?? "") ?? Promise.reject(new Error("none")));
   }
