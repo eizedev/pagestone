@@ -75,6 +75,26 @@ for (const era of Object.keys(ERAS) as Era[]) {
 }
 
 for (const era of Object.keys(ERAS) as Era[]) {
+  test(`writes no process warning, a log line that is no JSON, ${era}`, async () => {
+    const warnings: string[] = [];
+    const note = (warning: Error) => warnings.push(`${warning.name}: ${warning.message}`);
+    process.on("warning", note);
+    try {
+      const client = await httpClient(endpoint(), era);
+      await client.listTools();
+      await call(client, "get_schema", { document: "request" });
+      // a streamed answer of a render, and the PDF it links
+      const rendered = await call(client, "render_report", { request: invoice() });
+      assert.equal((await fetch(String(rendered.data?.["uri"]))).status, 200);
+      await client.close();
+    } finally {
+      process.off("warning", note);
+    }
+    assert.deepEqual(warnings, []);
+  });
+}
+
+for (const era of Object.keys(ERAS) as Era[]) {
   describe(`a tool's errors over HTTP, ${era}`, () => {
     test("answers arguments the input schema refuses as REST answers a request the schemas refuse", async () => {
       const client = await httpClient(endpoint(), era);

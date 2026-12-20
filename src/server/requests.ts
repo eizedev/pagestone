@@ -10,6 +10,7 @@ import type { JobStep } from "../engine/index.ts";
 import type { Fields, Level, Log } from "./log.ts";
 import { problemFields } from "./log-path.ts";
 import { HttpProblem } from "./problem.ts";
+import { onClose } from "./closed.ts";
 
 /** A request as the log knows it, from its first byte to its answer. */
 export interface RequestScope {
@@ -121,7 +122,7 @@ export function logOnClose(
   response: ServerResponse,
   outcome: () => Outcome | undefined,
 ): void {
-  response.once("close", () => {
+  onClose(response, () => {
     const said = outcome();
     if (said === undefined) return;
     const { route, code, path, step, reason, caller, issuer, subject, jobId, tool, warnings } =
