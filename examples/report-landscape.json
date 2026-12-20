@@ -22,7 +22,7 @@
           {
             "type": "text",
             "format": "markdown",
-            "content": "Twelve months side by side need a wide page. On landscape pages a pivot prints up to 18 columns of values, on portrait pages 12; a month's header fits on one line up to 12 columns on landscape, 7 on portrait."
+            "content": "Twelve months side by side need a wide page. On landscape pages a pivot prints up to 18 columns of values, on portrait pages 12. A month's header such as 2026-01 stays on one line up to 12 columns on landscape, and 7 on portrait."
           },
           {
             "type": "pivot",
