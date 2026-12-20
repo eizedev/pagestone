@@ -125,6 +125,7 @@ export const contrastPairs: readonly { fore: string; back: string; use: Contrast
   { fore: "color.text.muted", back: "color.surface.page", use: "text" },
   { fore: "color.text.muted", back: "color.surface.subtle", use: "text" },
   { fore: "color.accent", back: "color.surface.page", use: "text" },
+  { fore: "color.accent", back: "color.surface.subtle", use: "text" },
   { fore: "color.text.on-accent", back: "color.accent", use: "text" },
   { fore: "color.status.ok", back: "color.surface.page", use: "graphic" },
   { fore: "color.status.warn", back: "color.surface.page", use: "graphic" },

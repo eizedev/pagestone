@@ -24,7 +24,10 @@ In the built-in templates, the headings of a text print below the section's titl
 - `###` to `######` print in the body's size.
 
 A table looks like a [table block](../reference/blocks.md#table), with a rule under its header,
-and keeps the alignment of its columns. A code block stands on `color.surface.subtle`.
+and keeps the alignment of its columns. A code block stands on `color.surface.subtle`. A quote
+(`>` in Markdown, `blockquote` in HTML) has a rule in `color.line.strong` at its start. A link
+prints in `color.accent` and underlined, so it reads as a link in grey too; a link that lost its
+address prints as plain text.
 
 ## Markdown
 
@@ -50,7 +53,6 @@ every other one:
 | Lists | `ul`, `ol`, `li`, `dl`, `dt`, `dd` |
 | Tables | `table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` |
 
-- A quote (`blockquote`, or `>` in Markdown) prints with a rule on its left in `color.line.strong`.
 - A dropped element keeps its text, except scripts, styles and the like, which go with their
   content.
 - The attributes that stay are `href`, `id`, `title`, `lang`, `dir`, `datetime`, and the layout
@@ -66,8 +68,7 @@ every other one:
 ## Links
 
 A link points to `https`, `mailto` or a place in the document (`#name`), as in every PDF Pagestone
-makes. It prints in `color.accent` and underlined, so it reads as a link in grey too. Any other
-address is dropped:
+makes. Any other address is dropped:
 
 - In HTML, and in Markdown for `http` or a relative path, the link keeps its text and loses its
   address. The block warns that it left a link address out.

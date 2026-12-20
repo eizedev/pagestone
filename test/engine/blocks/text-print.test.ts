@@ -88,7 +88,8 @@ test("a link prints in the design's accent, a quote with a rule in its strong li
   assert.ok(rule > 50, `${String(rule)} pixels in the strong line colour`);
 });
 
-test("plain text prints neither colour", async () => {
-  const [link = 0, rule = 0] = await printed("Uptime is measured monthly.");
+test("plain text, and a link that lost its address, print neither colour", async () => {
+  // the sanitiser keeps the text of a link to `http` and drops its address: no link is left
+  const [link = 0, rule = 0] = await printed("Uptime is [measured](http://example.com) monthly.");
   assert.deepEqual({ link, rule }, { link: 0, rule: 0 });
 });
