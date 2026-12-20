@@ -11,9 +11,8 @@ after a yes or the operator's setting. A default render makes no connection at a
 This page lists every connection, so an operator can set up a firewall or answer for what
 Pagestone contacts.
 
-Pagestone is not released yet, so this page is the list it is built against. Each entry names the
-issue that builds it, and that pull request checks the entry against the code. Every pull request
-that adds a connection lists it here, as [decision 0002](decisions/0002-neutral-and-offline.md) says.
+A connection that is not on this page is a defect
+([decision 0002](decisions/0002-neutral-and-offline.md)).
 
 ## Never
 
@@ -86,7 +85,7 @@ The server connects to these. Each connection to a host name starts with a DNS l
   default; the operator switches them on. A webhook never reaches the server's own network
   ([what a webhook may reach](reference/webhooks.md#what-a-webhook-may-reach)).
 
-Later:
+Planned, not built:
 
 - a Kroki server for PlantUML and Graphviz diagrams, off by default
   ([#51](https://github.com/eizedev/pagestone/issues/51))
