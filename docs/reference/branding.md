@@ -59,6 +59,12 @@ defaults, or what `limits.block.imageBytes` and `limits.block.imagePixels` set
 Each cover that shows the logo counts it against the [print budget](../concepts/limits.md) once
 more: one image, with its pixels and its bytes.
 
+### The logo in a container { #the-logo-in-a-container }
+
+In the [container image](../getting-started/container.md#what-the-compose-file-sets), the logo goes
+into `volumes:` read-only, such as `/srv/pagestone/logo.png:/branding/logo.png:ro`, with
+`PAGESTONE_BRANDING_LOGO: /branding/logo.png`. The container's user 10001 must be able to read it.
+
 ## Values
 
 - An empty variable, or one of only spaces, counts as not set.

@@ -128,7 +128,11 @@ CSS makes rows lower must leave it out; its pages are then counted only while pr
 The setting `templates.dir`, or the variable `PAGESTONE_TEMPLATES_DIR`, names a folder with the
 operator's own templates ([configuration](../reference/configuration.md#the-templates)). Each folder
 in it is one template, and a request picks it by the folder's name. The command line, the REST
-server and MCP offer them beside the built-in ones. A template is a folder like this:
+server and MCP offer them beside the built-in ones. The server reads the folder once at its start.
+In the [container image](../getting-started/container.md#what-the-compose-file-sets), mount it
+read-only, such as `/srv/pagestone/templates:/templates:ro`, with
+`PAGESTONE_TEMPLATES_DIR: /templates`; the container's user 10001 must be able to read its files.
+A template is a folder like this:
 
 ```text
 templates/
