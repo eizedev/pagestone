@@ -1,13 +1,12 @@
 ---
 title: Getting started
-description: How to install Pagestone and print a first PDF, how it reports problems, and what it takes on disk. Pagestone has no release yet.
+description: How to install Pagestone and print a first PDF, how it reports problems, and what it takes on disk.
 ---
 
 # Getting started
 
-Pagestone has no release yet, so for now you build it from the repository. The first release, 0.1.0,
-will be the npm package `pagestone` and a container image, on Node.js 24 from 24.15, or Node.js 26
-or later.
+Pagestone comes as the npm package `pagestone`, for Node.js 24 from 24.15, or Node.js 26 or later,
+and as a container image that brings everything it needs.
 
 Each of these guides ends with a first PDF:
 
@@ -40,8 +39,8 @@ request cannot print as sent. The
 
 ## What it takes on disk
 
-Measured on the package as it builds today, installed with `npm install --omit=dev` on macOS
-arm64. The sizes change with each release and differ a little on other systems.
+Measured on the package installed with `npm install --omit=dev` on macOS arm64. They differ a
+little on other systems.
 
 | Part | About |
 | --- | --- |

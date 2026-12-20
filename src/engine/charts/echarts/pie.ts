@@ -169,7 +169,7 @@ function entriesOf(ctx: Context, chart: PieChart, ring: Ring, labels: Labels) {
         fitsOn(ctx, onSliceText(ctx, chart, value), (value / whole) * 2 * Math.PI, ring));
     // a slice of 0 prints its value in the legend, without a share of nothing
     const own = value === 0 ? valueText(ctx, value) : figures(ctx, chart, value);
-    return { name: label, shown, text: shown ? label : `${label} ${own}` };
+    return { shown, text: shown ? label : `${label} ${own}` };
   });
 }
 
@@ -220,12 +220,11 @@ export function pieFits(ctx: Context, chart: PieChart): boolean {
 function labelsOf(ctx: Context, chart: PieChart, { labels, entries }: Layout) {
   const { theme } = ctx;
   if (labels === "on") {
-    const shown = new Map(entries.map(({ name, shown: on }) => [name, on]));
     return {
       label: {
         position: "inside" as const,
-        formatter: ({ name, value }: { name: string; value: unknown }) =>
-          shown.get(name) === true && typeof value === "number"
+        formatter: ({ dataIndex, value }: { dataIndex: number; value: unknown }) =>
+          entries[dataIndex]?.shown === true && typeof value === "number"
             ? onSliceText(ctx, chart, value)
             : "",
       },
@@ -237,8 +236,13 @@ function labelsOf(ctx: Context, chart: PieChart, { labels, entries }: Layout) {
       color: theme.text,
       width: ctx.width / 4,
       overflow: "truncate" as const,
-      formatter: ({ name, value }: { name: string; value: unknown }) =>
-        outsideLines(ctx, chart, name, typeof value === "number" ? value : 0).join("\n"),
+      formatter: ({ dataIndex, value }: { dataIndex: number; value: unknown }) =>
+        outsideLines(
+          ctx,
+          chart,
+          chart.slices[dataIndex]?.label ?? "",
+          typeof value === "number" ? value : 0,
+        ).join("\n"),
     },
     labelLine: {
       length: theme.gap.medium,
@@ -263,7 +267,7 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
   };
   const { ring, labels } = layout;
   const hidden = { label: { show: false }, labelLine: { show: false } };
-  const texts = new Map(layout.entries.map(({ name, text }) => [name, text]));
+  const texts = layout.entries.map(({ text }) => text);
   // a pie of no whole draws nothing, not even an empty legend
   const empty = wholeOf(chart) === 0;
   return {
@@ -271,7 +275,7 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
     legend: {
       show: !empty,
       ...legend(ctx),
-      formatter: (name: string) => texts.get(name) ?? name,
+      formatter: (name: string) => texts[Number(name)] ?? "",
       // an entry is cut only at a size where the pie does not fit (fit.ts)
       textStyle: {
         ...legend(ctx).textStyle,
@@ -292,7 +296,9 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
         data: (empty ? [] : chart.slices).map((slice, i) => {
           const colour = seriesColour(theme, i);
           return {
-            name: slice.label,
+            // ECharts keys a legend entry by its name, so slices of the same label would share
+            // one: each slice is named by its place, and the formatters print its label (#569)
+            name: String(i),
             value: slice.value,
             itemStyle: { color: colour, ...outline(theme, colour) },
             ...(labels === "on" ? { label: { color: textOn(theme, colour) } } : {}),

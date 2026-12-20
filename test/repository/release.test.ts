@@ -3,7 +3,7 @@
 // section in the changelog. The build, the pack and the install in a clean folder are
 // scripts/stage-package.ts, which CI runs as the job "package".
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CARRIED, releaseTsc, VENDORED } from "../../scripts/build.ts";
@@ -152,6 +152,36 @@ test("package.json is unreleased and private, or released with its command and c
     "m",
   );
   assert.match(changelog, heading, `CHANGELOG.md has "## [${manifest.version}] - <date>"`);
+});
+
+// Words that are true only before the first release. The docs never use them, so the site, which
+// follows releases, never shows them. The README's note may until the release pull request of
+// 0.1.0, which removes it. The list names the wordings the pages used; a new one is added here.
+const UNRELEASED =
+  /no release yet|not released yet|nothing is released|not on npm yet|until the first release|from the first release|from 0\.1\.0 on|once the image exists|early development/gi;
+
+/** The Markdown files people read about the product: the README, SECURITY.md and the docs pages. */
+function readerPages(): string[] {
+  const docs = readdirSync(new URL("docs/", root), { recursive: true, encoding: "utf8" })
+    .map((name) => `docs/${name.split("\\").join("/")}`)
+    .filter((path) => path.endsWith(".md") && !path.startsWith("docs/decisions/"));
+  return ["README.md", "SECURITY.md", ...docs];
+}
+
+test("only the README of an unreleased version says that Pagestone is not released", () => {
+  const unreleased = manifest.version === "0.0.0";
+  // whitespace joined, so a phrase the line wrap splits is found too
+  const found = readerPages().flatMap((path) =>
+    [...readFileSync(new URL(path, root), "utf8").replace(/\s+/g, " ").matchAll(UNRELEASED)].map(
+      ([phrase]) => `${path}: ${phrase}`,
+    ),
+  );
+  const allowed = (place: string) => unreleased && place.startsWith("README.md:");
+  assert.deepEqual(
+    found.filter((place) => !allowed(place)),
+    [],
+  );
+  if (unreleased) assert.equal(found.length, 1, "the README says once that 0.1.0 is not out");
 });
 
 test("the package exports no JavaScript module: they are not public interface", () => {

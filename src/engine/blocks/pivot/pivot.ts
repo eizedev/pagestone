@@ -161,5 +161,5 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
     const message = `Has more than ${String(limits.pivotValueColumns)} columns of values, the most a pivot prints. Put a field on the rows instead of the columns, or show fewer values.`;
     throw new BlockError("block-too-large", message, "/view");
   }
-  return printTable(printedGrid(grid, context.locale), limits, context.budget);
+  return printTable(printedGrid(grid, context.locale), limits, context);
 }

@@ -12,22 +12,16 @@ the npm package ([install](#install)).
 
 ## Install { #install }
 
-Pagestone needs Node.js 24 from 24.15, or Node.js 26 or later. It has no release yet, so build the
-package from the repository and install it:
+Pagestone needs Node.js 24 from 24.15, or Node.js 26 or later:
 
 ```bash
-git clone https://github.com/eizedev/pagestone.git
-cd pagestone
-npm ci
-npm run build
-npm install --global "$(npm pack --silent)"
+npm install --global pagestone
 ```
 
 If npm may not write to its global folder, give it one of your own first, for example with
-`npm config set prefix ~/.local` and `~/.local/bin` on your `PATH`.
-
-From the first release, 0.1.0, `npm install --global pagestone` installs it without the build. The
-commands below use the examples in the repository's `examples/` folder, so run them in its folder.
+`npm config set prefix ~/.local` and `~/.local/bin` on your `PATH`. To try the state of `main`, or
+to work on Pagestone, build the package from a checkout instead
+([CONTRIBUTING.md](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#set-up)).
 
 The npm package brings no print browser, Chromium's headless shell. The first render below asks in
 the terminal whether to download it, and goes on after a yes. It asks again when an update needs a
@@ -38,33 +32,90 @@ sandbox. Ubuntu 23.10 and later block it by default
 ([printing](../concepts/printing.md#the-sandbox)). With the code `browser-launch` on Linux, the system may
 lack libraries the browser needs ([the list](../reference/cli.md#libraries-on-linux)).
 
+## A first request { #a-first-request }
+
+A render request holds the data, the report and, if you like, its design. Write a short one into
+an empty folder:
+
+```bash
+cat > report.json <<'EOF'
+{
+  "schemaVersion": 1,
+  "data": [
+    {
+      "name": "tickets",
+      "format": "csv",
+      "content": "team,opened,closed\nPlatform,128,131\nData,74,69\nWeb,203,210\n",
+      "types": [
+        { "column": "opened", "type": "number" },
+        { "column": "closed", "type": "number" }
+      ]
+    }
+  ],
+  "report": {
+    "schemaVersion": 1,
+    "title": "Support report",
+    "sections": [
+      {
+        "title": "Overview",
+        "blocks": [
+          { "type": "kpi", "label": "Tickets closed", "value": 410, "target": { "value": 400, "label": "Target", "better": "higher" } },
+          { "type": "text", "format": "markdown", "content": "Every team closed more tickets than it opened, apart from **Data**." },
+          {
+            "type": "chart",
+            "chart": "bar",
+            "data": "tickets",
+            "category": "team",
+            "series": [
+              { "column": "opened", "label": "Opened" },
+              { "column": "closed", "label": "Closed" }
+            ]
+          },
+          { "type": "table", "data": "tickets", "total": { "label": "Total", "columns": ["opened", "closed"] } }
+        ]
+      }
+    ]
+  }
+}
+EOF
+```
+
+It has one data set from CSV, and a section with a key figure, a sentence of Markdown, a bar chart
+and a table of the same rows with a total. The [blocks](../reference/blocks.md) page has every
+block, and the repository's
+[`examples/`](https://github.com/eizedev/pagestone/tree/main/examples) folder a longer request for
+each built-in template.
+
 ## Command line { #command-line }
 
 ```bash
-pagestone render examples/report.json -o report.pdf
+pagestone render report.json -o report.pdf
 ```
 
-`report.pdf` is the example report. A render with warnings still writes the PDF and lists each
-warning on standard error with its code and what to do
-([how Pagestone reports problems](index.md#how-pagestone-reports-problems)). Check a request
-without printing with `pagestone validate examples/report.json`. The
+A render with warnings still writes the PDF and lists each warning on standard error with its code
+and what to do ([how Pagestone reports problems](index.md#how-pagestone-reports-problems)). Check a
+request without printing with `pagestone validate report.json`. The
 [command line](../reference/cli.md) page has every command, option and exit code.
 
 ## REST service { #rest }
 
-Start the server in one terminal and send it the example from another:
+Start the server in one terminal and send it the request from another, in the same folder:
 
 ```bash
 pagestone-server
 ```
 
 ```bash
-curl --fail-with-body --json @examples/report.json http://127.0.0.1:8080/v1/render --output report.pdf
+curl --fail-with-body --json @report.json http://127.0.0.1:8080/v1/render --output report.pdf
 ```
 
+`--json` needs curl 7.82 or later; with an older curl, send
+`--data-binary @report.json --header 'Content-Type: application/json'` instead.
+
 Without sign-in, the server listens only on loopback, port 8080
-([running without sign-in](../reference/rest-api.md#running-without-sign-in)). It renders a few requests at once,
-as many as its slots, and lets two more from the same caller wait. A program that sends more at
+([running without sign-in](../reference/rest-api.md#running-without-sign-in)). Outside a container
+with a memory limit, it renders one request at a time, its one slot, and lets two more from the
+same caller wait ([capacity](../reference/operations.md#capacity)). A program that sends more at
 once gets 429 `server-busy` for the rest: send those as [jobs](../reference/rest-api.md#jobs) to
 `/v1/jobs`, which wait their turn. The [REST API](../reference/rest-api.md) page has every route,
 and how to sign callers in with tokens before other machines reach the server.

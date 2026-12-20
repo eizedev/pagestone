@@ -66,6 +66,16 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie.",
     "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
   ),
+  "text-content-dropped": entry(
+    "warning",
+    "Sanitising left out of a text block what a report does not print. It may be a link address other than `https`, `mailto` or `#`, whose link text prints. It may be an image, whose alternative text prints in Markdown, an element such as a form, or an attribute such as `style`. The message counts each kind and names nothing of the text.",
+    "Link to `https` addresses, send pictures as `image` or `svg` blocks, and leave the look to the design; or leave out of the text what does not print.",
+    {
+      example:
+        'A Markdown link to "http://example.com", or an HTML fragment with `style` attributes.',
+      see: "concepts/text.md",
+    },
+  ),
   "text-glyph-missing": entry(
     "warning",
     "The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
@@ -95,7 +105,7 @@ export const REQUEST_CODES = inArea(
     ),
     "request-invalid": entry(
       "critical",
-      "The request does not match the schemas. `errors` lists every error with its path, its code and a hint.",
+      "The request, or the arguments of an MCP tool, do not match the schemas. `errors` lists every error with its path, its code and a hint.",
       "Fix each error at its path.",
     ),
     "request-too-large": entry(
