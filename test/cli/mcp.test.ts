@@ -109,6 +109,22 @@ for (const era of Object.keys(ERAS) as Era[]) {
       );
     });
 
+    test("answers arguments the input schema refuses with request-invalid, and a job tool with a protocol error", async () => {
+      const wrong = await call(client(), "get_schema", { document: "nope" });
+      assert.equal(wrong.isError, true);
+      assert.equal(wrong.data?.["code"], "request-invalid", wrong.text);
+      const errors = wrong.data["errors"] as { path: string; hint: string }[];
+      assert.deepEqual(
+        errors.map(({ path }) => path),
+        ["/document"],
+      );
+      assert.match(errors[0]?.hint ?? "", /request, report, tokens/);
+      // over stdio no problem has HTTP fields
+      assert.equal(wrong.data["status"], undefined);
+      // a tool the connection does not offer is refused by the protocol, before any tool runs
+      await assert.rejects(call(client(), "get_job", { jobId: "x" }), { code: -32602 });
+    });
+
     test("checks a request and names every error without its values", async () => {
       assert.deepEqual((await call(client(), "validate_report", { request: REQUEST })).data, {
         valid: true,

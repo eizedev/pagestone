@@ -89,7 +89,7 @@ Each table gives a code's exit code on the [command line](cli.md#exit-codes) and
 of its [REST answer](rest-api.md#answers). `pagestone explain <code> --json` gives both as `exit`
 and `status`. A dash in Exit means the command line never ends with the code, such as
 `request-media-type`, since it sends no HTTP body. A dash in Status means no REST answer carries
-it. A code with neither, such as `tool-unknown`, is only an MCP tool's. A failed call of an
+it. A code with neither, such as `schema-block-unknown`, is only an MCP tool's. A failed call of an
 [MCP tool](mcp.md#results-and-errors) carries the same code, over HTTP with the same status. The
 exit code is the command line's: the REST server's own exit codes when it does not start are on
 [starting the server](rest-api.md#starting-the-server).
@@ -230,7 +230,6 @@ exit code is the command line's: the REST server's own exit codes when it does n
 | <span id="webhooks-off"></span>`webhooks-off` | critical | - | 422 | The job asks for a webhook, and the operator has not switched webhooks on. | Leave out the `Webhook-Url` header and ask for the job's status instead. [more](webhooks.md#asking-for-one) |
 | <span id="webhook-invalid"></span>`webhook-invalid` | critical | - | 422 | The webhook's address is not `https:`, holds a user name or password, is too long, or is an IP address a webhook never reaches. | Give an `https` address without a user name or password, of at most 2048 characters. [more](webhooks.md#asking-for-one) |
 | <span id="webhook-host-not-allowed"></span>`webhook-host-not-allowed` | critical | - | 422 | The operator allows only some webhook hosts, and this is not one of them. | Use a host from `webhooks.allowedHosts`, or ask the operator to add it. [more](webhooks.md#what-a-webhook-may-reach) |
-| <span id="tool-unknown"></span>`tool-unknown` | critical | - | - | An MCP call names a tool the server does not offer. | List the tools again; the job tools need the REST server. [more](mcp.md#the-tools) |
 | <span id="schema-block-unknown"></span>`schema-block-unknown` | critical | - | - | `get_schema` names a block type the schema does not have. | Ask `get_schema` for the report schema, which lists the block types. [more](mcp.md#the-tools) |
 | <span id="internal-error"></span>`internal-error` | fault | 5 | 500 | An error nobody planned for, in the server or the command line. It names only the kind of error. | This is a bug. Report it with the request's id, or the command and the version. [more](rest-api.md#answers) |
 

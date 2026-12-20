@@ -697,6 +697,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- An MCP tool called with arguments its input schema refuses answers with `request-invalid`, with
+  each error's path in the arguments and a hint, as a failed request does. Before, it answered only
+  the SDK's text, with no code. The code `tool-unknown` is gone: it was never sent, since a tool the
+  server does not offer gets the JSON-RPC error `-32602`
+  ([#550](https://github.com/eizedev/pagestone/issues/550)).
 - Raising `limits.block.imageBytes` or `limits.block.svgBytes` had no effect: the request schema
   refused a picture or a drawing over the default size with `maxLength`. The schemas now leave
   their size to the renderer, which checks the operator's limit and refuses a larger one with

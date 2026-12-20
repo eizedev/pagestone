@@ -305,3 +305,23 @@ export function validateRequest(
 ): Validation<RenderRequest> {
   return check(REQUEST_FILE, document, "/tokens", options);
 }
+
+const ownValidators = new WeakMap<object, Validator>();
+
+/**
+ * Checks a document against `schema`, a schema that refers to no other, such as the arguments of
+ * an MCP tool: every error with its path, its keyword and a hint, as for the documents above.
+ * `name` stands for the schema in each error's schemaPath. The schema's own limits bound the
+ * work, so check only a document whose size is already bounded.
+ */
+export function validateWith<T>(schema: object, name: string, document: unknown): Validation<T> {
+  let found = ownValidators.get(schema);
+  if (found === undefined) {
+    found = new Validator(schema, "2020-12", false);
+    ownValidators.set(schema, found);
+  }
+  const output = found.validate(document);
+  if (output.valid) return { valid: true, value: document as T };
+  const set = { schemas: { [name]: schema }, root: name };
+  return { valid: false, errors: capped(schemaErrors(output.errors, document, set)) };
+}

@@ -127,14 +127,20 @@ text.
 
 A request that fails is a tool result with `isError`, so the model reads why: its
 `structuredContent` is the [problem](rest-api.md#answers) REST would answer with, its code,
-`detail` and the fields of that code, such as `errors` for `request-invalid`. Over HTTP it has
-the same `type`, `title` and `status` as on REST, and a full wait list (`server-busy`) has
+`detail` and the fields of that code, such as `errors` for `request-invalid`. Over HTTP the problem
+has the same `type`, `title` and `status` as on REST, and a full wait list (`server-busy`) has
 `retryAfterSeconds`, the seconds to wait before trying again. A render past the time limit fails
 with `job-timeout`, with the `step` that ran out of time; its hint says to use `start_job` over
 HTTP, or to raise the limit over stdio.
+
+Arguments that do not match a tool's input schema fail the same way, with `request-invalid`: each
+error's `path` points into the arguments, such as `/jobId`, where the errors of a request point
+into the request. Only a request the protocol itself refuses is a JSON-RPC error: a tool the server
+does not offer gets `-32602` (invalid params). A connection without jobs, such as over stdio, does
+not offer the job tools.
+
 A client built on the TypeScript SDK of MCP gives up on a call after 60 seconds by default, the
 default of `limits.jobTimeoutMs` too: for a large report, `start_job` is the safer way.
-Only a request the protocol itself refuses, such as an unknown tool, is a JSON-RPC error.
 
 ### Warnings
 

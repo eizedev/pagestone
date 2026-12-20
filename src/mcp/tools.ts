@@ -1,13 +1,20 @@
 // The McpServer that offers the MCP tools of definitions.ts (docs/reference/mcp.md) to one caller:
 // what each call does, and its result. Each result carries its JSON as structuredContent and as
-// text; a failed request is a tool result with isError and the problem REST would answer with, so
-// the model reads it. A report's warnings come first in the text, as findings to tell the user,
+// text; a failed request, and arguments that do not match a tool's input schema, are a tool result
+// with isError and the problem REST would answer with, so the model reads it. A report's warnings come first in the text, as findings to tell the user,
 // not as a side note.
-import { McpServer, fromJsonSchema } from "@modelcontextprotocol/server";
-import type { RenderWarning, Scope } from "../engine/index.ts";
+import { McpServer, fromJsonSchema, type jsonSchemaValidator } from "@modelcontextprotocol/server";
+import { validateWith, type RenderWarning, type Scope } from "../engine/index.ts";
 import { TOOLS, type Json, type ToolDefinition } from "./definitions.ts";
 import { schemaOf, type SchemaDocument } from "./schema.ts";
-import type { McpServerInfo, McpService, Outcome, StoredPdf, ToolProblem } from "./service.ts";
+import type {
+  McpJobs,
+  McpServerInfo,
+  McpService,
+  Outcome,
+  StoredPdf,
+  ToolProblem,
+} from "./service.ts";
 
 /** The scope every tool needs on a server with sign-in: the HTTP route asks for it. */
 export const TOOL_SCOPE: Scope = "render";
@@ -135,6 +142,36 @@ function resultOf(outcome: Outcome<object>, linkable: boolean) {
   };
 }
 
+/**
+ * Lets every argument through to argumentsOf. The SDK refuses arguments that do not match the
+ * input schema with its own text and no problem; argumentsOf answers them with request-invalid.
+ */
+const ARGUMENTS_UNCHECKED: jsonSchemaValidator = {
+  getValidator: () => (input) => ({ valid: true, data: input as never, errorMessage: undefined }),
+};
+
+/**
+ * The arguments of a call to `name`, checked against its input schema: request-invalid with every
+ * error, its path in the arguments and a hint, as the host answers it.
+ */
+function argumentsOf(name: string, args: unknown, service: McpService): Outcome<Json> {
+  const checked = validateWith<Json>((TOOLS[name] as ToolDefinition).input, name, args);
+  if (checked.valid) return { value: checked.value };
+  return {
+    problem: service.refused({
+      code: "request-invalid",
+      detail: `The arguments do not match the input schema of ${name}.`,
+      errors: checked.errors,
+    }),
+  };
+}
+
+/** The jobs of `service`: a job tool is offered only where it has them (toolsOf). */
+function jobsOf(service: McpService): McpJobs {
+  if (service.jobs === undefined) throw new Error("A job tool was called on a host without jobs.");
+  return service.jobs;
+}
+
 /** What a tool does with its checked arguments for the caller of `service`. */
 function run(
   name: string,
@@ -143,7 +180,6 @@ function run(
   info: McpServerInfo,
   signal: AbortSignal,
 ): Promise<Outcome<object>> | Outcome<object> {
-  const { jobs } = service;
   const jobId = args["jobId"] as string;
   switch (name) {
     case "validate_report":
@@ -157,20 +193,16 @@ function run(
         args["block"] as string | undefined,
       );
     case "start_job":
-      return jobs?.start(args["request"]) ?? unknownTool();
+      return jobsOf(service).start(args["request"]);
     case "get_job":
-      return jobs?.get(jobId) ?? unknownTool();
+      return jobsOf(service).get(jobId);
     case "cancel_job":
-      return jobs?.cancel(jobId) ?? unknownTool();
+      return jobsOf(service).cancel(jobId);
     default:
-      return unknownTool();
+      // the SDK answers a name no tool has with a JSON-RPC error before this
+      throw new Error(`The tool ${name} has no work.`);
   }
 }
-
-/** A tool the host does not offer; the SDK refuses an unregistered name before this. */
-const unknownTool = (): Outcome<object> => ({
-  problem: { code: "tool-unknown", detail: "The server has no such tool." },
-});
 
 /**
  * The names of the tools `service` offers: the job tools only where its host has jobs. Every tool
@@ -199,7 +231,7 @@ export function mcpServerOf(service: McpService, info: McpServerInfo): McpServer
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: fromJsonSchema(tool.input as never),
+        inputSchema: fromJsonSchema(tool.input as never, ARGUMENTS_UNCHECKED),
         outputSchema: fromJsonSchema(tool.output as never),
         annotations: {
           title: tool.title,
@@ -209,11 +241,14 @@ export function mcpServerOf(service: McpService, info: McpServerInfo): McpServer
           openWorldHint: false,
         },
       },
-      async (args: unknown, ctx) =>
-        resultOf(
-          await run(name, args as Json, service, info, ctx.mcpReq.signal),
-          takesResourceLink(ctx, server),
-        ),
+      async (args: unknown, ctx) => {
+        const checked = argumentsOf(name, args, service);
+        const outcome =
+          "problem" in checked
+            ? checked
+            : await run(name, checked.value, service, info, ctx.mcpReq.signal);
+        return resultOf(outcome, takesResourceLink(ctx, server));
+      },
     );
   }
   return server;
