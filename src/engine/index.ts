@@ -227,6 +227,7 @@ export {
   type SettingsProblem,
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
+export { CLI_NAME_VARIABLE } from "./settings/define.ts";
 export { loadSettings } from "./settings/templates.ts";
 // static API tokens (#34): how one is made and hashed, its scopes, and the check of an entry
 export {

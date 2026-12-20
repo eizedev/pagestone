@@ -34,6 +34,9 @@ export const VARIABLE_PREFIX = "PAGESTONE_";
 /** The variable that names the configuration file when no file is given. */
 export const CONFIG_VARIABLE = "PAGESTONE_CONFIG";
 
+/** The variable that gives the command line another name (src/cli/name.ts). */
+export const CLI_NAME_VARIABLE = "PAGESTONE_CLI_NAME";
+
 /**
  * The `PAGESTONE_` variables outside every group that Pagestone reads: the configuration file's
  * (load.ts) and the command line's name (src/cli/name.ts). A warning of a variable nothing reads
@@ -41,11 +44,11 @@ export const CONFIG_VARIABLE = "PAGESTONE_CONFIG";
  */
 export const READ_VARIABLES: readonly string[] = Object.freeze([
   CONFIG_VARIABLE,
-  "PAGESTONE_CLI_NAME",
+  CLI_NAME_VARIABLE,
 ]);
 
 /**
- * The `PAGESTONE_` variables the server leaves alone though it does not read them: READ_VARIABLES
+ * The `PAGESTONE_` variables outside every group the server does not warn of: READ_VARIABLES
  * and the folders the Compose files in docker/ take from the operator's shell. The server warns of
  * any other variable outside a group it is started with (settingsFromEnvironment's `unread`).
  */
