@@ -64,6 +64,11 @@ test("the image is signed and tagged only after the image check passed on the pu
   assert.match(check, /image: \$\{\{ needs\.publish\.outputs\.image \}\}/);
   const tags = publish.get("tags") ?? "";
   assert.match(tags, /needs: \[publish, check\]/);
+  // it signs and tags the digest that was checked, and nothing skips the check before it
+  assert.match(tags, /DIGEST: \$\{\{ needs\.publish\.outputs\.digest \}\}/);
+  for (const job of ["check", "tags", "scan"]) {
+    assert.doesNotMatch(publish.get(job) ?? "", /^ {4}if:/m, job);
+  }
   assert.match(tags, /cosign sign/);
   assert.match(tags, /imagetools create/);
   assert.match(publish.get("scan") ?? "", /needs: \[publish, tags\]/);

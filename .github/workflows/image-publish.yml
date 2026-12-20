@@ -1,12 +1,13 @@
 # Builds the container image of a release tag for linux/amd64 and linux/arm64 and pushes it to GHCR
 # by its digest alone, with a provenance and an SBOM attestation. Then it checks that pushed image
 # on a runner of each platform as CI checks a build (image-check.yml with the digest), and only
-# then signs the digest with cosign (keyless, this workflow's OIDC identity), gives it its tags and
-# scans it. A build that fails its check gets no tag and no signature. Called by release.yml for a
-# new release (tags <version>, <major>.<minor>, latest), whose push runs in the GitHub environment
-# "ghcr". Called by image.yml for the weekly rebuild of the latest release (tags <version>-r<n>,
-# <major>.<minor>, latest; <version> stays the image that was released), whose push runs in the
-# environment "ghcr-rebuild". The caller checked a build of the tag first
+# then signs the digest with cosign (keyless, this workflow's OIDC identity) and gives it its tags.
+# A build that fails its check gets no tag and no signature. Then it scans the tagged image: a
+# finding there calls for a patch release or a rebuild and takes no tag away. Called by release.yml
+# for a new release (tags <version>, <major>.<minor>, latest), whose push runs in the GitHub
+# environment "ghcr". Called by image.yml for the weekly rebuild of the latest release (tags
+# <version>-r<n>, <major>.<minor>, latest; <version> stays the image that was released), whose
+# push runs in the environment "ghcr-rebuild". The caller checked a build of the tag first
 # (image-check.yml); the build here runs apt-get upgrade again, so the check of the pushed image is
 # the one that counts. RELEASING.md describes how a release runs.
 name: Image publish
@@ -189,8 +190,8 @@ jobs:
         run: cosign sign --yes "$IMAGE@$DIGEST"
       - name: Tag the signed image
         # the same index, with its attestations and signature; a failed step above leaves them where
-        # they were. A release tagged while the rebuild ran owns the tags now: the rebuild stops
-        # before it moves them back.
+        # they were. A newer release tagged while this one ran owns `latest` now: a release leaves it
+        # out, a rebuild stops before it moves any tag back.
         env:
           TAG: ${{ inputs.ref }}
           RELEASE: ${{ inputs.release }}
@@ -199,10 +200,11 @@ jobs:
           MOVING: ${{ needs.publish.outputs.moving }}
         run: |
           set -euo pipefail
-          if [ "$RELEASE" != "true" ]; then
-            git fetch --quiet --tags --force origin
-            highest="$(scripts/latest-release-tag.sh)"
-            if [ "$TAG" != "$highest" ]; then echo "::error::$highest was tagged while $TAG was rebuilt: the tags stay"; exit 1; fi
+          git fetch --quiet --tags --force origin
+          highest="$(scripts/latest-release-tag.sh)"
+          if [ "$TAG" != "$highest" ]; then
+            if [ "$RELEASE" != "true" ]; then echo "::error::$highest was tagged while $TAG was rebuilt: the tags stay"; exit 1; fi
+            MOVING="$(grep -vxF "$IMAGE:latest" <<< "$MOVING" || true)"
           fi
           # <version> or <version>-r<n> first, which never moves: still not taken since the push
           if out="$(docker buildx imagetools inspect "$IMAGE:$PINNED" 2>&1)"; then echo "::error::$IMAGE:$PINNED exists already"; exit 1; fi
