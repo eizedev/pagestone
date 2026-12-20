@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Validator } from "@cfworker/json-schema";
 import { settingsFromObject, SETTINGS, UNBOUNDED } from "../../../src/engine/index.ts";
+import { MEANINGS } from "../../../src/engine/settings/meanings.ts";
 import { configSchema } from "../../../src/engine/settings/schema.ts";
 
 const validator = new Validator(configSchema(), "2020-12", false);
@@ -69,6 +70,25 @@ test("holds every setting with its kind, range and default, nested as its key", 
       { ...expectedOf(setting), description: undefined },
       setting.key,
     );
+  }
+});
+
+test("says what each setting does, then where it is set, and what each group holds", () => {
+  // one meaning per setting, and none for a key that is not one
+  assert.deepEqual(Object.keys(MEANINGS).sort(), SETTINGS.map(({ key }) => key).sort());
+  assert.equal(new Set(Object.values(MEANINGS)).size, SETTINGS.length, "each meaning is its own");
+  for (const setting of SETTINGS) {
+    const { description } = nodeOf(setting.key) as { description: string };
+    assert.ok(description.startsWith(`${MEANINGS[setting.key] ?? ""} `), setting.key);
+    assert.doesNotMatch(description, /^The setting /, setting.key);
+    const where =
+      setting.variable === null ? "Set only in this file." : `${setting.variable} wins over`;
+    assert.ok(description.includes(where), setting.key);
+  }
+  const groups = new Set(SETTINGS.map(({ key }) => key.slice(0, key.lastIndexOf("."))));
+  for (const key of groups) {
+    const { description } = nodeOf(key) as { description: string };
+    assert.notEqual(description, key, key);
   }
 });
 

@@ -33,6 +33,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "reference/layout-blocks.md#when-columns-stack",
     },
   ),
+  "data-delimiter": entry(
+    "warning",
+    "A CSV data set reads as one column, and another delimiter splits its first two rows into as many values, such as `;` in data read with the default `,`. Each line prints as one value.",
+    "Set the data set's `delimiter` to the one the data uses, such as `;`.",
+    {
+      example: 'A CSV data set with the header "region;sales;target" and no `delimiter`.',
+      see: "concepts/data.md#csv",
+    },
+  ),
   "gauge-above-max": entry(
     "warning",
     "A gauge's value is above its scale's `max`: the arc shows it full, and an arrow after the value marks it.",
@@ -76,6 +85,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "concepts/text.md",
     },
   ),
+  "text-font-unavailable": entry(
+    "warning",
+    "The design names first a font family that not every document embeds, such as Source Sans 3, sans-serif or DejaVu Sans. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
+    "Name Inter or JetBrains Mono first; DejaVu Sans after them keeps the symbols.",
+    {
+      example: 'A design whose font.family.body is ["Source Sans 3", "sans-serif"].',
+      see: "concepts/templates.md#fonts",
+    },
+  ),
   "text-glyph-missing": entry(
     "warning",
     "The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
@@ -105,7 +123,7 @@ export const REQUEST_CODES = inArea(
     ),
     "request-invalid": entry(
       "critical",
-      "The request does not match the schemas. `errors` lists every error with its path, its code and a hint.",
+      "The request, or the arguments of an MCP tool, do not match the schemas. `errors` lists every error with its path, its code and a hint.",
       "Fix each error at its path.",
     ),
     "request-too-large": entry(
@@ -210,7 +228,7 @@ export const DATA_CODES = inArea(
     "data-shape": entry(
       "critical",
       "A data set is not a table: JSON that is no array of objects, a nested value, or a CSV row of another width.",
-      "Send one object per row with plain values, or CSV rows of one width.",
+      "Send one object per row with plain values, or CSV rows of one width. For CSV, check the data set's `delimiter`: the message says when the first row holds another one.",
     ),
     "data-header": entry(
       "critical",

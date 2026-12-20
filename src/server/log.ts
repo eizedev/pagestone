@@ -54,6 +54,9 @@ export interface Log {
   write(level: Level, event: string, msg: string, fields?: Fields, always?: boolean): void;
 }
 
+/** The events of the server's own life, which repeat `msg` as `message` as an `always` line does. */
+const LIFE_EVENTS = new Set(["started", "ready", "not_ready", "stopped"]);
+
 /** The fields the text format leaves out: the same on every line, meant for a collector, or `msg` again. */
 const TEXT_LEFT_OUT = new Set(["severity", "service", "version", "traceId", "message"]);
 
@@ -119,11 +122,11 @@ export function createLog(
         version,
         // `msg` again, as pivotkit writes it on the lines of the server itself, for collectors that
         // read `message`; a request's lines have `msg` only
-        message: event === "info" || always ? msg : undefined,
+        message: LIFE_EVENTS.has(event) || always ? msg : undefined,
         ...fields,
       };
       // the version on a text line only where it is news: the line that says the server started
-      stream.write(`${format === "json" ? jsonLine(line) : textLine(line, msg === "started")}\n`);
+      stream.write(`${format === "json" ? jsonLine(line) : textLine(line, event === "started")}\n`);
     },
   };
 }

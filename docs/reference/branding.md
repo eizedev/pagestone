@@ -5,6 +5,9 @@ description: The branding settings of Pagestone - the name, the docs and schema 
 
 # Branding
 
+These settings are the operator's. To give a report its own colours, logo and layout, see
+[brand a report](../concepts/index.md#brand-a-report).
+
 An operator can run Pagestone under their own name. The branding settings replace the name and the
 links people see, and can put a logo on covers. They apply to the command line's help and
 messages, and to every PDF's metadata and covers. They also set the title of the [REST

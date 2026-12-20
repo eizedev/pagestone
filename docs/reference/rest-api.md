@@ -37,7 +37,8 @@ everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, 
   `PAGESTONE_BRANDING_`, must be a setting, and no variable may start with `PAGESTONE_AUTH_`. On
   Kubernetes, a Service named after a group, such as `pagestone-server`, `pagestone-branding` or
   `pagestone-auth`, makes Kubernetes set such variables in every pod of its namespace: give it
-  another name, or set `enableServiceLinks: false`.
+  another name, or set `enableServiceLinks: false`. Any other `PAGESTONE_` variable nothing reads,
+  such as `PAGESTONE_PORT`, does not stop the start: the server warns of it.
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)). With `server.allowUnauthenticated` set, so do webhooks
   that are on while `webhooks.allowedHosts` is empty, and the sandbox level `setuid` without

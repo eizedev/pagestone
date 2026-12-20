@@ -48,7 +48,7 @@ import { servedSchemas } from "./schemas.ts";
 import { startBrowser, startingState, type ReadyState } from "./readiness.ts";
 import { BROWSER_STEPS, gatedEngine, prepareBrowser, type BrowserSteps } from "./browser.ts";
 import { handle, type Routes } from "./routes.ts";
-import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
+import { SETTINGS_EXIT_CODE, settingsOrExit, warnUnread } from "./settings.ts";
 import { stopper } from "./stop.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
 import { connectionsProblem, createHttpServer } from "./connections.ts";
@@ -83,6 +83,12 @@ export interface StartOptions {
    * @internal a test seam: the tests' receiver is on loopback and speaks plain http.
    */
   readonly webhookMeans?: SendMeans;
+  /**
+   * Called with what the routes share once they are made.
+   * @internal a test seam: the tests wait until a request joined the wait list or is being read,
+   * rather than for a guessed time.
+   */
+  readonly onRoutes?: (routes: Routes) => void;
 }
 
 /** A server that listens. */
@@ -156,6 +162,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   const settings = await settingsOrExit(layers, options.env, options.stderr);
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const log = createLog(settings.log, options.stderr);
+  warnUnread(log, layers);
   // written at every level but off: an operator who sees nothing else must see why
   const refuse = (msg: string, code?: string, docs?: string): typeof SETTINGS_EXIT_CODE => {
     log.write("error", "error", `The server does not start: ${msg}`, { code, docs }, true);
@@ -306,6 +313,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const ready = startingState(engine, readyOf(config.signIn));
   const capacity = await slotLimitsOf(settings);
   const routes = routesOf(config, store, engine, ready, capacity.limits);
+  options.onRoutes?.(routes);
   const server = createHttpServer(settings.server, log, (message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
     handle(message, response, routes).catch(() => response.destroy());
@@ -333,7 +341,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   // the issuers are read once the server listens, so a server that cannot start asks none
   config.signIn?.issuers?.start();
   const url = urlOf(server);
-  log.write("info", "info", "started", startedFields(url, config, capacity, bundled), true);
+  log.write("info", "started", "started", startedFields(url, config, capacity, bundled), true);
   const stopAll = warnWhileRunning(config.openSetuid, log, settings.server.host, stop);
   const prepare =
     steps &&

@@ -2,7 +2,7 @@
 // the reader to type. An operator can set another name (decision 0002); the command stays
 // `pagestone`. The name never comes from argv[1]: a shell alias, a wrapper script and the npm shim
 // on Windows give the real script's path there.
-import { BRANDING_LIMITS, COMMAND, UNPRINTABLE } from "../engine/index.ts";
+import { BRANDING_LIMITS, CLI_NAME_VARIABLE, COMMAND, UNPRINTABLE } from "../engine/index.ts";
 
 export { COMMAND } from "../engine/index.ts";
 
@@ -14,7 +14,7 @@ export { COMMAND } from "../engine/index.ts";
  * own.
  */
 export function displayName(env: NodeJS.ProcessEnv, brandingName?: string): string {
-  const given = (env.PAGESTONE_CLI_NAME ?? "").replace(UNPRINTABLE, "").trim();
+  const given = (env[CLI_NAME_VARIABLE] ?? "").replace(UNPRINTABLE, "").trim();
   const name = Array.from(given).slice(0, BRANDING_LIMITS.name).join("").trim();
   return name === "" ? (brandingName ?? COMMAND) : name;
 }
