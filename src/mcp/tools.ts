@@ -186,12 +186,15 @@ function run(
       return service.validate(args["request"], signal);
     case "render_report":
       return service.render(args["request"], signal);
-    case "get_schema":
-      return schemaOf(
+    case "get_schema": {
+      const found = schemaOf(
         info.schemaBase,
         args["document"] as SchemaDocument,
         args["block"] as string | undefined,
       );
+      // a block it does not know is a failed call, answered and logged as the host answers one
+      return "problem" in found ? { problem: service.refused(found.problem) } : found;
+    }
     case "start_job":
       return jobsOf(service).start(args["request"]);
     case "get_job":
