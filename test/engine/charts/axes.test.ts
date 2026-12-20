@@ -199,6 +199,26 @@ suite("the break mark", () => {
     assert.ok(mark - label.x >= 4, `${String(mark)} after ${String(label.x)}`);
   });
 
+  test("reads at print size: two zigzags one above the other, as wide as two labels are high", async () => {
+    const svg = await render(line([99.7, 100, 99.9]));
+    const marks = [...svg.matchAll(/<polyline points="([^"]+)"/g)].map(([, points]) => {
+      const numbers = (points ?? "").split(" ").map(Number);
+      return numbers.flatMap((x, k) => (k % 2 === 0 ? [[x, numbers[k + 1]]] : []));
+    });
+    const size = Number(/font-size:([\d.]+)px[^>]*>99,70</.exec(svg)?.[1]);
+    const [upper = [], lower = []] = marks;
+    // the same strokes, moved down: they never cross, as zigzags side by side would
+    assert.deepEqual(
+      lower.map(([x]) => x),
+      upper.map(([x]) => x),
+    );
+    const apart = new Set(upper.map(([, y], i) => ((lower[i]?.[1] ?? 0) - (y ?? 0)).toFixed(3)));
+    assert.equal(apart.size, 1);
+    assert.ok(Number([...apart][0]) > 0);
+    const xs = upper.map(([x]) => x ?? 0);
+    assert.ok(Math.max(...xs) - Math.min(...xs) >= 2 * size, `${xs.join(" ")} at ${String(size)}`);
+  });
+
   test("is not there where the axis holds 0", async () => {
     for (const chart of [
       line([1, 2, 3], { valueAxis: { min: 0 } }),

@@ -28,6 +28,7 @@ import {
   type McpService,
   type ToolProblem,
   type Validity,
+  validity,
 } from "../mcp/index.ts";
 import { warnTo } from "./browser.ts";
 import { readLogo, type Io } from "./commands.ts";
@@ -66,7 +67,7 @@ async function checkNow(
     const logo = await readLogo(settings);
     const options = { ...renderOptionsOf(settings), contents: new Map(), signal };
     const warnings = await checkRender(checked.value, { ...options, ...(logo && { logo }) });
-    return { value: warnings.length === 0 ? { valid: true } : { valid: true, warnings } };
+    return { value: validity(warnings) };
   } catch (error) {
     return { problem: toolProblem(error, settings.branding) };
   }

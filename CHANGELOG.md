@@ -44,7 +44,8 @@ line, a REST service and an MCP server, as an npm package and a container image.
   zone separately, never taken from the machine.
 - [Bundled fonts](https://pagestone.dev/concepts/templates/): Inter and JetBrains Mono for Latin
   text, and DejaVu Sans for Greek, Cyrillic, Hebrew and symbols, embedded in each PDF. Diagrams and
-  SVG drawings carry only the body font.
+  SVG drawings carry only the body font. A design that names another family first warns with
+  `text-font-unavailable`.
 - [Warnings](https://pagestone.dev/reference/problems/) beside the PDF when a report prints but
   looks poor, and errors with a code only when it cannot print. Every code is on the problems page
   and in `pagestone explain <code>`, with the exit code and HTTP status it leads to.
