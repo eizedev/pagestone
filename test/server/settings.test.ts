@@ -1,5 +1,5 @@
 // How the server starts with its settings: every problem of every source on standard error and
-// exit code 2, or the settings when all are right.
+// exit code 2, or the settings when all are right, with a warning of the variables nothing reads.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -9,6 +9,7 @@ import {
   settingsWith,
 } from "../../src/engine/index.ts";
 import { settingsOrExit, SETTINGS_EXIT_CODE } from "../../src/server/settings.ts";
+import { linesOf, started } from "./helpers.ts";
 
 test("does not start on a wrong setting: every problem of every source, then exit 2", async () => {
   // as text on a terminal
@@ -94,4 +95,28 @@ test("writes the problems as JSON lines where standard error is no terminal, or 
     await settingsOrExit(layers, env, { write: (t: string) => (text += t), isTTY });
     assert.match(text, /^The server does not start: 1 setting is wrong.\n/, JSON.stringify(env));
   }
+});
+
+test("warns of the PAGESTONE_ variables nothing reads, by name, at every level but off", async () => {
+  const running = await started({
+    PAGESTONE_LOG_FORMAT: "json",
+    PAGESTONE_LOG_LEVEL: "error",
+    PAGESTONE_PORT: "9999",
+    PAGESTONE_CONFIG_FILE: "/nowhere",
+  });
+  await running.server.close();
+  const warning = linesOf(running).find(({ event }) => event === "unread_variables");
+  assert.ok(warning, running.stderr);
+  assert.equal(warning.level, "warn");
+  assert.equal(warning.variables, "PAGESTONE_PORT,PAGESTONE_CONFIG_FILE");
+  assert.match(String(warning.msg), /PAGESTONE_PORT \(did you mean PAGESTONE_SERVER_PORT\?\)/);
+  assert.match(String(warning.msg), /PAGESTONE_CONFIG_FILE \(did you mean PAGESTONE_CONFIG\?\)/);
+  // the names only: a value may be a secret
+  assert.doesNotMatch(running.stderr, /9999|nowhere/);
+  const quiet = await started({ PAGESTONE_LOG_FORMAT: "json" });
+  await quiet.server.close();
+  assert.equal(
+    linesOf(quiet).find(({ event }) => event === "unread_variables"),
+    undefined,
+  );
 });
