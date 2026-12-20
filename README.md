@@ -20,7 +20,10 @@ description of the report and, if you like, your design, and you get back a bran
 You call it by REST, the command line or MCP. It works offline and
 [connects only where its operator tells it to](https://pagestone.dev/network-requests/), and the PDFs
 carry your name and design, not Pagestone's. Use it for reports, SLA reports, invoices and any other
-document that starts as data.
+document that starts as data. Pivot tables use [pivotkit](https://pivotkit.eize.dev/), the pivot
+report builder. Pagestone includes its engine, so there is nothing more to install: a
+[pivot block](https://pagestone.dev/reference/blocks/#pivot) takes a view saved in pivotkit and
+prints the table pivotkit shows.
 
 How a report is made:
 
