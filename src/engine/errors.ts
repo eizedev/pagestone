@@ -30,7 +30,8 @@ export interface EngineProblem {
   readonly budget?: BudgetProblem;
   /**
    * The docs page that says what to do, when docs links are on: the page of the fix for the
-   * print engine's browser-launch, browser-sandbox and browser-unsafe, else the code's entry on the reference page.
+   * print engine's browser-launch, browser-sandbox and browser-unsafe, else the code's entry on
+   * the reference page.
    */
   readonly docs?: string;
   /**

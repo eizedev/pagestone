@@ -1,7 +1,8 @@
 // Writes the catalogue of codes (src/engine/codes/) into docs/reference/problems.md, between its
 // marker comment and the end marker: one section for each area, a table row for each code with
-// its anchor, its exit code and its HTTP status. The prose above the marker is written by hand. test/engine/codes.test.ts fails until
-// the committed page is what this writes: run `npm run codes` after a change to a code.
+// its anchor, its exit code and its HTTP status. The prose above the marker is written by hand.
+// test/engine/codes.test.ts fails until the committed page is what this writes: run
+// `npm run codes` after a change to a code.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CODE_AREAS, CODES, type CodeArea, type CodeEntry } from "../src/engine/codes/index.ts";

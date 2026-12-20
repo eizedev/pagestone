@@ -60,7 +60,8 @@ export const entry = (
 /**
  * The answer of the engine's codes, by whose problem it is: a request that cannot be rendered as
  * sent exits with 1 and answers 422, a print engine that failed on its own exits with 4 and
- * answers 503 (errors.ts gives each code its cause, and a test checks it against the level).
+ * answers 503. A code's level thus sets its answer, so a changed level is a breaking change too
+ * (docs/versioning.md); test/engine/codes.test.ts pins both.
  */
 export const ENGINE_ANSWERS: Readonly<Partial<Record<CodeLevel, CodeAnswer>>> = {
   critical: { exit: 1, status: 422 },

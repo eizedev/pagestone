@@ -33,10 +33,10 @@ function unknown(given: string, branding: Branding): CliError {
   });
 }
 
-/** "Exit code 1, HTTP status 422." for the answers a code leads to; undefined for a warning. */
+/** "Exit code 1 on the command line, HTTP status 422." for the answers a code leads to; undefined for a warning. */
 function answerLine(exit: number | undefined, status: number | undefined): string | undefined {
   const parts = [
-    ...(exit === undefined ? [] : [`exit code ${String(exit)}`]),
+    ...(exit === undefined ? [] : [`exit code ${String(exit)} on the command line`]),
     ...(status === undefined ? [] : [`HTTP status ${String(status)}`]),
   ];
   const text = parts.join(", ");

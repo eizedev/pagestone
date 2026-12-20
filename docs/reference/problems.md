@@ -82,13 +82,14 @@ A new code is a minor change. A renamed or removed code is a breaking change, an
 exit code or status ([versioning](../versioning.md)). The [REST API](rest-api.md#answers) answers
 with the same codes as the command line, in Problem Details.
 
-Each code names what it is about first, such as `data-value` beside `block-value` and
+Each code starts with what it is about, such as `data-value` beside `block-value` and
 `chart-value`. Each table gives a code's exit code on the [command line](cli.md#exit-codes) and
-the HTTP status of its [REST answer](rest-api.md#answers). A dash means that program never ends
-with the code, such as `request-media-type` on the command line, which sends no HTTP body. A failed
-call of an [MCP tool](mcp.md#results-and-errors) carries the same code, over HTTP with the same
-status.
-`pagestone explain <code> --json` gives both as `exit` and `status`.
+the HTTP status of its [REST answer](rest-api.md#answers). `pagestone explain <code> --json`
+gives both as `exit` and `status`. A dash in Exit means the command line never ends with the code,
+such as `request-media-type`, since it sends no HTTP body. A dash in Status means no REST answer
+carries it. A failed call of an [MCP tool](mcp.md#results-and-errors) carries the same code, over
+HTTP with the same status. The exit code is the command line's: the REST server's own exit codes
+when it does not start are on [starting the server](rest-api.md#starting-the-server).
 
 <!-- The codes below are written by npm run codes. Do not edit them by hand. -->
 

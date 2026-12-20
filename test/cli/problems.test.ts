@@ -83,6 +83,16 @@ suite("problemOf", () => {
 });
 
 suite("the exit code of a code", () => {
+  test("each exit code is one the command line has, and never 0 for an error", () => {
+    // exitOf falls back to the exit code of a bug for a number the command line does not know
+    const known = new Set<number>(
+      Object.values(EXIT_CODES).filter((exit) => exit !== EXIT_CODES.ok),
+    );
+    for (const [code, { exit }] of Object.entries(CODES)) {
+      if (exit !== undefined) assert.ok(known.has(exit), `${code}: exit ${String(exit)}`);
+    }
+  });
+
   test("each print engine's code exits as its entry says: 1 for the document, 4 for the engine", () => {
     for (const [code, entry] of Object.entries(CODES).filter(([, e]) => e.area === "printing")) {
       const { exit } = problemOf(new PdfEngineError(code as PdfEngineErrorCode, "x"));

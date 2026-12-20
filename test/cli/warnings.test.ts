@@ -125,7 +125,10 @@ suite("explain", () => {
 
   test("names the exit code and the HTTP status an error leads to", async () => {
     const text = await pagestone(["explain", "data-value"]);
-    assert.equal(text.stdout.toString().split("\n")[1], "Exit code 1, HTTP status 422.");
+    assert.equal(
+      text.stdout.toString().split("\n")[1],
+      "Exit code 1 on the command line, HTTP status 422.",
+    );
     const json = await pagestone(["explain", "browser-sandbox", "--json"]);
     const entry = JSON.parse(json.stdout.toString()) as Record<string, unknown>;
     assert.deepEqual([entry["exit"], entry["status"]], [4, 503]);

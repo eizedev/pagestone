@@ -1,6 +1,6 @@
 // Errors as RFC 9457 Problem Details: the same fields as `pagestone render --json` writes, with
-// `message` as the standard `detail`, and the status its code's entry names (src/engine/codes/). `type` is
-// always `about:blank`: the code in `code` is what a caller matches on, the same on every
+// `message` as the standard `detail`, and the status its code's entry names (src/engine/codes/).
+// `type` is always `about:blank`: the code in `code` is what a caller matches on, the same on every
 // installation (decision on #31). Nothing from the request reaches an answer the engine did not
 // put there itself: an error the server does not know is `internal-error`, with its kind only.
 import {
