@@ -1,10 +1,10 @@
 # Stages the npm package `pagestone` on npm, with provenance, and publishes its container image on
 # GHCR, when a tag v<version> is pushed. A maintainer approves the staged version on npm with
 # two-factor authentication, and the image in the GitHub environment "ghcr"; only then does each go
-# live. RELEASING.md describes the whole release and the one-time setup this workflow needs: trusted
-# publishing on npm for this workflow and the environment "npm", the GitHub environments "npm" and
-# "ghcr", and the repository variables NPM_RELEASE_ENABLED and IMAGE_RELEASE_ENABLED set to "true".
-# Without the first, every run is skipped; without the second, the image is.
+# live. RELEASING.md describes the whole release. The workflow needs trusted publishing on npm for
+# this workflow and the environment "npm", the GitHub environments "npm" and "ghcr", and the
+# repository variables NPM_RELEASE_ENABLED and IMAGE_RELEASE_ENABLED set to "true". Without
+# NPM_RELEASE_ENABLED every run is skipped; without IMAGE_RELEASE_ENABLED the image is.
 #
 # The jobs:
 # - "build" has no publishing right. It checks the tag, waits for the green CI run of the tagged

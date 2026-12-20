@@ -47,14 +47,14 @@ test("refuses a list that is none, too long, or holds a wrong entry, and names t
   const layer = settingsFromObject(
     {
       webhooks: {
-        keyFiles: ["/a.pem", "relative.pem"],
+        keyFiles: ["/a.pem", "bell\u0007.pem"],
         allowedHosts: "hooks.example.com",
       },
     },
     "config.json",
   );
   assert.deepEqual(messages(layer), [
-    'Entry 2, "relative.pem", is not an absolute path.',
+    'Entry 2, "bell.pem", is not a path.',
     '"hooks.example.com" is not a list.',
   ]);
   const many = settingsFromObject(
