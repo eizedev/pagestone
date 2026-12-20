@@ -1,8 +1,8 @@
 // The default design: the one source of the design tokens that every template falls back to. Edit
 // the values here, then run `npm run tokens`: it writes generated/default.css,
 // generated/default.ts and the table of docs/reference/design-tokens.md, and a test fails while
-// they are stale. Names follow docs/decisions/0011-design-token-names.md. Literal colours and lengths belong
-// here and nowhere else (test/repository/literals.test.ts).
+// they are stale. Names follow docs/decisions/0011-design-token-names.md. Literal colours and
+// lengths belong here and nowhere else (test/repository/literals.test.ts).
 //
 // Token names are public interface (docs/versioning.md): add new ones freely, but renaming or
 // removing one is a break. docs/concepts/design-tokens.md explains the groups.

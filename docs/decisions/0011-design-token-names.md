@@ -1,6 +1,6 @@
 ---
 title: Design token names follow one scheme of groups and variants
-description: A design token's variants are tokens of one group, the usual one named default, never a name with a hyphen suffix; a thing with one value is one token; status colours are named as the levels of a problem; and a design token may stand only where the default design has a token or nothing.
+description: A token's variants are tokens of one group, the usual one named default, never a hyphen suffix; a thing with one value is one token; status colours are named as problem levels.
 status: accepted
 date: 2026-12-20
 ---
@@ -16,11 +16,12 @@ name. Source: [#541](https://github.com/eizedev/pagestone/issues/541) and
 
 Token names are public interface, and they freeze with 0.1.0. Reviews of the names before that
 found that the default design named its tokens in several ways. `border.width` was a token and
-`border.width-strong` its variant with a hyphen suffix, while `color.line.default` and `color.line.strong` were tokens of
-one group. The status colours were `ok`, `warn` and `bad`, while the problems they colour have the
+`border.width-strong` its variant with a hyphen suffix, while `color.line.default` and
+`color.line.strong` were tokens of one group. The status colours were `ok`, `warn` and `bad`, while the problems they colour have the
 levels `warning` and `critical`. In CSS a dot and a hyphen both become a hyphen, so a design that
-wrote `border.width.strong` made the same property as the default `border.width-strong`. The
-stylesheet took the design's value and the charts, which read the design by path, did not (#547).
+wrote `border.width.strong` made the same property as the default `border.width-strong`, and the
+clash check did not compare with the default design. A design with `font.line.height.body` printed
+3 pages instead of 2, with no warning (#547).
 
 ## Considered Options
 
@@ -31,8 +32,8 @@ Both options come from #541:
 
 ## Decision Outcome
 
-Chosen option: rename now, so that the names follow one scheme. Reason not recorded beyond the
-findings above.
+Chosen option: rename now. The reason given in #541: before 0.1.0 makes the names public
+interface, they follow one scheme, and a token cannot also be a group.
 
 - A group holds the variants of one thing, each a token of its own. Where one variant is the usual
   one, it is named `default`: `border.width.default` and `border.width.strong`.
@@ -44,9 +45,11 @@ findings above.
   design has a group, is refused with `tokenPath`.
 - The status colours are named as the [levels](../reference/problems.md) of a problem: `ok`,
   `warning` and `critical`.
-- The other names stay. The reasons #541 gave: `font.size` names roles that match `chart` and
-  `code`, and `font.line-height` is a valid DTCG name. Items 4 and 5 of #541, the close steps of
-  `space` and `color.chart.negative` beside the numbered series, were not changed.
+- The other names stay, with the reasons the decision comment on #541 gives:
+  - `font.size` names what each size prints, not a place on a scale.
+  - `space.1` to `space.6` stay one numbered scale.
+  - `color.chart.negative` is the one colour with a role among the chart series.
+  - A hyphen joins the words of one name, as in `line-height` and `on-accent`.
 - The old names were never released, so they get no migration.
 - [Design token names](../reference/design-tokens.md) explains the scheme in full and lists every
   token. `npm run tokens` writes its table from `src/engine/tokens/default.ts`, and a test fails
