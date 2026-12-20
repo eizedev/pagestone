@@ -11,7 +11,7 @@ import { createReadStream } from "node:fs";
 import { chmod, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
-import type { RenderRequest, RenderWarning } from "../../engine/index.ts";
+import type { JobState, RenderRequest, RenderWarning } from "../../engine/index.ts";
 import {
   createProcessFolder,
   removeFolder,
@@ -20,8 +20,7 @@ import {
 import type { Sent } from "../body.ts";
 import type { Problem } from "../problem.ts";
 
-/** Where a job is: waiting for a place, rendering, or finished in one of three ways. */
-import type { JobState } from "../../engine/index.ts";
+/** Where a job is: waiting for a place, rendering, or finished in one of three ways (JOB_STATES). */
 export type { JobState };
 
 /**
