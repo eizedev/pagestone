@@ -111,7 +111,5 @@ page that owns it says what it opens.
   ([the PDF](reference/mcp.md#the-pdf)).
 - **A template in `templates.dir` is the operator's code.** Its worker bounds time, memory and
   output, but does not defend against the template's author.
-- **The signatures, SBOM and scans of published images** are steps of the release workflows,
-  which no repository test can prove ([published images](getting-started/container.md#published-images)).
 - **The hardening of the container** comes from the Compose file or the same flags on `docker run`,
   not from the image alone ([what the Compose file sets](getting-started/container.md#what-the-compose-file-sets)).
