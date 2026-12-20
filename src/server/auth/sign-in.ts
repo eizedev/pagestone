@@ -151,7 +151,7 @@ function bearerOf(message: IncomingMessage, said: Said, metadata: string | undef
  * The configured static token `token` is, or a 401. Its hash is compared with every configured
  * hash in constant time, the loop never ends early, so the answer takes as long whichever entry
  * matches, or none. An expired token gets the same answer as an unknown one, so the answer does
- * not tell whether a guessed token once existed.
+ * not tell whether a guessed token once existed; only its log line names it.
  */
 function keyOf(token: string, signIn: SignIn, said: Said, metadata: string | undefined): Key {
   const hash = tokenHash(token);
@@ -161,7 +161,11 @@ function keyOf(token: string, signIn: SignIn, said: Said, metadata: string | und
     if (equal && found === undefined) found = key;
   }
   if (found === undefined) throw unauthenticated(said, "unknown_token", metadata);
-  if (isExpired(found.entry, new Date())) throw unauthenticated(said, "expired", metadata);
+  if (isExpired(found.entry, new Date())) {
+    // its name, for the operator to renew it: the caller holds the token itself
+    said.caller = found.entry.name;
+    throw unauthenticated(said, "expired", metadata);
+  }
   return found;
 }
 

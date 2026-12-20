@@ -29,7 +29,7 @@ after(async () => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-/** The status, code and authReason of the line of a check sent with `headers`. */
+/** The status, code, authReason and token name of the line of a check sent with `headers`. */
 async function sent(headers: Record<string, string>): Promise<unknown[]> {
   const response = await fetch(new URL("/v1/validate", running.server.url), {
     method: "POST",
@@ -41,20 +41,27 @@ async function sent(headers: Record<string, string>): Promise<unknown[]> {
   const line = await waitFor(`a line for the request ${String(id)}`, () =>
     linesOf(running).find((each) => each.requestId === id),
   );
-  return [line.status, line.code, line.authReason];
+  return [line.status, line.code, line.authReason, line.token];
 }
 
 test("logs why it refused a static token, and never the token", async () => {
-  assert.deepEqual(await sent({}), [401, "sign-in-required", "no_token"]);
+  assert.deepEqual(await sent({}), [401, "sign-in-required", "no_token", undefined]);
   assert.deepEqual(await sent({ authorization: "Basic eDp5" }), [
     401,
     "sign-in-required",
     "malformed",
+    undefined,
   ]);
   const unknown = newToken();
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
-  assert.deepEqual(await sent(bearer(unknown)), [401, "sign-in-required", "unknown_token"]);
-  assert.deepEqual(await sent(bearer(TOKENS.old)), [401, "sign-in-required", "expired"]);
+  assert.deepEqual(await sent(bearer(unknown)), [
+    401,
+    "sign-in-required",
+    "unknown_token",
+    undefined,
+  ]);
+  // the expired one by its name, to renew it
+  assert.deepEqual(await sent(bearer(TOKENS.old)), [401, "sign-in-required", "expired", "old"]);
   assert.ok(!running.stderr.includes(unknown) && !running.stderr.includes(TOKENS.old));
 });
 
