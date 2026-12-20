@@ -112,7 +112,7 @@ export interface LineSetting extends SettingBase {
   readonly unset: string;
   /**
    * Its default while `branding.name` is Pagestone, for a setting that has none under another name
-   * (decision 0010). The schema keeps it out of its descriptions, which name no product (0005).
+   * (decision 0011). The schema keeps it out of its descriptions, which name no product (0005).
    */
   readonly nameDefault?: string;
   /**

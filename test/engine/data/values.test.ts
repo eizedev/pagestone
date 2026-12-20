@@ -53,13 +53,13 @@ suite("numbers", () => {
 
   test("a comma as decimal mark only when the options say so", () => {
     assert.equal(csvValue("1234,5", "number", { decimal: "," }), 1234.5);
-    refuses(() => csvValue("1234,5", "number"), "value");
-    refuses(() => csvValue("1.5", "number", { decimal: "," }), "value");
+    refuses(() => csvValue("1234,5", "number"), "data-value");
+    refuses(() => csvValue("1.5", "number", { decimal: "," }), "data-value");
   });
 
   test("thousands separators, hex, Infinity and words are refused", () => {
     for (const text of ["1,234.5", "1 234", "0x10", "Infinity", "NaN", "1e400", "12abc", "-"]) {
-      refuses(() => csvValue(text, "number"), "value");
+      refuses(() => csvValue(text, "number"), "data-value");
     }
   });
 
@@ -67,9 +67,9 @@ suite("numbers", () => {
     assert.equal(csvValue("9007199254740991", "number"), Number.MAX_SAFE_INTEGER);
     assert.equal(csvValue("0.000", "number"), 0);
     for (const text of ["12345678901234567890", "-9007199254740993", "1e-999", "0.5e-400"]) {
-      refuses(() => csvValue(text, "number"), "value");
+      refuses(() => csvValue(text, "number"), "data-value");
     }
-    refuses(() => jsonReader.read('[{"id":12345678901234567890}]'), "value");
+    refuses(() => jsonReader.read('[{"id":12345678901234567890}]'), "data-value");
   });
 
   test("a blank value is null", () => {
@@ -92,7 +92,7 @@ suite("dates", () => {
       "12/31/2026",
       "2026-12-31T10:00",
     ]) {
-      refuses(() => csvValue(text, "date"), "value");
+      refuses(() => csvValue(text, "date"), "data-value");
     }
   });
 
@@ -119,7 +119,7 @@ suite("dates with a time", () => {
       "2026-12-31T10:00+25:00",
       "tomorrow",
     ]) {
-      refuses(() => csvValue(text, "datetime"), "value");
+      refuses(() => csvValue(text, "datetime"), "data-value");
     }
   });
 
@@ -145,7 +145,7 @@ suite("dates with a time", () => {
   });
 
   test("an unknown time zone is refused before any row", () => {
-    refuses(() => csvReader.read("v\n", { timeZone: "Mars/Olympus" }), "option");
+    refuses(() => csvReader.read("v\n", { timeZone: "Mars/Olympus" }), "data-option");
   });
 
   test("time zone names are read as Intl reads them", () => {
@@ -159,8 +159,8 @@ suite("dates with a time", () => {
 suite("declared types", () => {
   test("a type that is not text, number, date or datetime is refused before any row", () => {
     const types = JSON.parse('{"other":"bogus"}') as Record<string, ColumnType>;
-    refuses(() => csvReader.read("v\n1\n", { types }), "option");
-    refuses(() => jsonReader.read("[]", { types }), "option");
+    refuses(() => csvReader.read("v\n1\n", { types }), "data-option");
+    refuses(() => jsonReader.read("[]", { types }), "data-option");
   });
 });
 
@@ -176,7 +176,7 @@ suite("JSON values", () => {
   });
 
   test("a boolean or a number is no date, a boolean no number", () => {
-    refuses(() => jsonReader.read('[{"d":20261231}]', { types: { d: "date" } }), "value");
-    refuses(() => jsonReader.read('[{"n":true}]', { types: { n: "number" } }), "value");
+    refuses(() => jsonReader.read('[{"d":20261231}]', { types: { d: "date" } }), "data-value");
+    refuses(() => jsonReader.read('[{"n":true}]', { types: { n: "number" } }), "data-value");
   });
 });

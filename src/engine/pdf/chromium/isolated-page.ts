@@ -31,7 +31,7 @@ export function watch(page: Page): Watch {
 
 /**
  * A failure of a step that only a crash or a failed job explains, such as printing: the job fails
- * with "crash", unless the page navigated or the job was ended from outside.
+ * with "print-crash", unless the page navigated or the job was ended from outside.
  */
 export class StepFailed extends Error {
   constructor(cause: unknown) {
@@ -52,13 +52,13 @@ const LEFT: Record<Job, string> = {
 function jobError(error: unknown, seen: Watch, browser: Browser, job: Job): unknown {
   if (error instanceof PdfEngineError) return error;
   if (seen.crashed || !browser.isConnected()) {
-    return new PdfEngineError("crash", `Chromium crashed while ${job}.`, { cause: error });
+    return new PdfEngineError("print-crash", `Chromium crashed while ${job}.`, { cause: error });
   }
   if (seen.left !== undefined) {
-    return new PdfEngineError("navigation", LEFT[job], { cause: error });
+    return new PdfEngineError("print-navigation", LEFT[job], { cause: error });
   }
   if (error instanceof StepFailed) {
-    return new PdfEngineError("crash", `Chromium crashed or failed while ${job}.`, {
+    return new PdfEngineError("print-crash", `Chromium crashed or failed while ${job}.`, {
       cause: error.cause,
     });
   }
@@ -93,7 +93,7 @@ export async function inIsolatedPage<T>(
     const page = await context.newPage();
     seen = watch(page);
     const result = await work(page);
-    if (seen.left !== undefined) throw new PdfEngineError("navigation", LEFT[job]);
+    if (seen.left !== undefined) throw new PdfEngineError("print-navigation", LEFT[job]);
     signal?.throwIfAborted();
     return result;
   } catch (error) {

@@ -12,7 +12,7 @@ API's](rest-api.md#the-openapi-document) OpenAPI document, and the name of the
 [MCP server](mcp.md) and its [start page](mcp.md#the-start-page).
 [Decision 0002](../decisions/0002-neutral-and-offline.md) says what an operator can rename and what
 stays fixed, [decision 0005](../decisions/0005-messages-without-pagestone.md) that messages and
-schemas never name Pagestone, and [decision 0010](../decisions/0010-renamed-service-links.md) that a
+schemas never name Pagestone, and [decision 0011](../decisions/0011-renamed-service-links.md) that a
 renamed service links no Pagestone docs or support.
 
 ## The settings
@@ -45,11 +45,12 @@ The [REST server](rest-api.md#starting-the-server) reads the logo's file once wh
 `render` and `validate` read it before the request, whether the request has a cover or not. A
 relative path counts from the configuration file's folder, or in a variable from the working folder
 ([configuration](configuration.md#where-the-settings-come-from)). Each reads the file the same way
-and refuses the same files with the code `branding-invalid`:
+and refuses the same files:
 
-- a file that cannot be read as a regular file
-- a file that is no PNG or JPEG
-- a file that is larger or has more pixels than an [image](blocks.md#image) may have
+- a file that cannot be read as a regular file, with the code `branding-unreadable`
+- a file that is no PNG or JPEG, with the code `branding-invalid`
+- a file that is larger or has more pixels than an [image](blocks.md#image) may have, with the
+  code `branding-invalid`
 
 The server then does not start, with exit code 2. `render` and `validate` stop with exit code 3
 for a file they cannot read, and with exit code 2 for the others. The MCP server over standard input starts, and

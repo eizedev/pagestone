@@ -52,30 +52,34 @@ function finite(value: number): number {
   return value;
 }
 
-function refuse(code: "format" | "currency", message: string): never {
+function refuse(code: "format-invalid" | "currency-invalid", message: string): never {
   throw new LocaleError(code, message);
 }
 
 function formatObject(format: unknown, fields: readonly string[]): Record<string, unknown> {
   if (format === undefined) return {};
-  if (!isPlainObject(format)) refuse("format", "A format must be an object.");
+  if (!isPlainObject(format)) refuse("format-invalid", "A format must be an object.");
   if (!Object.keys(format).every((field) => fields.includes(field))) {
-    refuse("format", `A format holds a field other than ${fields.join(", ")}.`);
+    refuse("format-invalid", `A format holds a field other than ${fields.join(", ")}.`);
   }
   return format;
 }
 
 function currencyOf(style: unknown, currency: unknown): string | undefined {
   if (style !== "currency") {
-    if (currency !== undefined) refuse("format", "A currency code needs the style currency.");
+    if (currency !== undefined)
+      refuse("format-invalid", "A currency code needs the style currency.");
     return undefined;
   }
   if (currency === undefined) {
-    refuse("currency", "A currency format needs a currency code, such as EUR.");
+    refuse("currency-invalid", "A currency format needs a currency code, such as EUR.");
   }
   return typeof currency === "string" && CURRENCIES.has(currency)
     ? currency
-    : refuse("currency", "The currency is not a known ISO 4217 code in capitals, such as EUR.");
+    : refuse(
+        "currency-invalid",
+        "The currency is not a known ISO 4217 code in capitals, such as EUR.",
+      );
 }
 
 /**
@@ -94,7 +98,7 @@ function digitsOf(digits: unknown): number {
   return whole && digits >= 0 && digits <= MAX_DIGITS
     ? digits
     : refuse(
-        "format",
+        "format-invalid",
         `The fraction digits must be a whole number from 0 to ${String(MAX_DIGITS)}.`,
       );
 }
@@ -107,11 +111,11 @@ function numberOptions(format: unknown): Intl.NumberFormatOptions {
     compact = false,
   } = formatObject(format, ["style", "currency", "digits", "compact"]);
   if (!NUMBER_STYLES.includes(style)) {
-    refuse("format", "The number style must be decimal, percent or currency.");
+    refuse("format-invalid", "The number style must be decimal, percent or currency.");
   }
   const code = currencyOf(style, currency);
   const fixed = digits === undefined ? undefined : digitsOf(digits);
-  if (typeof compact !== "boolean") refuse("format", "compact must be true or false.");
+  if (typeof compact !== "boolean") refuse("format-invalid", "compact must be true or false.");
   return {
     // "negative": a value that rounds to zero never shows as -0
     signDisplay: "negative",
@@ -186,11 +190,11 @@ function dateOptions(format: unknown): {
     seconds = false,
   } = formatObject(format, ["show", "style", "seconds"]);
   if (show !== undefined && !SHOWS.includes(show)) {
-    refuse("format", "show must be date, time or datetime.");
+    refuse("format-invalid", "show must be date, time or datetime.");
   }
   if (!DATE_STYLES.includes(style))
-    refuse("format", "The date style must be short, medium or long.");
-  if (typeof seconds !== "boolean") refuse("format", "seconds must be true or false.");
+    refuse("format-invalid", "The date style must be short, medium or long.");
+  if (typeof seconds !== "boolean") refuse("format-invalid", "seconds must be true or false.");
   return {
     show: show as Show | undefined,
     intl: {

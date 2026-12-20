@@ -49,7 +49,7 @@ function expectedOf(setting: (typeof SETTINGS)[number]): object {
         default: [],
       };
     case "line": {
-      // a default that holds only under the name Pagestone is the schema's default too (0010)
+      // a default that holds only under the name Pagestone is the schema's default too (0011)
       const fallback = setting.nameDefault ?? setting.default;
       return {
         type: setting.off ? ["string", "null"] : "string",

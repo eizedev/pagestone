@@ -8,7 +8,6 @@ import {
   DataError,
   describeError,
   JobTimeoutError,
-  PdfEngineError,
   renderPdf,
   TemplateError,
   validateRequest,
@@ -76,11 +75,10 @@ suite("renderPdf", () => {
   test("a data set without content fails with the data set's path", async () => {
     await assert.rejects(renderPdf(request(), { engine }), (error) => {
       assert.deepEqual(describeError(error), {
-        code: "content",
+        code: "data-content",
         message: (error as Error).message,
         path: "/data/0",
-        cause: "input",
-        docs: "https://pagestone.dev/reference/problems/#content",
+        docs: "https://pagestone.dev/reference/problems/#data-content",
       });
       return true;
     });
@@ -143,7 +141,6 @@ suite("a block's error in the request", () => {
         code: "text-nesting-too-deep",
         message: (error as Error).message,
         path: "/report/sections/0/blocks/1/content",
-        cause: "input",
         docs: "https://pagestone.dev/reference/problems/#text-nesting-too-deep",
       });
       return true;
@@ -160,17 +157,13 @@ suite("a block's error in the request", () => {
 });
 
 suite("describeError", () => {
-  test("names whose problem an engine error is", () => {
-    assert.equal(describeError(new PdfEngineError("launch", "x"))?.cause, "engine");
-    assert.equal(describeError(new PdfEngineError("sandbox", "x"))?.cause, "engine");
-    assert.equal(describeError(new PdfEngineError("refused", "x"))?.cause, "input");
+  test("describes an engine error by its code and message", () => {
     assert.deepEqual(describeError(new TemplateError("template-unknown", "x")), {
       code: "template-unknown",
       message: "x",
-      cause: "input",
       docs: "https://pagestone.dev/reference/problems/#template-unknown",
     });
-    assert.equal(describeError(new DataError("syntax", "x"))?.path, undefined);
+    assert.equal(describeError(new DataError("data-syntax", "x"))?.path, undefined);
   });
 
   test("a render past its time limit is the request's problem, with its step", () => {
@@ -178,12 +171,10 @@ suite("describeError", () => {
     assert.deepEqual(describeError(timeout), {
       code: "job-timeout",
       message: timeout.message,
-      cause: "input",
       step: "print",
       docs: "https://pagestone.dev/reference/problems/#job-timeout",
     });
     assert.match(timeout.message, /printing/);
-    assert.equal(describeError(new PdfEngineError("timeout", "x"))?.cause, "input");
   });
 
   test("describes no other error, also one with a code such as a file system error", () => {

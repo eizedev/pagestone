@@ -69,7 +69,7 @@ export const DEFAULT_BRANDING: Branding = Object.freeze({
 
 /** A setting the operator gave that cannot be used. The message names the setting, not its value. */
 export class BrandingError extends Error {
-  readonly code = "branding-invalid";
+  readonly code: "branding-invalid" | "branding-unreadable" = "branding-invalid";
   readonly setting: BrandingSetting;
 
   constructor(setting: BrandingSetting, message: string, options?: ErrorOptions) {
@@ -81,9 +81,11 @@ export class BrandingError extends Error {
 
 /**
  * A file a branding setting names that cannot be read: missing, no regular file, or refused by the
- * system. The command line exits with its code for files (3) for it; the server does not start.
+ * system. Its code leads the command line to its exit code for files (3); the server does not start.
  */
 export class BrandingFileError extends BrandingError {
+  override readonly code = "branding-unreadable";
+
   constructor(setting: BrandingSetting, message: string, options?: ErrorOptions) {
     super(setting, message, options);
     this.name = "BrandingFileError";

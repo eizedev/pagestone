@@ -9,7 +9,7 @@ date: 2026-12-16
 
 Amends [0002](0002-neutral-and-offline.md). Source: [#138](https://github.com/eizedev/pagestone/issues/138),
 raised by [#131](https://github.com/eizedev/pagestone/pull/131), which built the branding settings.
-Amended by [0007](0007-browser-consent.md) and [0010](0010-renamed-service-links.md).
+Amended by [0007](0007-browser-consent.md) and [0011](0011-renamed-service-links.md).
 
 ## Context and Problem Statement
 

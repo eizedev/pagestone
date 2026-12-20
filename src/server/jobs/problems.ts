@@ -14,11 +14,11 @@ export class JobCancelled extends Error {
 
 /** The answer to a job that does not exist, or is not the caller's: the same, so nothing leaks. */
 export const notFound = () =>
-  new HttpProblem(404, { code: "job-not-found", detail: "There is no such job." });
+  new HttpProblem({ code: "job-not-found", detail: "There is no such job." });
 
 /** The answer to a new job while the server stops. */
 export const stopping = () =>
-  new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
+  new HttpProblem({ code: "server-stopping", detail: "The server is stopping." });
 
 /** What frees room taken by the caller's jobs: a finished job's PDF counts until it expires. */
 export const REMOVE_HINT =
@@ -26,7 +26,7 @@ export const REMOVE_HINT =
 
 /** Why a finished job has no PDF when the stored PDFs had no room for it. */
 export function storeFull(): Problem {
-  return new HttpProblem(503, {
+  return new HttpProblem({
     code: "jobs-store-full",
     detail: "The PDF was not kept: the stored PDFs take all of jobs.maxStoredBytes.",
     hint: "Send the request again later, or remove finished jobs with DELETE.",
@@ -43,7 +43,7 @@ export function requestNotKept(error: unknown): HttpProblem {
     detail: "The job was not created: its request could not be kept in jobs.dir.",
     hint: "Send the request again later, or ask the operator to check jobs.dir.",
   } as const;
-  return new HttpProblem(503, fields, {}, systemErrorOf(error));
+  return new HttpProblem(fields, {}, systemErrorOf(error));
 }
 
 /**
@@ -51,7 +51,7 @@ export function requestNotKept(error: unknown): HttpProblem {
  * jobs-store-full, and with the system's error code for the operator's log.
  */
 export function pdfNotKept(error: unknown): JobChange {
-  const problem = new HttpProblem(503, {
+  const problem = new HttpProblem({
     code: "jobs-store-full",
     detail: "The PDF was not kept: it could not be written to jobs.dir.",
     hint: "Send the request again later, or ask the operator to check jobs.dir.",

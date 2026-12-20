@@ -40,10 +40,13 @@ services:
       - "127.0.0.1:8080:8080"
     # a stop lets the renders that run finish: the time limit of 60 s and the server's 5 s
     stop_grace_period: 70s
+    # Docker starts the server again after it exits, such as when the browser does not start or
+    # the memory runs out; it does not act on "unhealthy" (docs/getting-started/container.md)
+    restart: unless-stopped
     environment:
-      # the server has no sign-in here: only the programs on the host and this Compose network reach
-      # it; set auth.tokens before it is published further
-      # (docs/getting-started/container.md#the-server-in-the-image). Webhooks on such a server
+      # the server has no sign-in here: the port listens on the host's 127.0.0.1 only, so only the
+      # programs on the host and this Compose network reach it; set auth.tokens before you publish
+      # it further (docs/getting-started/container.md#the-server-in-the-image). Webhooks on such a server
       # need the receivers' hosts in PAGESTONE_WEBHOOKS_ALLOWED_HOSTS, or it does not start
       # (docs/reference/webhooks.md#settings)
       PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"

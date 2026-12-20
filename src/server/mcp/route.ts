@@ -91,11 +91,11 @@ function parsed(bytes: Uint8Array): unknown {
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    throw new HttpProblem(400, { code: "request-syntax", detail: "The body is not UTF-8." });
+    throw new HttpProblem({ code: "request-syntax", detail: "The body is not UTF-8." });
   }
   const unreadable = unreadableText(text, ENVELOPE);
   if (unreadable !== undefined) {
-    throw new HttpProblem(422, {
+    throw new HttpProblem({
       code: "request-invalid",
       detail: "The request is not a valid render request.",
       errors: [unreadable],
@@ -251,7 +251,6 @@ function isBrowser(message: IncomingMessage): boolean {
 /** The answer to a GET or DELETE of an MCP client: a server without sessions has no stream. */
 const notAllowed = () =>
   new HttpProblem(
-    405,
     { code: "method-not-allowed", detail: "The route takes POST only." },
     { allow: "POST" },
   );

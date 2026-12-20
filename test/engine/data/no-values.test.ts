@@ -19,39 +19,39 @@ const asOptions = (json: string): object => JSON.parse(json) as object;
 
 /** For every code (the type fails when one is missing), inputs that end in that code. */
 const CASES: Record<DataErrorCode, (() => unknown)[]> = {
-  "too-large": [() => createCsvReader({ bytes: 8 }).read(`${SECRET}\n${SECRET}\n`)],
-  "too-many-rows": [
+  "data-too-large": [() => createCsvReader({ bytes: 8 }).read(`${SECRET}\n${SECRET}\n`)],
+  "data-too-many-rows": [
     () => createCsvReader({ rows: 1 }).read(`${SECRET}\n${SECRET}\n${SECRET}\n`),
     () => createJsonReader({ rows: 1 }).read(`[{"${SECRET}":"${SECRET}"},{"a":1}]`),
   ],
-  "too-many-columns": [
+  "data-too-many-columns": [
     () => createCsvReader({ columns: 1 }).read(`${SECRET},${SECRET}x\n`),
     () => createJsonReader({ columns: 1 }).read(`[{"${SECRET}":1,"${SECRET}x":2}]`),
   ],
-  "too-many-cells": [() => createCsvReader({ cells: 1 }).read(`${SECRET},b\n${SECRET},2\n`)],
-  encoding: [() => csvReader.read(new Uint8Array([...bytes(SECRET), 0xfc]))],
-  syntax: [
+  "data-too-many-cells": [() => createCsvReader({ cells: 1 }).read(`${SECRET},b\n${SECRET},2\n`)],
+  "data-encoding": [() => csvReader.read(new Uint8Array([...bytes(SECRET), 0xfc]))],
+  "data-syntax": [
     () => csvReader.read(`a\n"${SECRET}`),
     () => csvReader.read(`a\n"${SECRET}"${SECRET}\n`),
     () => csvReader.read(`a\n${SECRET}"\n`),
     () => jsonReader.read(`[{"a":"${SECRET}" "b":1}]`),
     () => jsonReader.read(`[{"a":${SECRET}}]`),
   ],
-  shape: [
+  "data-shape": [
     () => csvReader.read(`${SECRET},b\n${SECRET}\n`),
     () => jsonReader.read(`[{"${SECRET}":{"${SECRET}":"${SECRET}"}}]`),
     () => jsonReader.read(`{"${SECRET}":[]}`),
   ],
-  header: [
+  "data-header": [
     () => csvReader.read(`${SECRET},${SECRET}\n1,2\n`),
     () => csvReader.read(`${SECRET},\n`),
   ],
-  value: [
+  "data-value": [
     () => csvReader.read(`${SECRET}\n${SECRET}\n`, { types: { [SECRET]: "number" } }),
     () => csvReader.read(`${SECRET}\n${SECRET}\n`, { types: { [SECRET]: "datetime" } }),
     () => jsonReader.read(`[{"${SECRET}":"${SECRET}"}]`, { types: { [SECRET]: "date" } }),
   ],
-  option: [
+  "data-option": [
     () => csvReader.read(`${SECRET}\n`, asOptions(`{"delimiter":"${SECRET}"}`)),
     () => csvReader.read(`${SECRET}\n`, { timeZone: SECRET }),
     () => csvReader.read(`${SECRET}\n`, asOptions(`{"decimal":"${SECRET}"}`)),
@@ -68,7 +68,7 @@ const CASES: Record<DataErrorCode, (() => unknown)[]> = {
         { timeZone: "UTC" },
       ),
   ],
-  content: [
+  "data-content": [
     () => readDataSets([{ name: "a", format: "csv" }], { timeZone: "UTC" }),
     () =>
       readDataSets([{ name: "a", format: "csv", content: SECRET }], {

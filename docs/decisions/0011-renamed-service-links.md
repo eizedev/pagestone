@@ -5,7 +5,7 @@ status: accepted
 date: 2026-12-20
 ---
 
-# 0010 A renamed service links no Pagestone docs or support by default
+# 0011 A renamed service links no Pagestone docs or support by default
 
 Amends [0002](0002-neutral-and-offline.md) and [0005](0005-messages-without-pagestone.md). Source:
 [#567](https://github.com/eizedev/pagestone/issues/567), found in the review before 0.1.0

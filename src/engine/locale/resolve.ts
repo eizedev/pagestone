@@ -65,7 +65,7 @@ type Checked = Partial<Record<Field, string>>;
  */
 function localeOf(tag: string, setting: string): string {
   const refuse = (why: string): never => {
-    throw new LocaleError("locale", `The ${setting} ${why}`);
+    throw new LocaleError("locale-invalid", `The ${setting} ${why}`);
   };
   let canonical: string;
   try {
@@ -95,7 +95,7 @@ function zoneOf(zone: unknown, setting: string): string {
     return zoneClock(zone).resolvedOptions().timeZone;
   } catch {
     throw new LocaleError(
-      "time-zone",
+      "time-zone-invalid",
       `The ${setting} is neither an IANA time zone, such as UTC, nor an offset such as +01:00.`,
     );
   }
@@ -108,11 +108,12 @@ function zoneOf(zone: unknown, setting: string): string {
 export function checkLocaleField(field: Field, value: unknown, source: Source): string {
   if (field === "timeZone") return zoneOf(value, `${source}'s time zone`);
   const setting = `${source}'s locale ${field}`;
-  if (typeof value !== "string") throw new LocaleError("locale", `The ${setting} must be text.`);
+  if (typeof value !== "string")
+    throw new LocaleError("locale-invalid", `The ${setting} must be text.`);
   // in characters, as the schema counts; the first test spares the count for short tags
   if (value.length > LOCALE_LIMITS.tag && Array.from(value).length > LOCALE_LIMITS.tag) {
     const most = String(LOCALE_LIMITS.tag);
-    throw new LocaleError("locale", `The ${setting} is longer than ${most} characters.`);
+    throw new LocaleError("locale-invalid", `The ${setting} is longer than ${most} characters.`);
   }
   return localeOf(value, setting);
 }
@@ -120,11 +121,11 @@ export function checkLocaleField(field: Field, value: unknown, source: Source): 
 function checked(settings: unknown, source: Source): Checked {
   if (settings === undefined) return {};
   if (!isPlainObject(settings)) {
-    throw new LocaleError("locale", `The ${source}'s locale settings must be an object.`);
+    throw new LocaleError("locale-invalid", `The ${source}'s locale settings must be an object.`);
   }
   if (!Object.keys(settings).every((field) => FIELDS.includes(field))) {
     throw new LocaleError(
-      "locale",
+      "locale-invalid",
       `The ${source}'s locale settings hold a field other than ${FIELDS.join(", ")}.`,
     );
   }

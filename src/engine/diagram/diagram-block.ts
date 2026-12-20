@@ -76,7 +76,7 @@ export async function renderDiagramBlock(
     // a crash or a navigation while drawing is most likely the diagram's doing; a closed engine is not
     if (
       error instanceof PdfEngineError &&
-      (error.code === "crash" || error.code === "navigation")
+      (error.code === "print-crash" || error.code === "print-navigation")
     ) {
       throw new DiagramError("diagram-aborted", { path }, { cause: error });
     }

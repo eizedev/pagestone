@@ -1,6 +1,6 @@
 // What the engine remembers of a browser that did not start. Without it, every job after a failed
 // start launched Chromium again: a host with a missing browser or a blocked sandbox started one
-// Chromium per request and failed each time. A browser the start check refused (`unsafe`) stays
+// Chromium per request and failed each time. A browser the start check refused (`browser-unsafe`) stays
 // refused: its switches come from the engine and the launcher, which do not change while the
 // process runs. After any other failure, jobs fail at once with the same error for a while, and
 // the wait doubles with each failure in a row, up to a minute, so a host that was fixed, such as
@@ -29,14 +29,14 @@ export class StartFailures {
     this.#now = now;
   }
 
-  /** Throws the last start's error while the engine waits, or for good after `unsafe`. */
+  /** Throws the last start's error while the engine waits, or for good after `browser-unsafe`. */
   check(): void {
     if (this.#error !== undefined && this.#now() < this.#until) throw this.#error;
   }
 
   failed(error: unknown): void {
     this.#error = error instanceof Error ? error : new Error(String(error));
-    if (error instanceof PdfEngineError && error.code === "unsafe") {
+    if (error instanceof PdfEngineError && error.code === "browser-unsafe") {
       this.#until = Number.POSITIVE_INFINITY;
       return;
     }

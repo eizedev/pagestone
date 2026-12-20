@@ -9,7 +9,7 @@ date: 2026-12-16
 
 Source: [#2](https://github.com/eizedev/pagestone/issues/2). Amended by
 [0005](0005-messages-without-pagestone.md), [0006](0006-install-browser.md),
-[0007](0007-browser-consent.md) and [0010](0010-renamed-service-links.md).
+[0007](0007-browser-consent.md) and [0011](0011-renamed-service-links.md).
 
 ## Context and Problem Statement
 
