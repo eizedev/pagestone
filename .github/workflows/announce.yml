@@ -2,7 +2,8 @@
 # version is announced where people follow the project. GitHub creates the discussion from the
 # release's notes when the release is edited with a discussion category. A release that already has
 # one (published with "Create a discussion for this release" or `gh release create
-# --discussion-category`) is left as it is. RELEASING.md describes how a release runs.
+# --discussion-category`) is left as it is, and a prerelease gets none. Needs the discussion category
+# in the repository. RELEASING.md describes how a release runs.
 name: Announce
 
 on:
@@ -13,6 +14,7 @@ permissions: {}
 
 jobs:
   discussion:
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -25,12 +27,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
+          CATEGORY: Announcements
         run: |
           linked() { gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.discussion_url // empty'; }
           url="$(linked)"
           if [ -z "$url" ]; then
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --discussion-category Announcements
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --discussion-category "$CATEGORY"
             url="$(linked)"
-            test -n "$url" || { echo "::error::$TAG has no discussion after the edit. Link it by hand: gh release edit $TAG --discussion-category Announcements"; exit 1; }
+            test -n "$url" || { echo "::error::$TAG has no discussion after the edit. Link it by hand: gh release edit $TAG --discussion-category $CATEGORY"; exit 1; }
           fi
           echo "$TAG is announced in $url" | tee -a "$GITHUB_STEP_SUMMARY"
