@@ -228,9 +228,9 @@ test("a synchronous render past its limit names its step, its setting and the jo
       step: string;
     };
     assert.deepEqual([body.status, body.code, body.step], [422, "job-timeout", "print"]);
-    assert.match(
+    assert.equal(
       body.hint,
-      /^limits\.jobTimeoutMs limits a render here.*\/v1\/jobs.*jobs\.timeoutMs/,
+      "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs. Or send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
     );
     // its log line names the step too
     await waitFor("the job-timeout line", () =>

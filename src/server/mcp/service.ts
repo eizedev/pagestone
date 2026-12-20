@@ -18,6 +18,7 @@ import {
 import type { JobRecord } from "../jobs/store.ts";
 import { statusOf } from "../jobs/routes.ts";
 import { HttpProblem, problemOfError } from "../problem.ts";
+import { TIMEOUT_HINTS } from "../timeouts.ts";
 import { check, render } from "../render.ts";
 import type { Routes } from "../routes.ts";
 
@@ -39,14 +40,15 @@ export interface McpCaller {
   readonly warned: (warnings: readonly RenderWarning[]) => void;
 }
 
-/** The problem of `error` as a tool result carries it, with Retry-After as retryAfterSeconds. */
-function toolProblem(error: unknown, routes: Routes): ToolProblem {
+/**
+ * The problem of `error` as a tool result carries it, with Retry-After as retryAfterSeconds; a
+ * call past its time limit with its setting, and a render with the way to a job.
+ */
+function toolProblem(error: unknown, routes: Routes, rendering = false): ToolProblem {
   const problem = problemOfError(error, routes.settings.branding);
   const retry = error instanceof HttpProblem ? error.headers["retry-after"] : undefined;
-  const hint =
-    error instanceof JobTimeoutError
-      ? "limits.jobTimeoutMs limits a call, its wait included. Start it with start_job: a job renders without a waiting call, within jobs.timeoutMs."
-      : problem.hint;
+  const timeout = rendering ? TIMEOUT_HINTS.mcp : TIMEOUT_HINTS.check;
+  const hint = error instanceof JobTimeoutError ? timeout : problem.hint;
   return {
     ...problem,
     ...(hint === undefined ? {} : { hint }),
@@ -54,16 +56,17 @@ function toolProblem(error: unknown, routes: Routes): ToolProblem {
   };
 }
 
-/** The outcome of `work`, or the problem it threw, noted for the log by `at`. */
+/** The outcome of `work`, a render or not, or the problem it threw, noted for the log by `at`. */
 async function outcome<T>(
   work: () => Promise<T>,
   routes: Routes,
   at: McpCaller,
+  rendering = false,
 ): Promise<Outcome<T>> {
   try {
     return { value: await work() };
   } catch (error) {
-    const problem = toolProblem(error, routes);
+    const problem = toolProblem(error, routes, rendering);
     at.failed(problem, error);
     if (problem.warnings !== undefined) at.warned(problem.warnings);
     return { problem };
@@ -170,7 +173,8 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
 export function httpService(routes: Routes, at: McpCaller): McpService {
   return {
     validate: (request, signal) => outcome(() => checked(routes, at, request, signal), routes, at),
-    render: (request, signal) => outcome(() => renderKept(routes, at, request, signal), routes, at),
+    render: (request, signal) =>
+      outcome(() => renderKept(routes, at, request, signal), routes, at, true),
     jobs: jobsOf(routes, at),
     refused: (problem) => {
       const error = new HttpProblem(problem);

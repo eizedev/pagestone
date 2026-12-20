@@ -40,7 +40,7 @@ import { answerServed, type Served } from "./schemas.ts";
 import { warningCodes, warningHeaders } from "./warnings.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
 import { onClose } from "./closed.ts";
-import { busyRender, tooSlow } from "./to-jobs.ts";
+import { TIMEOUT_HINTS, timedOut, viaJobs } from "./timeouts.ts";
 
 /**
  * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the schemas,
@@ -126,9 +126,7 @@ async function inTurn<T>(
   const receiving = rendersHeld(routes);
   checkReading(routes, receiving, "render requests");
   onClose(response, receiving.add(caller));
-  return work(await sent(message, routes), routes, gone, caller).catch((error: unknown) => {
-    throw tooSlow(error, routes.settings.branding);
-  });
+  return work(await sent(message, routes), routes, gone, caller);
 }
 
 /** Each route without a part of its own, by its path, with its methods. */
@@ -138,7 +136,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
     methods: {
       POST: async (message, response, routes, { said }) => {
         const { pdf, warnings } = await inTurn(message, response, routes, said, render).catch(
-          busyRender,
+          (error: unknown) => viaJobs(error, routes.settings.branding),
         );
         said.warnings = warningCodes(warnings);
         response.writeHead(200, {
@@ -155,7 +153,11 @@ const ROUTES: Readonly<Record<string, Route>> = {
     scope: "render",
     methods: {
       POST: async (message, response, routes, { said }) => {
-        const warnings = await inTurn(message, response, routes, said, check);
+        const warnings = await inTurn(message, response, routes, said, check).catch(
+          (error: unknown) => {
+            throw timedOut(error, routes.settings.branding, TIMEOUT_HINTS.check);
+          },
+        );
         said.warnings = warningCodes(warnings);
         json(response, 200, validity(warnings));
       },
