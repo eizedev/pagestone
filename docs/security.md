@@ -29,7 +29,7 @@ the start of its title.
 | --- | --- | --- |
 | The print page runs behind a content security policy that allows no script and only `data:` for images and fonts. | `src/engine/pdf/chromium/print-page.ts` | `test/engine/pdf/print-layers.test.ts`: `the content security policy stops scripts and requests` |
 | Every request of the print page except `data:` is blocked, and a navigation of its main frame fails the job. | `src/engine/pdf/chromium/isolated-page.ts` | `test/engine/pdf/print-page.test.ts`: `a navigation of the print page fails the whole job` |
-| Chromium always runs with its sandbox. A browser with a switch that turns part of it off is refused with `unsafe`. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/chromium-engine.test.ts`: `refuses to start a browser without its sandbox` |
+| Chromium always runs with its sandbox. A browser with a switch that turns part of it off is refused with `browser-unsafe`. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/chromium-engine.test.ts`: `refuses to start a browser without its sandbox` |
 | At `browser.sandbox` `full`, the default, a browser that uses Chromium's `setuid` helper or lacks the system call filter is refused ([the sandbox level](concepts/printing.md#the-sandbox-level), decisions 0008 and 0009). | `src/engine/pdf/chromium/sandbox-level.ts` | `test/engine/pdf/sandbox-level.test.ts`: `full refuses the layers read to lack user namespaces or the filter` |
 | Chromium gets only the few environment variables it needs for its fonts, home and temporary files, and none that names a library, a hook or a proxy, such as `LD_PRELOAD`. | `src/engine/pdf/chromium/browser-environment.ts` | `test/engine/pdf/browser-environment.test.ts`: `the running browser gets no variable of the server's own and none that steers it` |
 | Chromium's background services are off, and it contacts nobody while it starts, prints and idles. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/background-services.test.ts`: `Chromium contacts nobody while it starts, prints and idles` |
@@ -68,7 +68,7 @@ the start of its title.
 | Parallel renders, the wait list, the request bodies read at once and each caller's jobs are bounded; past a bound the answer is 429 at once. | `src/server/slots.ts`, `src/server/reading.ts`, `src/server/jobs/admission.ts` | `test/server/concurrency.test.ts`: `past limits.concurrency.waitList gets 429 at once`, `the render routes read as many bodies at once as the server renders and lets wait`; `test/server/jobs-limits.test.ts`; `test/server/mcp-limits.test.ts` |
 | The log holds no path, query, header value or body of a request. [What is never logged](reference/operations.md#privacy) names the exceptions, such as the caller's address. | `src/server/log.ts`, `src/server/requests.ts` | `test/server/request-log.test.ts`: `nothing a caller sent reaches the log` |
 | The docs the server serves load nothing from another host. | `src/server/docs.ts` | `test/server/docs.test.ts`: `answers a page with a policy of the server's own origin and the page's inline script` |
-| Webhooks are off by default. On, they go only to `https`, to port 443 unless the host is in `webhooks.allowedHosts`, and never reach loopback, private, link-local or metadata addresses, checked again on the connected socket. | `src/server/webhooks/target.ts`, `src/server/webhooks/address.ts` | `test/server/webhooks-server.test.ts`: `without webhooks, a job that names one gets 422`, `refuses a webhook address it never sends to, before the job is created`, `with a list of hosts, only those hosts, on any port`; `test/server/webhook-send.test.ts`: `the socket's address is checked once more after it connects` |
+| Webhooks are off by default. On, they go only to `https`, to port 443 unless the host is in `webhooks.allowedHosts`, and never reach loopback, private, link-local or metadata addresses, checked again on the connected socket. Two cases are in [what it does not promise](#what-it-does-not-promise). | `src/server/webhooks/target.ts`, `src/server/webhooks/address.ts` | `test/server/webhooks-server.test.ts`: `without webhooks, a job that names one gets 422`, `refuses a webhook address it never sends to, before the job is created`, `with a list of hosts, only those hosts, on any port`; `test/server/webhook-send.test.ts`: `the socket's address is checked once more after it connects` |
 | A server without sign-in beyond loopback, with webhooks on, starts only with `webhooks.allowedHosts`. | `src/server/webhooks/start.ts` | `test/server/webhooks-server.test.ts`: `without sign-in beyond loopback, webhooks to any host do not start the server` |
 | Every webhook message is signed; with webhooks on and no usable key, the server does not start. | `src/server/webhooks/send.ts`, `src/server/webhooks/keys.ts` | `test/server/webhooks.test.ts`: `delivers one signed message a receiver verifies with the public key and the endpoint ID` |
 
@@ -88,6 +88,15 @@ the start of its title.
 | The only `setuid` file is Chromium's sandbox helper of the same build. | `docker/Dockerfile` | `test/repository/container.test.ts`: `the image brings the setuid helper of the same build` |
 | The Compose file runs it with a read-only root, no capabilities, `no-new-privileges`, the seccomp profile and limits on memory and processes. | `docker/compose.yaml`, `docker/seccomp.json` | `test/repository/container.test.ts`: `the Compose file runs the image hardened, with the seccomp profile` |
 
+## Build and release
+
+| Promise | Enforced in | Proved by |
+| --- | --- | --- |
+| Every action the workflows use is pinned by its commit, not by a tag that can move. | `.github/workflows/`, `.github/actions/scan-image/action.yml` | `test/repository/supply-chain.test.ts`: `every action a workflow or an action uses is pinned by its commit` |
+| The npm package is published with provenance through trusted publishing; the workflow uses no npm token. | `.github/workflows/release.yml` | `test/repository/supply-chain.test.ts`: `the npm package is published with provenance through trusted publishing` |
+| Each pushed image carries a provenance and an SBOM attestation, and its digest is signed with cosign, without a key ([published images](getting-started/container.md#published-images)). | `.github/workflows/image-publish.yml` | `test/repository/supply-chain.test.ts`: `the image is pushed with a provenance and an SBOM attestation` |
+| Every image is scanned for known vulnerabilities when it is built, after it is pushed and every week. A critical or high one with a fix stops a release's image before its push. After a push, and in the weekly rebuild, it fails the run once the image is out, and calls for a patch release. | `.github/actions/scan-image/action.yml`, `.github/workflows/image-check.yml` | `test/repository/supply-chain.test.ts`: `a fixable critical or high finding fails a scan unless its caller says otherwise`, `every image is scanned, and a release's image is checked with a blocking scan before its push` |
+
 ## Settings that loosen it
 
 Each of these is off or at its strict value by default. An operator sets one on purpose, and the
@@ -98,10 +107,15 @@ page that owns it says what it opens.
 | `server.allowUnauthenticated` | A server without sign-in may listen beyond loopback ([running without sign-in](reference/rest-api.md#running-without-sign-in)). |
 | `browser.sandbox` `setuid` | Chromium may print with its `setuid` helper and without the system call filter ([the sandbox level](concepts/printing.md#the-sandbox-level)). |
 | `server.allowUnauthenticatedSetuid` | Such a server may also be reached by other machines without sign-in. |
+| `server.allowedHosts`, `server.publicUrl` | The [Host check](reference/rest-api.md#host-and-origin) takes their hosts beside loopback. |
+| `templates.dir` | The server renders the operator's own templates, which are trusted code ([your own templates](concepts/templates.md#your-own-templates)). |
 | `auth.allowInsecureIssuers` | An OpenID Connect issuer may use plain `http` on loopback, for tests ([tokens](reference/tokens.md)). |
 | `webhooks.enabled` | Callers may have the server send signed messages to public `https` hosts ([webhooks](reference/webhooks.md)). |
 | `render.namesInProblems` | Problems may name the columns and data sets of a request ([problems](reference/problems.md)). |
 | `browser.autoInstall` | The print browser may be downloaded without a yes in a terminal ([the print browser](reference/cli.md#the-print-browser)). |
+
+One setting is on by default: `log.address` writes each caller's address into the server's log,
+behind a proxy the proxy's. `off` leaves it out ([the log's settings](reference/operations.md#settings)).
 
 ## What it does not promise
 
@@ -111,5 +125,9 @@ page that owns it says what it opens.
   ([the PDF](reference/mcp.md#the-pdf)).
 - **A template in `templates.dir` is the operator's code.** Its worker bounds time, memory and
   output, but does not defend against the template's author.
+- **A webhook's public address can still lead inward.** From a container, the host's own public
+  address is public. On an IPv6 network whose DNS64 uses a prefix of its own, or on a host with an
+  ISATAP tunnel, a name can carry a private IPv4 address in an address that looks public.
+  `webhooks.allowedHosts` closes both ([what a webhook may reach](reference/webhooks.md#what-a-webhook-may-reach)).
 - **The hardening of the container** comes from the Compose file or the same flags on `docker run`,
   not from the image alone ([what the Compose file sets](getting-started/container.md#what-the-compose-file-sets)).
