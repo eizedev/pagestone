@@ -53,7 +53,9 @@ the file and a `PAGESTONE_LOG_` variable:
       because `docker run -t` gives the process a terminal.
 - **`log.address`**: `on`, the default, puts the caller's address on every line of a request as
   `address`: the socket's peer, which behind a proxy is the proxy. An address is personal data;
-  `off` leaves it out.
+  `off` leaves it out. It is on by default because on a server without sign-in that callers
+  reach directly, the address is the only trace of who rendered what. An operator who must not
+  keep addresses sets `log.address` to `off`, or `PAGESTONE_LOG_ADDRESS=off`.
 
 A setting that is wrong stops the start before there is a log
 ([checked before the start](configuration.md#checked-before-the-start)). Its problems follow
@@ -453,7 +455,7 @@ A line never holds what a caller sent:
 - a value from the request, such as the one a problem's `detail` quotes
 
 The one exception is `debug`: the message of an unexpected error may quote a request. The caller's
-address is on a line unless `log.address` is `off`.
+address is on a line unless `log.address` is `off` ([why](#settings)).
 
 A line of a job holds its `jobId`. Until the server signs callers in, the id is all a caller needs
 to fetch the job's PDF ([jobs](rest-api.md#jobs)), so whoever reads the log can fetch it too, until
