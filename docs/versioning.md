@@ -97,9 +97,9 @@ people will notice:
 
 - The look of the default templates, down to the pixel. A PDF is not compared byte by byte.
 - The wording of messages and of the command line's help.
-- The JavaScript modules inside the package. The package exports none of them, so `import` of
-  `pagestone` or of a file in it fails. Use the command line, REST or MCP; a page that documents a
-  JavaScript export as public makes it public.
+- The JavaScript modules inside the package. The package has no entry point: `import` of
+  `pagestone` or of a path inside it fails. Use the command line, REST or MCP; a page that
+  documents a JavaScript export as public makes it public.
 - The bundled versions of Chromium, ECharts, Mermaid and the fonts, as long as the output keeps its
   meaning.
 
