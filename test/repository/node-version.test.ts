@@ -99,9 +99,27 @@ test("every workflow takes the newest release of its Node.js line, not the runne
   }
 });
 
-test("the container image's base image is of that major version", () => {
-  const bases = [...read("docker/Dockerfile").matchAll(/^FROM node:(\d+)-/gm)].map(
-    ([, version]) => version,
+test("the container image's base image is of that major version, pinned alike in each stage", () => {
+  // the docs stage names the base image again, to run on the build machine's platform
+  const bases = [
+    ...read("docker/Dockerfile").matchAll(
+      /^FROM (?:--platform=\$BUILDPLATFORM )?node:(\d+)-(\S+)/gm,
+    ),
+  ];
+  assert.deepEqual(
+    bases.map(([, version]) => version),
+    [major, major],
   );
-  assert.deepEqual(bases, [major]);
+  for (const [, , rest] of bases) {
+    assert.match(
+      rest ?? "",
+      /@sha256:[0-9a-f]{64}$/,
+      "each stage pins the base image by its digest",
+    );
+  }
+  assert.equal(
+    new Set(bases.map(([, , rest]) => rest)).size,
+    1,
+    "every stage pins the same base image: Dependabot raises both FROM lines; set the other one like it",
+  );
 });

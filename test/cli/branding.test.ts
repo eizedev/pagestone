@@ -212,11 +212,12 @@ test("a wrong branding value is reported under a valid branding name, and the he
     env: { PAGESTONE_BRANDING_NAME: "a\u0007b" },
   });
   assert.match(bad.stderr, /^pagestone: .*\(settings-invalid\)$/m);
-  // the help does not read the settings: it shows the valid name and the default docs link
+  // the help does not read the settings: it shows the valid name and the default docs link, which
+  // is none under another name
   const help = await pagestone(["--help"], { env });
   assert.equal(help.code, EXIT_CODES.ok, help.stderr);
   assert.match(help.stdout.toString(), /^Usage: Acme Reports /);
-  assert.match(help.stdout.toString(), /https:\/\/pagestone\.dev\//);
+  assert.doesNotMatch(help.stdout.toString(), /Docs:|pagestone\.dev|eizedev\/pagestone\/issues/);
 });
 
 test("the branding of the configuration file applies, PAGESTONE_CONFIG's before --config is read and --config's after", async () => {

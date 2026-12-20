@@ -49,13 +49,16 @@ function expectedOf(setting: (typeof SETTINGS)[number]): object {
         },
         default: [],
       };
-    case "line":
+    case "line": {
+      // a default that holds only under the name Pagestone is the schema's default too (0011)
+      const fallback = setting.nameDefault ?? setting.default;
       return {
         type: setting.off ? ["string", "null"] : "string",
         ...(setting.off ? {} : { minLength: 1 }),
         maxLength: setting.maxLength,
-        ...(setting.default === null ? {} : { default: setting.default }),
+        ...(fallback === null ? {} : { default: fallback }),
       };
+    }
     default:
       return { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
   }
@@ -175,4 +178,11 @@ test("takes the issuer entries the check takes, and refuses those it refuses", (
     assert.equal(valid(file(issuers)), false, JSON.stringify(issuers).slice(0, 80));
     assert.notDeepEqual(settingsFromObject(file(issuers), "config.json").problems, []);
   }
+});
+
+test("its descriptions name no Pagestone site or tracker, also where a default is one (0005)", () => {
+  const descriptions = JSON.stringify(configSchema(), (key, value: unknown) =>
+    key === "default" ? undefined : value,
+  );
+  assert.doesNotMatch(descriptions, /pagestone\.dev|eizedev\/pagestone/);
 });
