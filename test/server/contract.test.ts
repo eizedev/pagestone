@@ -204,6 +204,17 @@ test("lists every status it answers with a problem as Problem Details", () => {
   }
 });
 
+test("declares X-Request-Id on every answer of the document", () => {
+  for (const [path, operations] of Object.entries(document.paths)) {
+    for (const [method, { responses }] of Object.entries(operations)) {
+      for (const [status, answer] of Object.entries(responses)) {
+        const header = answer.headers?.["X-Request-Id"];
+        assert.equal(header?.required, true, `${method} ${path} ${status}`);
+      }
+    }
+  }
+});
+
 test("answers a server that is not ready as the OpenAPI document says", async () => {
   const engine = fakeEngine();
   engine.start = () => new Promise(() => undefined);

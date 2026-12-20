@@ -12,6 +12,7 @@ import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { startServer } from "../../src/server/start.ts";
 import { endpointIdOf } from "../../src/server/webhooks/keys.ts";
 import { fakeEngine, freePort, invoice, problemOf, started, type Started } from "./helpers.ts";
+import { messageConforms, type Document } from "./contract-helpers.ts";
 import { receiver } from "./webhook-helpers.ts";
 import { waitFor } from "../wait.ts";
 import { holdPrints, status, until, type Status } from "./jobs-helpers.ts";
@@ -36,15 +37,14 @@ function createWith(running: Started, webhook: string): Promise<Response> {
   });
 }
 
-/** The paths of the server's OpenAPI document. */
-async function paths(running: Started): Promise<string[]> {
-  const document = (await (
-    await fetch(new URL("/v1/openapi.json", running.server.url))
-  ).json()) as {
-    paths: object;
-  };
-  return Object.keys(document.paths);
+/** The server's OpenAPI document. */
+async function documentOf(running: Started): Promise<Document> {
+  return (await (await fetch(new URL("/v1/openapi.json", running.server.url))).json()) as Document;
 }
+
+/** The paths of the server's OpenAPI document. */
+const paths = async (running: Started): Promise<string[]> =>
+  Object.keys((await documentOf(running)).paths);
 
 test("without webhooks, a job that names one gets 422, and there are no keys", async () => {
   const running = await started();
@@ -53,7 +53,9 @@ test("without webhooks, a job that names one gets 422, and there are no keys", a
     assert.deepEqual(await problemOf(answer), [422, "webhooks-off"]);
     const keys = await fetch(new URL("/v1/webhook-keys", running.server.url));
     assert.deepEqual(await problemOf(keys), [404, "not-found"]);
-    assert.ok(!(await paths(running)).includes("/v1/webhook-keys"));
+    const document = await documentOf(running);
+    assert.ok(!Object.keys(document.paths).includes("/v1/webhook-keys"));
+    assert.equal(document.webhooks, undefined);
     assert.match(running.stderr, /"webhooks":"off"/);
   } finally {
     await running.server.close();
@@ -273,7 +275,10 @@ test("a job that succeeds delivers its webhook, and its status says so", async (
       state: "delivered",
       attempts: 1,
     });
-    const message = JSON.parse(hooks.received[0]?.body ?? "{}") as { data: { status: string } };
+    const [received] = hooks.received;
+    assert.ok(received !== undefined);
+    messageConforms(await documentOf(running), "jobFinished", received);
+    const message = JSON.parse(received.body) as { data: { status: string } };
     assert.equal(message.data.status, `https://reports.example.com/v1/jobs/${id}`);
     assert.match(stderr, /"event":"webhook".*"host":"hooks.example.com"/);
   } finally {
