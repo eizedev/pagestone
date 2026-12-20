@@ -40,8 +40,8 @@ workflow `.github/workflows/release.yml` and the commit of the release tag.
 
 `npm audit signatures` checks the registry's signatures and that the provenance attestation is
 valid; it does not show who built the package. It works only in a project folder, not for global
-packages, so install the same version into an empty folder. The registry serves a global install
-the same tarball.
+packages, so install the same version, the one `pagestone --version` prints, into an empty
+folder. The registry serves a global install the same tarball.
 
 ```bash
 mkdir pagestone-check && cd pagestone-check
