@@ -34,7 +34,7 @@ break.
 - **Interfaces.** The [command line](https://pagestone.dev/reference/cli/) `pagestone`, the
   [REST service](https://pagestone.dev/reference/rest-api/) `pagestone-server` with an OpenAPI
   document, jobs and signed webhooks, and the [MCP server](https://pagestone.dev/reference/mcp/).
-  The same request gives the same PDF on each.
+  The same request gives the same PDF on each, apart from its creation date.
 - **Running it.** The npm package for Node.js 24 from 24.15, or Node.js 26 or later, and the
   [container image](https://pagestone.dev/getting-started/container/) for amd64 and arm64,
   rebuilt every week with Debian's fixes. Sign-in with API tokens or OpenID Connect, limits on
@@ -45,8 +45,8 @@ break.
   promise with the code that keeps it and its test. Chromium prints with its sandbox, JavaScript
   off and every request blocked. Pagestone sends nothing home and makes no connection by default.
   It connects to the OpenID Connect issuers the operator configures, and to a job's webhook once
-  the operator switches webhooks on. An npm install downloads the print browser only after a yes
-  or the operator's setting ([network requests](https://pagestone.dev/network-requests/)).
+  the operator switches webhooks on. Pagestone downloads the print browser only after a yes or the
+  operator's setting ([network requests](https://pagestone.dev/network-requests/)).
 - **Check what you install.** The npm package carries provenance
   ([check the package](https://pagestone.dev/getting-started/quick-start/#verify)); the image is
   signed with cosign and carries provenance and an SBOM
@@ -54,5 +54,5 @@ break.
 
 ### Thanks
 
-- The index of branding defaults in the contributor guide
+- The pointer to the branding defaults in the repository's source index
   ([#144](https://github.com/eizedev/pagestone/pull/144), thanks @AndresBarriosProgramacion26).

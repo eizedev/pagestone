@@ -110,7 +110,7 @@ Every decision is measured against these.
 
 The plan lives in the [milestones](https://github.com/eizedev/pagestone/milestones). In short:
 
-- **First version (0.1.0):**
+- **First version (0.1.0, released):**
   - input: JSON and CSV data, a [pivotkit](https://github.com/eizedev/pivotkit) view (a pivot table
     definition) as a block, Markdown and sanitised HTML fragments
   - output: ECharts and Mermaid, the default templates and the choice of template per call, locale
