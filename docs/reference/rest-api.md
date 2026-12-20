@@ -401,6 +401,12 @@ waits or runs, the answer has `Retry-After` with the seconds to wait before aski
 }
 ```
 
+The job's id has two names. Where an answer or a webhook's `data` describes the job itself, it is
+`id`, as REST names an object's own id. Where it stands beside other things, it is `jobId`: in a
+[log](operations.md#lines) line, and in the results and arguments of the
+[MCP tools](mcp.md#the-tools), where `render_report` returns it next to the PDF's `uri`. A client
+that uses both maps one name to the other.
+
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the
 [log](operations.md#events) is the `job` event with the job's `jobId`. `GET /v1/jobs/<id>/result` answers with the PDF once the job

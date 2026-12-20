@@ -115,7 +115,8 @@ uses yet another name, such as a service name on a Compose network, needs it in
 `validate_report`, `render_report` and `start_job` take the render request as their one argument,
 `request`: the [request](schemas.md) the command line and REST take. The tools name a job
 `jobId`: in the results of `start_job`, `get_job`, `cancel_job` and `render_report`, and as the
-one argument of `get_job` and `cancel_job`. REST names the same id `id`. The tools that take a
+one argument of `get_job` and `cancel_job`. REST names the same id `id`
+([why](rest-api.md#jobs)). The tools that take a
 request describe it briefly; a model asks `get_schema` for what it needs.
 Their names and schemas are public interface ([versioning](../versioning.md)). A client may keep
 the list of tools for five minutes. A release that changes a tool's description or schema says so;
