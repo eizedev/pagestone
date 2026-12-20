@@ -26,11 +26,12 @@ programs out of them unless a profile lets the headless shell in: here, the one 
 
     ```bash
     sudo useradd --system --home-dir /var/lib/pagestone --create-home --shell /usr/sbin/nologin pagestone
-    sudo npm install --prefix /opt/pagestone --omit=dev pagestone
+    sudo npm install --prefix /opt/pagestone --omit=dev --ignore-scripts pagestone
     ```
 
-    Check its signatures and provenance; [check the package](quick-start.md#verify) says what to
-    look for:
+    `--ignore-scripts` keeps npm from running a package's install scripts as root; Pagestone
+    and its dependencies need none. Check its signatures and provenance;
+    [check the package](quick-start.md#verify) says what to look for:
 
     ```bash
     npm audit signatures --prefix /opt/pagestone --json --include-attestations
@@ -142,7 +143,7 @@ A new version may name another build of the browser, so install the package, che
 ([check the package](quick-start.md#verify)), install the browser, then restart. `latest` stands for the version you want:
 
 ```bash
-sudo npm install --prefix /opt/pagestone --omit=dev pagestone@latest
+sudo npm install --prefix /opt/pagestone --omit=dev --ignore-scripts pagestone@latest
 npm audit signatures --prefix /opt/pagestone --json --include-attestations
 sudo -u pagestone -H /opt/pagestone/node_modules/.bin/pagestone install-browser
 sudo systemctl restart pagestone

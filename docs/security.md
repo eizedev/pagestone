@@ -29,7 +29,7 @@ the start of its title.
 | --- | --- | --- |
 | The print page runs behind a content security policy that allows no script and only `data:` for images and fonts. | `src/engine/pdf/chromium/print-page.ts` | `test/engine/pdf/print-layers.test.ts`: `the content security policy stops scripts and requests` |
 | Every request of the print page except `data:` is blocked, and a navigation of its main frame fails the job. | `src/engine/pdf/chromium/isolated-page.ts` | `test/engine/pdf/print-page.test.ts`: `a navigation of the print page fails the whole job` |
-| Chromium always runs with its sandbox. A browser with a switch that turns part of it off is refused with `unsafe`. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/chromium-engine.test.ts`: `refuses to start a browser without its sandbox` |
+| Chromium always runs with its sandbox. A browser with a switch that turns part of it off is refused with `browser-unsafe`. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/chromium-engine.test.ts`: `refuses to start a browser without its sandbox` |
 | At `browser.sandbox` `full`, the default, a browser that uses Chromium's `setuid` helper or lacks the system call filter is refused ([the sandbox level](concepts/printing.md#the-sandbox-level), decisions 0008 and 0009). | `src/engine/pdf/chromium/sandbox-level.ts` | `test/engine/pdf/sandbox-level.test.ts`: `full refuses the layers read to lack user namespaces or the filter` |
 | Chromium gets only the few environment variables it needs for its fonts, home and temporary files, and none that names a library, a hook or a proxy, such as `LD_PRELOAD`. | `src/engine/pdf/chromium/browser-environment.ts` | `test/engine/pdf/browser-environment.test.ts`: `the running browser gets no variable of the server's own and none that steers it` |
 | Chromium's background services are off, and it contacts nobody while it starts, prints and idles. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/background-services.test.ts`: `Chromium contacts nobody while it starts, prints and idles` |
@@ -88,6 +88,15 @@ the start of its title.
 | The only `setuid` file is Chromium's sandbox helper of the same build. | `docker/Dockerfile` | `test/repository/container.test.ts`: `the image brings the setuid helper of the same build` |
 | The Compose file runs it with a read-only root, no capabilities, `no-new-privileges`, the seccomp profile and limits on memory and processes. | `docker/compose.yaml`, `docker/seccomp.json` | `test/repository/container.test.ts`: `the Compose file runs the image hardened, with the seccomp profile` |
 
+## Build and release
+
+| Promise | Enforced in | Proved by |
+| --- | --- | --- |
+| Every action the workflows use is pinned by its commit, not by a tag that can move. | `.github/workflows/`, `.github/actions/scan-image/action.yml` | `test/repository/supply-chain.test.ts`: `every action a workflow or an action uses is pinned by its commit` |
+| The npm package is published with provenance through trusted publishing; no npm token is stored. | `.github/workflows/release.yml` | `test/repository/supply-chain.test.ts`: `the npm package is published with provenance through trusted publishing` |
+| Each pushed image carries a provenance and an SBOM attestation, and its digest is signed with cosign, without a key ([published images](getting-started/container.md#published-images)). | `.github/workflows/image-publish.yml` | `test/repository/supply-chain.test.ts`: `the image is pushed with a provenance and an SBOM attestation` |
+| Every image is scanned for known vulnerabilities when it is built, when it is pushed and every week; a critical or high one with a fix fails the run. | `.github/actions/scan-image/action.yml` | `test/repository/supply-chain.test.ts`: `every image built, pushed or published is scanned` |
+
 ## Settings that loosen it
 
 Each of these is off or at its strict value by default. An operator sets one on purpose, and the
@@ -98,10 +107,15 @@ page that owns it says what it opens.
 | `server.allowUnauthenticated` | A server without sign-in may listen beyond loopback ([running without sign-in](reference/rest-api.md#running-without-sign-in)). |
 | `browser.sandbox` `setuid` | Chromium may print with its `setuid` helper and without the system call filter ([the sandbox level](concepts/printing.md#the-sandbox-level)). |
 | `server.allowUnauthenticatedSetuid` | Such a server may also be reached by other machines without sign-in. |
+| `server.allowedHosts`, `server.publicUrl` | The [Host check](reference/rest-api.md#host-and-origin) takes their hosts beside loopback. |
+| `templates.dir` | The server renders the operator's own templates, which are trusted code ([your own templates](concepts/templates.md#your-own-templates)). |
 | `auth.allowInsecureIssuers` | An OpenID Connect issuer may use plain `http` on loopback, for tests ([tokens](reference/tokens.md)). |
 | `webhooks.enabled` | Callers may have the server send signed messages to public `https` hosts ([webhooks](reference/webhooks.md)). |
 | `render.namesInProblems` | Problems may name the columns and data sets of a request ([problems](reference/problems.md)). |
 | `browser.autoInstall` | The print browser may be downloaded without a yes in a terminal ([the print browser](reference/cli.md#the-print-browser)). |
+
+One setting is on by default: `log.address` writes each caller's address into the server's log.
+`off` leaves it out ([the log's settings](reference/operations.md#settings)).
 
 ## What it does not promise
 
@@ -111,5 +125,9 @@ page that owns it says what it opens.
   ([the PDF](reference/mcp.md#the-pdf)).
 - **A template in `templates.dir` is the operator's code.** Its worker bounds time, memory and
   output, but does not defend against the template's author.
+- **A webhook's public address can still lead inward.** From a container, the host's own public
+  address is public. On an IPv6 network whose DNS64 uses a prefix of its own, or on a host with an
+  ISATAP tunnel, a name can carry a private IPv4 address in an address that looks public.
+  `webhooks.allowedHosts` closes both ([what a webhook may reach](reference/webhooks.md#what-a-webhook-may-reach)).
 - **The hardening of the container** comes from the Compose file or the same flags on `docker run`,
   not from the image alone ([what the Compose file sets](getting-started/container.md#what-the-compose-file-sets)).
