@@ -117,7 +117,7 @@ jobs:
           - check: growth
             run: npm run growth
           # the release build, packed and installed in a clean folder as the release does it; the
-          # log lists what the npm package would hold (RELEASING.md)
+          # log lists what the npm package would hold
           - check: package
             run: node scripts/stage-package.ts
           # known vulnerabilities of high severity or worse, and the registry's signature on every
