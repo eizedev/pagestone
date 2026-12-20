@@ -23,22 +23,6 @@ If npm may not write to its global folder, give it one of your own first, for ex
 to work on Pagestone, build the package from a checkout instead
 ([CONTRIBUTING.md](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#set-up)).
 
-Each release is published by the repository's release workflow with npm provenance: the package's
-page on npm, under Provenance, names the repository, the workflow and the commit that built it.
-`npm audit signatures` checks the registry's signatures and the provenance attestations, but only in
-a project folder, not for global packages. To check a release first, install the same version into
-an empty folder:
-
-```bash
-mkdir pagestone-check && cd pagestone-check
-npm install pagestone@<version>
-npm audit signatures --json --include-attestations
-```
-
-Its `verified` list must hold an entry for `pagestone` with `attestations.provenance`. Without the
-options, npm prints only how many packages, dependencies included, have a verified attestation; a
-package without one is not counted and fails nothing.
-
 The npm package brings no print browser, Chromium's headless shell. The first render below asks in
 the terminal whether to download it, and goes on after a yes. It asks again when an update needs a
 new build. In a script, or for the server, run `pagestone install-browser` first, or set
@@ -47,6 +31,28 @@ If a render exits with 4 and the code `browser-sandbox`, the host does not let t
 sandbox. Ubuntu 23.10 and later block it by default
 ([printing](../concepts/printing.md#the-sandbox)). With the code `browser-launch` on Linux, the system may
 lack libraries the browser needs ([the list](../reference/cli.md#libraries-on-linux)).
+
+### Check the package { #verify }
+
+Each release is published by the repository's release workflow with npm provenance. The package's
+page on npm shows it under Provenance: it must name the repository `eizedev/pagestone`, the
+workflow `.github/workflows/release.yml` and the commit of the release tag.
+
+`npm audit signatures` checks the registry's signatures and that the provenance attestation is
+valid; it does not show who built the package. It works only in a project folder, not for global
+packages, so install the same version into an empty folder. The registry serves a global install
+the same tarball.
+
+```bash
+mkdir pagestone-check && cd pagestone-check
+npm install pagestone@<version>
+npm audit signatures --json --include-attestations
+```
+
+In its `verified` list, the entry with `"name": "pagestone"` must have `attestations.provenance`.
+The list holds every dependency too, so search for that name. Without the options, npm prints only
+how many packages have a verified attestation; a package without one is not counted and fails
+nothing.
 
 ## A first request { #a-first-request }
 
