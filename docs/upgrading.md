@@ -23,21 +23,6 @@ and the server download nothing unless `browser.autoInstall` is set; they fail w
 its own folder once the new one is installed. The container image brings the matching build with
 each release.
 
-A browser that `pagestone install-browser` put into Playwright's shared folder before Pagestone had
-a folder of its own is not used or removed any more. If no other tool needs it, remove its
-`chromium_headless_shell-*` folder from `~/.cache/ms-playwright` (Linux),
-`~/Library/Caches/ms-playwright` (macOS) or `%LOCALAPPDATA%\ms-playwright` (Windows): about 200 MiB.
-
 ## Releases
 
 No release has a breaking change yet.
-
-<!-- The first break adds a section "In the next release { #next }" above the releases; RELEASING.md
-says how a release renames it. Each break looks like this:
-
-### The request field `oldField` is now `newField`
-
-Who is affected: callers that send `oldField`.
-
-What to do: send `newField` instead.
--->
