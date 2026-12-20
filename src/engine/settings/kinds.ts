@@ -1,6 +1,6 @@
 // The kinds of the operator's settings: what each kind holds, its default and its environment
-// variable. The table of every setting is settings.ts, which checks nothing; check.ts checks a value
-// of each kind.
+// variable, and which of them are paths. The table of every setting is settings.ts, which checks
+// nothing; check.ts checks a value of each kind.
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 
@@ -65,9 +65,9 @@ interface SignInListSetting extends SettingBase {
 }
 
 /**
- * A setting that names a folder by its absolute path. Its default is empty, which `unset` says in
- * words: jobs.dir then makes a new folder under the system's temporary folder at each start, and
- * templates.dir offers only the built-in templates.
+ * A setting that names a folder by its path. Its default is empty, which `unset` says in words:
+ * jobs.dir then makes a new folder under the system's temporary folder at each start, and
+ * templates.dir offers only the built-in templates. A relative path is resolved (pathSetting).
  */
 interface FolderSetting extends SettingBase {
   readonly kind: "folder";
@@ -86,8 +86,8 @@ export interface ChoiceSetting extends SettingBase {
 }
 
 /**
- * A setting that is a list of absolute paths or of host names. A variable separates them: paths by
- * the system's path delimiter, as PATH does, host names by commas.
+ * A setting that is a list of paths or of host names. A variable separates them: paths by the
+ * system's path delimiter, as PATH does, host names by commas.
  */
 export interface NamesSetting extends SettingBase {
   readonly kind: "names";
@@ -119,6 +119,8 @@ export interface LineSetting extends SettingBase {
   readonly maxLength: number;
   /** Whether `none` switches it off. */
   readonly off: boolean;
+  /** Whether it names a file, such as the branding's logo, whose relative path check.ts resolves. */
+  readonly path?: boolean;
   /** The value as it is used, or the problem with it; the problem never quotes the value. */
   readonly check: (value: string) => { value: string } | { wrong: string };
 }
@@ -150,3 +152,15 @@ export type SettingValue =
   | readonly string[]
   | readonly TokenEntry[]
   | readonly IssuerEntry[];
+
+/**
+ * Whether `setting` names a file or a folder. check.ts resolves a relative value of it, from the
+ * configuration file's folder or the working folder.
+ */
+export function pathSetting(setting: Setting): boolean {
+  return (
+    setting.kind === "folder" ||
+    (setting.kind === "names" && setting.of === "path") ||
+    (setting.kind === "line" && setting.path === true)
+  );
+}

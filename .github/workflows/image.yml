@@ -7,8 +7,8 @@
 # <major>.<minor> and latest to it, and scans it (image-publish.yml). <version> stays the image
 # that was released. A week without a rebuild scans the published <major>.<minor> instead, so
 # every week scans what operators pull. Runs from main only, in the environment "ghcr-rebuild",
-# which has no reviewers, and only while the repository variable IMAGE_RELEASE_ENABLED is "true"
-# (RELEASING.md). A failed rebuild or scan opens an issue, or comments on the open one.
+# and only while the repository variable IMAGE_RELEASE_ENABLED is "true" (RELEASING.md). A failed
+# rebuild or scan opens an issue, or comments on the open one.
 name: Image rebuild
 
 on:
@@ -156,8 +156,8 @@ jobs:
     uses: ./.github/workflows/image-check.yml
     with:
       ref: ${{ needs.changes.outputs.tag }}
-      # a rebuild with Debian's fixes beats the published image even when a finding is left: the
-      # scan after the push fails on it, and that calls for a patch release
+      # a finding left in the rebuild is in the published image too: the scan after the push
+      # reports it (image-publish.yml), and it calls for a patch release
       scan-blocks: false
 
   publish:

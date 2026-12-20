@@ -40,7 +40,7 @@ export interface McpCaller {
 
 /** The problem of `error` as a tool result carries it, with Retry-After as retryAfterSeconds. */
 function toolProblem(error: unknown, routes: Routes): ToolProblem {
-  const problem = problemOfError(error, routes.branding);
+  const problem = problemOfError(error, routes.settings.branding);
   const retry = error instanceof HttpProblem ? error.headers["retry-after"] : undefined;
   const hint =
     error instanceof JobTimeoutError

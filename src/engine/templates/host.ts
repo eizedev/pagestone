@@ -3,7 +3,13 @@
 // sees what an earlier one left behind. The data reaches the worker only by structured clone.
 import { Worker } from "node:worker_threads";
 import { checkTimeout } from "../job.ts";
-import { TemplateError, type TemplateErrorCode, type TemplatePosition } from "./limits.ts";
+import { TEMPLATE_FIELDS, type TemplateField } from "./catalogue.ts";
+import {
+  TemplateError,
+  type TemplateErrorCode,
+  type TemplateErrorOptions,
+  type TemplatePosition,
+} from "./limits.ts";
 import type { WorkerJob } from "./setup.ts";
 
 // Node.js runs the .ts sources as they are; the package holds the compiled .js beside this file
@@ -27,7 +33,7 @@ const MESSAGES: Record<Exclude<TemplateErrorCode, "template-unknown">, string> =
 export function templateError(
   code: Exclude<TemplateErrorCode, "template-unknown">,
   position?: TemplatePosition,
-  options?: ErrorOptions,
+  options?: TemplateErrorOptions,
 ): TemplateError {
   return new TemplateError(code, MESSAGES[code], position, options);
 }
@@ -41,15 +47,21 @@ function positionOf(value: unknown): TemplatePosition | undefined {
     : undefined;
 }
 
+/** A missing variable from the worker, kept only when it is a field of the contracts. */
+function fieldOf(value: unknown): TemplateField | undefined {
+  return TEMPLATE_FIELDS.find((field) => field === value);
+}
+
 /** The worker's answer, read as untrusted: a template must not be able to forge another shape. */
 function settle(answer: unknown): string | TemplateError {
   if (typeof answer === "object" && answer !== null) {
     if (Object.hasOwn(answer, "html") && typeof (answer as { html: unknown }).html === "string") {
       return (answer as { html: string }).html;
     }
-    const { code, position } = answer as { code?: unknown; position?: unknown };
+    const { code, position, variable } = answer as Record<string, unknown>;
     if (typeof code === "string" && Object.hasOwn(MESSAGES, code)) {
-      return templateError(code as keyof typeof MESSAGES, positionOf(position));
+      const field = fieldOf(variable);
+      return templateError(code as keyof typeof MESSAGES, positionOf(position), { field });
     }
   }
   return templateError("template-crash");
