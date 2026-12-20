@@ -92,7 +92,8 @@ report's title into the page header this way:
 A template is a set of Liquid files: one it starts with and its partials. `include`, `render` and
 `layout` name a partial of the same template, without quotes: `{% include header %}`. The name is
 the file's name as written, never a path and never a value from the data. A template reads no file
-from the disk.
+from the disk. Its output starts with `<!doctype html>`, with nothing but white space before it: a
+comment there makes the page print in quirks mode ([the print page](printing.md#the-print-page)).
 
 A template takes every colour, font, size and distance from the
 [design tokens](design-tokens.md) as CSS custom properties, such as
@@ -127,7 +128,11 @@ CSS makes rows lower must leave it out; its pages are then counted only while pr
 The setting `templates.dir`, or the variable `PAGESTONE_TEMPLATES_DIR`, names a folder with the
 operator's own templates ([configuration](../reference/configuration.md#the-templates)). Each folder
 in it is one template, and a request picks it by the folder's name. The command line, the REST
-server and MCP offer them beside the built-in ones. A template is a folder like this:
+server and MCP offer them beside the built-in ones. The server reads the folder once at its start.
+In the [container image](../getting-started/container.md#what-the-compose-file-sets), mount it
+read-only, such as `/srv/pagestone/templates:/templates:ro`, with
+`PAGESTONE_TEMPLATES_DIR: /templates`; the container's user 10001 must be able to read its files.
+A template is a folder like this:
 
 ```text
 templates/

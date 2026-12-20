@@ -50,6 +50,19 @@ const DOING: Record<JobStep, string> = {
   print: "printing the PDF",
 };
 
+/**
+ * The states of a job of the REST server, as its status says them over REST and MCP: waiting,
+ * rendering, and the three ends.
+ */
+export const JOB_STATES = Object.freeze([
+  "queued",
+  "running",
+  "succeeded",
+  "failed",
+  "cancelled",
+] as const);
+export type JobState = (typeof JOB_STATES)[number];
+
 /** Every step, in the order a job runs them. */
 export const JOB_STEPS = Object.keys(DOING) as readonly JobStep[];
 

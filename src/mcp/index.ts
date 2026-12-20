@@ -4,6 +4,7 @@ export { createMcpHttp, ENVELOPE, ENVELOPE_BYTES, refusedHeaders } from "./http.
 export { checkRequest } from "./request.ts";
 export { TOOLS } from "./definitions.ts";
 export { mcpServerOf, TOOL_SCOPE } from "./tools.ts";
+export { validity } from "./service.ts";
 export type {
   JobStatus,
   McpJobs,

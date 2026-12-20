@@ -8,6 +8,7 @@ import { DRAFT } from "../schema/build.ts";
 import { MEASURED_IN } from "./ceilings.ts";
 import { UNBOUNDED } from "./define.ts";
 import { pathSetting } from "./kinds.ts";
+import { MEANINGS } from "./meanings.ts";
 import { SETTINGS, type IntegerSetting, type Setting } from "./settings.ts";
 
 export const CONFIG_FILE = "config-1.json";
@@ -18,6 +19,12 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
     "The limits of a render: the size of a request, its time, the print budget and the limits of each block.",
   "limits.budget": "The print budget: what a whole report may print, over all its blocks.",
   "limits.block": "The limits of each block. Leave one out to keep a template's own value.",
+  "limits.data": "The limits of each data set, and of all data sets of a request together.",
+  "limits.text": "The limits of each text block of Markdown or HTML.",
+  "limits.diagram": "The limits of each diagram block.",
+  "limits.chart": "The limits of each chart block.",
+  "limits.concurrency":
+    "How many renders the REST server runs at once, and how many requests may wait for one.",
   server:
     "How the REST server listens: its port, its address and whether it may go without sign-in.",
   jobs: "The jobs of the REST server: their time limit, how long and where their PDFs are kept, and how many there may be.",
@@ -27,8 +34,9 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   webhooks:
     "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
   render:
-    "How every render answers what looks poor: from which level it fails instead of printing.",
-  browser: "Whether a missing print browser is installed without asking.",
+    "How every render answers what looks poor: from which level it fails instead of printing, and whether its problems name columns and data sets.",
+  browser:
+    "Whether a missing print browser is installed without asking, and the sandbox it prints in.",
   branding: "The name, links and texts people see in place of the defaults.",
   locale:
     "The operator's locale defaults for every render. A request's own locale settings come first.",
@@ -154,21 +162,33 @@ function namesLeaf(setting: Extract<Setting, { kind: "names" }>, description: st
   };
 }
 
+/** A list of the sign-in, set only in the file: the static tokens or the issuers. */
+function signInLeaf(setting: Extract<Setting, { kind: "tokens" | "issuers" }>): Node {
+  return {
+    type: "array",
+    description: `${meaningOf(setting.key)} Set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.`,
+    ...(setting.kind === "tokens"
+      ? { items: TOKEN_ENTRY }
+      : { items: ISSUER_ENTRY, maxItems: ISSUER_LIMITS.issuers }),
+  };
+}
+
+/** What a setting does (meanings.ts); a TypeError for a key without one, which the schema test catches. */
+function meaningOf(key: string): string {
+  const meaning = MEANINGS[key];
+  if (meaning === undefined)
+    throw new TypeError(`The setting ${key} has no meaning in meanings.ts.`);
+  return meaning;
+}
+
 /** One setting as a property of its kind, with its default. */
 function leaf(setting: Setting): Node {
-  if (setting.kind === "tokens" || setting.kind === "issuers") {
-    return {
-      type: "array",
-      description: `The setting ${setting.key}, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.`,
-      ...(setting.kind === "tokens"
-        ? { items: TOKEN_ENTRY }
-        : { items: ISSUER_ENTRY, maxItems: ISSUER_LIMITS.issuers }),
-    };
-  }
-  const description =
+  if (setting.kind === "tokens" || setting.kind === "issuers") return signInLeaf(setting);
+  const where =
     setting.variable === null
-      ? `The setting ${setting.key}, set only in this file.`
-      : `The setting ${setting.key}; the environment variable ${setting.variable} wins over it.`;
+      ? "Set only in this file."
+      : `The environment variable ${setting.variable} wins over this file.`;
+  const description = `${meaningOf(setting.key)} ${where}`;
   switch (setting.kind) {
     case "integer":
       return {
@@ -232,6 +252,13 @@ function property(setting: Setting): Node {
   return pathSetting(setting) ? { ...node, description: `${node.description} ${RELATIVE}` } : node;
 }
 
+/** The description of a group; a TypeError for a group without one, which the schema test catches. */
+function groupText(key: string): string {
+  const text = GROUP_TEXT[key];
+  if (text === undefined) throw new TypeError(`The group ${key} has no description in schema.ts.`);
+  return text;
+}
+
 /** The object of the group `key`, its groups and settings nested as their keys are. */
 function group(key: string): Node {
   const properties: Record<string, Node> = {};
@@ -242,7 +269,7 @@ function group(key: string): Node {
   }
   return {
     type: "object",
-    description: GROUP_TEXT[key] ?? key,
+    description: groupText(key),
     additionalProperties: false,
     properties,
   };

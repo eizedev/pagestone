@@ -24,7 +24,7 @@ export interface KpiBlock {
   type: "kpi";
   label: string;
   value: DecimalValue;
-  format?: NumberFormatSpec;
+  number?: NumberFormatSpec;
   target?: { value: DecimalValue; label: string; better?: "higher" | "lower" };
 }
 

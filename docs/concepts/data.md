@@ -92,7 +92,10 @@ CSV data follows [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180).
 | Values | text, as written, spaces included, unless the column's type is declared |
 
 Excel saves UTF-8 with "CSV UTF-8". Its "CSV" in a German or Swiss locale uses `;` and the
-computer's own encoding: save as UTF-8 and name the delimiter.
+computer's own encoding: save as UTF-8 and name the delimiter. Data read with the wrong delimiter
+prints as one column of whole lines. When another delimiter splits its first two rows alike, it
+prints with the warning [`data-delimiter`](../reference/problems.md#data-delimiter). When a later row
+splits into more values, the `data-shape` error names the delimiter the first row holds.
 
 ## Types
 
@@ -171,10 +174,10 @@ nesting. So JSON over a limit, or with a nested value, is refused before it take
 An error has a code and a message that says in plain words what was refused and where: the row,
 the CSV line and the column, by number. Its `path` names the data set in the request, such as
 `/data/1`; it is `/data` for all data sets together, and empty for the time zone. Neither the
-message nor the error holds a value from the data. By default, they hold no column name and no
-data set name either: all of them can be customer data, and messages reach logs. The operator's
-setting `render.namesInProblems` adds the names, never a value
-([names in problems](../reference/problems.md#names-in-problems)).
+message nor the error holds a value from the data; a message may name one of the four delimiters.
+By default, they hold no column name and no data set name either: all of them can be customer
+data, and messages reach logs. The operator's setting `render.namesInProblems` adds the names,
+never a value ([names in problems](../reference/problems.md#names-in-problems)).
 
 The [problems](../reference/problems.md#data) page lists every code with what it means and what
 to do.

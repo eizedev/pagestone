@@ -4,8 +4,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PdfEngineError } from "../../src/engine/index.ts";
-import { invoice, linesOf, settle, started } from "./helpers.ts";
+import { waitFor } from "../wait.ts";
+import { invoice, linesOf, linesUntilNow, started, type Started } from "./helpers.ts";
 import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
+
+/** The `job` lines once `count` finished jobs wrote theirs, which follows the job's new state. */
+const jobLines = (running: Started, count: number) =>
+  waitFor(`${String(count)} job lines`, () => {
+    const lines = linesOf(running).filter((line) => line.event === "job");
+    return lines.length >= count && lines;
+  });
 
 test("a job's requests and its end are logged with its id and nothing of the request", async () => {
   const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
@@ -15,8 +23,8 @@ test("a job's requests and its end are logged with its id and nothing of the req
     await until(running, id, "succeeded");
     const unknown = "AAAAAAAAAAAAAAAAAAAAAA";
     await (await fetch(new URL(`/v1/jobs/${unknown}`, running.server.url))).text();
-    await settle();
-    const lines = linesOf(running);
+    await jobLines(running, 1);
+    const lines = await linesUntilNow(running, 0);
     const created = lines.find((line) => line.route === "POST /v1/jobs");
     assert.equal(created?.jobId, id);
     assert.equal(created.status, 202);
@@ -51,11 +59,10 @@ test("a job past its time limit is logged with the step that ran out of time", a
     const held = holdPrints(running.engine);
     const { id } = (await (await create(running)).json()) as Status;
     await held.printing();
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    // the print never ends: the job fails once its 2 s are up
     const status = await until(running, id, "failed");
     assert.deepEqual([status.problem?.code, status.problem?.step], ["job-timeout", "print"]);
-    await settle();
-    const job = linesOf(running).find((line) => line.event === "job");
+    const [job] = await jobLines(running, 1);
     assert.deepEqual([job?.code, job?.step, job?.path], ["job-timeout", "print", undefined]);
   } finally {
     await running.server.close();
@@ -73,8 +80,7 @@ test("a failed job is logged at the level of its problem, a cancelled one at inf
     await held.printing();
     await fetch(new URL(`/v1/jobs/${cancelled.id}`, running.server.url), { method: "DELETE" });
     await until(running, cancelled.id, "cancelled");
-    await settle();
-    const jobs = linesOf(running).filter((line) => line.event === "job");
+    const jobs = await jobLines(running, 2);
     assert.deepEqual(
       jobs.map(({ jobId, level, state, outcome, code }) => [jobId, level, state, outcome, code]),
       [
