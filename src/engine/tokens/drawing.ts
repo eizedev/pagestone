@@ -1,7 +1,8 @@
 // The checks of the design values a drawing reads: a chart (charts/theme.ts) or a diagram
 // (diagram/theme.ts). A design is input, and only a plain colour, a plain length or a plain font
 // name goes into a drawing's SVG. Each kind of drawing refuses a value with an error of its own.
-import { cssPixels, type DimensionUnit } from "./values.ts";
+import { readDimension } from "./css.ts";
+import { cssPixels } from "./values.ts";
 
 /**
  * The place of the token `name`, such as `color.chart.1`, in a request: `/tokens/tokens/color/chart/1`,
@@ -17,7 +18,7 @@ export type Refuse = (message: string, name?: string) => never;
 export interface DesignChecks {
   /** A colour as six-digit hex; a colour with alpha is refused. */
   readonly colour: (value: unknown, name: string) => string;
-  /** A length in CSS pixels, from px, pt or mm, up to MOST_PX. */
+  /** A length in CSS pixels, from any unit a dimension token takes, from 0 up to MOST_PX. */
   readonly pixels: (value: unknown, name: string) => number;
   /** A font family list in CSS, each name checked and quoted with single quotes. */
   readonly family: (value: unknown, name: string) => string;
@@ -50,14 +51,12 @@ export function designChecks(drawing: string, refuse: Refuse): DesignChecks {
       return refuse(`${name} is not a colour ${drawing} can use.`, name);
     },
     pixels(value, name) {
-      const match =
-        typeof value !== "string" ? null : /^(\d{1,4}(?:\.\d{1,4})?)(px|pt|mm)$/.exec(value);
-      const px = match
-        ? cssPixels({ value: Number(match[1]), unit: match[2] as DimensionUnit })
-        : Infinity;
-      return px <= MOST_PX
+      // a negative length, which no drawing uses, counts as none
+      const length = readDimension(value);
+      const px = length === undefined ? Infinity : cssPixels(length);
+      return px >= 0 && px <= MOST_PX
         ? px
-        : refuse(`${name} must be a length in px, pt or mm, up to ${String(MOST_PX)}px.`, name);
+        : refuse(`${name} must be a length from 0 to ${String(MOST_PX)}px.`, name);
     },
     family(value, name) {
       if (typeof value !== "string") return refuse(`${name} must be text.`, name);
