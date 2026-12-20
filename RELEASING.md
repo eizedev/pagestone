@@ -11,8 +11,11 @@ The maintainer releases Pagestone. A release is the npm package `pagestone` and 
   the tag. The npm package is published through trusted publishing with provenance, without a
   stored token, and goes live only after the maintainer approves it with two-factor
   authentication. The image is signed with cosign and carries provenance and an SBOM.
-- **Docs.** The [docs site](https://pagestone.dev) is published from the release tag, so it
-  describes the version people install, not main.
+- **Docs and announcement.** Publishing the GitHub release of the tag publishes the
+  [docs site](https://pagestone.dev) from that tag, so it describes the version people install,
+  not main. It also links the release to a discussion in
+  [Announcements](https://github.com/eizedev/pagestone/discussions/categories/announcements)
+  ([announce workflow](.github/workflows/announce.yml)).
 - **Fixes.** A version that is live on npm is never replaced. A bad one is deprecated, and the fix
   comes as the next patch release.
 
