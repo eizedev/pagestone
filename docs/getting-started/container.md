@@ -1,6 +1,6 @@
 ---
 title: Container image
-description: Build and run the Pagestone container image - the REST server with its port and health check, or the command line, hardened with a read-only root, no capabilities and a seccomp profile for Chromium's sandbox - and what the host needs.
+description: Run the published Pagestone container image, or build it from a checkout - the REST server with its port and health check, or the command line, hardened with a read-only root, no capabilities and a seccomp profile for Chromium's sandbox - and what the host needs.
 ---
 
 # Container image
@@ -11,25 +11,34 @@ Chrome Headless Shell. It downloads nothing when it runs. It runs the
 [REST server](../reference/rest-api.md), `pagestone-server`; the
 [command line](../reference/cli.md) runs in it with `--entrypoint pagestone`.
 
-Each release publishes the image ([published images](#published-images)). The commands below
-build it from a checkout with the repository's Compose file, which also runs it hardened:
+Each release publishes the image as `ghcr.io/eizedev/pagestone`
+([published images](#published-images)). The repository's Compose file runs it hardened, with the
+seccomp profile beside it, so fetch both with the release's tag, then the image:
 
 ```bash
-git clone https://github.com/eizedev/pagestone.git
+git clone --depth 1 --branch v0.1.0 https://github.com/eizedev/pagestone.git
 cd pagestone
+docker pull ghcr.io/eizedev/pagestone:0.1
+docker tag ghcr.io/eizedev/pagestone:0.1 pagestone
 export PAGESTONE_REPORTS=../examples
-docker compose --file docker/compose.yaml build
 docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
 curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
   render /reports/report.json > report.pdf
 ```
 
-The first command after `build` starts the server and waits until it is healthy, for up to 2
-minutes. A server that does not start keeps restarting rather than exiting, so without the time
-limit the command could wait for ever. The second sends it a request from the host, and the last
-prints with the command line instead.
-`docker compose --file docker/compose.yaml down` stops the server.
+The Compose file and the `docker run` examples on this page name the image `pagestone`, so the
+tag gives the published image that name. `up` starts the server and waits until it is healthy,
+for up to 2 minutes. A server that does not start keeps restarting rather than exiting, so without
+the time limit the command could wait for ever. `curl` sends it a request from the host, and the
+last command prints with the command line instead.
+`docker compose --file docker/compose.yaml down` stops the server. To take a newer image of 0.1,
+pull and tag it again, then run `up` again.
+
+To build the image from the checkout instead, such as for the state of `main`, clone without
+`--depth 1 --branch v0.1.0` and run `docker compose --file docker/compose.yaml build` in place of
+`docker pull` and `docker tag`. Check a published image's signature before you run it
+([published images](#published-images)).
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
@@ -228,7 +237,7 @@ What you set:
   `PAGESTONE_TEMPLATES_DIR: /templates`. The user 10001 must be able to read its files. The server
   reads it once at its start.
 
-Without Compose, `docker run` takes the same settings, with the image built above:
+Without Compose, `docker run` takes the same settings, with the image `pagestone` from above:
 
 ```bash
 docker run --rm --user 10001:10001 --read-only \

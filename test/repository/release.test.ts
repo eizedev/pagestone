@@ -189,3 +189,13 @@ test("the package exports no JavaScript module: they are not public interface", 
   // dist/ can be imported; the commands of bin are the way in
   assert.deepEqual(manifest.exports, { "./package.json": "./package.json" });
 });
+
+test("the container page runs the image and the files of the version's minor line", () => {
+  // the docs site follows releases, so its commands name the line people install; before the first
+  // release, that is 0.1
+  const line = manifest.version === "0.0.0" ? "0.1" : manifest.version.replace(/\.\d+$/, "");
+  const escaped = line.replace(".", "\\.");
+  const page = readFileSync(new URL("docs/getting-started/container.md", root), "utf8");
+  assert.match(page, new RegExp(`docker pull ghcr\\.io/eizedev/pagestone:${escaped}\\n`));
+  assert.match(page, new RegExp(`--branch v${escaped}\\.\\d+ `));
+});
