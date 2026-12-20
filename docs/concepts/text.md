@@ -24,7 +24,10 @@ In the built-in templates, the headings of a text print below the section's titl
 - `###` to `######` print in the body's size.
 
 A table looks like a [table block](../reference/blocks.md#table), with a rule under its header,
-and keeps the alignment of its columns. A code block stands on `color.surface.subtle`.
+and keeps the alignment of its columns. A code block stands on `color.surface.subtle`. A quote
+(`>` in Markdown, `blockquote` in HTML) has a rule in `color.line.strong` at its start. A link
+prints in `color.accent` and underlined, so it reads as a link in grey too; a link that lost its
+address prints as plain text.
 
 ## Markdown
 
