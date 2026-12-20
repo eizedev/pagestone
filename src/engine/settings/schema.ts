@@ -232,14 +232,20 @@ function leaf(setting: Setting): Node {
 function textLeaf(setting: Extract<Setting, { kind: "line" }>, description: string): Node {
   const allowed = setting.allowed.replaceAll("`", "");
   const off = setting.off ? '; "none" or null for none' : "";
+  // a default that holds only while branding.name is Pagestone stays in `default`, out of the words
   const unset =
-    setting.default === null && setting.unset !== "none" ? ` Without it: ${setting.unset}.` : "";
+    setting.nameDefault !== undefined
+      ? " None once branding.name is set to another name."
+      : setting.default === null && setting.unset !== "none"
+        ? ` Without it: ${setting.unset}.`
+        : "";
+  const fallback = setting.nameDefault ?? setting.default;
   return {
     type: setting.off ? ["string", "null"] : "string",
     description: `${description} ${allowed[0]?.toUpperCase() ?? ""}${allowed.slice(1)}${off}.${unset}`,
     ...(setting.off ? {} : { minLength: 1 }),
     maxLength: setting.maxLength,
-    ...(setting.default === null ? {} : { default: setting.default }),
+    ...(fallback === null ? {} : { default: fallback }),
   };
 }
 

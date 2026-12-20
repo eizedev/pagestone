@@ -721,7 +721,7 @@
         },
         "docsUrl": {
           "type": ["string", "null"],
-          "description": "The base of every docs link, in the help and in errors. The environment variable PAGESTONE_BRANDING_DOCS_URL wins over this file. An http: or https: address that ends with /, without a query, a fragment or a user; \"none\" or null for none.",
+          "description": "The base of every docs link, in the help and in errors. The environment variable PAGESTONE_BRANDING_DOCS_URL wins over this file. An http: or https: address that ends with /, without a query, a fragment or a user; \"none\" or null for none. None once branding.name is set to another name.",
           "maxLength": 2000,
           "default": "https://pagestone.dev/"
         },
@@ -744,7 +744,7 @@
         },
         "support": {
           "type": ["string", "null"],
-          "description": "One line that says where to get help, under the command line's help and after an unexpected error. The environment variable PAGESTONE_BRANDING_SUPPORT wins over this file. One line of at most 200 characters; \"none\" or null for none.",
+          "description": "One line that says where to get help, under the command line's help and after an unexpected error. The environment variable PAGESTONE_BRANDING_SUPPORT wins over this file. One line of at most 200 characters; \"none\" or null for none. None once branding.name is set to another name.",
           "maxLength": 200,
           "default": "Questions and bugs: https://github.com/eizedev/pagestone/issues"
         },
