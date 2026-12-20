@@ -33,8 +33,8 @@ at a product they do not know.
 - With `branding.name` unset or `Pagestone`, `branding.docsUrl` and `branding.support` default to
   Pagestone's site and tracker, as before.
 - With any other name, both default to none. An operator who wants links sets them.
-- The configuration's JSON Schema gives Pagestone's links as the `default` of both, and its
-  descriptions say only that they are none under another name, as 0005 asks.
+- The configuration's JSON Schema gives Pagestone's links as the `default` of both. Its
+  descriptions say only that they are none under another name, so they name no product (0005).
 - The other branding settings keep their defaults. The JSON Schemas' base URL stays Pagestone's,
   as [branding](../reference/branding.md#removing-the-name-completely) explains.
 
@@ -43,3 +43,5 @@ at a product they do not know.
 - Good: setting the name alone removes every link to Pagestone that callers see.
 - Bad: an operator who renamed the service and wants Pagestone's docs linked sets `docsUrl`
   explicitly.
+- Bad: an editor that fills in a schema's `default` writes Pagestone's links into the file of a
+  renamed service.
