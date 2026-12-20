@@ -1,8 +1,8 @@
 // The checks of a design from outside that a JSON Schema cannot make: the type a token gets from
 // its group or its alias target, aliases that point nowhere or in a circle, two names that become
 // one CSS property, also with a token of the default design, a token where the default design has
-// a group or inside one of its tokens, the number of tokens, and the rules
-// for the tokens the templates read (rules.ts). They run after the token schema passed, so every
+// a group or inside one of its tokens, the number of tokens, and the rules for the tokens the
+// templates read (rules.ts). They run after the token schema passed, so every
 // value already has one of the shapes of values.ts.
 import { cssName } from "./css.ts";
 import type { TokenGroup } from "./dtcg.ts";
@@ -63,7 +63,12 @@ function pathOverlap(path: readonly string[]): TokenIssue | undefined {
     if (above === undefined || !("token" in above)) continue;
     const token = path.slice(0, end).join(".");
     const message = `The default design's ${token} is a token, so it holds no tokens`;
-    return { path, code: "tokenPath", message, hint: "Give the token a path of its own." };
+    return {
+      path,
+      code: "tokenPath",
+      message,
+      hint: `Give it a name of its own, such as brand.${path.at(-1) ?? ""}.`,
+    };
   }
   return undefined;
 }

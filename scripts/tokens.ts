@@ -84,7 +84,8 @@ export async function generate(): Promise<Record<keyof typeof GENERATED, string>
   return {
     css: await format(css, { ...options, parser: "css" }),
     ts: await format(ts, { ...options, parser: "typescript" }),
-    page: await format(page, { ...options, parser: "markdown" }),
+    // no Prettier for Markdown (.prettierignore): the table stays unpadded, as on the other pages
+    page,
   };
 }
 
