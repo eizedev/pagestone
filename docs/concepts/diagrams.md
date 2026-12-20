@@ -92,10 +92,6 @@ reaches the report.
 | The [SVG check](svg.md) takes the SVG in Node.js, after bounding its nesting and size. It takes the image's size only from its `viewBox`, and refuses comments and declarations, scripts, HTML, links, animation, event handlers, addresses other than `#` and escapes in CSS. It also refuses a drawing that would cost Chromium too much to print | markup that Mermaid let through, or a page that was taken over |
 | The SVG goes into the report as an `<img>` with a `data:` address, never inline | scripts and styles of the SVG reaching the report |
 
-Code that calls the engine's `renderPdf` passes the Chromium engine twice: as the `engine` that
-prints and as the `mermaid` option that draws. A report with a diagram fails without the second.
-The command line does both.
-
 Mermaid runs with its strictest security level and without HTML labels. Each layer catches something
 the others miss. The tests in `test/engine/pdf/` and `test/engine/diagram/` attack each of them.
 
