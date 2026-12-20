@@ -2,7 +2,7 @@
 
 Pagestone is a self-hosted report engine. Content (data, text, pictures), a description of the
 report (the report schema) and a design (design tokens, a template) go in; a branded multi-page
-PDF comes out, through REST, a command line and MCP. It will ship as one npm package, `pagestone`,
+PDF comes out, through REST, a command line and MCP. It ships as one npm package, `pagestone`,
 and a container image, written in TypeScript on Node.js 26.
 
 Read [PRODUCT.md](PRODUCT.md) before you plan or build anything. It says what Pagestone is, who it
@@ -212,7 +212,7 @@ code to come.
   contributors do: [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits).
 - Describe a change people see on the one page that owns its topic. Rewrite that page's section
   instead of adding a paragraph beside the old one.
-- Check the overview pages (README, PRODUCT.md, the docs start page once it exists). Correct what
+- Check the overview pages (README, PRODUCT.md, the docs start page `docs/index.md`). Correct what
   the change made false; link instead of copying.
 - Public text is plain English: the important point first, one statement per sentence, no emojis.
 
