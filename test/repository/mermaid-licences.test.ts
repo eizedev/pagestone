@@ -32,8 +32,25 @@ test("the package carries a licence for each package inside Mermaid's build, in 
     const version = p.version || "(version not named in the build)";
     assert.match(text, new RegExp(`^${escape(`${p.name} ${version}`)}, `, "m"), p.name);
   }
-  // the version as the map names it, read here apart from the writer
-  const map = readFileSync(join(nodeModules, "mermaid/dist/mermaid.min.js.map"), "utf8");
+  // every package and version the map names by its pnpm path, read here apart from the writer
+  const map = (
+    JSON.parse(readFileSync(join(nodeModules, "mermaid/dist/mermaid.min.js.map"), "utf8")) as {
+      sources: string[];
+    }
+  ).sources.join("\n");
+  const named = new Set(
+    [...map.matchAll(/\.pnpm\/[^/]+\/node_modules\/((?:@[^/]+\/)?[^/]+)\//g)].map((m) => m[0]),
+  );
+  assert.ok(named.size > 50, `${String(named.size)} packages`);
+  for (const path of named) {
+    const [, store = "", name = ""] = /\.pnpm\/([^/]+)\/node_modules\/(.+)\/$/.exec(path) ?? [];
+    const version = store.slice(name.length + 1).split("_")[0] ?? "";
+    assert.match(text, new RegExp(`^${escape(`${name} ${version}`)}, `, "m"), path);
+  }
+  // a scoped package, and a package the build holds in two versions
+  assert.match(text, /^@braintree\/sanitize-url \d/m);
+  assert.match(text, /^d3-array 2\./m);
+  assert.match(text, /^d3-array 3\./m);
   const elkjs = /\.pnpm\/elkjs@([^/_]+)\//.exec(map)?.[1] ?? "";
   // elkjs, used under the Eclipse Public License, which asks where its source is
   assert.match(
@@ -114,7 +131,7 @@ test("a copy of another major version gives no licence text", (t) => {
     "a/package.json": manifest("a", "2.0.0", "ISC"),
     "a/LICENSE": "ISC text",
   });
-  assert.throws(() => mermaidLicences(dir), /holds a, whose licence text is unknown/);
+  assert.throws(() => mermaidLicences(dir), /holds a 1\.0\.0, and no copy of that release line/);
 });
 
 test("a copy of the same major version gives its text, and says so", (t) => {
@@ -133,7 +150,7 @@ test("an installed package without a licence file stops the build", (t) => {
   const dir = fixture(t, [store("a", "1.0.0")], {
     "a/package.json": manifest("a", "1.0.0", "MIT"),
   });
-  assert.throws(() => mermaidLicences(dir), /a has no licence file/);
+  assert.throws(() => mermaidLicences(dir), /a 1\.0\.0 has no licence file/);
 });
 
 test("a stored licence text of another version stops the build", (t) => {

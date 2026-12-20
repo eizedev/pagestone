@@ -53,6 +53,5 @@ little on other systems.
 
 The package carries its own builds of Mermaid and ECharts, so it does not install either as a
 dependency. Their licences, with those of the libraries their builds hold, are beside them in the
-installed package, in `node_modules/pagestone/dist/vendor/`; Mermaid's are in
-`mermaid/THIRD_PARTY_LICENSES.txt` there.
+installed package's `dist/vendor/` folder; Mermaid's are in `mermaid/THIRD_PARTY_LICENSES.txt` there.
 The image's size is measured by CI's `image` job on Linux.

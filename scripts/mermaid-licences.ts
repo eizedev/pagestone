@@ -110,17 +110,21 @@ function sourcesOf(map: string): string[] {
   return (readJson(map) as { sources: string[] }).sources;
 }
 
-/** What to do when the licence list stops the build, said once for every error. */
-const FIX = "scripts/mermaid-licences.ts says in its header how the list is made and what to add";
+/** Where the errors below send a maintainer: the header says how the list is made. */
+const HEADER = "(scripts/mermaid-licences.ts, header)";
 
 function unknownSource(map: string, source: string): Error {
-  return new Error(`${map} names ${source}, which is in no package the licence list knows. ${FIX}`);
+  return new Error(
+    `${map} names ${source}, which lies in no package. Teach bundledPackages() which package ` +
+      `this kind of path belongs to, and give that package a licence text ${HEADER}.`,
+  );
 }
 
-/** The kind of a parser chunk, its file name without the hash: info-5BNCTR6C.mjs is info. */
+/** The kinds of parser chunks, each file name without its hash (info-5BNCTR6C.mjs is info). */
 function chunkKinds(files: string[]): string {
   const kinds = files.map((f) => (f.split("/").pop() ?? "").replace(/(-[A-Z0-9]{8})?\.mjs$/, ""));
-  return [...new Set(kinds)]
+  // every chunk counts, so one chunk more on either side stops the build too
+  return kinds
     .filter((k) => k !== "mermaid-parser.core")
     .sort()
     .join(" ");
@@ -142,7 +146,7 @@ function parserPackages(nodeModules: string, bundled: string[], add: (p: Bundled
   if (chunkKinds(installed) !== chunkKinds(bundled))
     throw new Error(
       `Mermaid's build holds parser chunks (${chunkKinds(bundled)}) other than the installed ` +
-        `parser's (${chunkKinds(installed)}). ${FIX}`,
+        `parser's (${chunkKinds(installed)}): install the parser release Mermaid was built with ${HEADER}.`,
     );
   for (const file of readdirSync(chunks)
     .filter((f) => f.endsWith(".map"))
@@ -256,7 +260,11 @@ function fromInstalled(p: Bundled, copies: Installed[]): Entry | undefined {
     copies.find((c) => releaseLine(c.version) === releaseLine(p.version));
   if (!copy) return undefined;
   const files = licenceFiles(copy.dir);
-  if (files.length === 0) throw new Error(`${p.name} has no licence file to carry. ${FIX}`);
+  if (files.length === 0)
+    throw new Error(
+      `${p.name} ${copy.version} has no licence file: store its text in ` +
+        `scripts/mermaid-licences/ ${HEADER}.`,
+    );
   const text = files
     .map((file) => `--- ${file} ---\n\n${readFileSync(join(copy.dir, file), "utf8").trim()}`)
     .join("\n\n");
@@ -277,7 +285,8 @@ function fromStored(p: Bundled): Entry | undefined {
   const stored = field("Version");
   if (p.version && stored !== p.version)
     throw new Error(
-      `the licence text of ${p.name} is stored for ${stored}, the build holds ${p.version}. ${FIX}`,
+      `the licence text of ${p.name} is stored for ${stored}, the build holds ${p.version}: read ` +
+        `its licence at ${p.version} from its repository and update its file and Version line ${HEADER}.`,
     );
   const note = p.version ? "" : ` (licence text of ${stored})`;
   return {
@@ -295,7 +304,9 @@ function keptComments(nodeModules: string): string {
   if (kept.trim() !== stored.trim())
     throw new Error(
       `The licence comments at the end of mermaid.min.js differ from ` +
-        `mermaid-licences/bundled-license-information.txt. ${FIX}`,
+        `scripts/mermaid-licences/bundled-license-information.txt: copy the block from the end of ` +
+        `mermaid.min.js into it, and give every library it names its notice and licence in ` +
+        `inlined.txt there ${HEADER}.`,
     );
   return kept;
 }
@@ -311,7 +322,10 @@ export function mermaidLicences(nodeModules: string): string {
   for (const p of bundledPackages(nodeModules)) {
     const entry = fromInstalled(p, copies.get(p.name) ?? []) ?? fromStored(p);
     if (!entry)
-      throw new Error(`Mermaid's build holds ${p.name}, whose licence text is unknown. ${FIX}`);
+      throw new Error(
+        `Mermaid's build holds ${p.name} ${p.version}, and no copy of that release line is ` +
+          `installed: store its licence text in scripts/mermaid-licences/ ${HEADER}.`,
+      );
     texts.set(entry.text, [...(texts.get(entry.text) ?? []), entry]);
   }
   const parts = [
@@ -322,7 +336,9 @@ export function mermaidLicences(nodeModules: string): string {
     "licence comments at the end. Mermaid's own licence and notices are LICENSE and",
     "THIRD_PARTY_NOTICES beside this file. Each package below names its licence and the address of",
     "its source; where it offers a choice, the licence Pagestone uses. Where an entry names another",
-    "version for its licence text, the text comes from that version of the same release line.",
+    "version for its licence text, the text comes from that version of the same release line. The",
+    "versions of the packages inside Mermaid's parser are those of the installed parser release that",
+    "Mermaid requires, whose chunks match those the build names.",
     "",
   ];
   for (const [text, entries] of texts) {
