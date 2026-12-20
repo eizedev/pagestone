@@ -30,16 +30,20 @@ Check each on your cluster before the first report ([check it](#check)).
 ## Set it up { #setup }
 
 1. Put the seccomp profile on every node the pod may run on ([seccomp](#seccomp)).
-2. Make a token and note its `sha256`. The token itself goes to your callers:
+2. Check the image's signature as the [container page's first block](container.md#container-image)
+   does, from `digest=` to `cosign verify`. It leaves the digest it checked in `PAGESTONE_IMAGE`.
+   The pod runs that digest, not a tag, so a node that pulls again gets the image that was checked.
+3. Make a token and note its `sha256`. The token itself goes to your callers:
 
     ```bash
-    docker run --rm --entrypoint pagestone ghcr.io/eizedev/pagestone:<version> \
+    docker run --rm --entrypoint pagestone "$PAGESTONE_IMAGE" \
       token new --name reports --scope render
     ```
 
-3. In a copy of the manifest, replace what its header lists: the image's version, the host name
-   `reports.example.com`, the token's `sha256` and the namespace of your ingress controller.
-4. Apply it:
+4. In a copy of the manifest, replace what its header lists: the image, with what
+   `echo "$PAGESTONE_IMAGE"` prints, the host name `reports.example.com`, the token's `sha256` and
+   the namespace of your ingress controller.
+5. Apply it:
 
     ```bash
     kubectl apply -f kubernetes.yaml
@@ -179,6 +183,6 @@ use `/v1/render` only.
 
 ## Update { #update }
 
-Change the image's tag or digest and apply again. The new pod starts its browser and becomes ready;
+Check the new image as in [setup](#setup), put its digest in the manifest and apply again. The new pod starts its browser and becomes ready;
 the old one finishes the requests that wait for their answer within the grace period. Its jobs are
 cancelled and gone with it, so their callers get 404.

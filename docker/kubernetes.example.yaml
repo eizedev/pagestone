@@ -2,7 +2,7 @@
 # server of the container image in the namespace pagestone, one replica, behind an Ingress, with
 # NetworkPolicies that let it reach nothing. CI does not apply it to a cluster: it is untested.
 # Before applying it, replace:
-#   - <version> with a release of the image (e.g. 0.1), or a digest;
+#   - the image's <digest> with the digest whose signature you checked (the docs page shows how);
 #   - reports.example.com with the host name clients use;
 #   - the sha256 of the token in the Secret pagestone-config with one of your own;
 #   - the namespace of your ingress controller in the NetworkPolicy pagestone;
@@ -79,7 +79,8 @@ spec:
       terminationGracePeriodSeconds: 70
       containers:
         - name: pagestone
-          image: ghcr.io/eizedev/pagestone:<version>
+          # by its digest, so a node that pulls again gets the image that was checked
+          image: ghcr.io/eizedev/pagestone@sha256:<digest>
           ports:
             - name: http
               containerPort: 8080

@@ -190,6 +190,14 @@ test("the package exports no JavaScript module: they are not public interface", 
   assert.deepEqual(manifest.exports, { "./package.json": "./package.json" });
 });
 
+test("the Kubernetes manifest runs the image by the digest that was checked", () => {
+  const example = readFileSync(new URL("docker/kubernetes.example.yaml", root), "utf8");
+  const images = [...example.matchAll(/^\s*image: (\S+)/gm)].map(([, image]) => image);
+  assert.deepEqual(images, ["ghcr.io/eizedev/pagestone@sha256:<digest>"]);
+  const page = readFileSync(new URL("docs/getting-started/kubernetes.md", root), "utf8");
+  assert.ok(page.includes("(container.md#container-image)"), "the page checks the image there");
+});
+
 test("the container page runs the release's files and the image of its minor line", () => {
   // the docs site follows releases, so the page clones the tag of the release people read it for
   // and runs the image of its line; before the first release, that is 0.1.0. A release pull
