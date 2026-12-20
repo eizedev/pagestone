@@ -72,9 +72,9 @@ function run(command: string, args: string[], cwd: string): string {
 }
 
 /**
- * The modules staging imports: the entry of each part, `dist/<part>/index.js`, the module a caller
- * imports. Its static imports load the rest of the part under plain Node.js, where Node.js strips
- * no types in node_modules, so a .ts import the build left behind fails here. The rule: staging
+ * The modules staging imports by path: the entry of each part, `dist/<part>/index.js`. The package
+ * exports none of them. Its static imports load the rest of the part under plain Node.js, where
+ * Node.js strips no types in node_modules, so a .ts import the build left behind fails here. The rule: staging
  * imports only modules that do no work when imported. An entry that starts to do work, such as a
  * server that listens, leaves this pattern and runs as a command instead, like the programs of
  * `bin` (checkInstalled); the template worker runs in the render (renderInstalled). A module that
