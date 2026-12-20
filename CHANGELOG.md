@@ -20,7 +20,7 @@ line, a REST service and an MCP server, as an npm package and a container image.
 - [Data sets](https://pagestone.dev/concepts/data/) in JSON or CSV, inline or as files, with
   column types, exact decimals and limits on their size.
 - [Text](https://pagestone.dev/concepts/text/) from Markdown or HTML fragments, sanitised to a
-  fixed allowlist.
+  fixed allowlist. The warning `text-content-dropped` counts what sanitising removed.
 - [Pictures](https://pagestone.dev/reference/blocks/#image) as PNG, JPEG or SVG, sent in the
   request.
 
