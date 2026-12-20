@@ -85,6 +85,7 @@ fixed as in pivotkit; the reason is not recorded. All but the npm name are also
 request that adds a connection updates that page.
 
 Built by [#25](https://github.com/eizedev/pagestone/issues/25) (branding settings),
+[#339](https://github.com/eizedev/pagestone/issues/339) (the icon),
 [#38](https://github.com/eizedev/pagestone/issues/38) (docs in the image) and
 [#39](https://github.com/eizedev/pagestone/issues/39) (served schemas, and an end-to-end test that
 prints in a container started with `--network none`).
