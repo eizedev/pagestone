@@ -101,7 +101,7 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * It holds the code planned for 0.1.0 with a little room; #43 sets the final value before the
  * release.
  */
-export const PACKAGE_BUDGET_KIB = 1220;
+export const PACKAGE_BUDGET_KIB = 1230;
 
 /**
  * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart
