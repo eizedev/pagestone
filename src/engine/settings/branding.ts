@@ -9,6 +9,7 @@ import {
   checkBrandingValue,
   DEFAULT_BRANDING,
   FOLLOW_NAME,
+  isPagestoneLink,
   PAGESTONE_LINKS,
   resolveBranding,
   SWITCHABLE,
@@ -30,7 +31,7 @@ const BASE =
 
 /** The default of one of Pagestone's links in words: it is none once the name is set. */
 const renamedOff = (setting: (typeof PAGESTONE_LINKS)[number]) =>
-  `\`${String(DEFAULT_BRANDING[setting])}\`; none once \`branding.name\` is set`;
+  `\`${String(DEFAULT_BRANDING[setting])}\`; none once \`branding.name\` is set to another name`;
 
 /** What each setting allows, in words, and what it is without a value where its default is none. */
 const ROWS: Readonly<Record<BrandingSetting, { allowed: string; unset?: string; path?: boolean }>> =
@@ -64,14 +65,14 @@ export const BRANDING_SETTINGS: readonly LineSetting[] = Object.freeze(
     const key = `branding.${name}`;
     // the producer and the User-Agent follow the name, and Pagestone's links are none under
     // another name: their default is no value of their own
-    const own =
-      FOLLOW_NAME.includes(name) || PAGESTONE_LINKS.includes(name) ? null : DEFAULT_BRANDING[name];
+    const own = FOLLOW_NAME.includes(name) || isPagestoneLink(name) ? null : DEFAULT_BRANDING[name];
     return Object.freeze({
       kind: "line",
       key,
       variable: variableOf(key),
       default: own,
       unset: ROWS[name].unset ?? "none",
+      ...(isPagestoneLink(name) && { nameDefault: String(DEFAULT_BRANDING[name]) }),
       allowed: ROWS[name].allowed,
       maxLength: BRANDING_LENGTHS[name],
       off: (SWITCHABLE as readonly string[]).includes(name),

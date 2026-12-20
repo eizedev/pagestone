@@ -149,7 +149,11 @@ export const FOLLOW_NAME: readonly BrandingSetting[] = Object.freeze([
  * name is changed they have none unless they are set, so a renamed service sends nobody to
  * Pagestone's site.
  */
-export const PAGESTONE_LINKS: readonly BrandingSetting[] = Object.freeze(["docsUrl", "support"]);
+export const PAGESTONE_LINKS = Object.freeze(["docsUrl", "support"] as const);
+
+/** Whether `setting` is one of PAGESTONE_LINKS. */
+export const isPagestoneLink = (setting: BrandingSetting) =>
+  (PAGESTONE_LINKS as readonly BrandingSetting[]).includes(setting);
 
 /** A line of its setting's length, or a BrandingError. */
 const plain = (setting: BrandingSetting) => (value: string) =>
@@ -193,13 +197,13 @@ export function resolveBranding(settings: BrandingSettings = {}): Branding {
     return typeof value === "string" ? checkBrandingValue(setting, value) : value;
   };
   const name = checked("name") ?? DEFAULT_BRANDING.name;
-  const own = renamed({ name });
+  const isRenamed = renamed({ name });
   // undefined takes the default, or none for Pagestone's links under another name; null, where
   // the type allows it, switches the setting off
   const orDefault = <Key extends (typeof SWITCHABLE)[number]>(setting: Key) => {
     const value = checked(setting);
     if (value !== undefined) return value;
-    return own && PAGESTONE_LINKS.includes(setting) ? null : DEFAULT_BRANDING[setting];
+    return isRenamed && isPagestoneLink(setting) ? null : DEFAULT_BRANDING[setting];
   };
   return Object.freeze({
     name,

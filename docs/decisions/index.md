@@ -31,5 +31,6 @@ records and writes this list from their front matter.
 | [0007](0007-browser-consent.md) | The print browser downloads only with consent, into a folder of its own | accepted | 2026-12-19 |
 | [0008](0008-sandbox-levels.md) | Chromium never prints without its sandbox, and a lowered sandbox is the operator's choice | accepted | 2026-12-19 |
 | [0009](0009-full-refuses-setuid-helper.md) | The sandbox level full refuses the `setuid` helper whatever its filter | accepted | 2026-12-19 |
+| [0010](0010-renamed-service-links.md) | A renamed service links no Pagestone docs or support by default | accepted | 2026-12-20 |
 
 <!-- End of the written table. -->

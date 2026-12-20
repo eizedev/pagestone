@@ -721,8 +721,9 @@
         },
         "docsUrl": {
           "type": ["string", "null"],
-          "description": "The setting branding.docsUrl; the environment variable PAGESTONE_BRANDING_DOCS_URL wins over it. An http: or https: address that ends with /, without a query, a fragment or a user; \"none\" or null for none. Without it: https://pagestone.dev/; none once branding.name is set.",
-          "maxLength": 2000
+          "description": "The setting branding.docsUrl; the environment variable PAGESTONE_BRANDING_DOCS_URL wins over it. An http: or https: address that ends with /, without a query, a fragment or a user; \"none\" or null for none. None once branding.name is set to another name.",
+          "maxLength": 2000,
+          "default": "https://pagestone.dev/"
         },
         "schemaBaseUrl": {
           "type": "string",
@@ -743,8 +744,9 @@
         },
         "support": {
           "type": ["string", "null"],
-          "description": "The setting branding.support; the environment variable PAGESTONE_BRANDING_SUPPORT wins over it. One line of at most 200 characters; \"none\" or null for none. Without it: Questions and bugs: https://github.com/eizedev/pagestone/issues; none once branding.name is set.",
-          "maxLength": 200
+          "description": "The setting branding.support; the environment variable PAGESTONE_BRANDING_SUPPORT wins over it. One line of at most 200 characters; \"none\" or null for none. None once branding.name is set to another name.",
+          "maxLength": 200,
+          "default": "Questions and bugs: https://github.com/eizedev/pagestone/issues"
         },
         "pdfProducer": {
           "type": "string",

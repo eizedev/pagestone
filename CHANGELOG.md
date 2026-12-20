@@ -681,7 +681,8 @@ All notable changes to Pagestone are listed here. The format follows
     it does not set.
 - Setting only `branding.name` now also switches off the docs links and the support line, unless
   `branding.docsUrl` or `branding.support` are set, so a service under another name sends nobody to
-  Pagestone's site or issue tracker ([branding](docs/reference/branding.md#the-settings),
+  Pagestone's site or issue tracker. To keep them, set both settings
+  ([branding](docs/reference/branding.md#the-settings), decision 0010,
   [#567](https://github.com/eizedev/pagestone/issues/567)).
 
 ### Fixed

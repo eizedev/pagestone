@@ -9,10 +9,11 @@ An operator can run Pagestone under their own name. The branding settings replac
 links people see, and can put a logo on covers. They apply to the command line's help and
 messages, and to every PDF's metadata and covers. They also set the title of the [REST
 API's](rest-api.md#the-openapi-document) OpenAPI document, and the name of the
-[MCP server](mcp.md) and its [start page](mcp.md#the-start-page). Each setting has a default that says Pagestone and
-links its docs; under another name, the docs links and the support line are off unless set. [Decision 0002](../decisions/0002-neutral-and-offline.md) says what an operator can
-rename and what stays fixed, and [decision 0005](../decisions/0005-messages-without-pagestone.md)
-that messages and schemas never name Pagestone.
+[MCP server](mcp.md) and its [start page](mcp.md#the-start-page). Each setting has a default.
+[Decision 0002](../decisions/0002-neutral-and-offline.md) says what an operator can rename and what
+stays fixed, [decision 0005](../decisions/0005-messages-without-pagestone.md) that messages and
+schemas never name Pagestone, and [decision 0010](../decisions/0010-renamed-service-links.md) that a
+renamed service links no Pagestone docs or support.
 
 ## The settings
 
@@ -34,9 +35,8 @@ the values it allows.
 
 Setting the name alone renames the producer and the `User-Agent` too. It also switches off the
 docs links and the support line unless you set them, so a service under your name sends nobody to
-Pagestone's site or issue tracker. For the `User-Agent`, the name
-is decomposed to ASCII where Unicode defines it, so accents are dropped, and other characters
-outside ASCII are left out. A name with no ASCII character left gives the `User-Agent`
+Pagestone's site or issue tracker. For the `User-Agent`, the name is decomposed to ASCII where
+Unicode defines it, so accents are dropped, and other characters outside ASCII are left out. A name with no ASCII character left gives the `User-Agent`
 `report-engine`. `icon` is checked like every setting, but nothing shows it yet.
 
 The [REST server](rest-api.md#starting-the-server) reads the logo's file once when it starts, and
@@ -83,8 +83,8 @@ when another setting breaks a rule.
 
 ## Removing the name completely
 
-The name alone renames the texts and switches off the docs links and the support line. One link
-keeps its default: the `$id` of the schemas, which names Pagestone's site. Set the name, the
+One link keeps its default under another name: the `$id` of the schemas, which names Pagestone's
+site. Set the name, the
 schemas' base, and your own help where you have one, in the configuration file:
 
 ```json
