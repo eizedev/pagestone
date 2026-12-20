@@ -260,7 +260,8 @@ that release can change what a pivot prints, and the changelog names it. The rul
 - The view passes pivotkit's own check, with pivotkit's tighter
   [limits](https://pivotkit.eize.dev/concepts/limits/) for a view from outside, such as at most 50
   filters. Before that, the report's own [limits](schemas.md#limits) hold inside the view too. A
-  list holds at most 1000 items, such as the items of a filter. A key has at most 64 characters,
+  list holds at most 1000 items, such as the items of a filter, and an object at most 202 fields;
+  a larger one fails with `maxSize`. A key has at most 64 characters,
   such as a field's name in `fieldLabels`. A field named in a value, such as in `rows`, may have up to 256
   characters, pivotkit's limit. pivotkit leaves out a part it cannot use. Pagestone prints no pivot of what is left:
   every issue pivotkit counts as an error fails the block with `block-view`. A warning prints, as

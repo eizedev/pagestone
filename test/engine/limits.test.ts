@@ -5,7 +5,12 @@ import { DATA_LIMITS } from "../../src/engine/data/limits.ts";
 import { parseRequest } from "../../src/engine/schema/parse.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
 import { SCHEMAS } from "../../src/engine/schema/schemas.ts";
-import { LARGEST, validateReport, validateTokens } from "../../src/engine/schema/validate.ts";
+import {
+  LARGEST,
+  validateReport,
+  validateRequest,
+  validateTokens,
+} from "../../src/engine/schema/validate.ts";
 import { brief, errors, report, tokens } from "./documents.ts";
 import { cpuTime } from "./cpu-time.ts";
 
@@ -113,6 +118,48 @@ suite("oversized documents", () => {
     ]) {
       const found = errors(validateReport({ schemaVersion: 1, sections: [{ [name]: 1 }] }));
       assert.deepEqual(brief(found), ["/sections/0 fieldName"]);
+    }
+  });
+});
+
+suite("a part larger than any part of a document may be", () => {
+  test("a part too large names the limit, and inside a pivot's view says that it holds there too", () => {
+    const refused = (part: unknown) => {
+      const block = { type: "pivot", data: "orders", view: { filters: [part] } };
+      const [first, ...rest] = errors(validateReport(report(block)));
+      assert.ok(first !== undefined && rest.length === 0);
+      assert.match(first.hint, /inside a pivot's view/);
+      return first;
+    };
+    const list = refused({ field: "Region", items: Array.from({ length: 1500 }, () => "a") });
+    assert.equal(list.path, "/sections/0/blocks/0/view/filters/0/items");
+    assert.match(list.message, new RegExp(`more than ${String(LARGEST.list)} items`));
+    const fields = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`f${String(i)}`, 1]));
+    assert.match(refused(fields).message, new RegExp(`more than ${String(LARGEST.fields)} fields`));
+    const text = refused("x".repeat(LARGEST.text + 1));
+    assert.match(text.message, new RegExp(`more than ${String(LARGEST.text)} UTF-16 units`));
+  });
+
+  test("the hint of a pivot's view stands in a request's report and in a columns block, and nowhere else", () => {
+    const items = Array.from({ length: LARGEST.list + 1 }, () => "a");
+    const pivot = { type: "pivot", data: "orders", view: { filters: [{ field: "R", items }] } };
+    const columns = { type: "columns", columns: [{ blocks: [] }, { blocks: [pivot] }] };
+    const request = { schemaVersion: 1, report: report(columns), data: [] };
+    const [nested] = errors(validateRequest(request));
+    assert.ok(nested !== undefined);
+    assert.equal(
+      nested.path,
+      "/report/sections/0/blocks/0/columns/1/blocks/0/view/filters/0/items",
+    );
+    assert.match(nested.hint, /inside a pivot's view/);
+    for (const elsewhere of [
+      { schemaVersion: 1, sections: Array.from({ length: LARGEST.list + 1 }, () => 1) },
+      report({ type: "table", data: "orders", $extensions: { view: { items } } }),
+    ]) {
+      const [error] = errors(validateReport(elsewhere));
+      assert.ok(error !== undefined);
+      assert.equal(error.code, "maxSize");
+      assert.doesNotMatch(error.hint, /view/);
     }
   });
 });
