@@ -94,7 +94,7 @@ const CASES: Record<string, () => Promise<[string, string, Response]>> = {
     return ["post", "/v1/render", await postJson(running.server, "/v1/render", invoice())];
   },
   "a failed engine": async () => {
-    running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
+    running.engine.print = () => Promise.reject(new PdfEngineError("print-crash", "Crashed."));
     return ["post", "/v1/render", await postJson(running.server, "/v1/render", invoice())];
   },
   "an internal error": async () => {
@@ -113,12 +113,12 @@ const CASES: Record<string, () => Promise<[string, string, Response]>> = {
     await fetch(new URL(`${(await finishedJob()).pathname}/result`, running.server.url)),
   ],
   "a job without a PDF": async () => {
-    running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
+    running.engine.print = () => Promise.reject(new PdfEngineError("print-crash", "Crashed."));
     const url = await finishedJob();
     return ["get", "/v1/jobs/{id}/result", await fetch(new URL(`${url.pathname}/result`, url))];
   },
   "a failed job's status": async () => {
-    running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
+    running.engine.print = () => Promise.reject(new PdfEngineError("print-crash", "Crashed."));
     return ["get", "/v1/jobs/{id}", await fetch(await finishedJob())];
   },
   "a job removed": async () => [

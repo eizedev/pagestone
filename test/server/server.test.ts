@@ -83,9 +83,9 @@ suite("the problems of a render", () => {
 
   test("a failure of the print engine is 503 with its code", async () => {
     running.engine.print = () =>
-      Promise.reject(new PdfEngineError("crash", "The browser crashed."));
+      Promise.reject(new PdfEngineError("print-crash", "The browser crashed."));
     const response = await postJson(running.server, "/v1/render", invoice());
-    assert.deepEqual(await problemOf(response), [503, "crash"]);
+    assert.deepEqual(await problemOf(response), [503, "print-crash"]);
   });
 
   test("an error nobody planned for is internal, 500, and tells nothing of it", async () => {
@@ -93,7 +93,7 @@ suite("the problems of a render", () => {
     running.engine.print = () => Promise.reject(new TypeError(secret));
     const response = await postJson(running.server, "/v1/render", invoice());
     const text = await response.clone().text();
-    assert.deepEqual(await problemOf(response), [500, "internal"]);
+    assert.deepEqual(await problemOf(response), [500, "internal-error"]);
     assert.doesNotMatch(text, /Globex|srv/);
     assert.match(text, /TypeError/);
   });
@@ -245,7 +245,7 @@ suite("the browser", () => {
     assert.equal(live.status, 200);
     const notReady = await fetch(new URL("/readyz", server.url));
     assert.deepEqual(await problemOf(notReady), [503, "not-ready"]);
-    fail(new PdfEngineError("launch", "Chromium did not start."));
+    fail(new PdfEngineError("browser-launch", "Chromium did not start."));
     await assert.rejects(server.ready, /Chromium did not start/);
     assert.ok(engine.closed);
   });

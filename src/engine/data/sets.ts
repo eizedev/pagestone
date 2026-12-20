@@ -92,7 +92,7 @@ function contentOf(set: DataSet, supplied: Uint8Array | string | undefined, path
   const content = set.content ?? supplied;
   if (content === undefined) {
     throw new DataError(
-      "content",
+      "data-content",
       "The data set has no content: neither inline nor as an upload or a file.",
       {},
       path,
@@ -100,7 +100,7 @@ function contentOf(set: DataSet, supplied: Uint8Array | string | undefined, path
   }
   if (set.content !== undefined && supplied !== undefined) {
     throw new DataError(
-      "content",
+      "data-content",
       "The data set has content inline and as an upload or a file; send it once.",
       {},
       path,
@@ -119,7 +119,7 @@ function checkDeclared(set: DataSet, table: Table, path: string): void {
   set.types?.forEach(({ column }, index) => {
     if (columns.has(column)) return;
     const error = new DataError(
-      "option",
+      "data-option",
       "The data has no column of the name this entry declares a type for.",
       {},
       `${path}/types/${String(index)}`,
@@ -134,7 +134,7 @@ function checkUploads(sets: readonly DataSet[], contents: ReadonlyMap<string, un
   const stray = [...contents.keys()].find((name) => !declared.has(name));
   if (stray !== undefined) {
     const error = new DataError(
-      "content",
+      "data-content",
       "An upload or a file came for a data set the request does not name.",
       {},
       "/data",
@@ -152,7 +152,7 @@ function checkTotalBytes(contents: readonly (Uint8Array | string)[], total: Requ
   );
   if (bytes > total.bytes) {
     const message = `The data sets have ${String(bytes)} bytes together; the limit is ${String(total.bytes)}. Nothing was read.`;
-    throw new DataError("too-large", message, {}, "/data");
+    throw new DataError("data-too-large", message, {}, "/data");
   }
 }
 
@@ -199,7 +199,7 @@ export function readDataSets(
     cells += table.rows.length * table.columns.length;
     if (cells > total.cells) {
       const message = `The data sets hold more than ${String(total.cells)} cells together, the limit.`;
-      throw new DataError("too-many-cells", message, {}, "/data");
+      throw new DataError("data-too-many-cells", message, {}, "/data");
     }
     tables.set(set.name, table);
   });

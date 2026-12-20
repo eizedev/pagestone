@@ -56,31 +56,35 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
 });
 
 /** Markup the print page refuses, with the code and message of the job's error. */
-const REFUSED: readonly { selector: string; code: "navigation" | "markup"; message: string }[] = [
+const REFUSED: readonly {
+  selector: string;
+  code: "print-navigation" | "print-markup";
+  message: string;
+}[] = [
   // Chromium follows a meta refresh as soon as the page has loaded, maybe during printing, and the
   // PDF would hold the blocked page or a blank one, without an error. Removing the tag does not
   // cancel it.
   {
     selector: 'meta[http-equiv="refresh" i]',
-    code: "navigation",
+    code: "print-navigation",
     message: "The document contains a meta refresh.",
   },
   // built also with JavaScript off; a closed one hides its links from limitLinks
   {
     selector: "template[shadowrootmode], template[shadowroot]",
-    code: "markup",
+    code: "print-markup",
     message: "The document contains a declarative shadow root.",
   },
   // a document inside the document, whose links limitLinks does not see either
   {
     selector: "iframe, frame, frameset, object, embed",
-    code: "markup",
+    code: "print-markup",
     message: "The document contains a frame, an object or an embed.",
   },
   // SVG animation runs with JavaScript off and can set a link's target after limitLinks ran
   {
     selector: "set, animate, animateMotion, animateTransform, discard",
-    code: "markup",
+    code: "print-markup",
     message: "The document contains SVG animation.",
   },
 ];
@@ -206,7 +210,7 @@ const pageRanges = (maxPages: number | undefined) =>
 const LOAD_TIMEOUT_MS = 30_000;
 
 /**
- * Loads the document into the page behind its policy, or fails with "timeout" when that takes
+ * Loads the document into the page behind its policy, or fails with "print-timeout" when that takes
  * longer than `ms`. Exported for the tests, which give a shorter limit.
  * @internal exported for its tests
  */
@@ -216,7 +220,7 @@ export async function loadDocument(page: Page, html: string, ms = LOAD_TIMEOUT_M
   } catch (error) {
     if (!(error instanceof errors.TimeoutError)) throw error;
     throw new PdfEngineError(
-      "timeout",
+      "print-timeout",
       `The document took longer than its limit of ${String(ms)} ms to load in the print page.`,
       { cause: error },
     );
@@ -234,7 +238,7 @@ interface PrintOptions {
 /**
  * Prints one document in a fresh, isolated page of `browser`, at most one page past `maxPages`
  * (pageRanges above) and at most `maxBytes`; `signal` ends the job. A failure of the print step
- * itself is the engine's "crash": Chromium may report its renderer's end as a failed print before
+ * itself is the engine's "print-crash": Chromium may report its renderer's end as a failed print before
  * it reports the crash.
  */
 export async function printPage(

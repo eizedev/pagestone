@@ -39,8 +39,10 @@ network. The one exception is a job's webhook address, once the operator switche
 
 Every decision is measured against these.
 
-1. **Input stays contained.** Data, text, report schemas, design tokens and templates are untrusted.
-   Nothing in them runs code, reads a file, reaches the network or leaves the job it came with.
+1. **Input stays contained.** Data, text, report schemas, design tokens and a caller's templates
+   are untrusted. Nothing in them runs code, reads a file, reaches the network or leaves the job it
+   came with. The [security baseline](docs/security.md) lists each promise with the
+   code that keeps it and its test.
 2. **Secure without effort.** The default is the secure one. Loosening it is a deliberate setting.
    When a choice is unclear, it becomes a setting with a secure default rather than a guess.
 3. **Neutral and offline by design.** Pagestone works without internet access: fonts and chart
@@ -111,7 +113,8 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
   - output: ECharts and Mermaid, the default templates and the choice of template per call, locale
     per aspect (language, numbers, dates and time zone separately)
   - service: REST, command line and MCP, static tokens and OpenID Connect with several issuers,
-    jobs for large reports, a limit on parallel jobs with a bounded wait list, the security baseline
+    jobs for large reports, a limit on parallel jobs with a bounded wait list, the
+    [security baseline](docs/security.md)
 - **Own templates (0.2.0):** a caller sends their own template, sandboxed, and the operator decides
   per token who may.
 - **Second step:** XLSX data, transforms (group, sum, percent), a table of contents with page numbers.

@@ -214,7 +214,6 @@ suite("the print budget of charts", () => {
     assert.deepEqual({ code: error.code, message: error.message, path: error.path }, told);
     assert.deepEqual(describeError(error), {
       ...told,
-      cause: "input",
       docs: "https://pagestone.dev/reference/problems/#chart-design",
     });
   });

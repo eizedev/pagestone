@@ -99,12 +99,12 @@ export interface RunningServer {
  * The operator's logo the setting branding.logo names, read once with the image limits the renders
  * use, or the problem line of a logo file that cannot be used.
  */
-async function logoOf(settings: Settings): Promise<{ logo: Picture | undefined } | string> {
+async function logoOf(settings: Settings): Promise<{ logo: Picture | undefined } | BrandingError> {
   try {
     const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
     return { logo: await readBrandingLogo(settings.branding, limits) };
   } catch (error) {
-    if (error instanceof BrandingError) return error.message;
+    if (error instanceof BrandingError) return error;
     throw error;
   }
 }
@@ -162,7 +162,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
     return SETTINGS_EXIT_CODE;
   };
   const logo = await logoOf(settings);
-  if (typeof logo === "string") return refuse(logo, "branding-invalid");
+  if (logo instanceof BrandingError) return refuse(logo.message, logo.code);
   const signIn = signInOf(settings.auth, log, publicResourceOf(settings.server));
   if (signIn !== undefined && "problem" in signIn)
     return refuse(signIn.problem, "settings-invalid");

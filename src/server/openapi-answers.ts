@@ -132,7 +132,7 @@ export const BODY_PROBLEMS: Readonly<Record<string, Schema>> = {
   "413": problem("The body is over limits.requestBytes: request-too-large."),
   "415": problem("The body is neither JSON nor multipart: request-media-type."),
   "422": problem("The request is not valid (request-invalid), or cannot be rendered as sent."),
-  "500": problem("An unexpected error: internal. It names nothing of the request."),
+  "500": problem("An unexpected error: internal-error. It names nothing of the request."),
 };
 
 /** The body of a route that takes a render request: JSON, or multipart with data sets as parts. */

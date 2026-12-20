@@ -46,7 +46,8 @@ line, a REST service and an MCP server, as an npm package and a container image.
   SVG drawings carry only the body font.
 - [Warnings](https://pagestone.dev/reference/problems/) beside the PDF when a report prints but
   looks poor, and errors with a code only when it cannot print. Every code is on the problems page
-  and in `pagestone explain <code>`. `--fail-on warning` and `render.failOn` make warnings fail.
+  and in `pagestone explain <code>`, with the exit code and HTTP status it leads to.
+  `--fail-on warning` and `render.failOn` make warnings fail.
 
 #### Interfaces
 
@@ -86,8 +87,10 @@ line, a REST service and an MCP server, as an npm package and a container image.
 
 #### Security
 
-- Nothing a caller sends over REST or MCP runs code, reads a file or reaches the network. The
-  command line reads a data file only when `--data` names it and it lies under the root folder.
+- The [security baseline](https://pagestone.dev/security/) lists each promise with the code that
+  enforces it and the test that proves it. Nothing a caller sends over REST or MCP runs code, reads
+  a file or reaches the network. The command line reads a data file only when `--data` names it
+  and it lies under the root folder.
   [SECURITY.md](https://github.com/eizedev/pagestone/blob/main/SECURITY.md) says what counts as a
   vulnerability and how to report one.
 - Chromium prints with its sandbox, JavaScript off and every request blocked, and every finished

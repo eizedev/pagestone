@@ -23,7 +23,7 @@ export interface Sent {
 
 /** The problem of a body over `limit` bytes. */
 function tooLarge(limit: number): HttpProblem {
-  return new HttpProblem(413, {
+  return new HttpProblem({
     code: "request-too-large",
     detail: `The body has more than ${String(limit)} bytes, the limit.`,
     hint: "Send less data, or ask the operator to raise limits.requestBytes.",
@@ -86,7 +86,7 @@ export function drain(message: IncomingMessage): void {
 
 /** The problem of a body that is not what its content type says. */
 function syntax(detail: string, hint?: string): HttpProblem {
-  return new HttpProblem(400, {
+  return new HttpProblem({
     code: "request-syntax",
     detail,
     ...(hint === undefined ? {} : { hint }),
@@ -102,7 +102,7 @@ function parsedRequest(bytes: Uint8Array, options: ValidateOptions): RenderReque
   const parsed = parseRequest(bytes, options);
   if ("request" in parsed) return parsed.request;
   if (parsed.code === "request-syntax") throw notJson();
-  throw new HttpProblem(422, {
+  throw new HttpProblem({
     code: parsed.code,
     detail: "The request is not a valid render request.",
     errors: parsed.errors,
@@ -120,7 +120,7 @@ function formOf(contentType: string | undefined): Form {
   const type = contentType?.split(";")[0]?.trim().toLowerCase();
   if (type === "application/json") return "json";
   if (type === "multipart/form-data") return "multipart";
-  throw new HttpProblem(415, {
+  throw new HttpProblem({
     code: "request-media-type",
     detail: "The body is neither application/json nor multipart/form-data.",
     hint: "Send the request as JSON, or as multipart with the request in a part named request.",

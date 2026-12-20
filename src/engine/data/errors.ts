@@ -6,27 +6,27 @@
 /** What a data reader refused. Each code becomes a Problem Details type in the REST API later. */
 export type DataErrorCode =
   /** The input is larger than the byte limit. */
-  | "too-large"
+  | "data-too-large"
   /** More rows than the row limit. */
-  | "too-many-rows"
+  | "data-too-many-rows"
   /** More columns than the column limit. */
-  | "too-many-columns"
+  | "data-too-many-columns"
   /** More cells (rows times columns) than the cell limit. */
-  | "too-many-cells"
+  | "data-too-many-cells"
   /** The bytes are not UTF-8. */
-  | "encoding"
+  | "data-encoding"
   /** The text is no valid JSON, or no valid CSV: a quote not closed, text after a closing quote. */
-  | "syntax"
+  | "data-syntax"
   /** The data is not a table: JSON that is no array of objects, a nested value, a short CSV row. */
-  | "shape"
+  | "data-shape"
   /** A column without a name, or two columns with the same name. */
-  | "header"
+  | "data-header"
   /** A value that does not match the type its column is declared with. */
-  | "value"
+  | "data-value"
   /** An option the reader cannot use, such as an unknown delimiter or time zone. */
-  | "option"
+  | "data-option"
   /** A data set without content, with content twice, or content for a data set no request names. */
-  | "content";
+  | "data-content";
 
 /** Where in the data an error is: numbers only, counted from 1. */
 export interface DataErrorPlace {

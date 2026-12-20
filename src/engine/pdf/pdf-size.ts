@@ -12,7 +12,7 @@ export const PDF_SIZE_LIMIT = 256 * 1024 * 1024;
 /** The job's error for a PDF over `limit` bytes. */
 export function pdfTooLarge(limit: number): PdfEngineError {
   return new PdfEngineError(
-    "unreadable",
+    "pdf-unreadable",
     `The finished PDF is larger than ${String(Math.floor(limit / 1024 / 1024))} MiB.`,
   );
 }

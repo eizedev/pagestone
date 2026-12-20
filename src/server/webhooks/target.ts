@@ -17,7 +17,7 @@ const WEBHOOK_HEADER = "webhook-url";
 const URL_LENGTH = 2048;
 
 const invalid = (detail: string) =>
-  new HttpProblem(422, {
+  new HttpProblem({
     code: "webhook-invalid",
     detail,
     hint: "Give an https address without a user name or password, of at most 2048 characters.",
@@ -50,7 +50,7 @@ export function webhookOf(
   const given = message.headersDistinct[WEBHOOK_HEADER];
   if (given === undefined) return undefined;
   if (!settings.enabled) {
-    throw new HttpProblem(422, {
+    throw new HttpProblem({
       code: "webhooks-off",
       detail: "This server sends no webhooks; the operator has not switched them on.",
       hint: "Leave out the Webhook-Url header and ask for the job's status instead.",
@@ -63,7 +63,7 @@ export function webhookOf(
   // "example.com." is example.com: one trailing dot is dropped, on both sides
   const host = (name: string) => name.replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (allowedHosts.length > 0 && !allowedHosts.some((each) => host(each) === host(url.hostname))) {
-    throw new HttpProblem(422, {
+    throw new HttpProblem({
       code: "webhook-host-not-allowed",
       detail: "The webhook's host is not one the operator allows.",
       hint: "The operator lists the hosts a webhook may reach in webhooks.allowedHosts.",

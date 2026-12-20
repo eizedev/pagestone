@@ -27,9 +27,9 @@ The npm package brings no print browser, Chromium's headless shell. The first re
 the terminal whether to download it, and goes on after a yes. It asks again when an update needs a
 new build. In a script, or for the server, run `pagestone install-browser` first, or set
 `PAGESTONE_BROWSER_AUTO_INSTALL=true` ([the print browser](../reference/cli.md#the-print-browser)).
-If a render exits with 4 and the code `sandbox`, the host does not let the browser set up its
+If a render exits with 4 and the code `browser-sandbox`, the host does not let the browser set up its
 sandbox. Ubuntu 23.10 and later block it by default
-([printing](../concepts/printing.md#the-sandbox)). With the code `launch` on Linux, the system may
+([printing](../concepts/printing.md#the-sandbox)). With the code `browser-launch` on Linux, the system may
 lack libraries the browser needs ([the list](../reference/cli.md#libraries-on-linux)).
 
 ## A first request { #a-first-request }
