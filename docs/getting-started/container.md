@@ -11,8 +11,8 @@ Chrome Headless Shell. It downloads nothing when it runs. It runs the
 [REST server](../reference/rest-api.md), `pagestone-server`; the
 [command line](../reference/cli.md) runs in it with `--entrypoint pagestone`.
 
-Each release publishes the image ([published images](#published-images)). The Compose file of the
-repository builds it from the checkout and runs it hardened:
+Each release publishes the image ([published images](#published-images)). The commands below
+build it from a checkout with the repository's Compose file, which also runs it hardened:
 
 ```bash
 git clone https://github.com/eizedev/pagestone.git

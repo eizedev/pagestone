@@ -37,6 +37,10 @@ Where each part of a page comes from: the content is the [blocks](docs/reference
 
 ## Quick start
 
+0.1.0 is not on npm yet. Until it is, build the package from a checkout, as
+[CONTRIBUTING.md](CONTRIBUTING.md#set-up) says, or the container image as its
+[page](docs/getting-started/container.md) shows.
+
 With Node.js 24 from 24.15, or Node.js 26 or later:
 
 ```bash
@@ -55,10 +59,9 @@ set `PAGESTONE_BROWSER_AUTO_INSTALL=true` or run `pagestone install-browser`
 
 ## Status
 
-0.1.0 is not on npm yet. Until it is, build the package from a checkout, as
-[CONTRIBUTING.md](CONTRIBUTING.md#set-up) says, or the container image as its
-[page](docs/getting-started/container.md) shows. The
-[milestones](https://github.com/eizedev/pagestone/milestones) show the plan.
+Pagestone is at 0.x: a minor release may break things, each break marked in the changelog
+([versioning](docs/versioning.md)). The [milestones](https://github.com/eizedev/pagestone/milestones)
+show the plan.
 
 ## Learn more
 

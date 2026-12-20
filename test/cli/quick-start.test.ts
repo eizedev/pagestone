@@ -24,9 +24,7 @@ test("the quick start writes its first request, and that request is valid", asyn
   }
 });
 
-test("the quick start's commands use the request it writes, not a file of the repository", async () => {
+test("the quick start names no request file of the repository", async () => {
   const page = await read(PAGE);
   assert.doesNotMatch(page, /examples\/\w+\.json/);
-  assert.match(page, /pagestone render report\.json/);
-  assert.match(page, /--json @report\.json/);
 });

@@ -2,7 +2,7 @@
 
 All notable changes to Pagestone are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Pagestone follows
-[Semantic Versioning](https://semver.org/) as [Versioning](docs/versioning.md) describes.
+[Semantic Versioning](https://semver.org/) as [Versioning](https://pagestone.dev/versioning/) describes.
 
 ## [Unreleased]
 
@@ -41,8 +41,9 @@ line, a REST service and an MCP server, as an npm package and a container image.
   fonts, sizes and the page.
 - [Locale per aspect](https://pagestone.dev/concepts/locale/): language, numbers, dates and time
   zone separately, never taken from the machine.
-- Bundled fonts for Latin, Greek, Cyrillic, Hebrew and symbols, so a PDF looks the same on every
-  machine.
+- [Bundled fonts](https://pagestone.dev/concepts/templates/): Inter and JetBrains Mono for Latin
+  text, and DejaVu Sans for Greek, Cyrillic, Hebrew and symbols, so the text of a PDF looks the
+  same on every machine. Diagrams and SVG drawings carry only the body font.
 - [Warnings](https://pagestone.dev/reference/problems/) beside the PDF when a report prints but
   looks poor, and errors with a code only when it cannot print. Every code is on the problems page
   and in `pagestone explain <code>`. `--fail-on warning` and `render.failOn` make warnings fail.
@@ -84,8 +85,10 @@ line, a REST service and an MCP server, as an npm package and a container image.
 
 #### Security
 
-- Nothing a caller sends runs code, reads a file or reaches the network.
-  [SECURITY.md](SECURITY.md) says what counts as a vulnerability and how to report one.
+- Nothing a caller sends over REST or MCP runs code, reads a file or reaches the network. The
+  command line reads a data file only when `--data` names it and it lies under the root folder.
+  [SECURITY.md](https://github.com/eizedev/pagestone/blob/main/SECURITY.md) says what counts as a
+  vulnerability and how to report one.
 - Chromium prints with its sandbox, JavaScript off and every request blocked, and every finished
   PDF is checked before it is returned ([printing](https://pagestone.dev/concepts/printing/)).
 - Pagestone works offline and makes no connection the operator did not configure

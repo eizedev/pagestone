@@ -212,7 +212,9 @@ comment on each job there says what it checks. This list says what each job mean
 - Add an entry under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for a change people notice. It
   is welcome, not required: if it is missing, the maintainer adds it before the merge. A break is
   marked **Breaking**, with who is affected and a link to its steps on the
-  [upgrading page](docs/upgrading.md) ([versioning](docs/versioning.md)).
+  [upgrading page](docs/upgrading.md) ([versioning](docs/versioning.md)). There, the first break
+  since the last release adds the section `## In the next release { #next }` above "Releases".
+  Each break is a heading that names it, then "Who is affected:" and "What to do:".
 - The changelog is the release notes for users. An entry says what a user of the latest release
   gets or must do, in a few lines; the docs hold the details. A change to something no release has
   yet changes that thing's entry instead of adding one, so a fix of a new feature has no entry of

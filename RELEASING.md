@@ -12,8 +12,9 @@ trusted publishers are described by `npm help stage` and `npm help trust`.
 Before the first release, a maintainer sets up what the workflows name: a trusted publisher on npm
 for `release.yml` and the environment `npm`, the GitHub environments `npm`, `ghcr` and
 `ghcr-rebuild`, and the repository variables `NPM_RELEASE_ENABLED` and `IMAGE_RELEASE_ENABLED`.
-The environment `github-pages` deploys from tags `v*` only, not from `main`: the docs site follows
-releases ([GitHub release](#5-github-release)).
+Set the environment `github-pages` to deploy from tags `v*` only, and remove its rule for `main`:
+the docs site follows releases ([GitHub release](#5-github-release)). Until the first release, the
+site stays as main last published it.
 
 Prerelease versions such as `0.2.0-rc.1` are not supported: npm needs a dist-tag for them, and the
 workflow sets none.
@@ -47,10 +48,10 @@ gh pr create --draft --template release.md
   `{ #from-0-1 }`. In the changelog, point the links to
   `https://pagestone.dev/upgrading/#next` at that anchor. A release without a break has no
   section there. A release with the first break replaces the page's sentence that no release has
-  one. Each break is a heading that names it, then "Who is affected:" and "What to do:".
+  one. [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits) says how a break is written.
 - Set `version` in `package.json` with `npm version <version> --no-git-tag-version`, which updates
   `package-lock.json` too. Pick the version by [versioning](docs/versioning.md). For 0.1.0, also
-  remove `"private": true`, the guard against an early publish, and the README's "Status" line
+  remove `"private": true`, the guard against an early publish, and the README's paragraph
   that 0.1.0 is not on npm yet: `test/repository/release.test.ts` fails while it is there.
 - For 0.1.0, check that `package.json` names the command `pagestone` in `bin`, and decide whether
   the package has `exports`. Without `exports`, every file in `dist/` can be imported. A test fails
@@ -133,7 +134,8 @@ and an unapproved version never goes live. After the approval,
 - End it with a section `## Contributors`. It thanks everyone whose pull request is in the release,
   except maintainers and bots.
 - Publishing it publishes the docs site from the tag (`docs.yml`), so the site describes the release
-  people install, not main. Check that the run "Docs" of the release passed.
+  people install, not main: a reader reads the docs of what they installed. Check that the run
+  "Docs" of the release ran its `deploy` job, not only passed.
 - Once it is out, look at the README on npm and the docs site, light and dark, wide and at phone
   width. Each image must show. A problem here is fixed in the docs and released with the next patch
   release. "Run workflow" on `docs.yml` with the release tag as its ref publishes that tag's docs
