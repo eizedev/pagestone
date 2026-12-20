@@ -155,9 +155,9 @@ All notable changes to Pagestone are listed here. The format follows
 - The warning `text-too-small`: a design sets `font.size.small` or `font.size.chart` below 7 pt,
   so its smallest text is hard to read on paper. It sits at the token
   ([#435](https://github.com/eizedev/pagestone/issues/435)).
-- The warning `font-unavailable`: a design's font family token starts with a family that is not
-  bundled, such as `Source Sans 3` or `sans-serif`, so its text prints in a font of the machine
-  where it has one, often `Helvetica` or `Times`. It sits at the token
+- The warning `font-unavailable`: a design's font family token starts with a family that not every
+  document embeds, such as `Source Sans 3`, `sans-serif` or `DejaVu Sans`, so its text prints in a
+  font of the machine where it has one. It sits at the token
   ([#557](https://github.com/eizedev/pagestone/issues/557)).
 - The MCP tools put a report's warnings first in their text, one line each with code, place and
   hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to

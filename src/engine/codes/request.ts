@@ -35,8 +35,8 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "font-unavailable": entry(
     "warning",
-    "The design names first a font family that is not bundled, such as Source Sans 3 or sans-serif. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
-    "Name a bundled family first: Inter, JetBrains Mono or DejaVu Sans.",
+    "The design names first a font family that not every document embeds, such as Source Sans 3, sans-serif or DejaVu Sans. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
+    "Name Inter or JetBrains Mono first; DejaVu Sans after them keeps the symbols.",
     {
       example: 'A design whose font.family.body is ["Source Sans 3", "sans-serif"].',
       see: "concepts/templates.md#fonts",

@@ -229,11 +229,11 @@ or an SVG drawing prints in a font of the machine: an image carries only the bod
 ([SVG](svg.md#fonts)).
 
 A design's `fontFamily` token, such as `font.family.body`, prints in the first family of its list
-that is bundled or installed. The bundled families are always there: `Inter`, `JetBrains Mono` and
-`DejaVu Sans`. Any other family, a generic one such as `sans-serif` included, comes from the
-machine where it has one. So a design whose list starts with another family prints differently
-from machine to machine, often in `Helvetica` or `Times`. The PDF still prints, with the warning
-[`font-unavailable`](../reference/problems.md#font-unavailable) at that token.
+that the document embeds or the machine has. Every document embeds `Inter` and `JetBrains Mono`;
+`DejaVu Sans` only for a character they lack. Any other family, a generic one such as `sans-serif`
+included, comes from the machine where it has one. So a design whose list starts with another
+family, `DejaVu Sans` included, prints differently from machine to machine. The PDF still prints,
+with the warning [`font-unavailable`](../reference/problems.md#font-unavailable) at that token.
 
 No bundled font has Chinese, Japanese, Korean, Thai or Devanagari letters. DejaVu Sans has only a
 few emoji, and lacks some symbols such as `ⓘ` or `⏱`. Such a character prints in a font of the
