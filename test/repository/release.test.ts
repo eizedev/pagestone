@@ -190,12 +190,18 @@ test("the package exports no JavaScript module: they are not public interface", 
   assert.deepEqual(manifest.exports, { "./package.json": "./package.json" });
 });
 
-test("the container page runs the image and the files of the version's minor line", () => {
-  // the docs site follows releases, so its commands name the line people install; before the first
-  // release, that is 0.1
-  const line = manifest.version === "0.0.0" ? "0.1" : manifest.version.replace(/\.\d+$/, "");
-  const escaped = line.replace(".", "\\.");
+test("the container page runs the release's files and the image of its minor line", () => {
+  // the docs site follows releases, so the page clones the tag of the release people read it for
+  // and pulls the image of its line; before the first release, that is 0.1.0. A release pull
+  // request that changes the version changes the page with it.
+  const version = manifest.version === "0.0.0" ? "0.1.0" : manifest.version;
+  const line = version.replace(/\.\d+$/, "");
   const page = readFileSync(new URL("docs/getting-started/container.md", root), "utf8");
-  assert.match(page, new RegExp(`docker pull ghcr\\.io/eizedev/pagestone:${escaped}\\n`));
-  assert.match(page, new RegExp(`--branch v${escaped}\\.\\d+ `));
+  const pulled = [...page.matchAll(/^docker (?:pull|tag) ghcr\.io\/eizedev\/pagestone:(\S+)/gm)];
+  assert.ok(pulled.length > 0, "the page pulls the published image");
+  for (const [, tag] of pulled) assert.equal(tag, line);
+  assert.ok(
+    page.includes(`git clone --depth 1 --branch v${version} `),
+    `the page clones v${version}`,
+  );
 });

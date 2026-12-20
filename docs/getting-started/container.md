@@ -13,12 +13,14 @@ Chrome Headless Shell. It downloads nothing when it runs. It runs the
 
 Each release publishes the image as `ghcr.io/eizedev/pagestone`
 ([published images](#published-images)). The repository's Compose file runs it hardened, with the
-seccomp profile beside it, so fetch both with the release's tag, then the image:
+seccomp profile beside it, so fetch both with the release's tag, then the image. Check the
+image's signature before the first run, as [published images](#published-images) shows:
 
 ```bash
 git clone --depth 1 --branch v0.1.0 https://github.com/eizedev/pagestone.git
 cd pagestone
 docker pull ghcr.io/eizedev/pagestone:0.1
+# here: cosign verify, as "Published images" below shows
 docker tag ghcr.io/eizedev/pagestone:0.1 pagestone
 export PAGESTONE_REPORTS=../examples
 docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
@@ -33,12 +35,19 @@ for up to 2 minutes. A server that does not start keeps restarting rather than e
 the time limit the command could wait for ever. `curl` sends it a request from the host, and the
 last command prints with the command line instead.
 `docker compose --file docker/compose.yaml down` stops the server. To take a newer image of 0.1,
-pull and tag it again, then run `up` again.
+pull and tag it again, then run `up` again. A patch release can change the Compose file or the
+seccomp profile too: clone its tag again when you take it.
 
-To build the image from the checkout instead, such as for the state of `main`, clone without
-`--depth 1 --branch v0.1.0` and run `docker compose --file docker/compose.yaml build` in place of
-`docker pull` and `docker tag`. Check a published image's signature before you run it
-([published images](#published-images)).
+To build the image from a checkout instead, such as for the state of `main`, the build takes the
+place of the pull and the tag:
+
+```bash
+git clone https://github.com/eizedev/pagestone.git
+cd pagestone
+export PAGESTONE_REPORTS=../examples
+docker compose --file docker/compose.yaml build
+docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
+```
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
