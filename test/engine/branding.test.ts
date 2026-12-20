@@ -26,7 +26,7 @@ const REFUSED: BrandingSettings[] = [
   { docsUrl: "https://docs.example/#a/" },
   { docsUrl: "https://user:secret@docs.example/" },
   { webhookUserAgent: "Bérichte" },
-  { icon: "" },
+  { logo: "" },
   { logo: " " },
   { logo: "logo\u0000.png" },
 ];
@@ -75,9 +75,9 @@ suite("resolveBranding", () => {
     assert.equal(resolveBranding({ name: "\u2487".repeat(64) }).webhookUserAgent.length, 200);
   });
 
-  test("null switches the docs links, the icon, the logo and the support line off", () => {
-    const off = resolveBranding({ docsUrl: null, icon: null, logo: null, support: null });
-    assert.deepEqual([off.docsUrl, off.icon, off.logo, off.support], [null, null, null, null]);
+  test("null switches the docs links, the logo and the support line off", () => {
+    const off = resolveBranding({ docsUrl: null, logo: null, support: null });
+    assert.deepEqual([off.docsUrl, off.logo, off.support], [null, null, null]);
     assert.equal(docsLink(off, "concepts/printing/"), undefined);
   });
 
