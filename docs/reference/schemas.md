@@ -219,7 +219,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `typeMismatch` | a token's value is not of the type it has from its group, or its alias points to a token of another type. Also: a token the templates read has another type ([rules](../concepts/design-tokens.md#what-a-design-must-keep)) |
 | `tokenRange` | a length or line height the templates read is below zero, or at zero where a page or type size needs more |
 | `pageMargins` | the margins across one side of the page leave no room on it |
-| `cssNameClash` | two tokens become the same CSS property, such as `a.b-c` and `a-b.c` |
+| `cssNameClash` | two tokens become the same CSS property, such as `a.b-c` and `a-b.c`, or a token and one of the default design's at another path, such as `font.line.height.body` and `font.line-height.body` |
 | `maxTokens` | the design holds more tokens than the limit below |
 | `moreErrors` | the errors past the limit below, counted |
 | `maxErrors` | the document has too many errors to list at all; check one part of it |

@@ -114,6 +114,10 @@ or `font.size.chart` below 7 pt, the report still prints, with the warning
 Each token is a CSS custom property: `--ps-` and its path, joined with hyphens. A template writes
 `color: var(--ps-color-text-muted)` and `margin-block: var(--ps-space-4)`.
 
+Because the parts of a path join with hyphens, two paths can make one property: `a.b-c` and
+`a-b.c`, or `font.line.height.body` and the default design's `font.line-height.body`. A design
+with such a pair is refused with `cssNameClash`; to change a default token, use its own path.
+
 Pagestone's own code and stylesheets take their colours and absolute lengths from the tokens. A
 check fails on any other, apart from a short list of exceptions with their reasons.
 [Contributing](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#check-your-change)

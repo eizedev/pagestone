@@ -1,10 +1,11 @@
 // The checks of a design from outside that a JSON Schema cannot make: the type a token gets from
 // its group or its alias target, aliases that point nowhere or in a circle, two names that become
-// one CSS property, the number of tokens, and the rules for the tokens the templates read
-// (rules.ts). They run after the token schema passed, so every value already has one of the shapes
+// one CSS property, also with a token of the default design, the number of tokens, and the rules
+// for the tokens the templates read (rules.ts). They run after the token schema passed, so every value already has one of the shapes
 // of values.ts.
 import { cssName } from "./css.ts";
 import type { TokenGroup } from "./dtcg.ts";
+import { tokens as defaults } from "./generated/default.ts";
 import { resolveEach, TokenProblem, type ResolvedToken } from "./dtcg.ts";
 import { roleIssues } from "./rules.ts";
 import { FONT_WEIGHT, valueFits } from "./values.ts";
@@ -23,6 +24,42 @@ const HINTS: Record<TokenProblem["code"], string> = {
   typeMissing: "Give the token a $type, or give its group one.",
   typeMismatch: "Give the token a value of its type, or change its $type.",
 };
+
+/** The path of each token of a tree of CSS text, such as the generated default design. */
+function leafPaths(group: object, above: readonly string[] = []): string[][] {
+  return Object.entries(group).flatMap(([name, node]: [string, unknown]) =>
+    typeof node === "object" && node !== null
+      ? leafPaths(node, [...above, name])
+      : [[...above, name]],
+  );
+}
+
+/**
+ * The default design's token of each CSS property. A design's token takes the place of the
+ * default's at the same path; at another path with the same CSS property, such as
+ * `font.line.height.body` beside `font.line-height.body`, it would replace it without a word.
+ */
+const DEFAULT_NAMES: ReadonlyMap<string, string> = new Map(
+  leafPaths(defaults).map((path) => [cssName(path), path.join(".")]),
+);
+
+/** The cssNameClash of a token whose CSS property another token has, in the design or by default. */
+function nameClash(
+  path: readonly string[],
+  names: ReadonlyMap<string, string>,
+): TokenIssue | undefined {
+  const name = cssName(path);
+  const other = names.get(name);
+  if (other !== undefined) {
+    const message = `This token and ${other} both become the CSS property ${name}`;
+    return { path, code: "cssNameClash", message, hint: "Rename one of them." };
+  }
+  const fixed = DEFAULT_NAMES.get(name);
+  if (fixed === undefined || fixed === path.join(".")) return undefined;
+  const message = `This token becomes the CSS property ${name} of the default design's ${fixed}, and would take its place`;
+  const hint = `Write it as ${fixed} to change that token, or rename it.`;
+  return { path, code: "cssNameClash", message, hint };
+}
 
 /** How many tokens the tree holds, counted until `most` is passed. */
 function countTokens(group: Record<string, unknown>, most: number): number {
@@ -64,13 +101,9 @@ function problems(tree: TokenGroup): TokenIssue[] {
         : `The value is not a ${type}, the type the token has from its group`;
       issues.push({ path, code: "typeMismatch", message, hint: HINTS.typeMismatch });
     }
-    const name = cssName(path);
-    const other = names.get(name);
-    if (other !== undefined) {
-      const message = `This token and ${other} both become the CSS property ${name}`;
-      issues.push({ path, code: "cssNameClash", message, hint: "Rename one of them." });
-    }
-    names.set(name, path.join("."));
+    const clash = nameClash(path, names);
+    if (clash !== undefined) issues.push(clash);
+    names.set(cssName(path), path.join("."));
   }
   return [...issues, ...roleIssues(fitting)];
 }

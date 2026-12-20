@@ -270,6 +270,29 @@ suite("design token trees", () => {
   });
 });
 
+// a design takes the place of the default design's tokens path by path, never by CSS property
+suite("a design over the default design", () => {
+  test("a token with the CSS property of a default token at another path is refused", () => {
+    // `font.line.height.body` would replace `font.line-height.body` and print with no warning
+    const tree = {
+      font: { line: { height: { body: { $type: "number", $value: 4 } } } },
+      border: { width: { strong: { $type: "dimension", $value: { value: 3, unit: "pt" } } } },
+    };
+    const result = errors(validateTokens(tokens(tree)));
+    assert.deepEqual(brief(result), [
+      "/tokens/font/line/height/body cssNameClash",
+      "/tokens/border/width/strong cssNameClash",
+    ]);
+    assert.match(result[0]?.message ?? "", /font\.line-height\.body/);
+    assert.match(result[0]?.hint ?? "", /Write it as font\.line-height\.body/);
+  });
+
+  test("a token at the path of a default token takes its place without a clash", () => {
+    const tree = { font: { "line-height": { body: { $type: "number", $value: 1.6 } } } };
+    assert.equal(validateTokens(tokens(tree)).valid, true);
+  });
+});
+
 suite("design token limits", () => {
   test("a design over the token limit is refused before its aliases are resolved", () => {
     const groups = Object.fromEntries(
