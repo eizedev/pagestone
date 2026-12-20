@@ -79,6 +79,11 @@ export interface McpService {
   render(request: unknown, signal: AbortSignal): Promise<Outcome<StoredPdf>>;
   /** The caller's jobs; none over stdio. */
   readonly jobs?: McpJobs;
+  /**
+   * A problem the tools found before the host ran anything, such as arguments that do not match a
+   * tool's input schema, as the host answers it: over HTTP with REST's type, title and status.
+   */
+  refused(problem: ToolProblem): ToolProblem;
 }
 
 /** How a host presents the server: its title from the branding, its version and schemas. */
