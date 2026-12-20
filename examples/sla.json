@@ -60,7 +60,7 @@
             "type": "kpi",
             "label": "Availability",
             "value": 99.87,
-            "format": {
+            "number": {
               "style": "percent",
               "digits": 2
             },
