@@ -8,25 +8,25 @@ export type PdfEngineErrorCode =
   /** The browser this version needs is not installed: missing, or only an older build is there. */
   | "browser-missing"
   /** The browser is installed, but did not start. */
-  | "launch"
+  | "browser-launch"
   /** The browser did not start because the host does not let it set up its sandbox. */
-  | "sandbox"
+  | "browser-sandbox"
   /** The browser would run without its sandbox or with a background service on. */
-  | "unsafe"
+  | "browser-unsafe"
   /** The document tried to leave the print page, for example with a meta refresh. */
-  | "navigation"
+  | "print-navigation"
   /** The document holds markup the print page refuses, such as a declarative shadow root. */
-  | "markup"
+  | "print-markup"
   /** The document took longer than its limit to load in the print page. */
-  | "timeout"
+  | "print-timeout"
   /** The page or the browser crashed during the job, or the print failed. */
-  | "crash"
+  | "print-crash"
   /** The finished PDF holds something the check refuses, such as JavaScript or an attachment. */
-  | "refused"
+  | "pdf-refused"
   /** The finished PDF cannot be read: it is malformed, encrypted or over a limit of the check. */
-  | "unreadable"
+  | "pdf-unreadable"
   /** The engine was closed. */
-  | "closed";
+  | "print-closed";
 
 /**
  * An error of a PDF engine, with a code callers can react to, and the docs page of its fix where
@@ -93,6 +93,6 @@ export interface PdfEngine {
    * passes the check of finish/ before it is returned, with its metadata set from `job`.
    */
   print(html: string, job?: PdfJob): Promise<Uint8Array>;
-  /** Closes the browser; jobs still running fail with "closed". The engine cannot start again. */
+  /** Closes the browser; jobs still running fail with "print-closed". The engine cannot start again. */
   close(): Promise<void>;
 }

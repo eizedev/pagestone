@@ -18,7 +18,7 @@ import { exactNumber, typedText } from "./values.ts";
 function columnNames(rows: readonly unknown[], limits: DataLimits): string[] {
   const names = new Set<string>();
   rows.forEach((row, index) => {
-    if (!isPlainObject(row)) throw dataError("shape", SHAPE, { row: index + 1 });
+    if (!isPlainObject(row)) throw dataError("data-shape", SHAPE, { row: index + 1 });
     for (const key of Object.keys(row)) {
       if (names.has(key)) continue;
       names.add(key);
@@ -37,7 +37,7 @@ function cell(
 ): Cell {
   if (value === null || value === undefined) return null;
   if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
-    throw dataError("shape", NESTED, place);
+    throw dataError("data-shape", NESTED, place);
   }
   // JSON.parse has rounded the number already: a whole number it cannot keep exact is refused here,
   // a literal too small for a double (1e-999) has become 0 and cannot be told apart
@@ -51,7 +51,7 @@ function cell(
 
 /** The table of data that is already parsed, with the same checks and rules as JSON text. */
 function fromValue(value: unknown, reading: Reading, limits: DataLimits): Table {
-  if (!Array.isArray(value)) throw dataError("shape", SHAPE);
+  if (!Array.isArray(value)) throw dataError("data-shape", SHAPE);
   checkRows(value.length, 0, limits);
   // Array.from turns the holes of a sparse array into undefined, which is no row
   const rows: readonly unknown[] = Array.from(value as unknown[]);
@@ -90,7 +90,7 @@ function parse(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch (error) {
-    throw dataError("syntax", "The data is not valid JSON.", syntaxPlace(error, text));
+    throw dataError("data-syntax", "The data is not valid JSON.", syntaxPlace(error, text));
   }
 }
 

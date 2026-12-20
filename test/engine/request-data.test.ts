@@ -11,6 +11,7 @@ import {
   validateReport,
   validateRequest,
   type DataErrorCode,
+  type DataErrorPlace,
   type DataSet,
   type RenderRequest,
 } from "../../src/engine/index.ts";
@@ -34,10 +35,12 @@ function valid(document: unknown): RenderRequest {
   return document as RenderRequest;
 }
 
-function refuses(run: () => unknown, code: DataErrorCode, path: string): void {
+/** Checks that `run` throws a DataError of `code` at `path`, and at `place` where one is given. */
+function refuses(run: () => unknown, code: DataErrorCode, path: string, place?: DataErrorPlace) {
   assert.throws(run, (error: unknown) => {
     assert.ok(error instanceof DataError);
     assert.deepEqual([error.code, error.path], [code, path]);
+    if (place !== undefined) assert.deepEqual(error.place, place);
     return true;
   });
 }
@@ -91,12 +94,12 @@ suite("inline content", () => {
     );
     refuses(
       () => readDataSets(checked.data, { timeZone: "UTC", limits: { rows: 59_999 } }),
-      "too-many-rows",
+      "data-too-many-rows",
       "/data/0",
     );
     refuses(
       () => readDataSets(checked.data, { timeZone: "UTC", limits: { bytes: 1000 } }),
-      "too-large",
+      "data-too-large",
       "/data/0",
     );
   });
@@ -230,17 +233,16 @@ suite("content from an upload or a file", () => {
   });
 
   test("refuses a data set without content, with content twice, and content no data set names", () => {
-    refuses(() => readDataSets(sets, { timeZone: "UTC" }), "content", "/data/0");
+    const content = (read: () => unknown, path: string) => {
+      refuses(read, "data-content", path);
+    };
+    content(() => readDataSets(sets, { timeZone: "UTC" }), "/data/0");
     const both = [{ ...sets[0], name: "services", format: "csv", content: "a\n" } as const];
     const upload = new Map([["services", "a\n"]]);
-    refuses(() => readDataSets(both, { timeZone: "UTC", contents: upload }), "content", "/data/0");
+    content(() => readDataSets(both, { timeZone: "UTC", contents: upload }), "/data/0");
     const stray = new Map([["other", "a\n"]]);
-    refuses(() => readDataSets(both, { timeZone: "UTC", contents: stray }), "content", "/data");
-    refuses(
-      () => readDataSets(undefined, { timeZone: "UTC", contents: stray }),
-      "content",
-      "/data",
-    );
+    content(() => readDataSets(both, { timeZone: "UTC", contents: stray }), "/data");
+    content(() => readDataSets(undefined, { timeZone: "UTC", contents: stray }), "/data");
   });
 });
 
@@ -258,7 +260,7 @@ suite("declared column types", () => {
         ],
       },
     ];
-    refuses(() => readDataSets(declared, { timeZone: "UTC" }), "option", "/data/1/types/1");
+    refuses(() => readDataSets(declared, { timeZone: "UTC" }), "data-option", "/data/1/types/1");
   });
 
   test("data without columns declares types for nothing it lacks", () => {
@@ -275,17 +277,10 @@ suite("reading errors", () => {
       { name: "a", format: "json", content: "[]" },
       { name: "b", format: "csv", content: "x,y\n1\n" },
     ];
-    assert.throws(
-      () => readDataSets(broken, { timeZone: "UTC" }),
-      (error: unknown) => {
-        assert.ok(error instanceof DataError);
-        assert.deepEqual(
-          [error.code, error.path, error.place],
-          ["shape", "/data/1", { row: 1, line: 2 }],
-        );
-        return true;
-      },
-    );
+    refuses(() => readDataSets(broken, { timeZone: "UTC" }), "data-shape", "/data/1", {
+      row: 1,
+      line: 2,
+    });
   });
 
   test("every data set is held to the operator's limits on its own", () => {
@@ -295,7 +290,7 @@ suite("reading errors", () => {
     ];
     refuses(
       () => readDataSets(two, { timeZone: "UTC", limits: { rows: 2 } }),
-      "too-many-rows",
+      "data-too-many-rows",
       "/data/1",
     );
     assert.throws(() => readDataSets(two, { timeZone: "UTC", limits: { rows: 0 } }), DataError);
@@ -311,17 +306,21 @@ suite("all data sets of a request together", () => {
   test("are held to the request's limits, before reading for their size", () => {
     const options = { timeZone: "UTC", limits: { bytes: 1000 } };
     assert.equal(readDataSets(two, options).get("constructor")?.rows.length, 2);
-    refuses(() => readDataSets(two, { ...options, total: { bytes: 20 } }), "too-large", "/data");
+    refuses(
+      () => readDataSets(two, { ...options, total: { bytes: 20 } }),
+      "data-too-large",
+      "/data",
+    );
     refuses(
       () => readDataSets(two, { ...options, total: { cells: 7 } }),
-      "too-many-cells",
+      "data-too-many-cells",
       "/data",
     );
     assert.throws(() => readDataSets(two, { ...options, total: { cells: 0 } }), DataError);
   });
 
   test("share one time zone, whose error names no data set", () => {
-    refuses(() => readDataSets(two, { timeZone: "Nowhere/City" }), "option", "");
+    refuses(() => readDataSets(two, { timeZone: "Nowhere/City" }), "data-option", "");
   });
 
   test("keep their content exemption to its one place in the request", () => {

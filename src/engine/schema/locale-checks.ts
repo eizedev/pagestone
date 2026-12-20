@@ -2,14 +2,16 @@
 // carry no extension, and the time zone must be known. The locale module owns the rule
 // (locale/resolve.ts), so validation and resolveLocale refuse the same values. Validation reports
 // every refused field at once, at its path; a message names the setting, never its value.
-import { LocaleError } from "../locale/errors.ts";
+import { LocaleError, type LocaleErrorCode } from "../locale/errors.ts";
 import { checkLocaleField, LOCALE_FIELDS } from "../locale/resolve.ts";
 import type { SchemaError } from "./errors.ts";
 import type { RenderRequest } from "./types.ts";
 
-const HINTS: Readonly<Record<string, string>> = {
-  locale: "Use a BCP 47 language tag without extensions that has locale data, such as de-CH.",
-  "time-zone": "Use an IANA time zone, such as Europe/Zurich or UTC, or an offset such as +01:00.",
+const HINTS: Readonly<Partial<Record<LocaleErrorCode, string>>> = {
+  "locale-invalid":
+    "Use a BCP 47 language tag without extensions that has locale data, such as de-CH.",
+  "time-zone-invalid":
+    "Use an IANA time zone, such as Europe/Zurich or UTC, or an offset such as +01:00.",
 };
 
 /** The errors of a request's locale settings, which passed the schema. */

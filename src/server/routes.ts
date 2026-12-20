@@ -177,7 +177,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
         const notLoaded = routes.ready.issuers?.notLoaded().length ?? 0;
         const counted = notLoaded === 0 ? {} : { issuersNotLoaded: notLoaded };
         if (because === undefined) json(response, 200, { status: "ready", ...counted });
-        else answerProblem(response, problemOf(503, { code: "not-ready", detail: because }));
+        else answerProblem(response, problemOf({ code: "not-ready", detail: because }));
       },
     },
   },
@@ -187,7 +187,6 @@ const ROUTES: Readonly<Record<string, Route>> = {
 function toJobs(problem: Problem, headers?: Readonly<Record<string, string>>): HttpProblem {
   // every field of the problem, its type, title and status the same again
   return new HttpProblem(
-    problem.status,
     {
       ...problem,
       hint: "Send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
@@ -219,7 +218,7 @@ function targetOf(target = "/"): URL {
     if (!target.startsWith("/") || target.startsWith("//")) throw new Error("no path");
     return new URL(target, "http://server");
   } catch {
-    throw new HttpProblem(400, {
+    throw new HttpProblem({
       code: "request-syntax",
       detail: "The request target is no path.",
     });
@@ -304,7 +303,7 @@ function routeOf(message: IncomingMessage, routes: Routes, said: Said) {
   const at = found(target.pathname, routes);
   if (at === undefined) {
     said.reason = "not_found";
-    throw new HttpProblem(404, { code: "not-found", detail: "There is no such route." });
+    throw new HttpProblem({ code: "not-found", detail: "There is no such route." });
   }
   const method = message.method ?? "";
   const { methods } = at.route;
@@ -315,7 +314,6 @@ function routeOf(message: IncomingMessage, routes: Routes, said: Said) {
     said.reason = "method_not_allowed";
     const allow = Object.keys(methods).join(", ");
     throw new HttpProblem(
-      405,
       { code: "method-not-allowed", detail: `The route takes ${allow} only.` },
       { allow },
     );
@@ -383,7 +381,7 @@ export async function handle(
     said.warnings = warningCodes(problem.warnings);
     // a target that is no path reached no route and named none
     if (said.route === undefined) said.reason ??= "bad_request";
-    if (problem.code === "internal") logUnexpected(routes, scope, said.route, error);
+    if (problem.code === "internal-error") logUnexpected(routes, scope, said.route, error);
     answerProblem(response, problem, headers);
     if (!message.complete) drain(message);
   }

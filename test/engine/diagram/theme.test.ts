@@ -80,7 +80,6 @@ suite("the look of a diagram", () => {
           code: "diagram-design",
           message: "color.line.strong has an alpha below 1: a diagram needs opaque colours.",
           path: "/tokens/tokens/color/line/strong",
-          cause: "input",
           docs: "https://pagestone.dev/reference/problems/#diagram-design",
         });
         return true;

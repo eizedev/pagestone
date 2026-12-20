@@ -160,11 +160,11 @@ test(
 
 test("a job that fails keeps the problem /v1/render would answer with", async () => {
   const running = await started();
-  running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
+  running.engine.print = () => Promise.reject(new PdfEngineError("print-crash", "Crashed."));
   try {
     const { id } = (await (await create(running)).json()) as Status;
     const failed = await until(running, id, "failed");
-    assert.equal(failed.problem?.code, "crash");
+    assert.equal(failed.problem?.code, "print-crash");
     assert.equal(failed.problem.status, 503);
     assert.ok(failed.expiresAt !== undefined);
   } finally {

@@ -1,6 +1,6 @@
 // The inflated size of a printed PDF's object and cross-reference streams: the check inflates each
 // within a limit per stream and a limit for all of them together, before it reads their objects,
-// and a PDF over either fails the job with `unreadable`.
+// and a PDF over either fails the job with `pdf-unreadable`.
 import assert from "node:assert/strict";
 import { mock, suite, test } from "node:test";
 import { PDFObjectStreamParser, PDFRef } from "@cantoo/pdf-lib";
@@ -18,9 +18,9 @@ const padded = (padding: number, filter?: string) =>
     ...(filter === undefined ? {} : { filter }),
   });
 
-/** For assert.rejects: an `unreadable` error whose message matches `message`. */
+/** For assert.rejects: an `pdf-unreadable` error whose message matches `message`. */
 const unreadable = (message: RegExp) => (error: unknown) =>
-  error instanceof PdfEngineError && error.code === "unreadable" && message.test(error.message);
+  error instanceof PdfEngineError && error.code === "pdf-unreadable" && message.test(error.message);
 
 suite("object and cross-reference streams", () => {
   test("a stream within the limits is read", async () => {

@@ -34,13 +34,13 @@ export interface ChromiumEngineOptions {
   now?: () => number;
   /**
    * The most milliseconds a browser may take to start and pass its check; a start that takes
-   * longer fails with `launch`, and the next job starts a fresh browser. Default
+   * longer fails with `browser-launch`, and the next job starts a fresh browser. Default
    * BROWSER_START_TIMEOUT_MS, the setting limits.browserStartMs.
    */
   startTimeoutMs?: number;
   /**
    * The layers of its sandbox a browser must have, checked at each start; a browser with fewer
-   * fails to start with `sandbox`. Default `full`, the setting browser.sandbox (sandbox-level.ts).
+   * fails to start with `browser-sandbox`. Default `full`, the setting browser.sandbox (sandbox-level.ts).
    */
   sandbox?: SandboxLevel;
   /**
@@ -182,7 +182,7 @@ class Engine implements ChromiumEngine {
       if (signal?.aborted) throw signal.reason as Error;
       // a job the engine's close cut off
       if (this.#closed)
-        throw new PdfEngineError("closed", "The PDF engine closed.", { cause: error });
+        throw new PdfEngineError("print-closed", "The PDF engine closed.", { cause: error });
       throw error;
     } finally {
       generation.running -= 1;
@@ -230,7 +230,7 @@ class Engine implements ChromiumEngine {
 
   /** The browser new jobs go to; it starts one if there is none. Two first jobs share one. */
   #generation(): Generation {
-    if (this.#closed) throw new PdfEngineError("closed", "The PDF engine is closed.");
+    if (this.#closed) throw new PdfEngineError("print-closed", "The PDF engine is closed.");
     if (this.#current !== undefined) return this.#current;
     // after a failed start, jobs fail with its error for a while instead of starting Chromium
     this.#startFailures.check();
@@ -289,7 +289,7 @@ class Engine implements ChromiumEngine {
 }
 
 /**
- * `starting`, or a `launch` error once `ms` passed; `late` runs then. A browser that starts later
+ * `starting`, or a `browser-launch` error once `ms` passed; `late` runs then. A browser that starts later
  * closes at once.
  */
 function withinTime(starting: Promise<Browser>, ms: number, late: () => void): Promise<Browser> {
@@ -300,7 +300,7 @@ function withinTime(starting: Promise<Browser>, ms: number, late: () => void): P
       starting.then((browser) => closeChromium(browser)).catch(() => undefined);
       reject(
         new PdfEngineError(
-          "launch",
+          "browser-launch",
           `Chromium did not start and pass its check within ${String(ms)} ms.`,
         ),
       );

@@ -199,7 +199,7 @@ const SIGNED_IN = {
   security: [{ [BEARER]: ["render"] }],
   responses: {
     "401": problem(
-      "No token, or an unknown or expired one: unauthenticated, with WWW-Authenticate.",
+      "No token, or an unknown or expired one: sign-in-required, with WWW-Authenticate.",
     ),
     "403": problem(
       "The token does not have the scope the route needs: insufficient-scope, with scope.",
