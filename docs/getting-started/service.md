@@ -29,6 +29,13 @@ programs out of them unless a profile lets the headless shell in: here, the one 
     sudo npm install --prefix /opt/pagestone --omit=dev pagestone
     ```
 
+    Check its signatures and provenance; [check the package](quick-start.md#verify) says what to
+    look for:
+
+    ```bash
+    npm audit signatures --prefix /opt/pagestone --json --include-attestations
+    ```
+
 2. Install the print browser as that user. It goes to `~/.cache/pagestone/browsers` in the user's
    home ([the print browser](../reference/cli.md#the-print-browser)):
 
@@ -131,11 +138,12 @@ The server logs one line per event to standard error, which the journal keeps
 
 ## Update { #update }
 
-A new version may name another build of the browser, so install the package, then the browser,
-then restart. `latest` stands for the version you want:
+A new version may name another build of the browser, so install the package, check it
+([check the package](quick-start.md#verify)), install the browser, then restart. `latest` stands for the version you want:
 
 ```bash
 sudo npm install --prefix /opt/pagestone --omit=dev pagestone@latest
+npm audit signatures --prefix /opt/pagestone --json --include-attestations
 sudo -u pagestone -H /opt/pagestone/node_modules/.bin/pagestone install-browser
 sudo systemctl restart pagestone
 ```

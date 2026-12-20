@@ -32,6 +32,28 @@ sandbox. Ubuntu 23.10 and later block it by default
 ([printing](../concepts/printing.md#the-sandbox)). With the code `browser-launch` on Linux, the system may
 lack libraries the browser needs ([the list](../reference/cli.md#libraries-on-linux)).
 
+### Check the package { #verify }
+
+Each release is published by the repository's release workflow with npm provenance. The package's
+page on npm shows it under Provenance: it must name the repository `eizedev/pagestone`, the
+workflow `.github/workflows/release.yml` and the commit of the release tag.
+
+`npm audit signatures` checks the registry's signatures and that the provenance attestation is
+valid; it does not show who built the package. It works only in a project folder, not for global
+packages, so install the same version, the one `pagestone --version` prints, into an empty
+folder. The registry serves a global install the same tarball.
+
+```bash
+mkdir pagestone-check && cd pagestone-check
+npm install pagestone@<version>
+npm audit signatures --json --include-attestations
+```
+
+In its `verified` list, the entry with `"name": "pagestone"` must have `attestations.provenance`.
+The list holds every dependency too, so search for that name. Without the options, npm prints only
+how many packages have a verified attestation; a package without one is not counted and fails
+nothing.
+
 ## A first request { #a-first-request }
 
 A render request holds the data, the report and, if you like, its design. Write a short one into
