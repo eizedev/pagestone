@@ -12,7 +12,7 @@ Before the merge:
 - [ ] Docs walked through with the packed package installed in a clean folder, and reviewed by someone who did not write them
 - [ ] `CHANGELOG.md`: `[Unreleased]` moved under `## [<version>] - <date>`; each break links its section on the [upgrading page](https://github.com/eizedev/pagestone/blob/main/docs/upgrading.md)
 - [ ] Upgrading page, if the release breaks something: "In the next release" renamed and the links to it in the changelog moved, as [CONTRIBUTING.md](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#changelog-and-commits) says
-- [ ] `version` in `package.json` and `package-lock.json` set by [versioning](https://github.com/eizedev/pagestone/blob/main/docs/versioning.md), and `"private": true` removed from `package.json` where it is still there (the release workflow stops on it)
+- [ ] `version` in `package.json` and `package-lock.json` set by [versioning](https://github.com/eizedev/pagestone/blob/main/docs/versioning.md), and `"private": true` removed from `package.json` if it is there (the release workflow stops on it)
 - [ ] Dependencies and pinned tools checked
 - [ ] CI green on this pull request's head
 

@@ -175,13 +175,12 @@ maintainer's decision.
 
 ## Rendering rules
 
-Every path from a request to a PDF must keep these. The print page and the check of every finished
-PDF ([printing](docs/concepts/printing.md)), the sanitising of text
-([text](docs/concepts/text.md)) and the locale keep theirs today. So do the drawing page of
-Mermaid ([diagrams](docs/concepts/diagrams.md)), the template worker
-([templates](docs/concepts/templates.md)) and the time limit of a render (`src/engine/job.ts`,
-[concepts](docs/concepts/index.md#the-time-limit-of-a-render)); the others are design rules for the
-code to come.
+Every path from a request to a PDF must keep these. These pages say how the code keeps them:
+[printing](docs/concepts/printing.md) for the print page and the check of every finished PDF,
+[text](docs/concepts/text.md) for sanitising, [locale](docs/concepts/locale.md), and
+[diagrams](docs/concepts/diagrams.md) for the drawing page of Mermaid.
+[Templates](docs/concepts/templates.md) covers the template worker, and
+[concepts](docs/concepts/index.md#the-time-limit-of-a-render) the time limit of a render (`src/engine/job.ts`).
 
 - The print page runs with JavaScript off, from content set by Pagestone, behind a content security
   policy. Every request from the page is blocked except `data:`, and a navigation of the main
