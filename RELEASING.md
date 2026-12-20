@@ -44,10 +44,9 @@ gh pr create --draft --template release.md
 - Set `version` in `package.json` with `npm version <version> --no-git-tag-version`, which updates
   `package-lock.json` too. Pick the version by [versioning](docs/versioning.md). For 0.1.0, also
   remove `"private": true`: it guards against publishing before the first release.
-- For 0.1.0, check that `package.json` names the command `pagestone` in `bin`, and decide whether
-  the package has `exports`. Without `exports`, every file in `dist/` can be imported. A test fails
-  for a released version without `bin`, so 0.1.0 waits for the command line. `scripts/stage-package.ts` must run the command from the
-  clean folder as people run it.
+- For 0.1.0, check that `package.json` names the command `pagestone` in `bin`. A test fails for a
+  released version without `bin`, so 0.1.0 waits for the command line. `scripts/stage-package.ts`
+  must run the command from the clean folder as people run it.
 - Check that every dependency is still maintained, as [CONTRIBUTING.md](CONTRIBUTING.md#dependencies)
   says for a new one. Name what you find in the pull request.
 - Check the npm that the `publish` job pins: `NPM_VERSION` in `release.yml` against
