@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { problemFields } from "../../src/server/log-path.ts";
-import { invoice, linesOf, postJson, settle, started } from "./helpers.ts";
+import { invoice, linesOf, linesUntilNow, postJson, started } from "./helpers.ts";
 
 const problemPath = (problem: { path?: string; errors?: { path: string }[] }) =>
   problemFields({ code: "x", ...problem }).path;
@@ -76,10 +76,8 @@ test("a refused request's line names its place, with each name the caller chose 
       });
       assert.equal(invalid.status, 422);
     }
-    await settle();
     assert.deepEqual(
-      linesOf(running)
-        .slice(from)
+      (await linesUntilNow(running, from))
         .filter((line) => line.event === "request")
         .map((line) => line.path),
       ["/report/*", "/data/0/*", "/tokens/tokens/*", "/tokens/tokens/*"],

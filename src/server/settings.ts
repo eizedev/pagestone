@@ -1,5 +1,6 @@
 // How the server starts with its settings: every problem of every source on standard error, as
-// text or as JSON lines in the log's format, and exit code 2, or the settings it serves with. The
+// text or as JSON lines in the log's format, and exit code 2, or the settings it serves with, and
+// a warning of the PAGESTONE_ variables nothing reads. The
 // settings themselves, their check and their sources are the engine's (src/engine/settings/),
 // shared with the command line.
 import {
@@ -10,7 +11,7 @@ import {
   type SettingsLayer,
   type SettingsProblem,
 } from "../engine/index.ts";
-import { createLog, formatOn, type LogStream } from "./log.ts";
+import { createLog, formatOn, type Log, type LogStream } from "./log.ts";
 
 /** The exit code of a server that does not start for its settings: a usage error, as on the CLI. */
 export const SETTINGS_EXIT_CODE = 2;
@@ -61,4 +62,26 @@ export async function settingsOrExit(
   if ("settings" in resolved) return resolved.settings;
   writeProblems(resolved.problems, env, stderr);
   return SETTINGS_EXIT_CODE;
+}
+
+/**
+ * Warns of the `PAGESTONE_` variables nothing reads, at every level but off: a typo such as
+ * `PAGESTONE_PORT` or `PAGESTONE_CONFIG_FILE` leaves the server at its defaults, perhaps without
+ * its configuration file and its sign-in. The line names the variables, never their values.
+ */
+export function warnUnread(log: Log, layers: readonly SettingsLayer[]): void {
+  const unread = layers
+    .flatMap((layer) => layer.unread ?? [])
+    .sort((a, b) => a.variable.localeCompare(b.variable, "en"));
+  if (unread.length === 0) return;
+  const named = unread.map(({ variable, nearest }) =>
+    nearest === undefined ? variable : `${variable} (did you mean ${nearest}?)`,
+  );
+  log.write(
+    "warn",
+    "unread_variables",
+    `Nothing reads these variables, so they change nothing: ${named.join(", ")}.`,
+    { variables: unread.map(({ variable }) => variable).join(",") },
+    true,
+  );
 }

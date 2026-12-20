@@ -74,7 +74,8 @@ starts and ends:
 
 Bars and areas keep zero on their axis: a `min` above 0 or a `max` below 0 fails with `chart-value`
 at that field. A plain line's value axis often does not start at 0. Such an axis has no base line:
-a small break mark at its foot shows that the lowest grid line is not zero.
+a break mark at its foot, two zigzags across the start of the lowest grid line, shows that this
+line is not zero.
 
 An end set with `min` or `max` has its label. A step label less than half a step from it gives
 way, so 49 stands below 60 rather than beside 50.
@@ -104,7 +105,8 @@ above them. Each title takes one line of height from the plot; the chart keeps i
 ### Pie
 
 One slice per row, named in the legend below and labelled outside with its name, its value and,
-with [`share`](#fields), its share. In a narrow column a slice carries only its share, or its value
+with [`share`](#fields), its share. Each slice has its own colour and legend entry, also where two
+rows have the same name. In a narrow column a slice carries only its share, or its value
 without `share`, and a slice too small for it has its figure in the legend. A slice of 0 has no
 area, so it gets no label, and the render
 [warns](../reference/problems.md#pie-slice-unlabelled) that its category is missing from the pie.
@@ -118,7 +120,8 @@ slices crowd their labels away from the slices (`pie-many-slices`): a bar chart 
 ### Gauge
 
 The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by default. `min` is
-less than `max`. The arc spans two thirds of a circle, and the value prints between its ends.
+less than `max`. The arc spans two thirds of a circle, and the value prints between its ends. The
+labels of `min` and `max` print inside the arc's ends, a gap away from the arc.
 
 ### Heatmap
 

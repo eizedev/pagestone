@@ -15,13 +15,54 @@ test("sets a limit; an empty variable counts as not set; spaces around are dropp
   assert.deepEqual(settings.blockLimits, {});
 });
 
-test("leaves the other PAGESTONE_ variables to their own readers", () => {
+test("leaves the other PAGESTONE_ variables to their own readers, and names those nothing reads", () => {
   const layer = settingsFromEnvironment({
     PAGESTONE_CONFIG: "config.json",
     PAGESTONE_CLI_NAME: "reports",
+    PAGESTONE_REPORTS: "../examples",
+    PAGESTONE_CONFIG_DIR: "./pagestone",
     PAGESTONE_LIMITSX: "1",
+    PAGESTONE_PORT: "9999",
+    PAGESTONE_CONFIG_FILE: "/x",
+    PAGESTONE_TOKEN: "",
+    "PAGESTONE_\u001bTOKEN": "abc",
+    HOME: "/home",
+    // what Kubernetes sets for a Service named pagestone
+    PAGESTONE_SERVICE_HOST: "10.0.0.1",
+    PAGESTONE_SERVICE_PORT: "8080",
+    PAGESTONE_SERVICE_PORT_HTTP: "8080",
+    PAGESTONE_PORT_8080_TCP: "tcp://10.0.0.1:8080",
+    PAGESTONE_PORT_8080_TCP_ADDR: "10.0.0.1",
   });
-  assert.deepEqual(layer, { values: {}, problems: [] });
+  assert.deepEqual(layer.values, {});
+  assert.deepEqual(layer.problems, []);
+  // by name, with the one probably meant; an empty one counts as not set, as for a setting
+  assert.deepEqual(layer.unread, [
+    { variable: "PAGESTONE_LIMITSX" },
+    { variable: "PAGESTONE_PORT", nearest: "PAGESTONE_SERVER_PORT" },
+    { variable: "PAGESTONE_CONFIG_FILE", nearest: "PAGESTONE_CONFIG" },
+    { variable: "PAGESTONE_TOKEN" },
+  ]);
+});
+
+test("names a variable nothing reads in any case, and points only at variables something reads", () => {
+  const layer = settingsFromEnvironment({
+    pagestone_server_port: "9999",
+    PAGESTONE_port: "9999",
+    // PAGESTONE_CONFIG_DIR is the Compose files', never the server's
+    PAGESTONE_CONFIG_DIRR: "./x",
+  });
+  assert.deepEqual(layer.problems, []);
+  assert.deepEqual(layer.unread, [
+    { variable: "pagestone_server_port", nearest: "PAGESTONE_SERVER_PORT" },
+    { variable: "PAGESTONE_port", nearest: "PAGESTONE_SERVER_PORT" },
+    { variable: "PAGESTONE_CONFIG_DIRR", nearest: "PAGESTONE_CONFIG" },
+  ]);
+});
+
+test("leaves out what Kubernetes sets for a Service, where PAGESTONE_PORT holds an address", () => {
+  const layer = settingsFromEnvironment({ PAGESTONE_PORT: "tcp://10.0.0.1:8080" });
+  assert.deepEqual(layer.unread, []);
 });
 
 test("refuses what is not a whole number in range, and names the variable", () => {

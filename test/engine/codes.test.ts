@@ -60,7 +60,7 @@ suite("the catalogue of codes", () => {
     const prefixes: Partial<Record<string, RegExp>> = {
       data: /^data-/,
       blocks: /^(?:block|chart|text|diagram)-/,
-      warnings: /^(?:chart|text|pie|gauge|columns)-/,
+      warnings: /^(?:data|chart|text|pie|gauge|columns)-/,
       templates: /^template-/,
       printing: /^(?:print|browser|pdf)-/,
     };
@@ -94,7 +94,7 @@ suite("the catalogue of codes", () => {
 suite("the exit code and the status of each code", () => {
   test("an error names its exit code or its status, and agrees with its level; a warning neither", () => {
     // only an MCP tool answers with them: no exit code, and no REST answer
-    const mcpOnly = new Set(["schema-block-unknown", "tool-unknown"]);
+    const mcpOnly = new Set(["schema-block-unknown"]);
     for (const [code, entry] of Object.entries(CODES)) {
       const { exit, status, level } = entry;
       if (level === "warning" || mcpOnly.has(code)) {
