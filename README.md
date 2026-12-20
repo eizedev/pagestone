@@ -42,10 +42,6 @@ Where each part of a page comes from: the content is the [blocks](https://pagest
 
 ## Quick start
 
-0.1.0 is not on npm yet. Until it is, build the package from a checkout, as
-[CONTRIBUTING.md](CONTRIBUTING.md#set-up) says, or the container image as its
-[page](https://pagestone.dev/getting-started/container/) shows.
-
 With Node.js 24 from 24.15, or Node.js 26 or later:
 
 ```bash

@@ -6,8 +6,8 @@ description: Every network connection Pagestone makes, and the ones it never mak
 # Network requests
 
 Pagestone sends nothing home. It connects only to targets the operator configures, and to a job's
-webhook when the operator has switched webhooks on. An npm install also downloads the print browser
-after a yes or the operator's setting. A default render makes no connection at all.
+webhook when the operator has switched webhooks on. It downloads the print browser for an npm
+install only after a yes or the operator's setting. A default render makes no connection at all.
 This page lists every connection, so an operator can set up a firewall or answer for what
 Pagestone contacts.
 
