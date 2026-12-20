@@ -155,7 +155,7 @@ and Debian's fixes between releases.
 | --- | --- |
 | `<major>.<minor>` | The latest image of that minor version: its latest release, or the latest rebuild of it. |
 | `latest` | The latest image of the latest release. It moves to a new minor version too, which may change how the image behaves. |
-| `<version>` | The image of that release, built from its tag. It gets its tags only after the pushed image passed CI's image checks. It never moves. |
+| `<version>` | The image of that release, built from its tag. It is signed and tagged only after the pushed image passed CI's image checks. It never moves. |
 | `<version>-r<n>` | The rebuild number `n` of that release. It never moves. |
 
 The latest release is rebuilt every week when Debian has new packages for it. The rebuild gets
@@ -164,9 +164,8 @@ moves, or a digest, to pin one image. CI scans each image for known vulnerabilit
 after it is pushed, and the published image again every week. A critical or high one with a fix
 leads to a rebuild, or to a patch release when a rebuild does not fix it.
 
-Each image carries a provenance and an SBOM attestation. Once the pushed image passed its checks,
-the workflow that built it signs its digest with cosign, without a key
-([checked above](#container-image)). Read the SBOM:
+Each image carries a provenance and an SBOM attestation, and the workflow that built it signs its
+digest with cosign, without a key ([checked above](#container-image)). Read the SBOM:
 
 ```bash
 docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json .SBOM }}'

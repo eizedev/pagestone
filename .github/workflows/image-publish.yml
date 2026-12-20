@@ -157,6 +157,8 @@ jobs:
     with:
       ref: ${{ inputs.ref }}
       image: ${{ needs.publish.outputs.image }}
+      # as its caller's check before the push: a release blocks on a finding, a rebuild does not
+      scan-blocks: ${{ inputs.release }}
 
   # It runs only after the push above and its check, and needs no environment of its own.
   tags:

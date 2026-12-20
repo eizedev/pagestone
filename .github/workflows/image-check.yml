@@ -3,8 +3,8 @@
 # schemas and the served docs without a network, and a vulnerability scan. Called by ci.yml for
 # every pull request and push to main, by release.yml for the release tag before it publishes, and
 # by image.yml for the weekly rebuild. Nothing is pushed. image-publish.yml calls it once more with
-# the image it pushed, by digest: then it pulls that image instead of building one, and leaves the
-# scan to image-publish.yml, so the checks hold for the image people pull.
+# the image it pushed, by digest: then it pulls that image instead of building one, so the checks,
+# the scan among them, hold for the image people pull.
 name: Image check
 
 on:
@@ -359,8 +359,6 @@ jobs:
             echo "The SBOM lists $library $version"
           done
       - name: Vulnerability scan
-        # a pushed image is scanned by image-publish.yml once its tags moved
-        if: inputs.image == ''
         uses: ./.github/actions/scan-image
         with:
           image: docker:pagestone
