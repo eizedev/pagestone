@@ -97,7 +97,7 @@ suite("levels", () => {
 
   test("a line written always passes every level but off", () => {
     const quiet = kept("error", "json");
-    quiet.log.write("info", "info", "started", {}, true);
+    quiet.log.write("info", "started", "started", {}, true);
     assert.equal(quiet.lines.length, 1);
     const off = kept("off", "json");
     off.log.write("error", "error", "The server does not start", {}, true);

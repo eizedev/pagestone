@@ -16,6 +16,9 @@ import {
   type Started,
 } from "./helpers.ts";
 
+/** The events of the server's own life, as the operations page lists them. */
+const LIFE_EVENTS = new Set(["started", "ready", "not_ready", "stopped"]);
+
 /** The lines of `event` since the line count `from`. */
 function eventsSince(running: Started, from: number, event?: string): LogLine[] {
   return linesOf(running)
@@ -238,13 +241,10 @@ suite("an unexpected error", () => {
   }
 });
 
-/** The events of the server's own life: its start, readiness and stop. */
-const LIFE = new Set(["started", "ready", "not_ready", "stopped"]);
-
 test("the server's own life has an event each: started, ready, not_ready, stopped", async () => {
   const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
   await running.server.close();
-  const lines = linesOf(running).filter((line) => LIFE.has(String(line.event)));
+  const lines = linesOf(running).filter((line) => LIFE_EVENTS.has(String(line.event)));
   assert.deepEqual(
     lines.map((line) => [line.event, line.level, line.message === line.msg]),
     [
@@ -320,7 +320,7 @@ test("a caller that goes away while its body is read gets a gone line, and no er
       });
     });
     await settle();
-    const lines = linesOf(running).filter((line) => !LIFE.has(String(line.event)));
+    const lines = linesOf(running).filter((line) => !LIFE_EVENTS.has(String(line.event)));
     assert.deepEqual(
       lines.map((line) => [line.event, line.level, line.status, line.outcome, line.reason]),
       [["request", "warn", undefined, "error", "gone"]],
