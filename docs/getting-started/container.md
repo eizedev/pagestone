@@ -13,37 +13,37 @@ Chrome Headless Shell. It downloads nothing when it runs. It runs the
 
 Each release publishes the image as `ghcr.io/eizedev/pagestone`
 ([published images](#published-images)). The repository's Compose file runs it hardened, with the
-seccomp profile beside it, so fetch both with the release's tag. `PAGESTONE_IMAGE` tells the
-Compose file which image to run. Check the image's signature before its first run:
+seccomp profile beside it, so fetch both with the release's tag. The block pulls the image, checks
+its signature with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), and
+starts the server only if the check passes, with the digest it checked in `PAGESTONE_IMAGE`:
 
 ```bash
 git clone --depth 1 --branch v0.1.0 https://github.com/eizedev/pagestone.git
 cd pagestone
-export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1 PAGESTONE_REPORTS=../examples
+export PAGESTONE_REPORTS=../examples
+docker pull ghcr.io/eizedev/pagestone:0.1
+export PAGESTONE_IMAGE=$(docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/eizedev/pagestone:0.1)
 cosign verify "$PAGESTONE_IMAGE" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$'
-docker compose --file docker/compose.yaml pull
-docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
+  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$' \
+  && docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
 curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
   render /reports/report.json > report.pdf
 ```
 
-`pull` fetches the image, and `up` starts the server and waits until it is healthy, for up to
-2 minutes. A server that does not start keeps restarting rather than exiting, so without the time
-limit the command could wait for ever. `curl` sends it a request from the host, and the last
-command prints with the command line instead.
-`docker compose --file docker/compose.yaml down` stops the server. To take a newer image of 0.1,
-run `pull` and `up` again. A patch release can change the Compose file or the seccomp profile too:
-take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`, with the new
-release's tag, such as `v0.1.1`.
+`up` starts the server and waits until it is healthy, for up to 2 minutes. A server that does not
+start keeps restarting rather than exiting, so without the time limit the command could wait for
+ever. `curl` sends it a request from the host, and the last command prints with the command line
+instead. `docker compose --file docker/compose.yaml down` stops the server. The tag `0.1` gets
+rebuilds and patch releases: to take a newer image, run the block again from `docker pull`. A
+patch release can change the Compose file or the seccomp profile too: take its files first with
+`git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`, such as `v0.1.1`.
 
 To build the image from a checkout instead, such as for the state of `main`, clone without
-`--depth 1 --branch`, leave `PAGESTONE_IMAGE` unset and run
-`docker compose --file docker/compose.yaml build` in place of `cosign` and `pull`. The Compose file
-then names the image `pagestone`. The `docker run` examples on this page take that name too; with
-the published image, put `"$PAGESTONE_IMAGE"` in its place.
+`--depth 1 --branch`, run `unset PAGESTONE_IMAGE`, and run
+`docker compose --file docker/compose.yaml build` in place of `docker pull` and `cosign`. The
+Compose file and the `docker run` examples on this page then name the image `pagestone`.
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
@@ -98,7 +98,7 @@ docker run --rm --user 10001:10001 --read-only \
   --memory 2g --memory-swap 2g --pids-limit 512 --stop-timeout 70 \
   --volume pagestone-jobs:/var/lib/pagestone/jobs --env PAGESTONE_JOBS_DIR=/var/lib/pagestone/jobs \
   --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true --publish 127.0.0.1:8080:8080 \
-  pagestone
+  "${PAGESTONE_IMAGE:-pagestone}"
 ```
 
 Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` and without tokens, it stops at once with exit
@@ -160,7 +160,7 @@ after it is pushed, and the published image again every week. A critical or high
 leads to a rebuild, or to a patch release when a rebuild does not fix it.
 
 Each image carries a provenance and an SBOM attestation. The workflow that built it signs its
-digest with cosign, without a key; the [first block](#container-image) checks that signature. Read
+digest with cosign, without a key; the [first block](#container-image) checks that signature, by the digest it pulled. Read
 the SBOM:
 
 ```bash
@@ -248,7 +248,7 @@ docker run --rm --user 10001:10001 --read-only \
   --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
   --memory 2g --memory-swap 2g --pids-limit 512 \
   --volume "$PWD/examples:/reports:ro" \
-  --entrypoint pagestone pagestone render /reports/report.json > report.pdf
+  --entrypoint pagestone "${PAGESTONE_IMAGE:-pagestone}" render /reports/report.json > report.pdf
 ```
 
 ## The jobs' folder

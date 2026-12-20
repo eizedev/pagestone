@@ -1,6 +1,7 @@
 # Runs the container image hardened: the REST server, or the command line in its place.
-# docs/getting-started/container.md explains each setting, docs/getting-started/host.md what the host needs. From the
-# repository root, with the image built as below; the page shows the published image instead:
+# docs/getting-started/container.md explains each setting, docs/getting-started/host.md what the host needs.
+# Build and run it from the repository root as below, or run a published image, checked, by setting
+# PAGESTONE_IMAGE as docs/getting-started/container.md shows:
 #
 #   export PAGESTONE_REPORTS=../examples
 #   docker compose --file docker/compose.yaml build

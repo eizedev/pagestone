@@ -198,12 +198,12 @@ test("the container page runs the release's files and the image of its minor lin
   const line = version.replace(/\.\d+$/, "");
   const page = readFileSync(new URL("docs/getting-started/container.md", root), "utf8");
   // every published tag the page names is the release's minor line
-  const tags = [...page.matchAll(/ghcr\.io\/eizedev\/pagestone:([^\s`"']+)/g)];
+  const tags = [...page.matchAll(/ghcr\.io\/eizedev\/pagestone:([^\s`"')]+)/g)];
   assert.ok(tags.length > 0, "the page names the published image");
   for (const [, tag] of tags) assert.equal(tag, line);
   assert.ok(
-    page.includes(`export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:${line} `),
-    "the first block runs the published image",
+    page.includes(`\ndocker pull ghcr.io/eizedev/pagestone:${line}\n`),
+    "the first block pulls the published image",
   );
   assert.ok(
     page.includes(`git clone --depth 1 --branch v${version} `),
