@@ -9,9 +9,12 @@ the staged version on npm with two-factor authentication. Then it goes live. The
 the [container image](#the-container-image). Staged publishing and
 trusted publishers are described by `npm help stage` and `npm help trust`.
 
-Before the first release, a maintainer sets up trusted publishing on npm, the GitHub environments
-`npm` and `ghcr`, and the repository variables the workflows read. Prerelease versions such as
-`0.2.0-rc.1` are not supported: npm needs a dist-tag for them, and the workflow sets none.
+Before the first release, a maintainer sets up what the workflows name: a trusted publisher on npm
+for `release.yml` and the environment `npm`, the GitHub environments `npm`, `ghcr` and
+`ghcr-rebuild`, and the repository variables `NPM_RELEASE_ENABLED` and `IMAGE_RELEASE_ENABLED`.
+
+Prerelease versions such as `0.2.0-rc.1` are not supported: npm needs a dist-tag for them, and the
+workflow sets none.
 
 ## Each release
 
@@ -131,7 +134,7 @@ and an unapproved version never goes live. After the approval,
   or the fix is released as the next patch version. A tag nobody saw on npm can be moved; once a
   version is live, never move its tag.
 - **The staged version is wrong.** Reject it (`npm stage reject <stage-id>`) and release the fix as
-  the next patch version. npm counts a staged version against its versions, so the fix takes a new
+  the next patch version. npm counts a staged version against its versions, so plan the fix as a new
   version.
 - **CI of the tagged commit failed.** Re-run that CI run, then the `build` job.
 - **`publish` fails before npm staged anything**, for example on a trusted publisher that does not
