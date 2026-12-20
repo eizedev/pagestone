@@ -1,5 +1,5 @@
 // Checks an answer of the server against an OpenAPI document: its route lists the status, the
-// media type, the body and the headers it requires. contract.test.ts and contract-busy.test.ts use it.
+// media type, the body and the headers it requires, and a webhook message against its entry.
 import assert from "node:assert/strict";
 import { Validator, type Schema } from "@cfworker/json-schema";
 
@@ -10,8 +10,13 @@ type Operation = {
     { content?: Record<string, { schema?: Schema }>; headers?: Record<string, Header> }
   >;
 };
+type Message = {
+  parameters: { name: string; required?: boolean }[];
+  requestBody: { content: Record<string, { schema: Schema }> };
+};
 export type Document = {
   paths: Record<string, Record<string, Operation>>;
+  webhooks?: Record<string, { post: Message }>;
   components: { schemas: Record<string, Schema> };
 };
 
@@ -79,4 +84,21 @@ export async function conformsTo(
       assert.equal((body as { status: number }).status, response.status);
     }
   }
+}
+
+/** Checks a message the server sent as the webhook `name` of the document `within`. */
+export function messageConforms(
+  within: Document,
+  name: string,
+  { headers, body }: { headers: Readonly<Record<string, unknown>>; body: string },
+): void {
+  const message = within.webhooks?.[name]?.post;
+  assert.ok(message !== undefined, `the webhook ${name} is not in the document`);
+  for (const { name: header, required } of message.parameters) {
+    if (required === true) assert.ok(headers[header] !== undefined, `${name} ${header} is missing`);
+  }
+  const schema = message.requestBody.content["application/json"]?.schema;
+  assert.ok(schema !== undefined, `${name} lists no JSON body`);
+  const result = new Validator(resolved(schema, within), "2020-12").validate(JSON.parse(body));
+  assert.ok(result.valid, `${name}: ${JSON.stringify(result.errors)}`);
 }

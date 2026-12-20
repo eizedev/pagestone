@@ -186,3 +186,61 @@ export const WEBHOOK_KEY_PATHS: Paths = {
     },
   },
 };
+
+/** A header of the webhook message that Standard Webhooks names (webhooks/webhooks.ts). */
+const signed = (description: string) => ({
+  in: "header",
+  required: true,
+  description,
+  schema: { type: "string" },
+});
+
+/**
+ * The message a job's webhook sends when the job ends (docs/reference/webhooks.md#the-message),
+ * for the document's `webhooks` where webhooks are on.
+ */
+export const WEBHOOKS: Paths = {
+  jobFinished: {
+    post: {
+      operationId: "jobFinished",
+      summary:
+        "A job with a Webhook-Url succeeded or failed; verify the message before trusting it.",
+      parameters: [
+        { name: "webhook-id", ...signed("The message's id; a retry sends the same one.") },
+        { name: "webhook-timestamp", ...signed("When it was signed, in seconds since 1970.") },
+        { name: "webhook-signature", ...signed("Ed25519 signatures (v2a), one per key.") },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["type", "timestamp", "data"],
+              properties: {
+                type: { enum: ["job.succeeded", "job.failed"] },
+                timestamp: { type: "string", format: "date-time" },
+                data: {
+                  type: "object",
+                  required: ["id", "state", "status"],
+                  properties: {
+                    id: { type: "string" },
+                    state: { enum: ["succeeded", "failed"] },
+                    status: { type: "string", description: "The job's status address." },
+                    warnings: WARNINGS_SCHEMA,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        "2XX": { description: "Delivers the message." },
+        "429": { description: "Tried again, up to 5 attempts in about 15 minutes." },
+        "5XX": { description: "Tried again, as a timeout or a network error is." },
+        default: { description: "Any other answer, a redirect included, ends the delivery." },
+      },
+    },
+  },
+};

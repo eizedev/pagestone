@@ -520,8 +520,11 @@ An installation from npm has no docs to serve.
 ## The OpenAPI document
 
 `GET /v1/openapi.json` answers with an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)
-document of these routes, their bodies and every status they answer with. With sign-in, it names
-the token each route needs and the answers 401 and 403. Its title is the
+document of these routes, their bodies, every status they answer with and the headers of the
+answers, `X-Request-Id` on each. With webhooks on, its `webhooks` section holds the
+[message](webhooks.md#the-message) a job's webhook sends. With sign-in, it names the token each
+route needs and the answers 401 and 403. A server without sign-in leaves the token out, so
+generate a client from a server with sign-in. Its title is the
 [branding](branding.md) setting `name`. It refers to the request schema by its `$id`, below the
 branding setting `schemaBaseUrl`; the server serves the schemas itself
 ([the schemas](#the-schemas)). The default base is the docs site, so a client generator or an
