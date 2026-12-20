@@ -98,8 +98,8 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * (dist/, built by scripts/build.ts), and the code guards watch the source's growth. The
  * budget catches what should not ship at all: test fixtures, source maps, fonts or a dependency
  * copied in. So it has room for the code to come.
- * It holds the code planned for 0.1.0 with a little room; #43 sets the final value before the
- * release.
+ * It is the measured package plus the open fixes for 0.1.0, rounded up to the next 10 KiB; #43
+ * sets the final value before the release.
  */
 export const PACKAGE_BUDGET_KIB = 1230;
 
