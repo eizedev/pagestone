@@ -20,7 +20,8 @@ release may add one, and renaming or removing one is a break
 - A variant is never written with a hyphen after another token's name, such as
   `border.width-strong`: in CSS a dot and a hyphen both become a hyphen, so `border.width-strong`
   and `border.width.strong` would be the same property. A design that writes one name for the
-  other is refused (`cssNameClash`).
+  other, against a token of the default design or of the design itself, is refused
+  (`cssNameClash`).
 - A thing with one value is one token, such as `color.accent` and `border.radius`. It holds no
   tokens, so a design cannot add `color.accent.hover` (`tokenPath`); a name of its own, such as
   `brand.hover`, is free.

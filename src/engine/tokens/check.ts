@@ -2,8 +2,8 @@
 // its group or its alias target, aliases that point nowhere or in a circle, two names that become
 // one CSS property, also with a token of the default design, a token where the default design has
 // a group or inside one of its tokens, the number of tokens, and the rules for the tokens the
-// templates read (rules.ts). They run after the token schema passed, so every
-// value already has one of the shapes of values.ts.
+// templates read (rules.ts). They run after the token schema passed, so every value already has
+// one of the shapes of values.ts.
 import { cssName } from "./css.ts";
 import type { TokenGroup } from "./dtcg.ts";
 import { defaultNodeAt, defaultPathOf } from "./defaults.ts";
