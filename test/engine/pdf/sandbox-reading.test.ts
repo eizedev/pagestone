@@ -48,7 +48,7 @@ test("a reading that hangs ends the start at its limit, and the engine is stuck 
   // room for a start on a loaded runner
   const engine = testEngine({ launch, startTimeoutMs: 10_000, graceMs: 100 });
   try {
-    await rejectsWith(engine.start(), "launch");
+    await rejectsWith(engine.start(), "browser-launch");
     assert.equal(engine.stuck(), true);
     held.resolve(undefined);
     await waitFor("not stuck once the reading ended", () => !engine.stuck());

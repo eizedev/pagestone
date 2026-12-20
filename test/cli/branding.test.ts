@@ -271,7 +271,7 @@ test("a logo file that is no PNG or JPEG, or cannot be read, stops the render be
     env: { PAGESTONE_BRANDING_LOGO: join(work.dir, "no-logo.png") },
   });
   assert.equal(missing.code, EXIT_CODES.file, missing.stderr);
-  assert.equal((problem(missing.stderr) as { code: string }).code, "branding-invalid");
+  assert.equal((problem(missing.stderr) as { code: string }).code, "branding-unreadable");
   // a file larger than an image may be is refused after one byte more than the limit is read
   const large = join(work.dir, "large.png");
   writeFileSync(large, Buffer.alloc(BLOCK_LIMITS.imageBytes + 1));

@@ -7,6 +7,9 @@ import { ReportTooLargeError } from "../../../src/engine/index.ts";
 import { finishPdf } from "../../../src/engine/pdf/finish/finish.ts";
 import { basics, buildPdf, failsWith, METADATA } from "./fixtures.ts";
 
+/** For assert.rejects: the check could not read the PDF. */
+const unreadable = failsWith("pdf-unreadable");
+
 suite("a PDF the check cannot read", () => {
   const pdf = buildPdf(basics());
   const cases: Record<string, Uint8Array> = {
@@ -26,7 +29,7 @@ suite("a PDF the check cannot read", () => {
   };
   for (const [name, bytes] of Object.entries(cases)) {
     test(name, async () => {
-      await assert.rejects(finishPdf(bytes, METADATA), failsWith("unreadable"));
+      await assert.rejects(finishPdf(bytes, METADATA), unreadable);
     });
   }
 });
@@ -34,10 +37,7 @@ suite("a PDF the check cannot read", () => {
 suite("a PDF over a limit", () => {
   test("the size", async () => {
     const pdf = buildPdf(basics());
-    await assert.rejects(
-      finishPdf(pdf, METADATA, { sizeLimit: pdf.length - 1 }),
-      failsWith("unreadable"),
-    );
+    await assert.rejects(finishPdf(pdf, METADATA, { sizeLimit: pdf.length - 1 }), unreadable);
     await finishPdf(pdf, METADATA, { sizeLimit: pdf.length });
   });
 
@@ -49,12 +49,9 @@ suite("a PDF over a limit", () => {
     await finishPdf(nested(32), METADATA);
     await finishPdf(nested(32, "1"), METADATA);
     for (const pdf of [nested(33), nested(33, "/A"), nested(100_000)]) {
-      await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
+      await assert.rejects(finishPdf(pdf, METADATA), unreadable);
     }
-    await assert.rejects(
-      finishPdf(nested(32), METADATA, { depthLimit: 31 }),
-      failsWith("unreadable"),
-    );
+    await assert.rejects(finishPdf(nested(32), METADATA, { depthLimit: 31 }), unreadable);
   });
 });
 
@@ -86,7 +83,7 @@ suite("a PDF over the page limit, or with a page tree that is no tree", () => {
       ...nodes,
       "<< /Type /Page /Parent 13 0 R /MediaBox [0 0 200 200] >>",
     ]);
-    await assert.rejects(finishPdf(pdf, METADATA, { maxPages: 10_000 }), failsWith("unreadable"));
+    await assert.rejects(finishPdf(pdf, METADATA, { maxPages: 10_000 }), unreadable);
   });
 
   test("a page tree that lists itself among its kids, stopped by the count of its kids", async () => {
@@ -96,7 +93,7 @@ suite("a PDF over the page limit, or with a page tree that is no tree", () => {
       "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
     ]);
     await assert.rejects(finishPdf(pdf, METADATA, { maxPages: 10 }), (error: unknown) => {
-      assert.ok(failsWith("unreadable")(error), String(error));
+      assert.ok(unreadable(error), String(error));
       assert.match(String((error as Error).cause), /more kids than objects/);
       return true;
     });
@@ -107,7 +104,7 @@ suite("a PDF over the object limit", () => {
   test("is refused, also with its objects packed into an object stream", async () => {
     const objects = basics().concat(Array<string>(50).fill("null"));
     for (const many of [buildPdf(objects), buildPdf(objects, { packed: [4, 5, 6, 7, 8, 9] })]) {
-      await assert.rejects(finishPdf(many, METADATA, { objectLimit: 52 }), failsWith("unreadable"));
+      await assert.rejects(finishPdf(many, METADATA, { objectLimit: 52 }), unreadable);
     }
     await finishPdf(buildPdf(objects), METADATA, { objectLimit: 53 });
   });
@@ -132,10 +129,7 @@ suite("a PDF over the object limit", () => {
       ] as const) {
         assign.mock.resetCalls();
         unpack.mock.resetCalls();
-        await assert.rejects(
-          finishPdf(pdf, METADATA, { objectLimit: 52 }),
-          failsWith("unreadable"),
-        );
+        await assert.rejects(finishPdf(pdf, METADATA, { objectLimit: 52 }), unreadable);
         assert.ok(assign.mock.callCount() <= 52, `${String(assign.mock.callCount())} objects read`);
         assert.equal(unpack.mock.callCount(), streams);
       }
@@ -150,10 +144,7 @@ suite("a PDF over the object limit", () => {
     try {
       // after the 3 objects before it, a stream of 49 and the stream itself are one more than a
       // limit of 52 has room for
-      await assert.rejects(
-        finishPdf(packedPdf(49), METADATA, { objectLimit: 52 }),
-        failsWith("unreadable"),
-      );
+      await assert.rejects(finishPdf(packedPdf(49), METADATA, { objectLimit: 52 }), unreadable);
       assert.equal(unpack.mock.callCount(), 0);
     } finally {
       unpack.mock.restore();

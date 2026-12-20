@@ -1,7 +1,8 @@
 // Writes the catalogue of codes (src/engine/codes/) into docs/reference/problems.md, between its
 // marker comment and the end marker: one section for each area, a table row for each code with
-// its anchor. The prose above the marker is written by hand. test/engine/codes.test.ts fails until
-// the committed page is what this writes: run `npm run codes` after a change to a code.
+// its anchor, its exit code and its HTTP status. The prose above the marker is written by hand.
+// test/engine/codes.test.ts fails until the committed page is what this writes: run
+// `npm run codes` after a change to a code.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CODE_AREAS, CODES, type CodeArea, type CodeEntry } from "../src/engine/codes/index.ts";
@@ -24,10 +25,14 @@ function link(see: string): string {
   return `[more](${target}${anchor === undefined ? "" : `#${anchor}`})`;
 }
 
+/** A number of the table, or a dash where a code has none. */
+const shown = (value: number | undefined) => (value === undefined ? "-" : String(value));
+
 /** The table row of one code. */
 function row(code: string, entry: CodeEntry): string {
   const what = entry.see === undefined ? entry.action : `${entry.action} ${link(entry.see)}`;
-  return `| <span id="${code}"></span>\`${code}\` | ${entry.level} | ${entry.meaning} | ${what} |`;
+  const { level, exit, status, meaning } = entry;
+  return `| <span id="${code}"></span>\`${code}\` | ${level} | ${shown(exit)} | ${shown(status)} | ${meaning} | ${what} |`;
 }
 
 /** The sections of every area, in the order of CODE_AREAS. */
@@ -38,8 +43,8 @@ export function codesText(): string {
       [
         `## ${heading}`,
         "",
-        "| Code | Level | What happened | What to do |",
-        "| --- | --- | --- | --- |",
+        "| Code | Level | Exit | Status | What happened | What to do |",
+        "| --- | --- | --- | --- | --- | --- |",
         ...entries
           .filter(([, entry]) => entry.area === area)
           .map(([code, entry]) => row(code, entry)),

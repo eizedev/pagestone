@@ -17,7 +17,7 @@ All notable changes to Pagestone are listed here. The format follows
 - The setting `browser.sandbox` (`PAGESTONE_BROWSER_SANDBOX`) says which layers the print browser
   needs before Pagestone prints ([decision 0008](docs/decisions/0008-sandbox-levels.md)). `full`,
   the default, refuses a browser read to lack user namespaces or the seccomp-bpf filter, which
-  includes every browser read to run with the `setuid` helper, with the code `sandbox` and a
+  includes every browser read to run with the `setuid` helper, with the code `browser-sandbox` and a
   message that names the setting. `setuid` prints with Chromium's `setuid`
   helper and without the filter, on a host whose kernel offers neither, such as Linux 4.4 on some
   NAS appliances; the server then warns (`sandbox_reduced`), and `render` and `mcp` write a
@@ -31,7 +31,7 @@ All notable changes to Pagestone are listed here. The format follows
   helper, checked against a pinned SHA-256 and root-owned with mode 4755. It is the image's only
   file with a `setuid` or `setgid` bit, no file has a file capability, and
   `docker/compose.setuid.yaml` runs it on such a host. The helper's failures in a container (under `no-new-privileges`, without `SYS_ADMIN` or
-  `SYS_CHROOT`) now give the code `sandbox` rather than `launch`, and the server's `error` line
+  `SYS_CHROOT`) now give the code `browser-sandbox` rather than `browser-launch`, and the server's `error` line
   links the code's entry as `docs`. The command line's `mcp` now takes `limits.browserStartMs` too
   ([#503](https://github.com/eizedev/pagestone/issues/503), [#521](https://github.com/eizedev/pagestone/pull/521)).
 - The print browser of an npm install downloads only with consent
@@ -41,14 +41,14 @@ All notable changes to Pagestone are listed here. The format follows
   (`PAGESTONE_BROWSER_AUTO_INSTALL`, or `--auto-install` for one command) installs it without
   asking: the command line at its first render, the server at its start, before it reports ready.
   Without either, nothing downloads: a render fails with the new code `browser-missing`, which
-  tells a missing build from an outdated one and lists the ways to install it. `launch` now means
+  tells a missing build from an outdated one and lists the ways to install it. `browser-launch` now means
   an installed browser that did not start. Pagestone keeps its browsers in a folder of its own
   and removes the builds there that no installed version uses; a browser in Playwright's shared
   folder is not used any more. `install-browser --check` shows the build, the folder and the
   state, and `pagestone --version` the build and whether it is installed
   ([#498](https://github.com/eizedev/pagestone/pull/498)).
 - When the print browser does not start on Linux for a missing system library, the message of
-  `launch` names the library, and its link goes to the list of packages the browser needs on
+  `browser-launch` names the library, and its link goes to the list of packages the browser needs on
   Debian and Ubuntu, on the command line page
   ([#522](https://github.com/eizedev/pagestone/pull/522)).
 - The limits of each data set, of all data sets of a request, of each text block, of each diagram
@@ -159,10 +159,12 @@ All notable changes to Pagestone are listed here. The format follows
   hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
   tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
   warnings too ([#383](https://github.com/eizedev/pagestone/issues/383)).
-- `pagestone explain <code>` prints a code's entry of the problems page: its level, what happened,
-  what to do, an example where one helps and the docs link, with `--json` as one object. A name
-  that is no code fails with `code-unknown` and names the nearest codes
-  ([#384](https://github.com/eizedev/pagestone/issues/384)).
+- `pagestone explain <code>` prints a code's entry of the problems page: its level, the exit code
+  and the HTTP status it leads to, what happened, what to do, an example where one helps and the
+  docs link. `--json` writes it as one object, with `exit` and `status`. A name that is no code fails
+  with `code-unknown` and names the nearest codes
+  ([#384](https://github.com/eizedev/pagestone/issues/384),
+  [#549](https://github.com/eizedev/pagestone/issues/549)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
   entry in `docs`. The pages on data, diagrams, templates, locale, blocks and webhooks link it
@@ -214,7 +216,7 @@ All notable changes to Pagestone are listed here. The format follows
   `auth.allowInsecureIssuers` allows a test issuer on plain `http` to loopback
   ([#35](https://github.com/eizedev/pagestone/issues/35)).
 - The setting `limits.browserStartMs` limits how long the browser may take to start and pass its
-  check, 30 seconds by default. A start that takes longer fails with `launch`, and a later render
+  check, 30 seconds by default. A start that takes longer fails with `browser-launch`, and a later render
   starts a fresh browser ([#305](https://github.com/eizedev/pagestone/issues/305)).
 - The server's `started` log line names the versions of ECharts and Mermaid, in the fields
   `echarts` and `mermaid`. The package carries their builds in `dist/vendor/`, now each with a
@@ -231,7 +233,7 @@ All notable changes to Pagestone are listed here. The format follows
   the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
   with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
   `/v1/render`, `/v1/validate` and the jobs; a job belongs to the token that created it. A
-  missing, unknown or expired token gets 401 `unauthenticated`, a token without the scope 403
+  missing, unknown or expired token gets 401 `sign-in-required`, a token without the scope 403
   `insufficient-scope`, a token in the address 400. With tokens, the server may listen beyond
   loopback. The log line of a request names its token's name in `token`, and an expired entry is a
   `token_expired` line at the start. `pagestone token new` makes a token and prints its entry. The
@@ -395,15 +397,15 @@ All notable changes to Pagestone are listed here. The format follows
   object stream is read from its own part of the stream. All cross-reference streams together may
   declare as many entries as the object limit allows, and each must hold the entries it declares.
   A PDF over a limit, with such a stream in a filter other than `FlateDecode`, or with an object
-  stream whose table does not match its content, fails the job with `unreadable`. Chromium writes
+  stream whose table does not match its content, fails the job with `pdf-unreadable`. Chromium writes
   no such streams
   ([#93](https://github.com/eizedev/pagestone/issues/93)).
-- A browser that cannot set up its sandbox fails with the new error code `sandbox` and links the
+- A browser that cannot set up its sandbox fails with the new error code `browser-sandbox` and links the
   [sandbox section](https://pagestone.dev/concepts/printing/#the-sandbox). That section now names
   what a Linux host must allow: a kernel with user namespaces, a container seccomp profile that
-  lets the browser create them, and AppArmor on Ubuntu. Before, it failed with `launch` and a hint
-  to install the browser, which does not help there. A script that matched `launch` for this case
-  matches `sandbox` now ([#110](https://github.com/eizedev/pagestone/issues/110)).
+  lets the browser create them, and AppArmor on Ubuntu. Before, it failed with `browser-launch` and a hint
+  to install the browser, which does not help there. A script that matched `browser-launch` for this case
+  matches `browser-sandbox` now ([#110](https://github.com/eizedev/pagestone/issues/110)).
 - The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
   diagram from its source, in a section or in a column. Pagestone draws each diagram before the
   blocks render, within the time limit of the render, whose `job-timeout` error then names the
@@ -479,8 +481,8 @@ All notable changes to Pagestone are listed here. The format follows
   that was running. The job's template worker ends and its browser context closes at once; the
   shared browser stays ([#28](https://github.com/eizedev/pagestone/issues/28)).
 - The PDF engine takes a signal that ends a print or a drawing. Loading a document into the print
-  page fails after 30 seconds with the engine's own code `timeout`, not Playwright's error.
-  Starting Chromium fails with `launch` after 30 seconds, not Playwright's 180
+  page fails after 30 seconds with the engine's own code `print-timeout`, not Playwright's error.
+  Starting Chromium fails with `browser-launch` after 30 seconds, not Playwright's 180
   ([#28](https://github.com/eizedev/pagestone/issues/28)).
 - The [pivot block](https://pagestone.dev/reference/blocks/#pivot): a pivotkit view over a
   data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
@@ -636,6 +638,16 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- Every code names what it is about first, so no code is a bare word beside codes of other areas.
+  The data readers' codes start with `data-` (`data-value`, `data-syntax`, `data-too-large`), the
+  print engine's with `browser-`, `print-` or `pdf-` (`browser-sandbox`, `print-timeout`,
+  `pdf-refused`), and `locale-invalid`, `time-zone-invalid`, `currency-invalid`,
+  `format-invalid`, `sign-in-required`, `server-stopping`, `internal-error` and `usage-error`
+  replace the single words. The problems page and `pagestone explain` (`exit` and `status` with
+  `--json`) give each code's exit code and HTTP status; a code keeps both. A logo file that cannot be read has the code `branding-unreadable` with exit code 3,
+  so `branding-invalid` always exits with 2
+  ([#548](https://github.com/eizedev/pagestone/issues/548),
+  [#549](https://github.com/eizedev/pagestone/issues/549)).
 - A pivot prints a text field of month or day names in calendar order when the view does not sort
   it: "Jan, Feb, Mar" instead of "Feb, Jan, Mar". Every item must be such a name, in English or
   German. A sort in the view wins: `{ "field": "Month", "by": "label" }` keeps A to Z. It comes with
@@ -675,8 +687,8 @@ All notable changes to Pagestone are listed here. The format follows
 - Problems say more about what to do
   ([#454](https://github.com/eizedev/pagestone/issues/454)):
   - Markup the print page refuses, such as a declarative shadow root, fails with the new code
-    `markup` instead of `content`, which now means only a data set's content.
-  - On the command line, a `content` problem names `--data <name>=<file>` (not over MCP), and an
+    `print-markup` instead of `data-content`, which now means only a data set's content.
+  - On the command line, a `data-content` problem names `--data <name>=<file>` (not over MCP), and an
     unknown option gets a message of its own instead of Node's.
   - `pagestone explain` lists the codes that start with a name that is no code, such as
     `chart-labels`.
@@ -896,8 +908,8 @@ All notable changes to Pagestone are listed here. The format follows
   the folders of its browsers are removed, so a process that exits right after it leaves none
   ([#255](https://github.com/eizedev/pagestone/issues/255)).
 - A Chromium that does not start is no longer started again for every job. After a failed start,
-  jobs fail at once with the same `launch` or `sandbox` error for a second, a wait that doubles
-  with each failure in a row up to a minute. A browser refused with `unsafe` stays refused until the
+  jobs fail at once with the same `browser-launch` or `browser-sandbox` error for a second, a wait that doubles
+  with each failure in a row up to a minute. A browser refused with `browser-unsafe` stays refused until the
   process restarts. Before, a host with a missing browser or a blocked sandbox started one Chromium per
   request ([#82](https://github.com/eizedev/pagestone/issues/82)).
 - The flow diagram on the README and the docs start page is readable on phones. On a screen up to
@@ -920,13 +932,13 @@ All notable changes to Pagestone are listed here. The format follows
   whose error named one of its own limits instead
   ([#121](https://github.com/eizedev/pagestone/issues/121)).
 - The check of every finished PDF refuses a PDF with more than 100,000 indirect objects, or with
-  more than 32 arrays and dictionaries inside each other in one object, with `unreadable`. It
+  more than 32 arrays and dictionaries inside each other in one object, with `pdf-unreadable`. It
   stops reading at the object after the limit, also inside an object stream, and checks the
   nesting before the PDF is written anew. Counting its pages stops at the first page over the
   page limit, and a page tree with more kids than the PDF has objects is refused with
-  `unreadable`. The size limit of 256 MiB now holds while Chromium hands over the PDF, before
+  `pdf-unreadable`. The size limit of 256 MiB now holds while Chromium hands over the PDF, before
   Pagestone holds all of it
   ([#127](https://github.com/eizedev/pagestone/issues/127), [#164](https://github.com/eizedev/pagestone/issues/164), [#177](https://github.com/eizedev/pagestone/pull/177)).
 - A renderer that ends while Chromium prints, for example at a container's memory limit, fails
-  the job with `crash`, and the shared browser prints on. Before, Chromium's failed print could
+  the job with `print-crash`, and the shared browser prints on. Before, Chromium's failed print could
   reach the caller without a code ([#128](https://github.com/eizedev/pagestone/issues/128)).

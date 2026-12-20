@@ -31,6 +31,7 @@ import {
   renamed,
   settingsSkippingProblems,
   type Branding,
+  type Code,
   type Settings,
   type FailOn,
   type RenderWarning,
@@ -147,8 +148,8 @@ function parseMessage(error: unknown, command: Command): string {
 }
 
 /** What to type for a problem of the request whose fix is an option of the command line. */
-const OPTION_HINTS: Readonly<Partial<Record<string, string>>> = {
-  content: "Give a data set's file with --data <name>=<file>, for a name the request has.",
+const OPTION_HINTS: Readonly<Partial<Record<Code, string>>> = {
+  "data-content": "Give a data set's file with --data <name>=<file>, for a name the request has.",
 };
 
 /** The problem with the option that fixes it as its hint, where it has none of its own. */

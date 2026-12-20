@@ -236,7 +236,7 @@ test("a browser that does not start leaves no folder", async () => {
       return Promise.reject(new Error("no browser here"));
     },
   });
-  await rejectsWith(engine.start(), "launch");
+  await rejectsWith(engine.start(), "browser-launch");
   await engine.close();
   // the control: the launcher wrote its profile in a folder of this process
   assert.equal(profiles.length, 1);

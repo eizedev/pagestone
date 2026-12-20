@@ -164,8 +164,7 @@ export async function answerDocs(
 }
 
 /** The answer to a path the site has no file for. */
-const noSuchPage = () =>
-  new HttpProblem(404, { code: "not-found", detail: "There is no such page." });
+const noSuchPage = () => new HttpProblem({ code: "not-found", detail: "There is no such page." });
 
 /** The answer 308: the same path with a slash, in `Location`. No body. */
 const WITH_SLASH = {

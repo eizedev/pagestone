@@ -122,9 +122,8 @@ function challenge(fields: string[], metadata: string | undefined): string {
 /** The problem of a request without a known, valid token; `sent` when it sent one. */
 function unauthenticated(sent: boolean, metadata?: string): HttpProblem {
   return new HttpProblem(
-    401,
     {
-      code: "unauthenticated",
+      code: "sign-in-required",
       detail: sent
         ? "The token is not known, or it has expired."
         : "The route needs a token: send it as Authorization: Bearer <token>.",
@@ -175,7 +174,6 @@ async function issuerScopes(
   if (verdict.kind === "refused") throw unauthenticated(true, metadata);
   if (verdict.kind === "not-loaded") {
     throw new HttpProblem(
-      503,
       {
         code: "sign-in-unavailable",
         detail: "The keys of the token's issuer have not been read yet; try again later.",
@@ -215,7 +213,6 @@ export async function authorize(
   }
   if (scopes.has(scope)) return;
   throw new HttpProblem(
-    403,
     {
       code: "insufficient-scope",
       detail: `The token does not have the scope ${scope}, which the route needs.`,
@@ -233,7 +230,6 @@ export async function authorize(
 export function refuseTokenInQuery(url: URL): void {
   if (!url.searchParams.has("access_token")) return;
   throw new HttpProblem(
-    400,
     {
       code: "request-syntax",
       detail: "A token goes in the Authorization header, never in the address.",

@@ -77,9 +77,9 @@ suite("refused locale settings", () => {
       validateRequest(request({ tag: "xx", dates: "de-CH-u-nu-arab", timeZone: "Mars/Olympus" })),
     );
     assert.deepEqual(brief(found), [
-      "/locale/tag locale",
-      "/locale/dates locale",
-      "/locale/timeZone time-zone",
+      "/locale/tag locale-invalid",
+      "/locale/dates locale-invalid",
+      "/locale/timeZone time-zone-invalid",
     ]);
     for (const error of found) {
       assert.equal(error.schemaPath, "");
@@ -104,7 +104,7 @@ suite("refused locale settings", () => {
   test("keep the data checks waiting, as they need a request that passed", () => {
     const blocks = { type: "table", data: "missing" };
     const document = { ...request({ tag: "xx" }), report: report(blocks) };
-    assert.deepEqual(brief(errors(validateRequest(document))), ["/locale/tag locale"]);
+    assert.deepEqual(brief(errors(validateRequest(document))), ["/locale/tag locale-invalid"]);
   });
 });
 
