@@ -341,7 +341,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   // the issuers are read once the server listens, so a server that cannot start asks none
   config.signIn?.issuers?.start();
   const url = urlOf(server);
-  log.write("info", "info", "started", startedFields(url, config, capacity, bundled), true);
+  log.write("info", "started", "started", startedFields(url, config, capacity, bundled), true);
   const stopAll = warnWhileRunning(config.openSetuid, log, settings.server.host, stop);
   const prepare =
     steps &&

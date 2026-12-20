@@ -17,6 +17,9 @@ import {
   type Started,
 } from "./helpers.ts";
 
+/** The events of the server's own life, as the operations page lists them. */
+const LIFE_EVENTS = new Set(["started", "ready", "not_ready", "stopped"]);
+
 /** The lines of `event` since the line count `from`. */
 async function eventsSince(running: Started, from: number, event?: string): Promise<LogLine[]> {
   return (await linesUntilNow(running, from)).filter(
@@ -41,12 +44,12 @@ suite("the lines of requests", () => {
   test("the start writes started and ready, with the log's settings and no address of a caller", () => {
     const [first, second] = linesOf(running);
     assert.equal(first?.msg, "started");
-    assert.equal(first.event, "info");
+    assert.equal(first.event, "started");
     assert.equal(first.url, running.server.url);
     assert.deepEqual([first.logLevel, first.logFormat, first.logAddress], ["info", "json", "on"]);
     // the versions of the carried libraries, as their installed manifests give them
     assert.deepEqual([first.echarts, first.mermaid], [ECHARTS.version, MERMAID.version]);
-    assert.equal(second?.event, "info");
+    assert.equal(second?.event, "ready");
     assert.match(String(second.msg), /^ready/);
   });
 
@@ -233,6 +236,21 @@ suite("an unexpected error", () => {
   }
 });
 
+test("the server's own life has an event each: started, ready, not_ready, stopped", async () => {
+  const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
+  await running.server.close();
+  const lines = linesOf(running).filter((line) => LIFE_EVENTS.has(String(line.event)));
+  assert.deepEqual(
+    lines.map((line) => [line.event, line.level, line.message === line.msg]),
+    [
+      ["started", "info", true],
+      ["ready", "info", true],
+      ["not_ready", "info", true],
+      ["stopped", "info", true],
+    ],
+  );
+});
+
 suite("the log's settings", () => {
   test("warn drops what went well, keeps what did not, and the start and stop", async () => {
     const running = await started({ PAGESTONE_LOG_LEVEL: "warn", PAGESTONE_LOG_FORMAT: "json" });
@@ -242,9 +260,9 @@ suite("the log's settings", () => {
     assert.deepEqual(
       linesOf(running).map((line) => [line.event, line.msg, line.status]),
       [
-        ["info", "started", undefined],
+        ["started", "started", undefined],
         ["request", "POST /v1/validate: 422 request-invalid", 422],
-        ["info", "stopped", undefined],
+        ["stopped", "stopped", undefined],
       ],
     );
     const stopped = linesOf(running).at(-1);
@@ -271,7 +289,7 @@ suite("the log's settings", () => {
   test("text writes key=value lines", async () => {
     const running = await started({ PAGESTONE_LOG_FORMAT: "text" });
     await running.server.close();
-    assert.match(running.stderr, /^time=\S+ level=info event=info msg=started version=\S+ url=/);
+    assert.match(running.stderr, /^time=\S+ level=info event=started msg=started version=\S+ url=/);
   });
 });
 
@@ -295,7 +313,7 @@ test("a caller that goes away while its body is read gets a gone line, and no er
       });
     });
     await waitFor("the gone line", () => linesOf(running).some((line) => line.reason === "gone"));
-    const lines = linesOf(running).filter((line) => line.event !== "info");
+    const lines = linesOf(running).filter((line) => !LIFE_EVENTS.has(String(line.event)));
     assert.deepEqual(
       lines.map((line) => [line.event, line.level, line.status, line.outcome, line.reason]),
       [["request", "warn", undefined, "error", "gone"]],
