@@ -1,9 +1,9 @@
 // The bound on the request bodies a route reads and holds at once. A body is read into memory, up
 // to limits.requestBytes, before the request can wait for a slot or become a job, so a refused
-// request is not read but every admitted one holds its body: the render routes until their answer
-// is written, through the wait and the render, the jobs until the job is created. Each route that reads a render
-// request reads at most as many at once as the server renders and lets wait: the render routes
-// (routes.ts), the jobs (jobs/admission.ts) and the MCP endpoint (mcp/route.ts) each
+// request is not read but every admitted one holds its body: on the render routes (routes.ts)
+// until the answer is written, through the wait and the render; on /v1/jobs (jobs/jobs.ts) until
+// the job is created. Each holds at most as many as the server renders and lets wait. The MCP
+// endpoint (mcp/route.ts) counts its own, with one more whose call learns the server is busy
 // (docs/reference/operations.md#the-defaults-and-their-reasons).
 import { busy } from "./problem.ts";
 import type { Renderer } from "./render.ts";

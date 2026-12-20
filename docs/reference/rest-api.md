@@ -334,7 +334,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md), `job-timeout` and `render-warnings`; or a job's [webhook](webhooks.md#asking-for-one) is refused. `POST /v1/jobs` answers 422 only for the schemas and the webhook; the other codes end the [job](#jobs) `failed` |
-| 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
+| 429 | `server-busy`, with `Retry-After`: the [wait list](#the-time-limit) has no room, or the render routes hold all the bodies they may. Or a request could not finish in time, or a limit of the [jobs](#jobs) is reached |
 | 500 | an error nobody planned for: `internal-error`. It names the kind of error and nothing of the request |
 | 503 | the print engine failed on its own: `browser-missing`, `browser-launch`, `browser-sandbox` and `browser-unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `print-crash` and `print-closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `server-stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
 
@@ -362,10 +362,11 @@ right after it if the wait list filled meanwhile:
 - when `/v1/render` and `/v1/validate` together hold as many requests as the server renders and
   lets wait: the slots and `limits.concurrency.waitList` more. Each holds its body in memory from
   its first byte until its answer is written
-  ([what ten requests at once see](operations.md#the-defaults-and-their-reasons)).
+  ([the defaults and their reasons](operations.md#the-defaults-and-their-reasons)).
 
 Its `Retry-After` estimates the seconds until its turn would come
-([capacity](operations.md#capacity)). Send the request
+([capacity](operations.md#capacity)); for the last reason it is the time until a slot comes free,
+not until other callers' bodies have arrived. Send the request
 again after that, or send it as a [job](#jobs), which waits without a connection; the `hint` of a
 render's answer says so.
 

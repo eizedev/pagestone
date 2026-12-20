@@ -107,8 +107,9 @@ trust `X-Forwarded-For`, which any caller can set. Without sign-in, all jobs are
 ([running without sign-in](rest-api.md#running-without-sign-in)).
 
 Callers take turns, so one script that sends many requests holds up no one else. A synchronous
-request past the wait list, or one that could not finish within `limits.jobTimeoutMs`, gets 429
-`server-busy` before its body is read, or right after it if the list filled meanwhile
+request gets 429 `server-busy` before its body is read when the wait list is full, when the render
+routes hold all the bodies they may, or when it could not finish within `limits.jobTimeoutMs`. When
+the list fills while its body arrives, the 429 comes right after it
 ([the time limit](rest-api.md#the-time-limit)). A
 [job](rest-api.md#jobs) takes its turn in the same list, but only the jobs' own limits count it.
 
@@ -172,8 +173,9 @@ Its results set the [ceilings](configuration.md#ceilings).
   request is not read, but every request the server reads holds its body while it arrives. The
   render routes, `/v1/jobs` and `/mcp` each read at most the slots and `limits.concurrency.waitList`
   more bodies at once, so size memory for up to three times that many bodies of
-  `limits.requestBytes`. The bound is shared by all callers: one caller whose bodies arrive slowly
-  can hold it until `server.requestTimeoutMs` ends each of them.
+  `limits.requestBytes`. `/mcp` takes one more, whose call learns that the server is busy. The
+  bound is shared by all callers: one caller whose bodies arrive slowly can hold it until
+  `server.requestTimeoutMs` ends each of them.
 - **`jobs.timeoutMs`**, 5 min: memory bounds a report before time does. A report five times the
   budget's defaults renders in 5 s but needs about 1.5 GiB.
 - **`jobs.maxQueued`**, 20, and **`jobs.maxPerOwner`**, 10: ten jobs at the budget's defaults
