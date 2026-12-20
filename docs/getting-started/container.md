@@ -48,10 +48,8 @@ take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <ta
 
 To build the image from a full clone instead, such as for `main`, run `unset PAGESTONE_IMAGE` and
 `docker compose --file docker/compose.yaml build` in place of the digest, `cosign` and `pull`. The
-Compose file and the `docker run` examples then name the image `pagestone`.
-
-Building needs BuildKit, and the digest step above Docker's `buildx` plugin
-([what the host needs](host.md#docker)).
+Compose file and the `docker run` examples then name the image `pagestone`. Building needs
+BuildKit, and the digest step above Docker's `buildx` plugin ([what the host needs](host.md#docker)).
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
