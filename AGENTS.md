@@ -213,6 +213,12 @@ Every path from a request to a PDF must keep these. These pages say how the code
   instead of adding a paragraph beside the old one.
 - Check the overview pages (README, PRODUCT.md, the docs start page `docs/index.md`). Correct what
   the change made false; link instead of copying.
+- The README is a short quick start for GitHub and npm: what Pagestone is, how to install it, and
+  links to the site for the rest. It repeats a site fact only where a newcomer needs it on that page.
+  It links docs pages by their address on the site (`https://pagestone.dev/...`), never a
+  `docs/*.md` file. npm keeps the README of each release as it was: renaming a page or heading it
+  links, or a repository file or image it names, breaks those copies, so avoid it.
+  [scripts/readme-links.ts](scripts/readme-links.ts) checks the current README against its site.
 - Public text is plain English: the important point first, one statement per sentence, no emojis.
 
 ## Reviews and merging

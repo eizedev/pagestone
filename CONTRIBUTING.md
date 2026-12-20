@@ -193,7 +193,8 @@ comment on each job there says what it checks. This list says what each job mean
   package: update the package in a pull request of its own first. If no fixed version exists, open
   an issue that links the advisory; a maintainer decides there how the check handles it.
 - `actionlint` checks the workflows. Run `actionlint` locally after a change to a workflow.
-- `docs` builds the site strictly, as it is published ([docs site](#docs-site)).
+- `docs` builds the site strictly, as it is published ([docs site](#docs-site)), and checks the
+  README's links to it.
 - `whole-change` reads the description's whole-change check ([pull request](#pull-request)).
 - `done` is the one check a merge requires. It passes only when every other job passed.
 
@@ -246,6 +247,8 @@ comment on each job there says what it checks. This list says what each job mean
 ## Dependencies
 
 - Check the licence of every library you add. It must be permissive and free for companies.
+  One exception is deliberate: `elkjs` inside Mermaid's browser build, under EPL-2.0
+  ([decision 0013](docs/decisions/0013-elkjs-licence-exception.md)).
 - Check that it is maintained: its last release, whether its repository is archived, whether npm
   marks it deprecated, and whether a successor is announced.
 - Pin it to an exact version ([AGENTS.md](AGENTS.md#hard-rules)); `npm install` does that with the

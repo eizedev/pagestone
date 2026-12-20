@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { SITE_URL } from "../../scripts/readme-links.ts";
 
 const root = new URL("../../", import.meta.url);
 const config = readFileSync(new URL("zensical.toml", root), "utf8");
@@ -52,7 +53,7 @@ test("every page of the site is in exactly one llms.txt section", () => {
 });
 
 test("robots.txt names the sitemap at the site's address", () => {
-  const site = /^site_url = "([^"]+)"$/m.exec(config)?.[1] ?? "";
+  const site = `${SITE_URL}/`;
   assert.ok(site.startsWith("https://"), "zensical.toml has no https site_url");
   const robots = readFileSync(new URL("docs/robots.txt", root), "utf8");
   const sitemaps = robots.split("\n").filter((line) => line.startsWith("Sitemap:"));
