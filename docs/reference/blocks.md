@@ -167,7 +167,8 @@ the request does not have fails validation with `block-data-missing` at the bloc
 - Text, `true` and `false` show as the data holds them. An empty value shows empty.
 - Each column is as wide as its heading and values print, within bounds, so a long text column
   takes more of the page than a column of small numbers. Where the columns do not fit side by side,
-  text wraps between its words first: numbers and dates keep the room they print in on one line.
+  text wraps between its words first, and numbers and dates keep the room they print in on one
+  line. Only where even that does not fit, every column is narrower, and a number may break.
 
 ### Sorting
 

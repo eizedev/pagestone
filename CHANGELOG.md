@@ -686,7 +686,7 @@ All notable changes to Pagestone are listed here. The format follows
   "£1,450,000.50" beside a long text column broke inside the number. Tables and line items now
   measure each column as its cells print, formatted, its total included, as pivots did. Where the
   columns of a table, a pivot or line items do not fit side by side, text and headings wrap first,
-  and numbers and dates keep their room on one line
+  and numbers and dates keep their room on one line as long as it fits
   ([#559](https://github.com/eizedev/pagestone/issues/559)).
 - Raising `limits.block.imageBytes` or `limits.block.svgBytes` had no effect: the request schema
   refused a picture or a drawing over the default size with `maxLength`. The schemas now leave
