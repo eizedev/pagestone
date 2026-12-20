@@ -20,9 +20,9 @@ from one tag `v<version>`. [Versioning](docs/versioning.md) says which version a
    tags.
 4. **Build and stage.** The [release workflow](.github/workflows/release.yml) checks that the tag
    matches the version and that CI passed on that commit. It builds the package, packs it and
-   installs it in a clean folder, then runs the checks. A separate job, the only one with
-   publishing rights, stages that same tarball on npm through trusted publishing with provenance.
-   No npm token is stored anywhere.
+   installs it in a clean folder, then runs the checks. A separate job, the only one that can
+   stage on npm, stages that same tarball through trusted publishing with provenance.
+   The workflow stores no npm token.
 5. **Approve.** The staged version goes live only when the maintainer approves it on npm with
    two-factor authentication. The container image waits for its own approval, then is built for
    amd64 and arm64, pushed with provenance and an SBOM, signed with cosign and scanned.

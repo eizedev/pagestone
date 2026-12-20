@@ -1,4 +1,4 @@
-// The rules of a release that a test can check before the tag (RELEASING.md): what the npm package
+// The rules of a release that a test can check in the release pull request: what the npm package
 // may hold, and that a version in package.json is either unreleased (0.0.0, private) or has its
 // section in the changelog. The build, the pack and the install in a clean folder are
 // scripts/stage-package.ts, which CI runs as the job "package".
