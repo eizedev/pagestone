@@ -2,7 +2,7 @@
 // line over stdio, the REST server over HTTP. The tools here are the protocol's side only; checking,
 // rendering, storing a PDF and the jobs are the host's, passed in as an McpService bound to one
 // caller. So this part imports only the engine and the SDK, and cli and server import it.
-import type { Code, RenderWarning } from "../engine/index.ts";
+import type { Code, JobState, RenderWarning } from "../engine/index.ts";
 
 /**
  * A request that failed, as REST answers it in Problem Details (docs/reference/rest-api.md):
@@ -41,7 +41,7 @@ export interface StoredPdf {
 export interface JobStatus {
   /** The job's id, named as render_report's result and the job tools' input name it. */
   readonly jobId: string;
-  readonly state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  readonly state: JobState;
   readonly createdAt: string;
   readonly startedAt?: string;
   readonly finishedAt?: string;
