@@ -165,8 +165,10 @@ the request does not have fails validation with `block-data-missing` at the bloc
 - A column the block names must be in the data set, by its exact name.
 - A column of numbers aligns right, its heading too.
 - Text, `true` and `false` show as the data holds them. An empty value shows empty.
-- Each column is as wide as its longest value suggests, within bounds, so a long text column takes
-  more of the page than a column of small numbers.
+- Each column is as wide as its heading and values print, within bounds, so a long text column
+  takes more of the page than a column of small numbers. Where the columns do not fit side by side,
+  text wraps between its words first, and numbers and dates keep the room they print in on one
+  line. Only where even that does not fit, every column is narrower, and a number may break.
 
 ### Sorting
 
@@ -300,8 +302,8 @@ that release can change what a pivot prints, and the changelog names it. The rul
   are equally wide. What fits on one line was measured on an A4 page in the default design, with
   four row labels, one value and totals. Four-digit values fit up to 11 columns, all 18 on
   landscape; five-digit values up to 9, 15 on landscape. A column header such as `2026-01` fits
-  up to 7 columns, 12 on landscape; with more, it breaks at its hyphen. Put a field with many
-  values on the rows, or turn the page.
+  up to 7 columns, 12 on landscape; with more, a header may break at its hyphen, some of them
+  and not others. Put a field with many values on the rows, or turn the page.
 - A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
   most 20,000 cells, headers included. pivotkit counts the cells while it computes the pivot and
   before it builds the table, so a pivot that cannot print stops early

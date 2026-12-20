@@ -20,6 +20,7 @@ import {
   metadataUrlOf,
   publicPathOf,
 } from "./auth/resource.ts";
+import { validity } from "../mcp/index.ts";
 import { MCP_ROUTE } from "./mcp/route.ts";
 import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
@@ -37,6 +38,7 @@ import {
 import { answerServed, type Served } from "./schemas.ts";
 import { warningCodes, warningHeaders } from "./warnings.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
+import { onClose } from "./closed.ts";
 
 /**
  * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the schemas,
@@ -71,7 +73,7 @@ const sent = (message: IncomingMessage, routes: Routes): Promise<Sent> =>
 /** A signal that aborts when the caller goes away before the answer is written. */
 function goneSignal(response: ServerResponse): AbortSignal {
   const controller = new AbortController();
-  response.on("close", () => {
+  onClose(response, () => {
     if (!response.writableFinished) controller.abort(new Error("The caller went away."));
   });
   return controller.signal;
@@ -148,7 +150,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
       POST: async (message, response, routes, { said }) => {
         const warnings = await inTurn(message, response, routes, said, check);
         said.warnings = warningCodes(warnings);
-        json(response, 200, warnings.length === 0 ? { valid: true } : { valid: true, warnings });
+        json(response, 200, validity(warnings));
       },
     },
   },

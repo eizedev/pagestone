@@ -19,7 +19,9 @@ import {
   readExample,
   started,
   type Started,
+  waiting,
 } from "./helpers.ts";
+import { waitFor } from "../wait.ts";
 
 suite("the routes", () => {
   let running: Started;
@@ -137,7 +139,9 @@ suite("renders in turn", () => {
     try {
       const first = postJson(running.server, "/v1/render", invoice());
       const second = postJson(running.server, "/v1/render", invoice());
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      // the first prints and holds the one slot, the second waits for it
+      await waiting(running, 1);
+      await waitFor("the first print", () => order.length > 0);
       assert.deepEqual(order, ["print"]);
       finish();
       const answers = await Promise.all([first, second]);

@@ -7,8 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { newToken, tokenHash } from "../../src/engine/index.ts";
-import { waitFor } from "../wait.ts";
-import { invoice, linesOf, problemOf, started, type Started } from "./helpers.ts";
+import { invoice, lineOf, linesOf, problemOf, started, type Started } from "./helpers.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-auth-"));
 after(() => {
@@ -37,17 +36,6 @@ function post(running: Started, path: string, headers: Record<string, string> = 
 }
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
-
-/**
- * The log line of the request `response` answered, found by its X-Request-Id once written: the
- * line comes when the answer's connection closes.
- */
-function lineOf(started: Started, response: Response): Promise<Record<string, unknown>> {
-  const id = response.headers.get("x-request-id");
-  return waitFor(`a line for the request ${String(id)}`, () =>
-    linesOf(started).find((each) => each.requestId === id),
-  );
-}
 
 /** The server with TOKENS, which the first three suites share. */
 let running: Started;

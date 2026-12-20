@@ -15,8 +15,10 @@ import {
 } from "../../src/engine/index.ts";
 import { startServer, type RunningServer } from "../../src/server/index.ts";
 import type { Renderer } from "../../src/server/render.ts";
+import type { Routes } from "../../src/server/routes.ts";
 import { RenderTimes } from "../../src/server/render-times.ts";
 import { Slots } from "../../src/server/slots.ts";
+import { waitFor } from "../wait.ts";
 
 /** The bytes the fake engine prints, unless a test says otherwise. */
 export const FAKE_PDF = new TextEncoder().encode("%PDF-1.7 fake");
@@ -64,10 +66,12 @@ export function freePort(): Promise<string> {
   });
 }
 
-/** A started server and what it wrote to standard error. */
+/** A started server, what its routes share, and what it wrote to standard error. */
 export interface Started {
   readonly server: RunningServer;
   readonly engine: FakeEngine;
+  /** What the routes share, for a test that waits on the wait list or the bodies being read. */
+  readonly routes: Routes;
   stderr: string;
 }
 
@@ -130,7 +134,7 @@ export async function started(
   engine = fakeEngine(),
   docsDir = NO_DOCS,
 ): Promise<Started> {
-  const result: { stderr: string } = { stderr: "" };
+  const result: { stderr: string; routes?: Routes } = { stderr: "" };
   const server = await startServer({
     env: {
       PAGESTONE_SERVER_PORT: await freePort(),
@@ -140,11 +144,15 @@ export async function started(
     stderr: { write: (text: string) => (result.stderr += text) },
     engine,
     docsDir,
+    onRoutes: (routes) => (result.routes = routes),
   });
   assert.notEqual(typeof server, "number", result.stderr);
   const running = server as RunningServer;
   await running.ready;
-  return Object.assign(result, { server: running, engine });
+  const { routes } = result;
+  assert.ok(routes);
+  // the same object, which the server's stderr keeps writing to
+  return Object.assign(result, { routes, server: running, engine });
 }
 
 /** A line of a started server's log, parsed. */
@@ -158,8 +166,41 @@ export function linesOf(running: Pick<Started, "stderr">): LogLine[] {
     .map((text) => JSON.parse(text) as LogLine);
 }
 
-/** Waits until an answer's connection closed and its line is written. */
-export const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+/**
+ * The log line of the request `response` answered, found by its X-Request-Id once written: the
+ * line comes when the response closes.
+ */
+export function lineOf(running: Pick<Started, "stderr">, response: Response): Promise<LogLine> {
+  const id = response.headers.get("x-request-id");
+  return waitFor(`a line for the request ${String(id)}`, () =>
+    linesOf(running).find((each) => each.requestId === id),
+  );
+}
+
+/**
+ * The lines a started server wrote from line `from` on, up to a request sent now: its line comes
+ * after those of every request answered before, so a line that is missing here was never written.
+ * The server must log requests at info.
+ */
+export async function linesUntilNow(running: Started, from: number): Promise<LogLine[]> {
+  const marker = await fetch(new URL("/v1/openapi.json", running.server.url));
+  await marker.arrayBuffer();
+  const line = await lineOf(running, marker);
+  const lines = linesOf(running);
+  return lines.slice(
+    from,
+    lines.findIndex((each) => each.requestId === line.requestId),
+  );
+}
+
+/** Waits until `count` requests wait for a slot of a started server. */
+export function waiting(running: Started, count: number): Promise<true> {
+  const { slots } = running.routes;
+  return waitFor(
+    () => `${String(count)} waiting for a slot (${String(slots.waiting)} wait)`,
+    () => slots.waiting === count,
+  );
+}
 
 /** A valid render request: the invoice example, with nothing to read from elsewhere. */
 export function invoice(): RenderRequest {

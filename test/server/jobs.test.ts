@@ -196,8 +196,11 @@ test("a job past its time to live answers 404 and its PDF is gone", async () => 
     const { id } = (await (await create(running)).json()) as Status;
     await until(running, id, "succeeded");
     assert.ok(existsSync(join(dir, `${id}.pdf`)));
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    assert.deepEqual(await problemOf(await status(running, id)), [404, "job-not-found"]);
+    const gone = await waitFor("the job past its time to live", async () => {
+      const answer = await status(running, id);
+      return answer.status === 404 && answer;
+    });
+    assert.deepEqual(await problemOf(gone), [404, "job-not-found"]);
     // the sweep runs each second at most, and before every new job
     assert.equal((await create(running)).status, 202);
     assert.ok(!existsSync(join(dir, `${id}.pdf`)));
@@ -227,8 +230,9 @@ test("a synchronous render past its limit names its step and points to the jobs"
     assert.deepEqual([body.status, body.code, body.step], [422, "job-timeout", "print"]);
     assert.match(body.hint, /\/v1\/jobs/);
     // its log line names the step too
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    assert.match(running.stderr, /"code":"job-timeout","step":"print"/);
+    await waitFor("the job-timeout line", () =>
+      /"code":"job-timeout","step":"print"/.test(running.stderr),
+    );
   } finally {
     await running.server.close();
   }

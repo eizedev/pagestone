@@ -2,7 +2,7 @@
 // line over stdio, the REST server over HTTP. The tools here are the protocol's side only; checking,
 // rendering, storing a PDF and the jobs are the host's, passed in as an McpService bound to one
 // caller. So this part imports only the engine and the SDK, and cli and server import it.
-import type { Code, RenderWarning } from "../engine/index.ts";
+import type { Code, JobState, RenderWarning } from "../engine/index.ts";
 
 /**
  * A request that failed, as REST answers it in Problem Details (docs/reference/rest-api.md):
@@ -41,7 +41,7 @@ export interface StoredPdf {
 export interface JobStatus {
   /** The job's id, named as render_report's result and the job tools' input name it. */
   readonly jobId: string;
-  readonly state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  readonly state: JobState;
   readonly createdAt: string;
   readonly startedAt?: string;
   readonly finishedAt?: string;
@@ -52,10 +52,18 @@ export interface JobStatus {
   readonly warnings?: readonly RenderWarning[];
 }
 
-/** What validate_report answers for a valid request: with the warnings of what would print. */
+/**
+ * What validate_report answers for a valid request: with the warnings of what would print. REST's
+ * POST /v1/validate and `pagestone validate --json` answer the same.
+ */
 export interface Validity {
   readonly valid: true;
   readonly warnings?: readonly RenderWarning[];
+}
+
+/** The answer for a valid request with these warnings: `warnings` only when there are any. */
+export function validity(warnings: readonly RenderWarning[]): Validity {
+  return warnings.length === 0 ? { valid: true } : { valid: true, warnings };
 }
 
 /** The jobs of one caller: only over HTTP, where a job outlives the call that started it. */
@@ -79,6 +87,11 @@ export interface McpService {
   render(request: unknown, signal: AbortSignal): Promise<Outcome<StoredPdf>>;
   /** The caller's jobs; none over stdio. */
   readonly jobs?: McpJobs;
+  /**
+   * A problem the tools found before the host ran anything, such as arguments that do not match a
+   * tool's input schema, as the host answers it: over HTTP with REST's type, title and status.
+   */
+  refused(problem: ToolProblem): ToolProblem;
 }
 
 /** How a host presents the server: its title from the branding, its version and schemas. */

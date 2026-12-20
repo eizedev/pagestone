@@ -4,9 +4,8 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
-import { CELL_PADDING } from "../../../src/engine/blocks/table/print.ts";
 import { ReportTooLargeError } from "../../../src/engine/index.ts";
-import { rows } from "./helpers.ts";
+import { cellPoints, columnPoints, rows } from "./helpers.ts";
 import { invoice, PLAIN, render } from "./lineitems-helpers.ts";
 
 suite("columns", () => {
@@ -31,20 +30,32 @@ suite("columns", () => {
     assert.deepEqual(kinds, ["net", "tax", "total"]);
   });
 
-  test("each column is as wide as its longest text, the heading included", () => {
+  test("each column has the room of its longest text as it prints, the heading included", () => {
     const description = "Consulting and travel, March.";
     const html = render(invoice([{ description, quantity: 3, unitPrice: "1000" }], "EUR", PLAIN));
-    // the longest text of each column: the description (29), the heading "Quantity" (8) over "3",
-    // the heading "Unit price" (10) over "€1,000.00" (9), and "€3,000.00" (9) over "Amount" (6);
-    // the table prints each, with the padding of a cell, as its share of the whole width
-    // (table/print.ts)
-    const widths = [...html.matchAll(/<col style="width: ([\d.]+)%">/g)].map(([, w]) => Number(w));
-    const characters = [29, 8, 10, 9].map((each) => each + CELL_PADDING);
-    const all = characters.reduce((sum, each) => sum + each, 0);
-    assert.deepEqual(
-      widths,
-      characters.map((each) => Number(((each / all) * 100).toFixed(2))),
+    // the longest text of each column: the description, the heading "Quantity" over "3", the
+    // heading "Unit price" over "€1,000.00", and the total "€3,000.00" in bold over "Amount"
+    const longest = [
+      { text: description, bold: false, tabular: false },
+      { text: "Quantity", bold: true, tabular: false },
+      { text: "Unit price", bold: true, tabular: false },
+      { text: "€3,000.00", bold: true, tabular: true },
+    ];
+    const widths = columnPoints(html);
+    assert.equal(widths.length, longest.length);
+    longest.forEach(({ text, ...style }, i) => {
+      assert.ok((widths[i] ?? 0) >= cellPoints(text, style), `${text}: ${String(widths[i])} pt`);
+    });
+  });
+
+  test("a long description wraps, and the amounts keep the room of their text", () => {
+    const description = "Maintenance of the regional sites. ".repeat(6).trim();
+    const html = render(
+      invoice([{ description, quantity: 1, unitPrice: "1234567.89" }], "EUR", PLAIN),
     );
+    const [first = 0, ...numbers] = columnPoints(html);
+    assert.ok(first < cellPoints(description, { bold: false, tabular: false }));
+    assert.ok((numbers.at(-1) ?? 0) >= cellPoints("€1,234,567.89", { bold: true, tabular: true }));
   });
 });
 
