@@ -347,6 +347,9 @@ All notable changes to Pagestone are listed here. The format follows
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
   It mounts the folder of report files that `PAGESTONE_REPORTS` names, requests with their data,
   read-only as `/reports` ([#449](https://github.com/eizedev/pagestone/issues/449)).
+  Docker starts the server again after it exits, such as when the browser does not start or the
+  container runs out of memory, unless you stopped it (`restart: unless-stopped`,
+  [#553](https://github.com/eizedev/pagestone/issues/553)).
 - A page, [Pagestone in a chain](https://pagestone.dev/concepts/chain/). It follows a supplier's
   PDF through an AI client or an extraction tool to your own PDF, over MCP or REST. It has a diagram
   and a request that renders as written ([#481](https://github.com/eizedev/pagestone/issues/481)).
