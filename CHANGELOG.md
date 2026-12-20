@@ -40,7 +40,8 @@ line, a REST service and an MCP server, as an npm package and a container image.
   `invoice` and `documentation`, and the operator's own templates from a folder
   (`templates.dir`). The invoice is a designed PDF, not an e-invoice.
 - [Design tokens](https://pagestone.dev/concepts/design-tokens/) in the DTCG format for colours,
-  fonts, sizes and the page.
+  fonts, sizes and the page, each [named](https://pagestone.dev/reference/design-tokens/) with its
+  CSS property.
 - [Locale per aspect](https://pagestone.dev/concepts/locale/): language, numbers, dates and time
   zone separately, never taken from the machine.
 - [Bundled fonts](https://pagestone.dev/concepts/templates/): Inter and JetBrains Mono for Latin

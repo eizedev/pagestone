@@ -24,7 +24,7 @@ h3.ps-heading {
   min-width: 25%;
   margin: 0 var(--ps-space-4) var(--ps-space-4) 0;
   padding: var(--ps-space-3) var(--ps-space-4);
-  border: var(--ps-border-width) solid var(--ps-color-line-default);
+  border: var(--ps-border-width-default) solid var(--ps-color-line-default);
   border-radius: var(--ps-border-radius);
   break-inside: avoid;
 }
@@ -48,7 +48,7 @@ h3.ps-heading {
   --ps-kpi-state: var(--ps-color-status-ok);
 }
 .ps-kpi-missed {
-  --ps-kpi-state: var(--ps-color-status-bad);
+  --ps-kpi-state: var(--ps-color-status-critical);
 }
 /* the arrow and the mark stay on the line of the number; the deviation in the text colour */
 .ps-kpi-deviation {
@@ -121,7 +121,7 @@ h3.ps-heading {
 .ps-text th,
 .ps-text td {
   padding: var(--ps-space-2) var(--ps-space-3);
-  border-bottom: var(--ps-border-width) solid var(--ps-color-line-default);
+  border-bottom: var(--ps-border-width-default) solid var(--ps-color-line-default);
   vertical-align: top;
   overflow-wrap: anywhere;
 }
@@ -168,7 +168,7 @@ h3.ps-heading {
 }
 .ps-table-total td {
   font-weight: var(--ps-font-weight-bold);
-  border-top: var(--ps-border-width) solid var(--ps-color-line-strong);
+  border-top: var(--ps-border-width-default) solid var(--ps-color-line-strong);
 }
 /* a pivot (pivot/grid.ts): its subtotal rows and its total columns, such as the grand total */
 .ps-pivot-subtotal td,
@@ -238,7 +238,7 @@ h3.ps-heading {
   border-bottom: none;
 }
 .ps-lineitems .ps-lineitems-net td {
-  border-top: var(--ps-border-width) solid var(--ps-color-line-strong);
+  border-top: var(--ps-border-width-default) solid var(--ps-color-line-strong);
 }
 .ps-lineitems .ps-lineitems-total td {
   font-weight: var(--ps-font-weight-bold);
@@ -283,7 +283,7 @@ h3.ps-heading {
 .ps-text a[href] {
   color: var(--ps-color-accent);
   text-decoration: underline;
-  text-decoration-thickness: var(--ps-border-width);
+  text-decoration-thickness: var(--ps-border-width-default);
   text-underline-offset: 0.15em;
 }
 .ps-text blockquote {

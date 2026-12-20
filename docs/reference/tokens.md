@@ -1,9 +1,9 @@
 ---
-title: Tokens
+title: Sign-in tokens
 description: Signing callers in to the Pagestone REST server with static API tokens and OpenID Connect access tokens - scopes, making a token with token new, the auth.tokens entries, sending a token, the answers 401, 403 and 503, why a request got 401, expiry, rotation and removal, and issuers such as Authentik.
 ---
 
-# Tokens
+# Sign-in tokens
 
 A token lets an application call the [REST server](rest-api.md). The operator makes it, gives it
 to the application, and enters its hash in the [configuration](configuration.md). The application

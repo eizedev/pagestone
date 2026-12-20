@@ -8,7 +8,7 @@ import { validateTokens } from "../../src/engine/schema/validate.ts";
 import { brief, errors, tokens } from "./documents.ts";
 import { cssValue, tokensToCss } from "../../src/engine/tokens/css.ts";
 import { defaultTokens } from "../../src/engine/tokens/default.ts";
-import { resolveTokens, type TokenGroup } from "../../src/engine/tokens/dtcg.ts";
+import { dimension, resolveTokens, type TokenGroup } from "../../src/engine/tokens/dtcg.ts";
 import { cpuTime } from "./cpu-time.ts";
 
 suite("the default design", () => {
@@ -211,6 +211,37 @@ suite("a design over the default design", () => {
 
   test("a token at the path of a default token takes its place without a clash", () => {
     const tree = { font: { "line-height": { body: { $type: "number", $value: 1.6 } } } };
+    assert.equal(validateTokens(tokens(tree)).valid, true);
+  });
+
+  test("a variant written with a hyphen is refused and named by its path in the group", () => {
+    const tree = { border: { "width-strong": { $type: "dimension", $value: dimension(1, "pt") } } };
+    const [clash, ...rest] = errors(validateTokens(tokens(tree)));
+    assert.deepEqual(rest, []);
+    assert.ok(clash !== undefined);
+    assert.equal(clash.code, "cssNameClash");
+    assert.match(clash.hint, /Write it as border\.width\.strong/);
+  });
+});
+
+// a design takes the place of the default design's tokens one by one, never of a whole group
+suite("a token where the default design has a group or a token", () => {
+  test("a token at the path of a default group is refused and names one of its tokens", () => {
+    const tree = { border: { width: { $type: "dimension", $value: dimension(1, "pt") } } };
+    const result = errors(validateTokens(tokens(tree)));
+    assert.deepEqual(brief(result), ["/tokens/border/width tokenPath"]);
+    assert.match(result[0]?.hint ?? "", /such as border\.width\.default/);
+  });
+
+  test("a token inside a default token is refused, which no stylesheet or chart could read", () => {
+    const tree = { color: { accent: { hover: { $type: "number", $value: 1 } } } };
+    const result = errors(validateTokens(tokens(tree)));
+    assert.deepEqual(brief(result), ["/tokens/color/accent/hover tokenPath"]);
+    assert.match(result[0]?.message ?? "", /color\.accent is a token/);
+  });
+
+  test("a group of the design's own, beside the default groups, is free", () => {
+    const tree = { brand: { offset: { $type: "dimension", $value: dimension(2, "mm") } } };
     assert.equal(validateTokens(tokens(tree)).valid, true);
   });
 });

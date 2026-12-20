@@ -191,7 +191,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
 | Axis lines and outlines | `color.line.strong` |
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.chart`, `font.size.h3`, `font.size.kpi` |
-| Line widths, gaps | `border.width`, `border.width-strong`, `space.3`, `space.4` |
+| Line widths, gaps | `border.width.default`, `border.width.strong`, `space.3`, `space.4` |
 
 Some chart colours are light. A bar, a slice, a point or a line whose colour has less than 3:1
 contrast against the page gets an outline in `color.line.strong`, as WCAG 2.2 asks for graphics. A
