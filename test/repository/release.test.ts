@@ -189,3 +189,26 @@ test("the package exports no JavaScript module: they are not public interface", 
   // dist/ can be imported; the commands of bin are the way in
   assert.deepEqual(manifest.exports, { "./package.json": "./package.json" });
 });
+
+test("the container page runs the release's files and the image of its minor line", () => {
+  // the docs site follows releases, so the page clones the tag of the release people read it for
+  // and runs the image of its line; before the first release, that is 0.1.0. A release pull
+  // request that changes the version changes the page with it.
+  const version = manifest.version === "0.0.0" ? "0.1.0" : manifest.version;
+  const line = version.replace(/\.\d+$/, "");
+  const page = readFileSync(new URL("docs/getting-started/container.md", root), "utf8");
+  // every published tag the page names is the release's minor line
+  const tags = [...page.matchAll(/ghcr\.io\/eizedev\/pagestone:([^\s`"')]+)/g)];
+  assert.ok(tags.length > 0, "the page names the published image");
+  for (const [, tag] of tags) assert.equal(tag, line);
+  assert.ok(
+    page.includes(`docker buildx imagetools inspect ghcr.io/eizedev/pagestone:${line} `),
+    "the first block resolves the published image's digest",
+  );
+  // the signature is checked before anything runs the image
+  assert.ok(page.indexOf('cosign verify "$PAGESTONE_IMAGE"') < page.indexOf("compose.yaml up "));
+  assert.ok(
+    page.includes(`git clone --depth 1 --branch v${version} `),
+    `the page clones v${version}`,
+  );
+});

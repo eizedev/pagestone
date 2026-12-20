@@ -1,6 +1,7 @@
 // The MCP endpoint of the REST server as a model's host meets it: a real client over Streamable
-// HTTP in both protocol generations, the tools with the jobs, the PDF's link, and the checks that
-// run before the sign-in: Host, Origin, the methods without sessions and a browser's visit.
+// HTTP in both protocol generations, the tools with the jobs, the PDF's link, a tool's errors, and
+// the checks that run before the sign-in: Host, Origin, the methods without sessions and a
+// browser's visit.
 import assert from "node:assert/strict";
 import { request } from "node:http";
 import { after, before, describe, test } from "node:test";
@@ -68,6 +69,26 @@ for (const era of Object.keys(ERAS) as Era[]) {
       assert.deepEqual(removed.data, { jobId, done: "removed" }, removed.text);
       const gone = await call(client, "get_job", { jobId });
       assert.equal(gone.data?.["code"], "job-not-found");
+      await client.close();
+    });
+  });
+}
+
+for (const era of Object.keys(ERAS) as Era[]) {
+  describe(`a tool's errors over HTTP, ${era}`, () => {
+    test("answers arguments the input schema refuses as REST answers a request the schemas refuse", async () => {
+      const client = await httpClient(endpoint(), era);
+      const byId = await call(client, "get_job", { id: "x" });
+      assert.equal(byId.isError, true);
+      assert.equal(byId.data?.["code"], "request-invalid", byId.text);
+      assert.equal(byId.data["status"], 422);
+      const errors = byId.data["errors"] as { path: string; code: string }[];
+      assert.deepEqual(errors.map(({ path, code }) => `${path} ${code}`).sort(), [
+        "/id additionalProperties",
+        "/jobId required",
+      ]);
+      // a tool the server does not offer is refused by the protocol, before any tool runs
+      await assert.rejects(call(client, "nope"), { code: -32602 });
       await client.close();
     });
   });

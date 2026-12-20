@@ -114,6 +114,8 @@ function stdioService(
       turn = rendered.catch(() => undefined);
       return rendered;
     },
+    // over stdio a problem has no HTTP fields
+    refused: (problem) => problem,
   };
   return { service, close: () => engine?.close() ?? Promise.resolve() };
 }
