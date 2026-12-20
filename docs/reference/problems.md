@@ -118,7 +118,7 @@ exit code is the command line's: the REST server's own exit codes when it does n
 | Code | Level | Exit | Status | What happened | What to do |
 | --- | --- | --- | --- | --- | --- |
 | <span id="request-syntax"></span>`request-syntax` | critical | 1 | 400 | The request is not JSON in UTF-8, or its multipart body cannot be read. | Check the request with a JSON tool, such as jq. [more](schemas.md#errors) |
-| <span id="request-invalid"></span>`request-invalid` | critical | 1 | 422 | The request does not match the schemas. `errors` lists every error with its path, its code and a hint. | Fix each error at its path. [more](schemas.md#errors) |
+| <span id="request-invalid"></span>`request-invalid` | critical | 1 | 422 | The request, or the arguments of an MCP tool, do not match the schemas. `errors` lists every error with its path, its code and a hint. | Fix each error at its path. [more](schemas.md#errors) |
 | <span id="request-too-large"></span>`request-too-large` | critical | - | 413 | The request is over `limits.requestBytes`. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](../concepts/limits.md#the-size-of-a-request) |
 | <span id="request-media-type"></span>`request-media-type` | critical | - | 415 | The body is neither JSON nor multipart. | Send `Content-Type: application/json`, or `multipart/form-data` with the request as a part. [more](rest-api.md#sending-a-request) |
 | <span id="render-warnings"></span>`render-warnings` | critical | 1 | 422 | The report has warnings, and the render fails on warnings: `render.failOn`, the request's `failOn` or `--fail-on` is `warning`. `warnings` lists them. | Fix each warning, or render without failing on warnings where the operator allows it. [more](#failing-on-warnings) |

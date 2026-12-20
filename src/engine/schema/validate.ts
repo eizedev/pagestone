@@ -96,14 +96,20 @@ function unreadable(document: unknown, file: SchemaFile): SchemaError | undefine
     if (refused !== undefined) return { ...refused, path };
     if (typeof value !== "object" || value === null) continue;
     for (const [key, inner] of Object.entries(value)) {
-      if (!key.isWellFormed()) return { ...UNREADABLE.unicode, path };
-      // in characters, as the schemas count; the first test spares the count for short names
-      const long = key.length > LARGEST.name && Array.from(key).length > LARGEST.name;
-      if (long || FOREIGN_NAME.test(key)) return { ...UNREADABLE.name, path };
+      const name = unreadableName(key);
+      if (name !== undefined) return { ...name, path };
       stack.push([inner, depth + 1, `${path}/${escape(key)}`]);
     }
   }
   return undefined;
+}
+
+/** Why a field name cannot become part of a path: not well-formed Unicode, too long or foreign. */
+function unreadableName(key: string): SchemaError | undefined {
+  if (!key.isWellFormed()) return UNREADABLE.unicode;
+  // in characters, as the schemas count; the first test spares the count for short names
+  const long = key.length > LARGEST.name && Array.from(key).length > LARGEST.name;
+  return long || FOREIGN_NAME.test(key) ? UNREADABLE.name : undefined;
 }
 
 /**
@@ -309,12 +315,20 @@ export function validateRequest(
 const ownValidators = new WeakMap<object, Validator>();
 
 /**
- * Checks a document against `schema`, a schema that refers to no other, such as the arguments of
- * an MCP tool: every error with its path, its keyword and a hint, as for the documents above.
- * `name` stands for the schema in each error's schemaPath. The schema's own limits bound the
- * work, so check only a document whose size is already bounded.
+ * Checks a document against `schema`, a schema of one object that refers to no other, such as the
+ * arguments of an MCP tool: every error with its path, its keyword and a hint, as for the
+ * documents above. `name` stands for the schema in each error's schemaPath. Its fields' names and
+ * their number are checked first, as unreadable() checks them, so no error echoes a long or
+ * control-laden name. Values below the top are not pre-checked: the schema must not walk into
+ * them, and whoever reads one bounds it, as validateRequest bounds a tool's request.
  */
 export function validateWith<T>(schema: object, name: string, document: unknown): Validation<T> {
+  const names = typeof document === "object" && document !== null ? Object.keys(document) : [];
+  if (names.length > LARGEST.fields) return { valid: false, errors: [UNREADABLE.size] };
+  for (const key of names) {
+    const refused = unreadableName(key);
+    if (refused !== undefined) return { valid: false, errors: [refused] };
+  }
   let found = ownValidators.get(schema);
   if (found === undefined) {
     found = new Validator(schema, "2020-12", false);

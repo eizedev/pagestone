@@ -133,11 +133,12 @@ has the same `type`, `title` and `status` as on REST, and a full wait list (`ser
 with `job-timeout`, with the `step` that ran out of time; its hint says to use `start_job` over
 HTTP, or to raise the limit over stdio.
 
-Arguments that do not match a tool's input schema fail the same way, with `request-invalid`: each
+Arguments that do not match a tool's input schema fail the same way, with `request-invalid`. Each
 error's `path` points into the arguments, such as `/jobId`, where the errors of a request point
-into the request. Only a request the protocol itself refuses is a JSON-RPC error: a tool the server
-does not offer gets `-32602` (invalid params). A connection without jobs, such as over stdio, does
-not offer the job tools.
+into the request; its `schemaPath` names the tool. Only a request the protocol itself refuses
+is a JSON-RPC error: a tool the server does not offer gets `-32602` (invalid params), over HTTP in
+an answer with status 200. A connection without jobs, such as over stdio, does not offer the job
+tools.
 
 A client built on the TypeScript SDK of MCP gives up on a call after 60 seconds by default, the
 default of `limits.jobTimeoutMs` too: for a large report, `start_job` is the safer way.

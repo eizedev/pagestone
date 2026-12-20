@@ -1,8 +1,8 @@
 // The McpServer that offers the MCP tools of definitions.ts (docs/reference/mcp.md) to one caller:
 // what each call does, and its result. Each result carries its JSON as structuredContent and as
 // text; a failed request, and arguments that do not match a tool's input schema, are a tool result
-// with isError and the problem REST would answer with, so the model reads it. A report's warnings come first in the text, as findings to tell the user,
-// not as a side note.
+// with isError and the problem REST would answer with, so the model reads it. A report's warnings
+// come first in the text, as findings to tell the user, not as a side note.
 import { McpServer, fromJsonSchema, type jsonSchemaValidator } from "@modelcontextprotocol/server";
 import { validateWith, type RenderWarning, type Scope } from "../engine/index.ts";
 import { TOOLS, type Json, type ToolDefinition } from "./definitions.ts";

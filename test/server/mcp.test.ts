@@ -87,6 +87,8 @@ for (const era of Object.keys(ERAS) as Era[]) {
         "/id additionalProperties",
         "/jobId required",
       ]);
+      // a tool the server does not offer is refused by the protocol, before any tool runs
+      await assert.rejects(call(client, "nope"), { code: -32602 });
       await client.close();
     });
   });

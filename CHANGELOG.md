@@ -698,7 +698,7 @@ All notable changes to Pagestone are listed here. The format follows
 ### Fixed
 
 - An MCP tool called with arguments its input schema refuses answers with `request-invalid`, with
-  each error's path in the arguments and a hint, as a failed request does. Before, it answered only
+  each error's path in the arguments, as a failed request does. Before, it answered only
   the SDK's text, with no code. The code `tool-unknown` is gone: it was never sent, since a tool the
   server does not offer gets the JSON-RPC error `-32602`
   ([#550](https://github.com/eizedev/pagestone/issues/550)).
