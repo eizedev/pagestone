@@ -56,7 +56,7 @@ suite("errors", () => {
 });
 
 suite("fields", () => {
-  test("point a key figure's number format, sent as format, to its field number", () => {
+  test("name number among a key figure's fields when its number format comes as format", () => {
     const kpi = { type: "kpi", label: "Uptime", value: 1, format: { style: "percent" } };
     const found = errors(validateReport(report(kpi)));
     assert.deepEqual(brief(found), ["/sections/0/blocks/0/format additionalProperties"]);

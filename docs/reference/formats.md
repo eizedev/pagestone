@@ -11,7 +11,7 @@ A [table](blocks.md#table)'s columns, a [key figure](blocks.md#key-figure),
 `number` holds a number format, and `date` a date format; a key figure has only `number`.
 [Line items](blocks.md#line-items) take none: they show amounts in their currency and read
 quantities and prices as [exact numbers](#exact-numbers). A [pivot](blocks.md#pivot)'s
-measures take pivotkit's formats instead: a name such as `"format": "percent100:2"`, not these
+measures take [pivotkit's formats](https://pivotkit.eize.dev/concepts/values/) instead: a name such as `"format": "percent100:2"`, not these
 objects. How a format looks in each language is on the
 [locale page](../concepts/locale.md#formats).
 
