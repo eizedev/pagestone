@@ -131,8 +131,8 @@ A request that fails is a tool result with `isError`, so the model reads why: it
 `detail` and the fields of that code, such as `errors` for `request-invalid`. Over HTTP the problem
 has the same `type`, `title` and `status` as on REST, and a full wait list (`server-busy`) has
 `retryAfterSeconds`, the seconds to wait before trying again. A render past the time limit fails
-with `job-timeout`, with the `step` that ran out of time; its hint says to use `start_job` over
-HTTP, or to raise the limit over stdio.
+with `job-timeout`, with the `step` that ran out of time. Its hint names `limits.jobTimeoutMs`;
+a render over HTTP also points to `start_job`.
 
 Arguments that do not match a tool's input schema fail the same way, with `request-invalid`. Each
 error's `path` points into the arguments, such as `/jobId`, where the errors of a request point
