@@ -26,16 +26,12 @@ export interface EngineProblem {
   readonly message: string;
   /** Where in the request, as a JSON Pointer (RFC 6901), when the error knows it. */
   readonly path?: string;
-  /**
-   * Whose problem it is: `input` when the request or its data cannot be rendered as sent, `engine`
-   * when the PDF engine failed on its own, such as a browser that did not start.
-   */
-  readonly cause: "input" | "engine";
   /** For `report-too-large`: the limit of the print budget the report is over (budget.ts). */
   readonly budget?: BudgetProblem;
   /**
    * The docs page that says what to do, when docs links are on: the page of the fix for the
-   * print engine's launch, sandbox and unsafe, else the code's entry on the reference page.
+   * print engine's browser-launch, browser-sandbox and browser-unsafe, else the code's entry on
+   * the reference page.
    */
   readonly docs?: string;
   /**
@@ -60,30 +56,18 @@ export interface BudgetProblem {
   readonly counted: number;
 }
 
-/** The PDF engine's codes that are about the engine, not about the document it was given. */
-const ENGINE_CAUSES: ReadonlySet<PdfEngineErrorCode> = new Set([
-  "browser-missing",
-  "launch",
-  "sandbox",
-  "unsafe",
-  "crash",
-  "closed",
-]);
-
 /** The docs page of each code whose fix is the operator's: the host must allow the browser. */
 const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
-  launch: "concepts/printing/",
-  sandbox: "concepts/printing/#the-sandbox",
-  unsafe: "concepts/printing/#the-sandbox",
+  "browser-launch": "concepts/printing/",
+  "browser-sandbox": "concepts/printing/#the-sandbox",
+  "browser-unsafe": "concepts/printing/#the-sandbox",
 };
 
 const CODED = [LocaleError, TemplateError] as const;
 
-/** An input problem at `path` in the request, or without a path where it is "". */
+/** A problem at `path` in the request, or without a path where it is "". */
 function atPath(code: Code, message: string, path: string) {
-  return path === ""
-    ? ({ code, message, cause: "input" } as const)
-    : ({ code, message, path, cause: "input" } as const);
+  return path === "" ? ({ code, message } as const) : ({ code, message, path } as const);
 }
 
 /** The path in the request of a place in the report, or "" for none. */
@@ -132,23 +116,22 @@ function describeCoded(error: unknown, branding: Branding): EngineProblem | unde
     return { ...atPath(code, message, inReport(path)), budget: { setting, limit, counted } };
   }
   if (error instanceof PdfEngineError) {
-    const cause = ENGINE_CAUSES.has(error.code) ? "engine" : "input";
     const page = error.docsPage ?? DOCS_PAGES[error.code];
     const docs = page === undefined ? undefined : docsLink(branding, page);
-    const problem = { code: error.code, message: error.message, cause } as const;
+    const problem = { code: error.code, message: error.message } as const;
     return docs === undefined ? problem : { ...problem, docs };
   }
   if (error instanceof JobTimeoutError) {
     const { code, message, step } = error;
-    return { code, message, cause: "input", step };
+    return { code, message, step };
   }
   if (error instanceof RenderWarningsError) {
     const { code, message, warnings } = error;
-    return { code, message, cause: "input", warnings };
+    return { code, message, warnings };
   }
   if (CODED.some((type) => error instanceof type)) {
     const { code, message } = error as InstanceType<(typeof CODED)[number]>;
-    return { code, message, cause: "input" };
+    return { code, message };
   }
   return undefined;
 }

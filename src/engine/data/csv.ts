@@ -29,14 +29,14 @@ function headerNames(first: CsvRow): string[] {
   first.fields.forEach((name, index) => {
     const column = index + 1;
     if (name.trim() === "") {
-      throw dataError("header", "A column in the header row has no name.", {
+      throw dataError("data-header", "A column in the header row has no name.", {
         line: first.line,
         column,
       });
     }
     const earlier = seen.get(name);
     if (earlier !== undefined) {
-      throw dataError("header", `The column has the same name as column ${String(earlier)}.`, {
+      throw dataError("data-header", `The column has the same name as column ${String(earlier)}.`, {
         line: first.line,
         column,
       });
@@ -75,10 +75,10 @@ function* withFirst(first: CsvRow, rest: Iterable<CsvRow>): Generator<CsvRow> {
 function csvSettings(options: CsvOptions): { delimiter: string; header: boolean } {
   const { delimiter = ",", header = true } = options as { delimiter?: unknown; header?: unknown };
   if (typeof delimiter !== "string" || !DELIMITERS.includes(delimiter)) {
-    throw dataError("option", 'The delimiter must be ",", ";", a tab or "|".');
+    throw dataError("data-option", 'The delimiter must be ",", ";", a tab or "|".');
   }
   if (typeof header !== "boolean")
-    throw dataError("option", "The header setting must be true or false.");
+    throw dataError("data-option", "The header setting must be true or false.");
   return { delimiter, header };
 }
 
@@ -112,7 +112,7 @@ function readRows(
     checkRows(place.row, columns, limits);
     if (line.fields.length !== columns) {
       throw dataError(
-        "shape",
+        "data-shape",
         `The row has ${String(line.fields.length)} values; the first row has ${String(columns)}.`,
         place,
       );

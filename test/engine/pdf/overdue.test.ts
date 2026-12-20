@@ -26,7 +26,7 @@ test("a start past its limit fails with launch, and the next job starts a fresh 
   let clock = 0;
   const engine = createChromiumEngine({ launch, startTimeoutMs: 3_000, now: () => clock });
   try {
-    await rejectsWith(engine.print(DOCUMENT), "launch");
+    await rejectsWith(engine.print(DOCUMENT), "browser-launch");
     assert.equal(engine.stuck(), true, "the start goes on");
     clock = 120_000;
     assert.ok(isPdf(await engine.print(DOCUMENT)));

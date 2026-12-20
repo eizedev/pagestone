@@ -68,7 +68,6 @@ async function readRequest(request: string, io: Io, settings: Settings): Promise
   const parsed = parseRequest(bytes, validateOptionsOf(settings));
   if ("request" in parsed) return parsed.request;
   throw new CliError(
-    EXIT_CODES.input,
     parsed.code === "request-syntax"
       ? {
           code: parsed.code,

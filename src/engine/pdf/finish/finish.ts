@@ -76,7 +76,7 @@ function checkDepth(context: PDFContext, depthLimit: number): void {
 
 /**
  * Sets the metadata of a printed PDF, writes it anew and checks it. Throws a PdfEngineError
- * "unreadable" for a PDF it cannot read or that is over a limit, and "refused" for one that fails
+ * "pdf-unreadable" for a PDF it cannot read or that is over a limit, and "pdf-refused" for one that fails
  * the check, and a ReportTooLargeError for one with more pages than `maxPages`.
  */
 export async function finishPdf(

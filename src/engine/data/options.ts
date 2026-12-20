@@ -36,20 +36,20 @@ const TYPES: readonly unknown[] = COLUMN_TYPES;
 function checkTypes(types: unknown): Readonly<Record<string, ColumnType>> {
   if (types === undefined) return {};
   if (!isPlainObject(types) || !Object.values(types).every((type) => TYPES.includes(type))) {
-    throw dataError("option", "A declared column type is not text, number, date or datetime.");
+    throw dataError("data-option", "A declared column type is not text, number, date or datetime.");
   }
   return types as Readonly<Record<string, ColumnType>>;
 }
 
 function zoneOf(timeZone: unknown): ZoneClock {
   if (timeZone !== undefined && typeof timeZone !== "string") {
-    throw dataError("option", "The time zone must be text, such as Europe/Zurich.");
+    throw dataError("data-option", "The time zone must be text, such as Europe/Zurich.");
   }
   try {
     return zoneClock(timeZone ?? "UTC");
   } catch {
     throw dataError(
-      "option",
+      "data-option",
       "The time zone is neither an IANA time zone, such as Europe/Zurich, nor an offset such as +01:00.",
     );
   }
@@ -57,10 +57,10 @@ function zoneOf(timeZone: unknown): ZoneClock {
 
 /** Checks the options of a read and prepares them; anything a reader cannot use is an option error. */
 export function readingOf(options: unknown): Reading {
-  if (!isPlainObject(options)) throw dataError("option", "The options must be an object.");
+  if (!isPlainObject(options)) throw dataError("data-option", "The options must be an object.");
   const decimal = options.decimal ?? ".";
   if (decimal !== "." && decimal !== ",") {
-    throw dataError("option", 'The decimal mark must be "." or ",".');
+    throw dataError("data-option", 'The decimal mark must be "." or ",".');
   }
   const types = checkTypes(options.types);
   const zone = zoneOf(options.timeZone);

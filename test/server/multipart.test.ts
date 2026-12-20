@@ -49,7 +49,7 @@ suite("the number of parts", () => {
   test("is at most the request and one for each of the 50 data sets a request may have", async () => {
     // read, then refused for parts no data set names
     const [status, code] = await post(running, form([part("request", REQUEST), ...parts(50)]));
-    assert.deepEqual([status, code], [422, "content"]);
+    assert.deepEqual([status, code], [422, "data-content"]);
     assert.deepEqual(await post(running, form([part("request", REQUEST), ...parts(51)])), TOO_MANY);
   });
 
