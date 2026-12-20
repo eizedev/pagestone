@@ -76,7 +76,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   [eslint.config.js](eslint.config.js) checks it. A later split into packages keeps `pagestone` as
   the package people install.
 - `src/engine/tokens/` - the design tokens: `default.ts` is their one source, `generated/` holds the
-  stylesheet and constants `npm run tokens` writes from it. Never edit `generated/` by hand. Colour
+  stylesheet and constants `npm run tokens` writes from it, and it writes the table of
+  `docs/reference/design-tokens.md` between its markers. Never edit either by hand. Colour
   and absolute length literals live only there, apart from the exceptions the literal check lists
   ([design tokens](docs/concepts/design-tokens.md)).
 - `src/engine/pdf/` - the `PdfEngine` interface and its Chromium implementation in `chromium/`: the
