@@ -185,7 +185,8 @@ The server checks every token with the keys of the issuer it names, and only wit
 audience and mapping:
 
 - the signature, with a key of the issuer that matches the token's `kid`
-- the algorithm: `RS256`, `PS256`, `ES256` or `EdDSA`; `none` and the HMAC algorithms are refused
+- the algorithm: `RS256`, `PS256`, `ES256` or `EdDSA`; `none` and the HMAC algorithms are refused,
+  and a key that names an `alg` checks only tokens of that `alg`
 - `iss`, `aud` (the `audience`, or the MCP resource with `server.publicUrl`), `exp` and `nbf`,
   with 60 seconds of allowed clock difference; a token needs `exp` and `sub`
 
