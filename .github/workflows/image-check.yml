@@ -76,6 +76,7 @@ jobs:
             for file in /opt/pagestone/LICENSE /opt/pagestone/node_modules/playwright-core/LICENSE \
               /opt/pagestone/node_modules/@fontsource/inter/LICENSE \
               /opt/pagestone/dist/vendor/echarts/LICENSE /opt/pagestone/dist/vendor/mermaid/LICENSE \
+              /opt/pagestone/dist/vendor/mermaid/THIRD_PARTY_LICENSES.txt \
               /usr/local/LICENSE \
               /usr/share/doc/libnss3/copyright /usr/share/doc/tini/copyright; do
               test -s "$file" || { echo "$file is missing"; exit 1; }
