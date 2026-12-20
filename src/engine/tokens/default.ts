@@ -34,10 +34,10 @@ export const defaultTokens = {
       default: color("#e5e7eb"),
       strong: color("#8b929e"),
     },
-    // named as the levels of a problem (docs/reference/problems.md)
+    // named as the levels of a problem (decision 0012); a KPI that meets its target or misses it
+    // (blocks.css). `warning` comes when a template shows that level
     status: {
       ok: color("#16a34a"),
-      warning: color("#d97706"),
       critical: color("#dc2626"),
     },
     // the series of a chart, in order: hues that stay apart for the common colour vision
@@ -75,8 +75,8 @@ export const defaultTokens = {
       h1: pt(20),
       cover: pt(28),
     },
+    // the weight of headings and labels; other text keeps the normal weight
     weight: {
-      regular: weight(400),
       bold: weight(700),
     },
     "line-height": {
@@ -132,7 +132,6 @@ export const contrastPairs: readonly { fore: string; back: string; use: Contrast
   { fore: "color.accent", back: "color.surface.subtle", use: "text" },
   { fore: "color.text.on-accent", back: "color.accent", use: "text" },
   { fore: "color.status.ok", back: "color.surface.page", use: "graphic" },
-  { fore: "color.status.warning", back: "color.surface.page", use: "graphic" },
   { fore: "color.status.critical", back: "color.surface.page", use: "graphic" },
   { fore: "color.line.strong", back: "color.surface.page", use: "graphic" },
   { fore: "color.chart.negative", back: "color.surface.page", use: "graphic" },

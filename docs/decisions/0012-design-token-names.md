@@ -44,7 +44,7 @@ interface, they follow one scheme, and a token cannot also be a group.
   no tokens, and a group is no token: a design token inside a default token, or where the default
   design has a group, is refused with `tokenPath` (#625).
 - The status colours are named as the [levels](../reference/problems.md) of a problem: `ok`,
-  `warning` and `critical`.
+  `warning` (#632) and `critical`.
 - The other names stay, with the reasons the decision comment on #541 gives:
   - `font.size` names what each size prints, not a place on a scale.
   - `space.1` to `space.6` stay one numbered scale.
