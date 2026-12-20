@@ -180,10 +180,12 @@ export const BLOCK_CODES = inArea(
       "Leave out links and clicks from the diagram. A diagram that large, such as a chain of 1,000 steps, is split in two; no setting raises the SVG check.",
       { see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do" },
     ),
+    // the drawing page crashed, as print-crash's print page does: no fault of the diagram's source,
+    // which reaches the page only as text
     "diagram-aborted": entry(
-      "critical",
+      "fault",
       "The page that drew a diagram crashed or navigated away.",
-      "Render again; if it stays, simplify the diagram.",
+      "Render again later; if it stays, simplify the diagram or ask the operator to check the server's log.",
       { see: "concepts/diagrams.md#limits" },
     ),
   },

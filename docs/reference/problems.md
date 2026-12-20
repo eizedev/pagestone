@@ -19,6 +19,14 @@ every installation: match on the code, not on the message. This page lists every
 | `critical` | No PDF: the request or its data cannot be printed as sent, or a protective limit stops it. | 1, 2 or 3, a 4xx status | whoever sends the request, or the operator for a limit |
 | `fault` | No PDF: Pagestone itself failed, or the host does not let it work. | 4 or 5, a 5xx status | the operator; a later request may succeed |
 
+A template, a diagram or the print page that crashes is a `fault`: `template-crash`,
+`diagram-aborted` and `print-crash`. The other codes of templates and of the print page stay
+`critical`, although today only the operator writes templates: `template-syntax`,
+`template-render`, `template-contract`, `print-markup`, `print-navigation` and `pdf-refused`. With
+templates sent per request ([#44](https://github.com/eizedev/pagestone/issues/44)), they become the
+caller's to fix, and a code's level cannot change without a breaking change
+([versioning](../versioning.md)). Until then, alert on these codes in the log as well as on 5xx.
+
 ## How warnings arrive
 
 A warning has the fields of an error's item: `code`, `message`, `path` where it knows the place in
@@ -180,7 +188,7 @@ exit code is the command line's: the REST server's own exit codes when it does n
 | <span id="diagram-timeout"></span>`diagram-timeout` | critical | 1 | 422 | Drawing a diagram took longer than its limit. | Draw a smaller diagram or split it in two, or ask the operator to raise limits.diagram.timeMs. [more](../concepts/diagrams.md#limits) |
 | <span id="diagram-syntax"></span>`diagram-syntax` | critical | 1 | 422 | Mermaid cannot read a diagram's source. The message names the line when Mermaid does. | Fix the source at that line. [more](../concepts/diagrams.md) |
 | <span id="diagram-content"></span>`diagram-content` | critical | 1 | 422 | A diagram's SVG holds something a report does not take, such as a link, or is larger than the SVG check takes, such as more than 50,000 pixels on a side. | Leave out links and clicks from the diagram. A diagram that large, such as a chain of 1,000 steps, is split in two; no setting raises the SVG check. [more](../concepts/diagrams.md#what-a-diagram-can-and-cannot-do) |
-| <span id="diagram-aborted"></span>`diagram-aborted` | critical | 1 | 422 | The page that drew a diagram crashed or navigated away. | Render again; if it stays, simplify the diagram. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-aborted"></span>`diagram-aborted` | fault | 4 | 503 | The page that drew a diagram crashed or navigated away. | Render again later; if it stays, simplify the diagram or ask the operator to check the server's log. [more](../concepts/diagrams.md#limits) |
 
 ## Templates
 
@@ -194,7 +202,7 @@ exit code is the command line's: the REST server's own exit codes when it does n
 | <span id="template-memory"></span>`template-memory` | critical | 1 | 422 | The template's worker ran out of its heap. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-timeout"></span>`template-timeout` | critical | 1 | 422 | The template's render took longer than its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-output"></span>`template-output` | critical | 1 | 422 | The template's HTML grew past its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
-| <span id="template-crash"></span>`template-crash` | critical | 1 | 422 | The template's worker ended without a result. | Render again; if it stays, report it with the request's id. [more](../concepts/templates.md#limits) |
+| <span id="template-crash"></span>`template-crash` | fault | 4 | 503 | The template's worker ended without a result. | Render again later; if it stays, ask the operator to check the server's log. [more](../concepts/templates.md#limits) |
 
 ## Printing
 
