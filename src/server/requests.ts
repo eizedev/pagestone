@@ -6,7 +6,7 @@
 // report's data. The health probes write no line.
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { JobStep } from "../engine/index.ts";
+import { codeEntry, type JobStep } from "../engine/index.ts";
 import type { Fields, Level, Log } from "./log.ts";
 import { problemFields } from "./log-path.ts";
 import { HttpProblem } from "./problem.ts";
@@ -134,9 +134,14 @@ export function logOnClose(
     const error = said.systemError;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
-    // a tool call that failed answers 200 with its problem in the result
-    const failed =
-      status === undefined || status >= 400 || (tool !== undefined && code !== undefined);
+    // a tool call that failed answers 200 with its problem in the result, so its level is that of
+    // the status the problem would answer with over REST; one without a status is a failure still
+    const failedCall = tool !== undefined && code !== undefined;
+    const failed = status === undefined || status >= 400 || failedCall;
+    const levelStatus =
+      failedCall && status !== undefined && status < 400
+        ? (codeEntry(code)?.status ?? 400)
+        : status;
     const event = route === undefined ? "refused" : "request";
     const level =
       status === undefined
@@ -145,7 +150,7 @@ export function logOnClose(
           : "warn"
         : reason === "not_found" || reason === "method_not_allowed"
           ? "debug"
-          : levelOfStatus(status);
+          : levelOfStatus(levelStatus ?? status);
     const what = route ?? "request refused";
     const msg = finished
       ? `${what}: ${String(status)}${code === undefined ? "" : ` ${code}`}`

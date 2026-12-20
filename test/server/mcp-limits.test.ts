@@ -40,7 +40,7 @@ test("answers a full wait list with server-busy and retryAfterSeconds", async ()
   }
 });
 
-test("logs the tool of a call and a failed call's code, and nothing of the request", async () => {
+test("logs the tool of a call and a failed call's code at warn, and nothing of the request", async () => {
   const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
   const client = await httpClient(new URL("/mcp", running.server.url), "modern");
   try {
@@ -54,11 +54,12 @@ test("logs the tool of a call and a failed call's code, and nothing of the reque
       return lines.length === 3 && lines;
     });
     assert.deepEqual(
-      calls.map(({ tool, outcome, code }) => ({ tool, outcome, code })),
+      calls.map(({ tool, outcome, code, level }) => ({ tool, outcome, code, level })),
       [
-        { tool: "get_schema", outcome: "ok", code: undefined },
-        { tool: "validate_report", outcome: "error", code: "request-invalid" },
-        { tool: "start_job", outcome: "ok", code: undefined },
+        { tool: "get_schema", outcome: "ok", code: undefined, level: "info" },
+        // at warn, as the same problem over REST, so log.level warn keeps it
+        { tool: "validate_report", outcome: "error", code: "request-invalid", level: "warn" },
+        { tool: "start_job", outcome: "ok", code: undefined, level: "info" },
       ],
     );
     assert.equal(calls[2]?.jobId, jobId);

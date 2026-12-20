@@ -393,8 +393,10 @@ The line of a request adds:
 | `error` | With `jobs-store-full`: the system's code, such as `ENOSPC` or `EACCES`, when `jobs.dir` did not take a new job's request or the [linked PDF](mcp.md#the-pdf) of a tool call; never a path |
 | `ms` | The time from the request's first byte to its answer, in milliseconds |
 
-The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `error`. A caller that
-went away is `warn`, an answer the server broke off `error`. A text on a line is cut to 500
+The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `error`. An MCP tool
+call that failed answers 200, and its line takes the level of its problem's status over REST, so
+`report-too-large` is `warn`. A caller that went away is `warn`, an answer the server broke off
+`error`. A text on a line is cut to 500
 characters.
 
 ## Events { #events }
