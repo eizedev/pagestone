@@ -1,6 +1,7 @@
-// What runs when a response closes, through one listener per response that every step shares:
-// Node's pipeline adds seven listeners of its own to a streamed answer, and Node warns past ten
-// with a line on standard error that is no JSON (#554).
+// What runs when a response closes, through one listener per response that every step shares.
+// Node's pipeline adds about seven listeners of its own to a streamed answer, and Node warns past
+// ten with a line on standard error that is no JSON (#554): so no other code of the server adds a
+// close listener to a response.
 import type { ServerResponse } from "node:http";
 
 /** The steps each response runs when it closes, in the order they were added. */
@@ -8,14 +9,14 @@ const steps = new WeakMap<ServerResponse, (() => void)[]>();
 
 /** Runs `step` once `response` closes, after the steps added before it. */
 export function onClose(response: ServerResponse, step: () => void): void {
-  let list = steps.get(response);
-  if (list === undefined) {
-    const added: (() => void)[] = [];
-    response.once("close", () => {
-      for (const each of added) each();
-    });
-    steps.set(response, added);
-    list = added;
+  const list = steps.get(response);
+  if (list !== undefined) {
+    list.push(step);
+    return;
   }
-  list.push(step);
+  const first = [step];
+  steps.set(response, first);
+  response.once("close", () => {
+    for (const each of first) each();
+  });
 }

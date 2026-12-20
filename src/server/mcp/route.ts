@@ -195,7 +195,7 @@ function register(
 }
 
 const post: Handler = async (message, response, routes, { said }) => {
-  // a caller that left during the sign-in is not counted: its close came before any listener
+  // a caller that left during the sign-in is not counted: it closed before this step was added
   if (message.destroyed || response.destroyed) return;
   const mount = mountOf(routes);
   admitRequest(mount, routes, response);

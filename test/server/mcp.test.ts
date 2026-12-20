@@ -75,7 +75,7 @@ for (const era of Object.keys(ERAS) as Era[]) {
 }
 
 for (const era of Object.keys(ERAS) as Era[]) {
-  test(`answers without a process warning, which would reach the log as a line that is no JSON, ${era}`, async () => {
+  test(`writes no process warning, a log line that is no JSON, ${era}`, async () => {
     const warnings: string[] = [];
     const note = (warning: Error) => warnings.push(`${warning.name}: ${warning.message}`);
     process.on("warning", note);
@@ -83,9 +83,10 @@ for (const era of Object.keys(ERAS) as Era[]) {
       const client = await httpClient(endpoint(), era);
       await client.listTools();
       await call(client, "get_schema", { document: "request" });
+      // a streamed answer of a render, and the PDF it links
+      const rendered = await call(client, "render_report", { request: invoice() });
+      assert.equal((await fetch(String(rendered.data?.["uri"]))).status, 200);
       await client.close();
-      // a warning is emitted on the next turn of the event loop
-      await new Promise((resolve) => setImmediate(resolve));
     } finally {
       process.off("warning", note);
     }
