@@ -141,6 +141,16 @@ suite("what a server with an issuer keeps and tells", () => {
     assert.equal(line.subject, "carol");
     assert.ok(!running.stderr.includes(token));
   });
+
+  test("logs why it refused a token, such as its audience, and never the token", async () => {
+    const token = await up.sign({ groups: ["report-writers"], aud: "another" });
+    const response = await post(running, "/v1/validate", bearer(token));
+    assert.deepEqual(await problemOf(response), [401, "sign-in-required"]);
+    const line = await lineOf(running, response);
+    assert.equal(line.authReason, "audience");
+    assert.equal(line.issuer, undefined);
+    assert.ok(!running.stderr.includes(token));
+  });
 });
 
 suite("what the OpenAPI document of a server with an issuer says", () => {

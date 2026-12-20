@@ -59,11 +59,11 @@ describe("sign-in with an issuer's tokens", () => {
     const late = await local.sign({ exp: seconds - 50 });
     assert.equal((await issuers.verify(late)).kind, "signed-in");
     const expired = await local.sign({ exp: seconds - 70 });
-    assert.equal((await issuers.verify(expired)).kind, "refused");
+    assert.deepEqual(await issuers.verify(expired), { kind: "refused", reason: "expired" });
     const early = await local.sign({ nbf: seconds + 50 });
     assert.equal((await issuers.verify(early)).kind, "signed-in");
     const notYet = await local.sign({ nbf: seconds + 70 });
-    assert.equal((await issuers.verify(notYet)).kind, "refused");
+    assert.deepEqual(await issuers.verify(notYet), { kind: "refused", reason: "not_yet_valid" });
   });
 });
 
@@ -72,18 +72,29 @@ describe("the checks of an issuer's token", () => {
     const [own] = local.keys;
     assert.ok(own);
     const forged = await issuerKey();
-    const cases: Record<string, Promise<string> | string> = {
-      "a wrong signature": local.sign({}, { ...forged, kid: own.kid }),
-      "alg none": unsigned({ iss: local.issuer, aud: "pagestone", sub: "user-1", exp: 4e9 }),
-      "an issuer not configured": local.sign({ iss: "https://elsewhere.example/" }),
-      "the wrong audience": local.sign({ aud: "another" }),
-      "no subject": local.sign({ sub: undefined }),
-      "an empty subject": local.sign({ sub: "" }),
-      "no expiry": local.sign({ exp: undefined }),
-      "not a JWT": "a.b.c",
+    // each with the reason the log line names
+    const cases: Record<string, [Promise<string> | string, string]> = {
+      "a wrong signature": [local.sign({}, { ...forged, kid: own.kid }), "signature"],
+      "alg none": [
+        unsigned({ iss: local.issuer, aud: "pagestone", sub: "user-1", exp: 4e9 }),
+        "algorithm",
+      ],
+      "an issuer not configured": [
+        local.sign({ iss: "https://elsewhere.example/" }),
+        "unknown_issuer",
+      ],
+      "the wrong audience": [local.sign({ aud: "another" }), "audience"],
+      "no subject": [local.sign({ sub: undefined }), "claims"],
+      "an empty subject": [local.sign({ sub: "" }), "claims"],
+      "no expiry": [local.sign({ exp: undefined }), "claims"],
+      "a key the issuer does not have": [
+        local.sign({}, { ...forged, kid: "other" }),
+        "unknown_key",
+      ],
+      "not a JWT": ["a.b.c", "malformed"],
     };
-    for (const [name, token] of Object.entries(cases)) {
-      assert.deepEqual(await issuers.verify(await token), { kind: "refused" }, name);
+    for (const [name, [token, reason]] of Object.entries(cases)) {
+      assert.deepEqual(await issuers.verify(await token), { kind: "refused", reason }, name);
     }
   });
 
@@ -91,7 +102,7 @@ describe("the checks of an issuer's token", () => {
     const holds = await local.sign({ aud: ["another", "pagestone"] });
     assert.equal((await issuers.verify(holds)).kind, "signed-in");
     const lacks = await local.sign({ aud: ["another", "third"] });
-    assert.deepEqual(await issuers.verify(lacks), { kind: "refused" });
+    assert.deepEqual(await issuers.verify(lacks), { kind: "refused", reason: "audience" });
   });
 
   it("refuses an HMAC token signed with the issuer's public key as its secret", async () => {
@@ -102,7 +113,7 @@ describe("the checks of an issuer's token", () => {
       .setIssuer(local.issuer)
       .setProtectedHeader({ alg: "HS256", kid: own.kid })
       .sign(secret);
-    assert.deepEqual(await issuers.verify(token), { kind: "refused" });
+    assert.deepEqual(await issuers.verify(token), { kind: "refused", reason: "algorithm" });
   });
 });
 
@@ -156,7 +167,11 @@ describe("the algorithm of a token and its key", () => {
     const bare = withoutAlg(await issuerKey("RS512"));
     await served(rs512, es384, bare);
     for (const key of [rs512, es384, bare]) {
-      assert.deepEqual(await issuers.verify(await signed(key)), { kind: "refused" }, key.kid);
+      assert.deepEqual(
+        await issuers.verify(await signed(key)),
+        { kind: "refused", reason: "algorithm" },
+        key.kid,
+      );
     }
   });
 
@@ -165,7 +180,11 @@ describe("the algorithm of a token and its key", () => {
     const pss = await issuerKey("PS256");
     const labelled: IssuerKey = { ...pss, jwk: { ...pss.jwk, alg: "RS256" } };
     await served(labelled);
-    assert.deepEqual(await issuers.verify(await signed(labelled)), { kind: "refused" });
+    // no key of the set fits the token's alg
+    assert.deepEqual(await issuers.verify(await signed(labelled)), {
+      kind: "refused",
+      reason: "unknown_key",
+    });
   });
 
   it("signs in with a key that names no alg", async () => {

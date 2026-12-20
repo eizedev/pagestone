@@ -9,6 +9,7 @@ import { createLocalJWKSet, decodeJwt, errors, jwtVerify, type JWTPayload } from
 import type { IssuerEntry, Scope } from "../../engine/index.ts";
 import type { Log } from "../log.ts";
 import { readIssuerKeys } from "./discovery.ts";
+import { reasonOf, type AuthReason } from "./refusal.ts";
 
 /** The rules of the check and the timing of the reads. */
 const ISSUER_RULES = Object.freeze({
@@ -31,8 +32,8 @@ type Verdict =
     }
   /** Its issuer is configured, but its keys have not been read yet. */
   | { readonly kind: "not-loaded"; readonly issuer: string; readonly retryAfterSec: number }
-  /** Not a token of a configured issuer, or one that fails a check: the caller does not learn which. */
-  | { readonly kind: "refused" };
+  /** Not a token of a configured issuer, or one that fails a check: only the log learns which. */
+  | { readonly kind: "refused"; readonly reason: AuthReason };
 
 /** The issuers the server accepts tokens of. */
 export interface Issuers {
@@ -151,22 +152,22 @@ class Issuer {
   }
 
   /**
-   * The claims of `token`, or undefined when it fails a check. A `kid` not among the keys makes it
-   * read them once more, at most once per ISSUER_RULES.unknownKeyMs.
+   * The claims of `token`, or why it fails a check. A `kid` not among the keys makes it read them
+   * once more, at most once per ISSUER_RULES.unknownKeyMs.
    */
-  async claimsOf(token: string): Promise<JWTPayload | undefined> {
+  async claimsOf(token: string): Promise<JWTPayload | AuthReason> {
     try {
       return await this.#check(token);
     } catch (error) {
       const unknownKey = error instanceof errors.JWKSNoMatchingKey;
-      if (!unknownKey || this.#now() - this.#readAt < ISSUER_RULES.unknownKeyMs) return undefined;
+      if (!unknownKey || this.#now() - this.#readAt < ISSUER_RULES.unknownKeyMs) {
+        return reasonOf(error);
+      }
     }
-    if (!(await this.read())) return undefined;
-    return this.#check(token).catch(() => undefined);
+    if (!(await this.read())) return "unknown_key";
+    return this.#check(token).catch(reasonOf);
   }
 }
-
-const REFUSED: Verdict = { kind: "refused" };
 
 /** The scopes the values of a claim map to: an array's strings, or a text's space-separated words. */
 function scopesOf(value: unknown, map: IssuerEntry["scopes"]["map"]): Scope[] {
@@ -179,26 +180,29 @@ function scopesOf(value: unknown, map: IssuerEntry["scopes"]["map"]): Scope[] {
   return [...new Set(scopes)].sort();
 }
 
-/** The issuer `token` names, if it is a configured one: the name only picks the issuer. */
-function issuerOf(token: string, issuers: ReadonlyMap<string, Issuer>): Issuer | undefined {
+/** The issuer `token` names, if it is a configured one, else why not: the name only picks the issuer. */
+function issuerOf(token: string, issuers: ReadonlyMap<string, Issuer>): Issuer | AuthReason {
+  let iss: unknown;
   try {
-    const { iss } = decodeJwt(token);
-    return typeof iss === "string" ? issuers.get(iss) : undefined;
+    iss = decodeJwt(token).iss;
   } catch {
-    return undefined;
+    return "malformed";
   }
+  return (typeof iss === "string" ? issuers.get(iss) : undefined) ?? "unknown_issuer";
 }
 
 /** What the check of `token` finds, with the keys of the issuer it names. */
 async function verdictOf(token: string, issuers: ReadonlyMap<string, Issuer>): Promise<Verdict> {
   const issuer = issuerOf(token, issuers);
-  if (issuer === undefined) return REFUSED;
+  if (typeof issuer === "string") return { kind: "refused", reason: issuer };
   const { entry } = issuer;
   if (issuer.keys === undefined) {
     return { kind: "not-loaded", issuer: entry.issuer, retryAfterSec: ISSUER_RULES.retryMs / 1000 };
   }
   const claims = await issuer.claimsOf(token);
-  if (claims === undefined || typeof claims.sub !== "string" || claims.sub === "") return REFUSED;
+  if (typeof claims === "string") return { kind: "refused", reason: claims };
+  if (typeof claims.sub !== "string" || claims.sub === "")
+    return { kind: "refused", reason: "claims" };
   const { claim, map } = entry.scopes;
   return {
     kind: "signed-in",

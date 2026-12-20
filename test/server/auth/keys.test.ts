@@ -56,7 +56,7 @@ describe("several issuers", () => {
       assert.equal((await issuers.verify(await two.sign())).kind, "signed-in");
       // signed with the first issuer's key, naming the second
       const crossed = await one.sign({ iss: two.issuer });
-      assert.deepEqual(await issuers.verify(crossed), { kind: "refused" });
+      assert.deepEqual(await issuers.verify(crossed), { kind: "refused", reason: "unknown_key" });
     } finally {
       issuers.close();
       await Promise.all([one.close(), two.close()]);
