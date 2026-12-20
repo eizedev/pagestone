@@ -33,7 +33,9 @@ instead. Without the browser, every render fails with `browser-missing` in the t
 
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
 the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
-the client does not show. Prefer an absolute path for the folder. Settings go into `env` as
+the client does not show. The minor version after `pagestone@` takes that line's latest release,
+with its fixes, and never a new minor version unless you change it;
+[check the package](../getting-started/quick-start.md#verify) it installs. Prefer an absolute path for the folder. Settings go into `env` as
 [`PAGESTONE_` variables](configuration.md):
 
 ```json
@@ -41,7 +43,7 @@ the client does not show. Prefer an absolute path for the folder. Settings go in
   "mcpServers": {
     "reports": {
       "command": "npx",
-      "args": ["-y", "pagestone", "mcp", "--output", "/home/me/reports"],
+      "args": ["-y", "pagestone@0.1", "mcp", "--output", "/home/me/reports"],
       "env": { "PAGESTONE_LIMITS_JOB_TIMEOUT_MS": "120000" }
     }
   }
