@@ -1,6 +1,6 @@
 # Runs the container image hardened: the REST server, or the command line in its place.
 # docs/getting-started/container.md explains each setting, docs/getting-started/host.md what the host needs. From the
-# repository root; build the image as below, or pull the published one and tag it as that page shows:
+# repository root, with the image built as below; the page shows the published image instead:
 #
 #   export PAGESTONE_REPORTS=../examples
 #   docker compose --file docker/compose.yaml build
@@ -13,7 +13,8 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    image: pagestone
+    # the published image, such as ghcr.io/eizedev/pagestone:0.1, or the one built here
+    image: ${PAGESTONE_IMAGE:-pagestone}
     # the user of the image, named again so that an override of the image's user shows here
     user: "10001:10001"
     read_only: true

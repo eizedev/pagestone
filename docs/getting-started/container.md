@@ -13,41 +13,37 @@ Chrome Headless Shell. It downloads nothing when it runs. It runs the
 
 Each release publishes the image as `ghcr.io/eizedev/pagestone`
 ([published images](#published-images)). The repository's Compose file runs it hardened, with the
-seccomp profile beside it, so fetch both with the release's tag, then the image. Check the
-image's signature before the first run, as [published images](#published-images) shows:
+seccomp profile beside it, so fetch both with the release's tag. `PAGESTONE_IMAGE` tells the
+Compose file which image to run. Check the image's signature before its first run:
 
 ```bash
 git clone --depth 1 --branch v0.1.0 https://github.com/eizedev/pagestone.git
 cd pagestone
-docker pull ghcr.io/eizedev/pagestone:0.1
-# here: cosign verify, as "Published images" below shows
-docker tag ghcr.io/eizedev/pagestone:0.1 pagestone
-export PAGESTONE_REPORTS=../examples
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1 PAGESTONE_REPORTS=../examples
+cosign verify "$PAGESTONE_IMAGE" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$'
+docker compose --file docker/compose.yaml pull
 docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
 curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
   render /reports/report.json > report.pdf
 ```
 
-The Compose file and the `docker run` examples on this page name the image `pagestone`, so the
-tag gives the published image that name. `up` starts the server and waits until it is healthy,
-for up to 2 minutes. A server that does not start keeps restarting rather than exiting, so without
-the time limit the command could wait for ever. `curl` sends it a request from the host, and the
-last command prints with the command line instead.
+`pull` fetches the image, and `up` starts the server and waits until it is healthy, for up to
+2 minutes. A server that does not start keeps restarting rather than exiting, so without the time
+limit the command could wait for ever. `curl` sends it a request from the host, and the last
+command prints with the command line instead.
 `docker compose --file docker/compose.yaml down` stops the server. To take a newer image of 0.1,
-pull and tag it again, then run `up` again. A patch release can change the Compose file or the
-seccomp profile too: clone its tag again when you take it.
+run `pull` and `up` again. A patch release can change the Compose file or the seccomp profile too:
+take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`, with the new
+release's tag, such as `v0.1.1`.
 
-To build the image from a checkout instead, such as for the state of `main`, the build takes the
-place of the pull and the tag:
-
-```bash
-git clone https://github.com/eizedev/pagestone.git
-cd pagestone
-export PAGESTONE_REPORTS=../examples
-docker compose --file docker/compose.yaml build
-docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
-```
+To build the image from a checkout instead, such as for the state of `main`, clone without
+`--depth 1 --branch`, leave `PAGESTONE_IMAGE` unset and run
+`docker compose --file docker/compose.yaml build` in place of `cosign` and `pull`. The Compose file
+then names the image `pagestone`. The `docker run` examples on this page take that name too; with
+the published image, put `"$PAGESTONE_IMAGE"` in its place.
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
@@ -164,12 +160,10 @@ after it is pushed, and the published image again every week. A critical or high
 leads to a rebuild, or to a patch release when a rebuild does not fix it.
 
 Each image carries a provenance and an SBOM attestation. The workflow that built it signs its
-digest with cosign, without a key. Check the signature and read the SBOM:
+digest with cosign, without a key; the [first block](#container-image) checks that signature. Read
+the SBOM:
 
 ```bash
-cosign verify ghcr.io/eizedev/pagestone:0.1 \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$'
 docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json .SBOM }}'
 ```
 
@@ -246,7 +240,7 @@ What you set:
   `PAGESTONE_TEMPLATES_DIR: /templates`. The user 10001 must be able to read its files. The server
   reads it once at its start.
 
-Without Compose, `docker run` takes the same settings, with the image `pagestone` from above:
+Without Compose, `docker run` takes the same settings:
 
 ```bash
 docker run --rm --user 10001:10001 --read-only \

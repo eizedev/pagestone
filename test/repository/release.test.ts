@@ -192,14 +192,19 @@ test("the package exports no JavaScript module: they are not public interface", 
 
 test("the container page runs the release's files and the image of its minor line", () => {
   // the docs site follows releases, so the page clones the tag of the release people read it for
-  // and pulls the image of its line; before the first release, that is 0.1.0. A release pull
+  // and runs the image of its line; before the first release, that is 0.1.0. A release pull
   // request that changes the version changes the page with it.
   const version = manifest.version === "0.0.0" ? "0.1.0" : manifest.version;
   const line = version.replace(/\.\d+$/, "");
   const page = readFileSync(new URL("docs/getting-started/container.md", root), "utf8");
-  const pulled = [...page.matchAll(/^docker (?:pull|tag) ghcr\.io\/eizedev\/pagestone:(\S+)/gm)];
-  assert.ok(pulled.length > 0, "the page pulls the published image");
-  for (const [, tag] of pulled) assert.equal(tag, line);
+  // every published tag the page names is the release's minor line
+  const tags = [...page.matchAll(/ghcr\.io\/eizedev\/pagestone:([^\s`"']+)/g)];
+  assert.ok(tags.length > 0, "the page names the published image");
+  for (const [, tag] of tags) assert.equal(tag, line);
+  assert.ok(
+    page.includes(`export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:${line} `),
+    "the first block runs the published image",
+  );
   assert.ok(
     page.includes(`git clone --depth 1 --branch v${version} `),
     `the page clones v${version}`,
