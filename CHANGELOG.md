@@ -682,7 +682,7 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- Pie slices of the same name each keep their legend entry and colour: two slices called Other
+- Pie slices of the same name each keep their legend entry: two slices called Other
   gave one entry, so a reader could not tell the second slice's colour
   ([#569](https://github.com/eizedev/pagestone/issues/569)).
 - The break mark at the foot of a value axis that does not start at 0 is two zigzags one above the

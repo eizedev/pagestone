@@ -141,8 +141,8 @@ function breakMark(x: number, foot: number, size: number): number[][][] {
 }
 
 /**
- * A small break mark at the foot of a value axis that does not start at 0, two zigzags across the
- * plot's edge in place of the base line, so a reader does not take the lowest grid line for zero
+ * A break mark at the foot of a value axis that does not start at 0, two zigzags across the start
+ * of the lowest grid line in place of the base line, so a reader does not take the lowest grid line for zero
  * (#290). It is drawn where the plot is, which ECharts alone knows, so it is a series that draws
  * one shape and holds no value of its own: `at` is a value the axis spans anyway.
  */
