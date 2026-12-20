@@ -113,7 +113,7 @@ uses yet another name, such as a service name on a Compose network, needs it in
 | `cancel_job` | HTTP | Cancels the job `jobId` if it waits or runs, or removes it once finished: `{ "jobId", "done": "cancelled" }` or `"removed"`. |
 
 `validate_report`, `render_report` and `start_job` take the render request as their one argument,
-`request`: the [request](schemas.md) the command line and REST take. Every tool names a job
+`request`: the [request](schemas.md) the command line and REST take. The tools name a job
 `jobId`: in the results of `start_job`, `get_job`, `cancel_job` and `render_report`, and as the
 one argument of `get_job` and `cancel_job`. REST names the same id `id`. The tools that take a
 request describe it briefly; a model asks `get_schema` for what it needs.

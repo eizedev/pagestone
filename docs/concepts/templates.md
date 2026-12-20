@@ -92,7 +92,8 @@ report's title into the page header this way:
 A template is a set of Liquid files: one it starts with and its partials. `include`, `render` and
 `layout` name a partial of the same template, without quotes: `{% include header %}`. The name is
 the file's name as written, never a path and never a value from the data. A template reads no file
-from the disk.
+from the disk. Its output starts with `<!doctype html>`, with nothing but white space before it: a
+comment there makes the page print in quirks mode ([the print page](printing.md#the-print-page)).
 
 A template takes every colour, font, size and distance from the
 [design tokens](design-tokens.md) as CSS custom properties, such as
@@ -160,9 +161,7 @@ templates/
 | `blockLimits` | optional: the block limits its page holds ([writing a template](#writing-a-template)) |
 | `page` | optional: `portrait` or `landscape` ([writing a template](#writing-a-template)) |
 
-`quarterly.liquid` places the report, and includes its stylesheet by the file's name. Its output
-starts with `<!doctype html>`, with nothing but white space before it: a comment there makes the
-page print in quirks mode ([the print page](printing.md#the-print-page)).
+`quarterly.liquid` places the report, and includes its stylesheet by the file's name:
 
 ```liquid
 <!doctype html>

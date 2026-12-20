@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="360" height="1116" viewBox="0 0 360 1116" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-<title>You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no unasked download; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.</title>
+<title>You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download without consent; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.</title>
 <text x="14" y="22" font-size="13" font-weight="600" fill="#9aa3b2">What you send</text>
 <rect x="14" y="34" width="332" height="150" rx="10" fill="#272e3d" stroke="#4b5568" stroke-width="1.5"/>
 <rect x="26" y="48" width="6" height="122" rx="3" fill="#98c379"/>
@@ -52,7 +52,7 @@
 <circle cx="42" cy="802" r="4" fill="#98c379"/>
 <text x="56" y="807" font-size="13.5" fill="#e6e9ef">container image or npm package</text>
 <circle cx="42" cy="830" r="4" fill="#98c379"/>
-<text x="56" y="835" font-size="13.5" fill="#e6e9ef">no telemetry, no unasked download</text>
+<text x="56" y="835" font-size="13.5" fill="#e6e9ef">no telemetry, no download without consent</text>
 <circle cx="42" cy="858" r="4" fill="#98c379"/>
 <text x="56" y="863" font-size="13.5" fill="#e6e9ef">open source, MIT licence</text>
 <path d="M180 881 V911" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>

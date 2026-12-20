@@ -158,7 +158,7 @@ letters, digits, `.`, `_` and `-`.
 | `tokens` | no | design tokens for this report |
 | `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
 | `locale` | no | the locale per aspect: `tag`, `language`, `numbers`, `dates` and `timeZone`, as [locale](../concepts/locale.md) describes. Each aspect not set here comes from the operator, then the default |
-| `failOn` | no | `warning` fails this render on any [warning](problems.md), with no PDF. It can make the operator's setting `render.failOn` stricter, never looser |
+| `failOn` | no | `warning` fails this render on any [warning](problems.md#failing-on-warnings), with no PDF. It can make the operator's setting `render.failOn` stricter, never looser |
 
 A data set's `content` is one text of any length: its size counts against the
 [data limits](../concepts/data.md#limits) of the server, not against `text` below.
