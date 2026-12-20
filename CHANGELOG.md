@@ -7,6 +7,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The footer of the documentation, on the website and under `/docs/` in the container image,
+  links [more projects by eizedev](https://eize.dev/).
+
 ## [0.1.0] - 2026-12-20
 
 The first release. Pagestone turns prepared content into a branded multi-page PDF: you send the
