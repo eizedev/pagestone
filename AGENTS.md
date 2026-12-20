@@ -213,6 +213,9 @@ Every path from a request to a PDF must keep these. These pages say how the code
   instead of adding a paragraph beside the old one.
 - Check the overview pages (README, PRODUCT.md, the docs start page `docs/index.md`). Correct what
   the change made false; link instead of copying.
+- The README links docs pages by their address on the site (`https://pagestone.dev/...`), never a
+  `docs/*.md` file: npm keeps the README of each release as it was, so those addresses and anchors
+  must keep working ([scripts/readme-links.ts](scripts/readme-links.ts)).
 - Public text is plain English: the important point first, one statement per sentence, no emojis.
 
 ## Reviews and merging
