@@ -27,7 +27,7 @@ entry here (left out when docs links are off). No warning holds a value from the
 
 | Where | How the warnings arrive |
 | --- | --- |
-| [command line](cli.md#errors) | `render` and `validate` write each warning to standard error: a line with the message and the code, then the path and the hint. With `--json`, one line `{"warnings":[...]}` |
+| [command line](cli.md#errors) | `render` and `validate` write each warning to standard error: a line with the message and the code, then the path and the hint. With `--json`, `render` writes one line `{"warnings":[...]}` there, and `validate` the field `warnings` of its answer on standard output |
 | [REST API](rest-api.md#answers) | `/v1/render`: the header `Report-Warnings-Count`, and `Report-Warnings` with the code and path of at most 20 of them. `/v1/validate` and a [job's](rest-api.md#jobs) status: the field `warnings` |
 | [webhook](webhooks.md#the-message) | `data.warnings` |
 | [log line](operations.md#lines) | `warnings`: the codes, without repeats |
