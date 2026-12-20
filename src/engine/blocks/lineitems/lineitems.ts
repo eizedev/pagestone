@@ -7,7 +7,8 @@ import { currencyDigits, MAX_DIGITS, type NumberFormatSpec } from "../../locale/
 import type { LineItemsBlock } from "../../schema/types.ts";
 import type { BlockContext } from "../context.ts";
 import { BLOCK_LIMITS, BlockError } from "../limits.ts";
-import { columnWidth, printTable, td } from "../table/print.ts";
+import { textNeed, widestNeed, type ColumnNeed } from "../table/measure.ts";
+import { printTable, td } from "../table/print.ts";
 import { formatOf } from "../values.ts";
 import { amountsOf, type Amounts } from "./amounts.ts";
 
@@ -114,6 +115,30 @@ function sumRows(block: LineItemsBlock, amounts: Amounts, shown: Shown, span: nu
   return [sumRow(words.net, shown.amount(amounts.net), span, "net"), ...taxes, total];
 }
 
+/**
+ * What each column needs, as a table measures it (table/measure.ts): the headings in bold, the
+ * description wrapping between its words, the numbers on one line in tabular figures. The amount's
+ * column also holds the sums: the net, each tax and the total, which prints in bold.
+ */
+function columnNeeds(
+  headings: readonly string[],
+  cells: readonly (readonly string[])[],
+  sums: readonly { readonly text: string; readonly bold: boolean }[],
+): ColumnNeed[] {
+  const last = headings.length - 1;
+  return headings.map((heading, column) => {
+    const numeric = column > 0;
+    const texts = cells.map((row) => row[column] ?? "");
+    return widestNeed([
+      textNeed({ text: heading, bold: true, tabular: false, wraps: true }),
+      ...texts.map((text) => textNeed({ text, bold: false, tabular: numeric, wraps: !numeric })),
+      ...(column === last ? sums : []).map(({ text, bold }) =>
+        textNeed({ text, bold, tabular: true, wraps: false }),
+      ),
+    ]);
+  });
+}
+
 export function renderLineItems(block: LineItemsBlock, context: BlockContext): Html {
   const shown = shownIn(context, block.currency);
   const amounts = amountsOf(block.items, shown.digits);
@@ -127,10 +152,12 @@ export function renderLineItems(block: LineItemsBlock, context: BlockContext): H
     labels.amount,
   ];
   const cells = lineCells(block, amounts, shown, taxed);
-  // the widths as a table measures them: the longest text of each column, within bounds
-  const widths = headings.map((heading, column) =>
-    columnWidth(Math.max(heading.length, ...cells.map((row) => row[column]?.length ?? 0))),
-  );
+  const sums = [amounts.net, ...amounts.taxes.map(({ tax }) => tax)].map((sum) => ({
+    text: shown.amount(sum),
+    bold: false,
+  }));
+  sums.push({ text: shown.amount(amounts.total), bold: true });
+  const widths = columnNeeds(headings, cells, sums);
   const header = headings.map((heading, i) =>
     i === 0 ? markup`<th>${heading}</th>` : markup`<th class="ps-number">${heading}</th>`,
   );
@@ -146,7 +173,7 @@ export function renderLineItems(block: LineItemsBlock, context: BlockContext): H
       end: sumRows(block, amounts, shown, headings.length - 1),
     },
     { ...BLOCK_LIMITS, ...context.limits },
-    context.budget,
+    context,
   );
   return markup`<div class="ps-lineitems">${table}</div>`;
 }
