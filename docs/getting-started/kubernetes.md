@@ -68,7 +68,7 @@ kill %1
 ```
 
 The pod becomes ready once the browser started and passed its check. `install-browser --check`
-starts the browser the way every print does, and exits with 4 and the code `sandbox` when the node
+starts the browser the way every print does, and exits with 4 and the code `browser-sandbox` when the node
 does not let Chromium set up its sandbox ([printing](../concepts/printing.md#the-sandbox)). The
 last three commands send a request through a port of your machine; `localhost` passes the
 [Host check](../reference/rest-api.md#host-and-origin).

@@ -233,7 +233,7 @@ export class Jobs {
       const ttlMs = Math.min(DOWNLOAD_KEY_MS, this.#settings.ttlMs);
       const record = await this.#keep(id, await work(), ttlMs);
       if (record.problem !== undefined)
-        throw new HttpProblem(record.problem.status, record.problem, {}, record.systemError);
+        throw new HttpProblem(record.problem, {}, record.systemError);
       return record;
     } catch (error) {
       // the failure is the caller's answer, also when the removal fails as well
@@ -306,7 +306,7 @@ export class Jobs {
     const stored = record.state === "succeeded" ? await this.#store.result(id) : undefined;
     if (stored !== undefined) return stored;
     const unfinished = !FINISHED.has(record.state);
-    throw new HttpProblem(409, {
+    throw new HttpProblem({
       code: unfinished ? "job-not-finished" : "job-no-result",
       detail: unfinished
         ? `The job is ${record.state}; its PDF comes once it succeeded.`

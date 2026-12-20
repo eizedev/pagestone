@@ -197,12 +197,12 @@ const LIBRARIES_PAGE = "reference/cli/#libraries-on-linux";
 function launchFailure(error: unknown): PdfEngineError {
   const library = error instanceof Error ? MISSING_LIBRARY.exec(error.message)?.[1] : undefined;
   if (library === undefined) {
-    return new PdfEngineError("launch", "Chromium is installed, but did not start.", {
+    return new PdfEngineError("browser-launch", "Chromium is installed, but did not start.", {
       cause: error,
     });
   }
   return new PdfEngineError(
-    "launch",
+    "browser-launch",
     `Chromium is installed, but did not start: the system library ${library} is missing, and perhaps others. Install the system libraries the print browser needs on Linux.`,
     { cause: error, docsPage: LIBRARIES_PAGE },
   );
@@ -220,7 +220,7 @@ function launchError(error: unknown): PdfEngineError {
   }
   if (error instanceof Error && NO_SANDBOX.test(error.message)) {
     return new PdfEngineError(
-      "sandbox",
+      "browser-sandbox",
       "Chromium could not set up its sandbox. It needs user namespaces, which the kernel, a container's seccomp profile and AppArmor must allow, or, on a kernel without them, its setuid helper with the rights the container page names.",
       { cause: error },
     );
@@ -243,13 +243,13 @@ export async function commandLine(browser: Browser): Promise<string[]> {
 }
 
 /**
- * The layers of `browser`'s sandbox, read from a renderer of its own, or a `sandbox` error when
+ * The layers of `browser`'s sandbox, read from a renderer of its own, or a `browser-sandbox` error when
  * `level` does not allow them.
  */
 async function checkLayers(browser: Browser, level: SandboxLevel): Promise<SandboxLayers> {
   const read = await sandboxLayers(browser);
   const refusal = sandboxRefusal(read, level);
-  if (refusal !== undefined) throw new PdfEngineError("sandbox", refusal);
+  if (refusal !== undefined) throw new PdfEngineError("browser-sandbox", refusal);
   return read;
 }
 
@@ -263,12 +263,15 @@ async function checkBrowser(browser: Browser): Promise<void> {
   const args = new Set(given.map((arg) => arg.split("=", 1)[0]));
   const unsafe = SANDBOX_OFF.filter((arg) => args.has(arg));
   if (unsafe.length > 0) {
-    throw new PdfEngineError("unsafe", `Chromium runs without its sandbox (${unsafe.join(", ")}).`);
+    throw new PdfEngineError(
+      "browser-unsafe",
+      `Chromium runs without its sandbox (${unsafe.join(", ")}).`,
+    );
   }
   const missing = BACKGROUND_SERVICES_OFF.filter((arg) => !args.has(arg));
   if (missing.length > 0) {
     throw new PdfEngineError(
-      "unsafe",
+      "browser-unsafe",
       `Chromium runs with background services on: ${missing.join(", ")} is missing.`,
     );
   }
@@ -279,7 +282,7 @@ async function checkBrowser(browser: Browser): Promise<void> {
   });
   if (open.length > 0) {
     throw new PdfEngineError(
-      "unsafe",
+      "browser-unsafe",
       `Chromium runs with a way out open: ${open.join(", ")} is missing.`,
     );
   }

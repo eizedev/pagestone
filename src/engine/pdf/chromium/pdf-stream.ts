@@ -32,7 +32,7 @@ const PRINT_SETTINGS = Object.freeze({
 /** The most bytes one read asks for: small enough that a read past the limit costs little. */
 const CHUNK_BYTES = 1024 * 1024;
 
-/** Reads a stream of `session` to its end, and fails with "unreadable" past `maxBytes`. */
+/** Reads a stream of `session` to its end, and fails with "pdf-unreadable" past `maxBytes`. */
 async function readStream(session: CDPSession, handle: string, maxBytes: number) {
   const chunks: Buffer[] = [];
   let total = 0;
@@ -80,7 +80,7 @@ async function print(session: CDPSession, pageRanges: string, maxBytes: number) 
 
 /**
  * Prints `page` to PDF, only the pages of `pageRanges` when it is not empty, and fails with
- * "unreadable" as soon as the PDF is larger than `maxBytes`, or when the page crashes. The stream
+ * "pdf-unreadable" as soon as the PDF is larger than `maxBytes`, or when the page crashes. The stream
  * is closed in any case, without waiting: after a crash, Chromium answers no more commands of the
  * page. The session ends with the page's context, which the isolated page closes.
  */

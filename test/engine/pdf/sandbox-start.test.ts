@@ -1,6 +1,6 @@
 // A host that does not let Chromium set up its sandbox: a browser that ends with one of Chromium's
-// sandbox failures fails with the code `sandbox`, whose answer links the sandbox section and gives
-// no install hint, and any other failure stays `launch`; a missing system library is named. The
+// sandbox failures fails with the code `browser-sandbox`, whose answer links the sandbox section and gives
+// no install hint, and any other failure stays `browser-launch`; a missing system library is named. The
 // browser is a script that writes Chromium's words, so the error comes from Playwright's own launch.
 // first, so Playwright looks in the folder Pagestone chooses (decision 0007)
 import "../../../src/engine/pdf/chromium/browsers-folder.ts";
@@ -47,8 +47,7 @@ test("fails with sandbox, links the sandbox section and gives no install hint", 
   // the control: Playwright replaced Chromium's log with its own words
   assert.match(String((error as Error).cause), /Chromium sandboxing failed!/);
   const problem = describeError(error);
-  assert.equal(problem?.code, "sandbox");
-  assert.equal(problem.cause, "engine");
+  assert.equal(problem?.code, "browser-sandbox");
   assert.match(problem.docs ?? "", /\/concepts\/printing\/#the-sandbox$/);
   assert.match(problem.message, /user namespaces/);
   assert.doesNotMatch(problem.message, /install-browser/);
@@ -63,7 +62,7 @@ test("each failure of the setuid helper fails with sandbox too", async () => {
     "[FATAL:zygote_host_impl_linux.cc(198)] Cannot chroot into /proc/ directory",
   ]) {
     const engine = engineWithLog(log);
-    await rejectsWith(engine.start(), "sandbox");
+    await rejectsWith(engine.start(), "browser-sandbox");
     await engine.close();
   }
 });
@@ -76,7 +75,7 @@ test("any other failure to start stays launch, and links the printing page", asy
   );
   await engine.close();
   const problem = describeError(error);
-  assert.equal(problem?.code, "launch");
+  assert.equal(problem?.code, "browser-launch");
   assert.match(problem.docs ?? "", /\/concepts\/printing\/$/);
 });
 
@@ -92,7 +91,7 @@ test("a missing system library stays launch, is named, and links the list of lib
     );
     await engine.close();
     const problem = describeError(error);
-    assert.equal(problem?.code, "launch");
+    assert.equal(problem?.code, "browser-launch");
     assert.ok(problem.message.includes(` ${library} `), problem.message);
     assert.match(problem.docs ?? "", /\/reference\/cli\/#libraries-on-linux$/);
   }

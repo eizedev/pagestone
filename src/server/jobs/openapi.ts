@@ -150,7 +150,7 @@ export const jobPaths = (schema: string): Paths => ({
           "The request does not match the schemas (request-invalid), or its webhook is refused: webhooks-off, webhook-invalid, webhook-host-not-allowed. What else /v1/render would refuse (data, blocks, template, limits) shows when the job runs: the job ends failed with that problem.",
         ),
         "503": problem(
-          "The server is stopping (stopping), or the request cannot be kept in jobs.dir, such as on a full disk: jobs-store-full.",
+          "The server is stopping (server-stopping), or the request cannot be kept in jobs.dir, such as on a full disk: jobs-store-full.",
         ),
         "429": busyProblem(
           "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner), or the server reads as many job requests as it renders and lets wait: server-busy, with Retry-After, before the body is read.",

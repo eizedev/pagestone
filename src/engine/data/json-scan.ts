@@ -43,10 +43,10 @@ function step(char: string, count: Count, limits: DataLimits): void {
     count.depth += 1;
     count.array ??= char === "[";
     if (count.depth === 2) count.rowKeys = 0;
-    if (count.depth > 2) throw dataError("shape", NESTED, { row: count.row });
+    if (count.depth > 2) throw dataError("data-shape", NESTED, { row: count.row });
     // a row is an object; an array as a row would be built whole before the reader refuses it
     if (count.depth === 2 && char === "[" && count.array) {
-      throw dataError("shape", SHAPE, { row: count.row });
+      throw dataError("data-shape", SHAPE, { row: count.row });
     }
   } else if (char === "]" || char === "}") {
     count.depth -= 1;

@@ -94,8 +94,8 @@ CSV data follows [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180).
 Excel saves UTF-8 with "CSV UTF-8". Its "CSV" in a German or Swiss locale uses `;` and the
 computer's own encoding: save as UTF-8 and name the delimiter. Data read with the wrong delimiter
 prints as one column of whole lines. When another delimiter splits its first two rows alike, it
-prints with the warning [`csv-delimiter`](../reference/problems.md#csv-delimiter). When a later row
-splits into more values, the `shape` error names the delimiter the first row holds.
+prints with the warning [`data-delimiter`](../reference/problems.md#data-delimiter). When a later row
+splits into more values, the `data-shape` error names the delimiter the first row holds.
 
 ## Types
 

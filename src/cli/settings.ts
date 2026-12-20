@@ -8,7 +8,7 @@ import {
   type Settings,
   type SettingsLayer,
 } from "../engine/index.ts";
-import { CliError, EXIT_CODES } from "./problems.ts";
+import { CliError } from "./problems.ts";
 
 /**
  * The settings to render with, the templates of templates.dir read, or a CliError
@@ -26,7 +26,7 @@ export async function settingsFrom(layers: readonly SettingsLayer[]): Promise<Se
   const resolved = await loadSettings(layers);
   if ("settings" in resolved) return resolved.settings;
   const { problems } = resolved;
-  throw new CliError(EXIT_CODES.usage, {
+  throw new CliError({
     code: "settings-invalid",
     message: wrongCount(problems),
     settings: problems,

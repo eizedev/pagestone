@@ -1,4 +1,4 @@
-// Clean-up after a crash: a job whose page or browser crashes fails with "crash", its context is
+// Clean-up after a crash: a job whose page or browser crashes fails with "print-crash", its context is
 // closed, the next job prints, and no temporary file of Chromium stays behind. The engine puts the
 // browser's files into the system's temporary folder; this file gives that a folder of its own.
 import assert from "node:assert/strict";
@@ -35,7 +35,7 @@ after(async () => {
 const runningPage = (browser: Browser) => () =>
   browser.contexts().flatMap((context) => context.pages())[0];
 
-const crashed = (error: unknown) => error instanceof PdfEngineError && error.code === "crash";
+const crashed = (error: unknown) => error instanceof PdfEngineError && error.code === "print-crash";
 
 /** Ends every renderer process of `browser` at once, as the system's memory killer would. */
 async function killRenderers(browser: Browser): Promise<void> {

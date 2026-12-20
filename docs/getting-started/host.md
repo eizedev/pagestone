@@ -31,7 +31,7 @@ Check a host once, before the first report:
 docker compose --file docker/compose.yaml run --rm --entrypoint pagestone pagestone install-browser --check
 ```
 
-The command starts the browser the way every print does. It exits with 4 and the code `sandbox`
+The command starts the browser the way every print does. It exits with 4 and the code `browser-sandbox`
 when the host does not let Chromium set up its whole sandbox. Pagestone never prints without the
 sandbox, so the fix is on the host, never a switch that turns the sandbox off.
 
@@ -78,7 +78,7 @@ sign-in beyond loopback: put `config.json` with the tokens
 ```bash
 export PAGESTONE_REPORTS=../examples PAGESTONE_CONFIG_DIR=./pagestone
 docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml run --rm --entrypoint pagestone pagestone install-browser --check
-docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach --wait
+docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach --wait --wait-timeout 120
 ```
 
 The check shows `Sandbox: setuid`, the level and a warning. The file changes four things:
@@ -111,5 +111,5 @@ What the operator accepts with it:
 
 The messages of the failing variants say which setting is missing. With `no-new-privileges`:
 "The `setuid` sandbox is not running as root". Without `SYS_ADMIN`: "Failed to move to new
-namespace". Without `SYS_CHROOT`: `Cannot chroot into /proc/ directory`. Each is the code `sandbox`.
+namespace". Without `SYS_CHROOT`: `Cannot chroot into /proc/ directory`. Each is the code `browser-sandbox`.
 On a host with user namespaces, Chromium uses them and not the helper, under either Compose file.

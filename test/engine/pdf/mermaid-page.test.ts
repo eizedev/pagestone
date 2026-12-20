@@ -171,7 +171,7 @@ test("a navigation fails the job", async () => {
       }, trap.origin);
       await page.waitForEvent("framenavigated", { timeout: 2000 }).catch(() => undefined);
     }),
-    (error) => error instanceof PdfEngineError && error.code === "navigation",
+    (error) => error instanceof PdfEngineError && error.code === "print-navigation",
   );
 });
 

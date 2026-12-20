@@ -111,7 +111,7 @@ suite("multipart", () => {
       ["services", "name\nmail\n"],
       ["other", "x"],
     ]);
-    assert.deepEqual(await problemOf(unknown), [422, "content"]);
+    assert.deepEqual(await problemOf(unknown), [422, "data-content"]);
   });
 
   test("refuses a part sent twice, and a request part that is not UTF-8", async () => {

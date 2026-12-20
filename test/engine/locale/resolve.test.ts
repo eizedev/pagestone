@@ -87,39 +87,42 @@ suite("resolution order", () => {
 
 suite("refused settings", () => {
   test("a tag without locale data, which Intl would replace with the machine's locale", () => {
-    refuses(() => resolveLocale({ tag: "xx" }), "locale");
-    refuses(() => resolveLocale({ numbers: "und" }), "locale");
+    refuses(() => resolveLocale({ tag: "xx" }), "locale-invalid");
+    refuses(() => resolveLocale({ numbers: "und" }), "locale-invalid");
   });
 
   test("a tag that is not BCP 47", () => {
-    refuses(() => resolveLocale({ tag: "" }), "locale");
-    refuses(() => resolveLocale({ tag: "de_CH" }), "locale");
-    refuses(() => resolveLocale({ dates: "i-klingon" }), "locale");
+    refuses(() => resolveLocale({ tag: "" }), "locale-invalid");
+    refuses(() => resolveLocale({ tag: "de_CH" }), "locale-invalid");
+    refuses(() => resolveLocale({ dates: "i-klingon" }), "locale-invalid");
   });
 
   test("a tag with an extension", () => {
-    refuses(() => resolveLocale({ tag: "de-CH-u-nu-arab" }), "locale");
-    refuses(() => resolveLocale({ tag: "en-u-hc-h12" }), "locale");
-    refuses(() => resolveLocale({ tag: "de-x-private" }), "locale");
+    refuses(() => resolveLocale({ tag: "de-CH-u-nu-arab" }), "locale-invalid");
+    refuses(() => resolveLocale({ tag: "en-u-hc-h12" }), "locale-invalid");
+    refuses(() => resolveLocale({ tag: "de-x-private" }), "locale-invalid");
     // its canonical form is en-US-u-va-posix
-    refuses(() => resolveLocale({ tag: "en-US-POSIX" }), "locale");
+    refuses(() => resolveLocale({ tag: "en-US-POSIX" }), "locale-invalid");
   });
 
   test("an unknown time zone", () => {
-    refuses(() => resolveLocale({ timeZone: "Europe/Atlantis" }), "time-zone");
-    refuses(() => resolveLocale({}, { timeZone: "+01:00x" }), "time-zone");
+    refuses(() => resolveLocale({ timeZone: "Europe/Atlantis" }), "time-zone-invalid");
+    refuses(() => resolveLocale({}, { timeZone: "+01:00x" }), "time-zone-invalid");
   });
 
   test("a value past its length, before Intl reads it", () => {
     const canonical = mock.method(Intl, "getCanonicalLocales");
     try {
-      refuses(() => resolveLocale({ tag: `de-${"a".repeat(LOCALE_LIMITS.tag)}` }), "locale");
+      refuses(
+        () => resolveLocale({ tag: `de-${"a".repeat(LOCALE_LIMITS.tag)}` }),
+        "locale-invalid",
+      );
       assert.equal(canonical.mock.callCount(), 0);
     } finally {
       canonical.mock.restore();
     }
     const zone = "a".repeat(LOCALE_LIMITS.timeZone + 1);
-    refuses(() => resolveLocale({}, { timeZone: zone }), "time-zone");
+    refuses(() => resolveLocale({}, { timeZone: zone }), "time-zone-invalid");
   });
 });
 
@@ -127,20 +130,26 @@ suite("refused settings, whatever their place", () => {
   test("a field the settings do not have, such as a misspelt time zone", () => {
     refuses(
       () => resolveLocale(JSON.parse('{ "timezone": "Europe/Zurich" }') as LocaleSettings),
-      "locale",
+      "locale-invalid",
     );
   });
 
   test("values that are not text, and settings that are not an object", () => {
-    refuses(() => resolveLocale(JSON.parse('{ "tag": 7 }') as LocaleSettings), "locale");
-    refuses(() => resolveLocale(JSON.parse('{ "timeZone": null }') as LocaleSettings), "time-zone");
-    refuses(() => resolveLocale(JSON.parse('["de-CH"]') as LocaleSettings), "locale");
+    refuses(() => resolveLocale(JSON.parse('{ "tag": 7 }') as LocaleSettings), "locale-invalid");
+    refuses(
+      () => resolveLocale(JSON.parse('{ "timeZone": null }') as LocaleSettings),
+      "time-zone-invalid",
+    );
+    refuses(() => resolveLocale(JSON.parse('["de-CH"]') as LocaleSettings), "locale-invalid");
   });
 
   test("every value given is checked, also one a step before it hides", () => {
-    refuses(() => resolveLocale({ tag: "de-CH" }, { tag: "xx" }), "locale");
-    refuses(() => resolveLocale({ tag: "de-CH", numbers: "de-CH" }, { numbers: "xx" }), "locale");
-    refuses(() => resolveLocale({ timeZone: "UTC" }, { timeZone: "Nowhere" }), "time-zone");
+    refuses(() => resolveLocale({ tag: "de-CH" }, { tag: "xx" }), "locale-invalid");
+    refuses(
+      () => resolveLocale({ tag: "de-CH", numbers: "de-CH" }, { numbers: "xx" }),
+      "locale-invalid",
+    );
+    refuses(() => resolveLocale({ timeZone: "UTC" }, { timeZone: "Nowhere" }), "time-zone-invalid");
   });
 
   test("a message names the setting, not its value", () => {

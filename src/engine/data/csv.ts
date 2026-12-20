@@ -32,14 +32,14 @@ function headerNames(first: CsvRow): string[] {
   first.fields.forEach((name, index) => {
     const column = index + 1;
     if (name.trim() === "") {
-      throw dataError("header", "A column in the header row has no name.", {
+      throw dataError("data-header", "A column in the header row has no name.", {
         line: first.line,
         column,
       });
     }
     const earlier = seen.get(name);
     if (earlier !== undefined) {
-      throw dataError("header", `The column has the same name as column ${String(earlier)}.`, {
+      throw dataError("data-header", `The column has the same name as column ${String(earlier)}.`, {
         line: first.line,
         column,
       });
@@ -85,7 +85,7 @@ const delimiterHint = (other: string | undefined) =>
     : ` The first row is one value that holds ${delimiterName(other)}: is that the data's delimiter?`;
 
 /**
- * The warning csv-delimiter for a table read from CSV as one column whose first two rows another
+ * The warning data-delimiter for a table read from CSV as one column whose first two rows another
  * delimiter splits alike: it prints as one column of whole lines. Undefined for any other table.
  * A header without rows prints no line and so needs no warning; a single row without a header
  * cannot be told from a value that holds the character. `path` is the data set's place in the
@@ -103,7 +103,7 @@ export function delimiterWarning(
   const other = splitsAlike(first, next, delimiter);
   if (other === undefined) return undefined;
   const message = `The CSV reads as one column with ${delimiterName(delimiter)}; ${delimiterName(other)} would split its first two rows into the same number of values.`;
-  return warning("csv-delimiter", message, path);
+  return warning("data-delimiter", message, path);
 }
 
 function generatedNames(width: number): string[] {
@@ -135,10 +135,10 @@ function* withFirst(first: CsvRow, rest: Iterable<CsvRow>): Generator<CsvRow> {
 function csvSettings(options: CsvOptions): { delimiter: string; header: boolean } {
   const { delimiter = ",", header = true } = options as { delimiter?: unknown; header?: unknown };
   if (typeof delimiter !== "string" || !DELIMITERS.includes(delimiter)) {
-    throw dataError("option", 'The delimiter must be ",", ";", a tab or "|".');
+    throw dataError("data-option", 'The delimiter must be ",", ";", a tab or "|".');
   }
   if (typeof header !== "boolean")
-    throw dataError("option", "The header setting must be true or false.");
+    throw dataError("data-option", "The header setting must be true or false.");
   return { delimiter, header };
 }
 
@@ -178,7 +178,7 @@ function readRows(
     checkRows(place.row, columns, limits);
     if (line.fields.length !== columns) {
       throw dataError(
-        "shape",
+        "data-shape",
         `The row has ${String(line.fields.length)} values; the first row has ${String(columns)}.${hint}`,
         place,
       );

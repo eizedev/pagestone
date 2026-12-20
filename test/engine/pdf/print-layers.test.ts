@@ -89,6 +89,6 @@ test("the link filter also clears targets in SVG and MathML, and keeps data: ima
 
 test("a document that loads past its limit fails with the engine's timeout, not Playwright's", async () => {
   const plain = await browser.newPage();
-  await rejectsWith(loadDocument(plain, LARGE, 1), "timeout");
+  await rejectsWith(loadDocument(plain, LARGE, 1), "print-timeout");
   await plain.close();
 });

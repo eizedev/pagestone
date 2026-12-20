@@ -1,9 +1,10 @@
 // Errors as RFC 9457 Problem Details: the same fields as `pagestone render --json` writes, with
-// `message` as the standard `detail`, and the status that says whose problem it is. `type` is
-// always `about:blank`: the code in `code` is what a caller matches on, the same on every
+// `message` as the standard `detail`, and the status its code's entry names (src/engine/codes/).
+// `type` is always `about:blank`: the code in `code` is what a caller matches on, the same on every
 // installation (decision on #31). Nothing from the request reaches an answer the engine did not
-// put there itself: an error the server does not know is `internal`, with its kind only.
+// put there itself: an error the server does not know is `internal-error`, with its kind only.
 import {
+  codeEntry,
   describeError,
   withCodeDocs,
   type Code,
@@ -55,14 +56,13 @@ export class HttpProblem extends Error {
   readonly systemError: string | undefined;
 
   constructor(
-    status: number,
     fields: Fields,
     headers: Readonly<Record<string, string>> = {},
     systemError?: string,
   ) {
     super(fields.detail);
     this.name = "HttpProblem";
-    this.problem = problemOf(status, fields);
+    this.problem = problemOf(fields);
     this.headers = headers;
     this.systemError = systemError;
   }
@@ -96,27 +96,34 @@ const TITLES: Readonly<Record<number, string>> = {
   503: "Service Unavailable",
 };
 
-/** The problem of `status` with `fields`, titled after the status. */
-export function problemOf(status: number, fields: Fields): Problem {
+/**
+ * The status of `code`, as its entry in the catalogue of codes names it: the one place a code's
+ * status is set (docs/versioning.md keeps it). A code without a status is no answer of the server.
+ */
+function statusOf(code: Code): number {
+  const status = codeEntry(code)?.status;
+  if (status === undefined) throw new TypeError(`The code ${code} is no answer of the server.`);
+  return status;
+}
+
+/** The problem of `fields`, with its code's status and titled after it. */
+export function problemOf(fields: Fields): Problem {
+  const status = statusOf(fields.code);
   return { type: "about:blank", title: TITLES[status] ?? "Error", status, ...fields };
 }
 
-/** The status of a request that cannot be rendered as sent, and of a print engine that failed. */
-const INPUT = 422;
-const ENGINE = 503;
-
 /**
  * The problem of any error a request ran into. The engine's own errors keep their code, path and
- * docs link (describeError); their cause gives the status: 422 when the request cannot be
+ * docs link (describeError), and their code gives the status: 422 when the request cannot be
  * rendered as sent, 503 when the print engine failed on its own. Anything else is 500
- * `internal`, which names only the error's kind, never its message.
+ * `internal-error`, which names only the error's kind, never its message.
  */
 export function problemOfError(error: unknown, branding: Branding): Problem {
   if (error instanceof HttpProblem) return withCodeDocs(error.problem, branding);
   const described = describeError(error, branding);
   if (described !== undefined) {
-    const { cause, message, ...fields } = described;
-    return problemOf(cause === "engine" ? ENGINE : INPUT, { ...fields, detail: message });
+    const { message, ...fields } = described;
+    return problemOf({ ...fields, detail: message });
   }
   return withCodeDocs(internal(error), branding);
 }
@@ -124,8 +131,8 @@ export function problemOfError(error: unknown, branding: Branding): Problem {
 /** The problem of an error nobody planned for: its kind and what to do, nothing of the request. */
 function internal(error: unknown): Problem {
   const kind = error instanceof Error ? error.name : typeof error;
-  return problemOf(500, {
-    code: "internal",
+  return problemOf({
+    code: "internal-error",
     detail: `An unexpected error (${kind}) stopped the request.`,
     hint: "This is a bug in the server. Report it with the requestId of this answer.",
   });
@@ -134,5 +141,5 @@ function internal(error: unknown): Problem {
 /** The answer to a request the server has no room for now: come back after `retryAfter` seconds. */
 export function busy(detail: string, retryAfter: string, hint?: string): HttpProblem {
   const problem = { code: "server-busy" as const, detail, ...(hint === undefined ? {} : { hint }) };
-  return new HttpProblem(429, problem, { "retry-after": retryAfter });
+  return new HttpProblem(problem, { "retry-after": retryAfter });
 }

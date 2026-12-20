@@ -74,13 +74,13 @@ const CASES: Record<string, Case> = {
     names: `Column "${COLUMN}", data set "${SET}".`,
   },
   "a value that is not of its declared type": {
-    code: "value",
+    code: "data-value",
     blocks: [{ type: "table", data: SET }],
     data: [csv(rows, { types: [{ column: COLUMN, type: "number" }] })],
     names: `Column "${COLUMN}", data set "${SET}".`,
   },
   "a JSON value that is not of its declared type": {
-    code: "value",
+    code: "data-value",
     blocks: [{ type: "table", data: SET }],
     data: [
       {
@@ -93,25 +93,25 @@ const CASES: Record<string, Case> = {
     names: `Column "${COLUMN}", data set "${SET}".`,
   },
   "two columns of the same name": {
-    code: "header",
+    code: "data-header",
     blocks: [{ type: "table", data: SET }],
     data: [csv(`${COLUMN},${COLUMN}\n${VALUE},${VALUE}\n`)],
     names: `Column "${COLUMN}", data set "${SET}".`,
   },
   "a type for a column the data does not have": {
-    code: "option",
+    code: "data-option",
     blocks: [{ type: "table", data: SET }],
     data: [csv(rows, { types: [{ column: `${COLUMN}x`, type: "number" }] })],
     names: `Column "${COLUMN}x", data set "${SET}".`,
   },
   "a data set without content": {
-    code: "content",
+    code: "data-content",
     blocks: [{ type: "table", data: SET }],
     data: [{ name: SET, format: "csv" }],
     names: `Data set "${SET}".`,
   },
   "an upload for a data set the request does not name": {
-    code: "content",
+    code: "data-content",
     blocks: [{ type: "table", data: SET }],
     data: [csv(rows)],
     contents: new Map([[`${SET}x`, new TextEncoder().encode(rows)]]),

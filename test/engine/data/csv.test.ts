@@ -49,7 +49,7 @@ suite("fields", () => {
 
   test("an empty line is a row with one empty value; breaks at the end add none", () => {
     assert.deepEqual(csvReader.read("a\n1\n\n2\n\r\n\n").rows, [["1"], [""], ["2"]]);
-    refuses(() => csvReader.read("a,b\n1,2\n\n3,4\n"), "shape", { row: 2, line: 3 });
+    refuses(() => csvReader.read("a,b\n1,2\n\n3,4\n"), "data-shape", { row: 2, line: 3 });
     assert.deepEqual(csvReader.read("a,b\n,\n").rows, [["", ""]]);
   });
 
@@ -66,19 +66,19 @@ suite("fields", () => {
   });
 
   test("a quote that is never closed names the line it opens on", () => {
-    refuses(() => csvReader.read('a,b\n1,2\n3,"open\nmore\n'), "syntax", { line: 3 });
+    refuses(() => csvReader.read('a,b\n1,2\n3,"open\nmore\n'), "data-syntax", { line: 3 });
   });
 
   test("text after a closing quote is refused", () => {
-    refuses(() => csvReader.read('a\n"x"y\n'), "syntax", { line: 2 });
+    refuses(() => csvReader.read('a\n"x"y\n'), "data-syntax", { line: 2 });
   });
 
   test("a quote inside a field without quotes is refused", () => {
-    refuses(() => csvReader.read('a\n5" display\n'), "syntax", { line: 2 });
+    refuses(() => csvReader.read('a\n5" display\n'), "data-syntax", { line: 2 });
   });
 
   test("the line count goes on after a line break inside quotes", () => {
-    refuses(() => csvReader.read('a,b\n"x\ny",1\n1\n'), "shape", { row: 2, line: 4 });
+    refuses(() => csvReader.read('a,b\n"x\ny",1\n1\n'), "data-shape", { row: 2, line: 4 });
   });
 });
 
@@ -93,7 +93,7 @@ suite("delimiter and header", () => {
   test("an unknown delimiter is refused", () => {
     // a caller's schema can send any text, whatever the type says
     const options = JSON.parse('{ "delimiter": "\\"" }') as { delimiter: ";" };
-    refuses(() => csvReader.read("a\n", options), "option");
+    refuses(() => csvReader.read("a\n", options), "data-option");
   });
 
   test("without a header row the columns are column1, column2, ...", () => {
@@ -103,13 +103,13 @@ suite("delimiter and header", () => {
   });
 
   test("a column without a name and a repeated name are refused", () => {
-    refuses(() => csvReader.read("a, \n1,2\n"), "header", { line: 1, column: 2 });
-    refuses(() => csvReader.read("a,b,a\n1,2,3\n"), "header", { line: 1, column: 3 });
+    refuses(() => csvReader.read("a, \n1,2\n"), "data-header", { line: 1, column: 2 });
+    refuses(() => csvReader.read("a,b,a\n1,2,3\n"), "data-header", { line: 1, column: 3 });
   });
 
   test("every row is as wide as the first", () => {
-    refuses(() => csvReader.read("a,b\n1,2\n3\n"), "shape", { row: 2, line: 3 });
-    refuses(() => csvReader.read("a,b\n1,2,3\n"), "shape", { row: 1, line: 2 });
+    refuses(() => csvReader.read("a,b\n1,2\n3\n"), "data-shape", { row: 2, line: 3 });
+    refuses(() => csvReader.read("a,b\n1,2,3\n"), "data-shape", { row: 1, line: 2 });
   });
 
   test("a short row after a first row of one value that holds another delimiter names it", () => {
@@ -118,7 +118,7 @@ suite("delimiter and header", () => {
       try {
         csvReader.read(text, options);
       } catch (error) {
-        assert.ok(error instanceof DataError && error.code === "shape");
+        assert.ok(error instanceof DataError && error.code === "data-shape");
         return error.message;
       }
       assert.fail("no shape error");
@@ -149,9 +149,9 @@ suite("a data set read as one column", () => {
   /** The codes and paths of the warnings of checking that request as a render does. */
   const warningsOf = async (set: Omit<DataSet, "name" | "format">) =>
     (await checkRender(request(set), {})).map(({ code, path }) => ({ code, path }));
-  const warned = [{ code: "csv-delimiter", path: "/data/0" }];
+  const warned = [{ code: "data-delimiter", path: "/data/0" }];
 
-  test("warns with csv-delimiter when another delimiter splits its first rows alike", async () => {
+  test("warns with data-delimiter when another delimiter splits its first rows alike", async () => {
     assert.deepEqual(await warningsOf({ content: "region;sales;target\nNorth;120;100\n" }), warned);
     assert.deepEqual(
       await warningsOf({ content: "region|sales\nNorth|120\n", delimiter: ";" }),
@@ -189,20 +189,26 @@ suite("encoding", () => {
 
   test("bytes that are not UTF-8 are refused, not guessed", () => {
     // "Zürich" in Windows-1252
-    refuses(() => csvReader.read(new Uint8Array([0x5a, 0xfc, 0x72, 0x69, 0x63, 0x68])), "encoding");
-    refuses(() => csvReader.read(new Uint8Array([0xff, 0xfe, 0x61, 0x00])), "encoding");
+    refuses(
+      () => csvReader.read(new Uint8Array([0x5a, 0xfc, 0x72, 0x69, 0x63, 0x68])),
+      "data-encoding",
+    );
+    refuses(() => csvReader.read(new Uint8Array([0xff, 0xfe, 0x61, 0x00])), "data-encoding");
   });
 });
 
 suite("limits", () => {
   test("the byte limit is checked before decoding", () => {
     // invalid UTF-8 over the limit fails on the size: decoding never started
-    refuses(() => createCsvReader({ bytes: 10 }).read(new Uint8Array(11).fill(0xff)), "too-large");
-    refuses(() => createCsvReader({ bytes: 11 }).read("ä".repeat(6)), "too-large");
+    refuses(
+      () => createCsvReader({ bytes: 10 }).read(new Uint8Array(11).fill(0xff)),
+      "data-too-large",
+    );
+    refuses(() => createCsvReader({ bytes: 11 }).read("ä".repeat(6)), "data-too-large");
   });
 
   test("the column limit stops a row as soon as it is crossed", () => {
-    refuses(() => createCsvReader({ columns: 2 }).read("a,b,c\n"), "too-many-columns", {
+    refuses(() => createCsvReader({ columns: 2 }).read("a,b,c\n"), "data-too-many-columns", {
       line: 1,
     });
   });
@@ -210,18 +216,18 @@ suite("limits", () => {
   test("the row limit stops at the first row over it; later rows are never read", () => {
     const text = "a\n1\n2\n3\n" + '"never closed';
     // the broken last line is never reached: the row limit stops at row 3
-    refuses(() => createCsvReader({ rows: 2 }).read(text), "too-many-rows");
+    refuses(() => createCsvReader({ rows: 2 }).read(text), "data-too-many-rows");
     assert.equal(createCsvReader({ rows: 2 }).read("a\n1\n2\n").rows.length, 2);
   });
 
   test("the cell limit counts rows times columns", () => {
-    refuses(() => createCsvReader({ cells: 3 }).read("a,b\n1,2\n3,4\n"), "too-many-cells");
+    refuses(() => createCsvReader({ cells: 3 }).read("a,b\n1,2\n3,4\n"), "data-too-many-cells");
     assert.equal(createCsvReader({ cells: 4 }).read("a,b\n1,2\n3,4\n").rows.length, 2);
   });
 
   test("a limit that is no whole number of at least 1 is refused", () => {
     for (const rows of [0, -1, 1.5, Number.NaN]) {
-      refuses(() => createCsvReader({ rows }).read("a\n"), "option");
+      refuses(() => createCsvReader({ rows }).read("a\n"), "data-option");
     }
   });
 });
