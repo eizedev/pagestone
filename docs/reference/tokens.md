@@ -141,13 +141,13 @@ learning which check failed. The line of an expired static token also names it i
 | --- | --- | --- |
 | `no_token` | No `Authorization` header | Whether a proxy in front drops the header |
 | `malformed` | An `Authorization` that is no Bearer token, or an access token that does not parse | How the client sends the token |
-| `unknown_token` | A static token that no entry has. A token without three dot-separated parts, such as an opaque access token, is read as a static one | The entry's `sha256`, made with `token new`; or whether the provider issues JWT access tokens |
-| `expired` | A static token after its `expires` day, or an access token after its `exp` | A static token: renew its entry. An access token: the client's token refresh, and the clocks of the server and the provider |
+| `unknown_token` | A static token that no entry has. Without issuers, every token is read as a static one, and with them every token that is no JWT ([OpenID Connect](#openid-connect)) | The entry's `sha256`, made with `token new`; or `auth.issuers`, and whether the provider issues JWT access tokens |
+| `expired` | A static token after its `expires` day, or an access token after its `exp` | A static token: renew its entry ([expiry](#expiry-rotation-and-removal)). An access token: the client's token refresh, and the clocks of the server and the provider |
 | `unknown_issuer` | An access token whose `iss` is no configured issuer | The `issuer` setting, to the last character, such as a trailing `/` |
 | `audience` | Its `aud` names neither the issuer's `audience` nor the server's resource | The `audience` setting, and the audience the provider puts in the token |
 | `not_yet_valid` | Its `nbf` is more than 60 seconds ahead | The clocks of the server and the provider |
-| `claims` | It lacks a numeric `exp` or a non-empty `sub` | Whether the provider puts both in the token |
-| `algorithm` | It is signed with an algorithm outside RS256, PS256, ES256 and EdDSA, such as HMAC | The provider's signing key ([OpenID Connect](#openid-connect)) |
+| `claims` | Its `exp` or `sub` is missing, empty or of the wrong type, or another claim is malformed | Whether the provider puts both in the token |
+| `algorithm` | It is signed with an algorithm outside RS256, PS256, ES256 and EdDSA, such as HMAC | The provider's signing key: Authentik needs one, or it signs with HMAC ([OpenID Connect](#openid-connect)) |
 | `unknown_key` | No key of the issuer fits its `kid` and algorithm, or several do, or the keys could not be read again | [The issuer's keys](#the-issuers-keys), and an `issuer_unavailable` line |
 | `signature` | Its signature does not match the issuer's key | Whether the token comes from that issuer |
 | `invalid` | Any other failure of the check, such as a key the server cannot use | The token, decoded with a JWT tool on your own machine, and the issuer's key set |
