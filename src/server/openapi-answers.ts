@@ -1,7 +1,7 @@
 // The pieces the OpenAPI document (openapi.ts) uses again and again, shared with the routes that
 // describe themselves beside their code (jobs/openapi.ts, schemas.ts): the Problem schema, an
 // answer that is a problem or JSON, and the body of a render request with the problems of reading it.
-import { JOB_STEPS } from "../engine/index.ts";
+import { JOB_STEPS, WARNINGS_SCHEMA } from "../engine/index.ts";
 
 /** A schema of the document, as the generated types need to know it: an object. */
 type Schema = Readonly<Record<string, unknown>>;
@@ -11,26 +11,6 @@ export type Operation = { responses: object; [field: string]: unknown };
 
 /** The operations of the document, by path and method. */
 export type Paths = Record<string, Record<string, Operation>>;
-
-/** A report's warnings (docs/reference/problems.md): what prints, but looks poor. */
-export const WARNINGS: Schema = {
-  type: "array",
-  items: {
-    type: "object",
-    additionalProperties: false,
-    required: ["code", "message", "hint"],
-    properties: {
-      code: {
-        type: "string",
-        description: "What a caller matches on; listed on the problems page.",
-      },
-      message: { type: "string" },
-      path: { type: "string", description: "Where in the request, as a JSON Pointer." },
-      hint: { type: "string" },
-      docs: { type: "string", description: "The link to the code's entry on the problems page." },
-    },
-  },
-};
 
 /** The answer of every problem: Problem Details (RFC 9457) with the fields of `pagestone render --json`. */
 export const PROBLEM: { readonly required: readonly string[]; readonly [field: string]: unknown } =
@@ -97,7 +77,7 @@ export const PROBLEM: { readonly required: readonly string[]; readonly [field: s
         description: "For job-timeout: the step that was running when the time ran out.",
       },
       warnings: {
-        ...WARNINGS,
+        ...WARNINGS_SCHEMA,
         description: "For render-warnings: the warnings the render stopped on.",
       },
     },

@@ -100,7 +100,7 @@
                   }
                 ]
               },
-              "format": {
+              "number": {
                 "type": "object",
                 "description": "How numbers show. Without it: a plain number in the locale of numbers.",
                 "additionalProperties": false,
@@ -1169,7 +1169,7 @@
                           }
                         ]
                       },
-                      "format": {
+                      "number": {
                         "type": "object",
                         "description": "How numbers show. Without it: a plain number in the locale of numbers.",
                         "additionalProperties": false,

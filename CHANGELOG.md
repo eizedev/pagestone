@@ -18,7 +18,8 @@ line, a REST service and an MCP server, as an npm package and a container image.
   blocks), optional design tokens, a template by name, data sets and the locale. Every part has a
   JSON Schema, and a bad request is answered with every error, its path and a hint.
 - [Data sets](https://pagestone.dev/concepts/data/) in JSON or CSV, inline or as files, with
-  column types, exact decimals and limits on their size.
+  column types, exact decimals and limits on their size. The warning `data-delimiter` says when a
+  CSV reads as one column that another delimiter would split.
 - [Text](https://pagestone.dev/concepts/text/) from Markdown or HTML fragments, sanitised to a
   fixed allowlist. The warning `text-content-dropped` counts what sanitising removed.
 - [Pictures](https://pagestone.dev/reference/blocks/#image) as PNG, JPEG or SVG, sent in the

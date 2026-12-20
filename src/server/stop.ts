@@ -55,6 +55,6 @@ export function stopper(
         log.write("error", "error", `The server did not stop cleanly: ${reason}`, {}, true);
         throw error;
       }
-      log.write("info", "info", "stopped", { ms: Math.round(performance.now() - start) }, true);
+      log.write("info", "stopped", "stopped", { ms: Math.round(performance.now() - start) }, true);
     })());
 }

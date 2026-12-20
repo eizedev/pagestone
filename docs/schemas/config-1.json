@@ -16,21 +16,21 @@
       "properties": {
         "requestBytes": {
           "type": "integer",
-          "description": "The setting limits.requestBytes; the environment variable PAGESTONE_LIMITS_REQUEST_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a request of 256 MiB took 1205 MiB, and one of 512 MiB killed the server.",
+          "description": "The most bytes of a request body, checked before it is parsed: larger requests are refused unread. The environment variable PAGESTONE_LIMITS_REQUEST_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a request of 256 MiB took 1205 MiB, and one of 512 MiB killed the server.",
           "minimum": 1,
           "maximum": 268435456,
           "default": 67108864
         },
         "jobTimeoutMs": {
           "type": "integer",
-          "description": "The setting limits.jobTimeoutMs; the environment variable PAGESTONE_LIMITS_JOB_TIMEOUT_MS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the slowest render measured took 234 s, and 10 minutes leave room for it twice.",
+          "description": "The time limit of one render, in milliseconds, over all its steps; on the REST server, the wait for its turn counts too. The environment variable PAGESTONE_LIMITS_JOB_TIMEOUT_MS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the slowest render measured took 234 s, and 10 minutes leave room for it twice.",
           "minimum": 1,
           "maximum": 600000,
           "default": 60000
         },
         "browserStartMs": {
           "type": "integer",
-          "description": "The setting limits.browserStartMs; the environment variable PAGESTONE_LIMITS_BROWSER_START_MS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the browser started in 1.7 s, and a longer wait only delays the error.",
+          "description": "How long the print browser may take to start and pass its check, in milliseconds. The environment variable PAGESTONE_LIMITS_BROWSER_START_MS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the browser started in 1.7 s, and a longer wait only delays the error.",
           "minimum": 1,
           "maximum": 300000,
           "default": 30000
@@ -42,84 +42,84 @@
           "properties": {
             "printedCells": {
               "type": "integer",
-              "description": "The setting limits.budget.printedCells; the environment variable PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 60,000 cells took 1405 MiB, and 100,000 killed Chromium in 1 of 3 runs.",
+              "description": "The most table cells a whole report prints: tables, pivots, line items and the tables in text blocks, with two cells per key-value pair. The environment variable PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 60,000 cells took 1405 MiB, and 100,000 killed Chromium in 1 of 3 runs.",
               "minimum": 0,
               "maximum": 60000,
               "default": 20000
             },
             "totalTextElements": {
               "type": "integer",
-              "description": "The setting limits.budget.totalTextElements; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 74,600 short lines took 1634 MiB, and 144,900 took 99 % of the memory.",
+              "description": "The most HTML elements of all text blocks of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 74,600 short lines took 1634 MiB, and 144,900 took 99 % of the memory.",
               "minimum": 0,
               "maximum": 80000,
               "default": 20000
             },
             "totalTextBytes": {
               "type": "integer",
-              "description": "The setting limits.budget.totalTextBytes; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 7.5 MiB of prose took 1364 MiB, and 15 MiB killed Chromium.",
+              "description": "The most UTF-8 bytes of the sanitised HTML of all text blocks of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 7.5 MiB of prose took 1364 MiB, and 15 MiB killed Chromium.",
               "minimum": 0,
               "maximum": 8388608,
               "default": 2097152
             },
             "pages": {
               "type": "integer",
-              "description": "The setting limits.budget.pages; the environment variable PAGESTONE_LIMITS_BUDGET_PAGES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,406 pages of short lines took 1634 MiB; cells, elements and bytes bound the memory more than pages.",
+              "description": "The most pages of a PDF. The environment variable PAGESTONE_LIMITS_BUDGET_PAGES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,406 pages of short lines took 1634 MiB; cells, elements and bytes bound the memory more than pages.",
               "minimum": 0,
               "maximum": 2400,
               "default": 100
             },
             "images": {
               "type": "integer",
-              "description": "The setting limits.budget.images; the environment variable PAGESTONE_LIMITS_BUDGET_IMAGES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 990 pictures took 860 MiB, and a section holds at most 1,000 blocks.",
+              "description": "The most image and SVG blocks of a report, each cover's logo included. The environment variable PAGESTONE_LIMITS_BUDGET_IMAGES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 990 pictures took 860 MiB, and a section holds at most 1,000 blocks.",
               "minimum": 0,
               "maximum": 1000,
               "default": 20
             },
             "totalImagePixels": {
               "type": "integer",
-              "description": "The setting limits.budget.totalImagePixels; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the most measured, 4 pictures of 25 million pixels, grew the memory by about 420 MiB.",
+              "description": "The most pixels of all PNG and JPEG images of a report, width times height of each. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the most measured, 4 pictures of 25 million pixels, grew the memory by about 420 MiB.",
               "minimum": 0,
               "maximum": 100000000,
               "default": 50000000
             },
             "totalImageBytes": {
               "type": "integer",
-              "description": "The setting limits.budget.totalImageBytes; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 32 MiB of pictures took 1085 MiB; more were not measured.",
+              "description": "The most bytes of all PNG and JPEG images of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 32 MiB of pictures took 1085 MiB; more were not measured.",
               "minimum": 0,
               "maximum": 33554432,
               "default": 16777216
             },
             "diagrams": {
               "type": "integer",
-              "description": "The setting limits.budget.diagrams; the environment variable PAGESTONE_LIMITS_BUDGET_DIAGRAMS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 200 diagrams took 1555 MiB and 234 s; more were not measured.",
+              "description": "The most diagram blocks of a report. The environment variable PAGESTONE_LIMITS_BUDGET_DIAGRAMS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 200 diagrams took 1555 MiB and 234 s; more were not measured.",
               "minimum": 0,
               "maximum": 200,
               "default": 20
             },
             "charts": {
               "type": "integer",
-              "description": "The setting limits.budget.charts; the environment variable PAGESTONE_LIMITS_BUDGET_CHARTS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 200 charts of 1,000 values took 1504 MiB; the values bound the memory, not the count.",
+              "description": "The most chart blocks of a report. The environment variable PAGESTONE_LIMITS_BUDGET_CHARTS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 200 charts of 1,000 values took 1504 MiB; the values bound the memory, not the count.",
               "minimum": 0,
               "maximum": 200,
               "default": 20
             },
             "chartValues": {
               "type": "integer",
-              "description": "The setting limits.budget.chartValues; the environment variable PAGESTONE_LIMITS_BUDGET_CHART_VALUES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 20 charts of 10,000 values each took 1525 MiB.",
+              "description": "The most values all charts of a report draw: series times categories, heatmap cells, pie slices and a gauge's one value. The environment variable PAGESTONE_LIMITS_BUDGET_CHART_VALUES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 20 charts of 10,000 values each took 1525 MiB.",
               "minimum": 0,
               "maximum": 200000,
               "default": 10000
             },
             "drawingCost": {
               "type": "integer",
-              "description": "The setting limits.budget.drawingCost; the environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium.",
+              "description": "The most drawing cost of all SVG blocks of a report: what they cost the browser to print, in units of one plain element drawn once. The environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium.",
               "minimum": 0,
               "maximum": 400000,
               "default": 100000
             },
             "totalSvgBytes": {
               "type": "integer",
-              "description": "The setting limits.budget.totalSvgBytes; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of 10.5 MiB together took 1507 MiB, and 16 of 21 MiB killed Chromium.",
+              "description": "The most UTF-8 bytes of all SVG blocks and drawn diagrams of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of 10.5 MiB together took 1507 MiB, and 16 of 21 MiB killed Chromium.",
               "minimum": 0,
               "maximum": 10485760,
               "default": 4194304
@@ -133,56 +133,56 @@
           "properties": {
             "tableRows": {
               "type": "integer",
-              "description": "The setting limits.block.tableRows; the environment variable PAGESTONE_LIMITS_BLOCK_TABLE_ROWS wins over it. Its range stops at the ceiling of limits.budget.printedCells, since a table of one column prints a cell per row.",
+              "description": "The most rows one table prints; a table with more fails rather than print part of its data. The environment variable PAGESTONE_LIMITS_BLOCK_TABLE_ROWS wins over this file. Its range stops at the ceiling of limits.budget.printedCells, since a table of one column prints a cell per row.",
               "minimum": 1,
               "maximum": 60000,
               "default": 20000
             },
             "outputBytes": {
               "type": "integer",
-              "description": "The setting limits.block.outputBytes; the environment variable PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the largest block the other ceilings allow, a picture of 23 MiB, makes 30.7 MiB of HTML.",
+              "description": "The most UTF-8 bytes of HTML one block may make. The environment variable PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the largest block the other ceilings allow, a picture of 23 MiB, makes 30.7 MiB of HTML.",
               "minimum": 1,
               "maximum": 33554432,
               "default": 33554432
             },
             "pivotValueColumns": {
               "type": "integer",
-              "description": "The setting limits.block.pivotValueColumns; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_VALUE_COLUMNS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 100 columns cost what the same cells do, so the pivot's cells bound the memory.",
+              "description": "The most columns of values one pivot prints for the items of its column fields, totals not counted. The environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_VALUE_COLUMNS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 100 columns cost what the same cells do, so the pivot's cells bound the memory.",
               "minimum": 1,
               "maximum": 100,
               "default": 12
             },
             "pivotRows": {
               "type": "integer",
-              "description": "The setting limits.block.pivotRows; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS wins over it. Its range stops at the ceiling of limits.block.pivotCells, since a pivot row prints at least one cell.",
+              "description": "The most body rows one pivot prints, its subtotal and total rows included. The environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS wins over this file. Its range stops at the ceiling of limits.block.pivotCells, since a pivot row prints at least one cell.",
               "minimum": 1,
               "maximum": 50000,
               "default": 20000
             },
             "pivotCells": {
               "type": "integer",
-              "description": "The setting limits.block.pivotCells; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_CELLS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a pivot of 50,000 cells took 1238 MiB, and one of 100,000 took 95 % of the memory.",
+              "description": "The most cells one pivot prints, rows times columns with its headers. The environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_CELLS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a pivot of 50,000 cells took 1238 MiB, and one of 100,000 took 95 % of the memory.",
               "minimum": 1,
               "maximum": 50000,
               "default": 20000
             },
             "imageBytes": {
               "type": "integer",
-              "description": "The setting limits.block.imageBytes; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: one picture of 23.8 MiB took 1241 MiB; its HTML, 4/3 of it, must fit limits.block.outputBytes.",
+              "description": "The most bytes of one image, as its file. The environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: one picture of 23.8 MiB took 1241 MiB; its HTML, 4/3 of it, must fit limits.block.outputBytes.",
               "minimum": 1,
               "maximum": 24117248,
               "default": 10485760
             },
             "imagePixels": {
               "type": "integer",
-              "description": "The setting limits.block.imagePixels; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: one picture of 100 million pixels took 1590 MiB.",
+              "description": "The most pixels of one image, width times height, read from its file before it is decoded. The environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: one picture of 100 million pixels took 1590 MiB.",
               "minimum": 1,
               "maximum": 100000000,
               "default": 25000000
             },
             "svgBytes": {
               "type": "integer",
-              "description": "The setting limits.block.svgBytes; the environment variable PAGESTONE_LIMITS_BLOCK_SVG_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a drawing of 7.9 MiB, mostly a style sheet, took 1258 MiB and held /healthz 3.3 s; one of 9.9 MiB held it 4.0 s.",
+              "description": "The most UTF-8 bytes of one SVG drawing. The environment variable PAGESTONE_LIMITS_BLOCK_SVG_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a drawing of 7.9 MiB, mostly a style sheet, took 1258 MiB and held /healthz 3.3 s; one of 9.9 MiB held it 4.0 s.",
               "minimum": 1,
               "maximum": 8388608,
               "default": 2097152
@@ -191,47 +191,47 @@
         },
         "data": {
           "type": "object",
-          "description": "limits.data",
+          "description": "The limits of each data set, and of all data sets of a request together.",
           "additionalProperties": false,
           "properties": {
             "bytes": {
               "type": "integer",
-              "description": "The setting limits.data.bytes; the environment variable PAGESTONE_LIMITS_DATA_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 million cells as JSON, 111 MiB, took 986 MiB.",
+              "description": "The most bytes of one data set's content, before it is decoded. The environment variable PAGESTONE_LIMITS_DATA_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 million cells as JSON, 111 MiB, took 986 MiB.",
               "minimum": 1,
               "maximum": 134217728,
               "default": 10485760
             },
             "rows": {
               "type": "integer",
-              "description": "The setting limits.data.rows; the environment variable PAGESTONE_LIMITS_DATA_ROWS wins over it. Its range stops at the most rows a pivot reads.",
+              "description": "The most data rows of one data set, without its header row. The environment variable PAGESTONE_LIMITS_DATA_ROWS wins over this file. Its range stops at the most rows a pivot reads.",
               "minimum": 1,
               "maximum": 1000000,
               "default": 100000
             },
             "columns": {
               "type": "integer",
-              "description": "The setting limits.data.columns; the environment variable PAGESTONE_LIMITS_DATA_COLUMNS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a million cells in 10,000 columns took 327 MiB, what 40 columns take; more were not measured.",
+              "description": "The most columns of one data set. The environment variable PAGESTONE_LIMITS_DATA_COLUMNS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a million cells in 10,000 columns took 327 MiB, what 40 columns take; more were not measured.",
               "minimum": 1,
               "maximum": 10000,
               "default": 200
             },
             "cells": {
               "type": "integer",
-              "description": "The setting limits.data.cells; the environment variable PAGESTONE_LIMITS_DATA_CELLS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 million cells took 850 MiB and held /healthz 3.3 s; 12 million held it 4.8 s.",
+              "description": "The most cells of one data set, rows times columns. The environment variable PAGESTONE_LIMITS_DATA_CELLS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 million cells took 850 MiB and held /healthz 3.3 s; 12 million held it 4.8 s.",
               "minimum": 1,
               "maximum": 8000000,
               "default": 1000000
             },
             "totalBytes": {
               "type": "integer",
-              "description": "The setting limits.data.totalBytes; the environment variable PAGESTONE_LIMITS_DATA_TOTAL_BYTES wins over it. Its range stops at the ceiling of limits.data.bytes, since several data sets cost what one of their size does.",
+              "description": "The most bytes of all data sets of a request together, inline and uploaded, checked before any is read. The environment variable PAGESTONE_LIMITS_DATA_TOTAL_BYTES wins over this file. Its range stops at the ceiling of limits.data.bytes, since several data sets cost what one of their size does.",
               "minimum": 1,
               "maximum": 134217728,
               "default": 33554432
             },
             "totalCells": {
               "type": "integer",
-              "description": "The setting limits.data.totalCells; the environment variable PAGESTONE_LIMITS_DATA_TOTAL_CELLS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 4 data sets of 2 million cells took 897 MiB, about what one of 8 million takes.",
+              "description": "The most cells of all data sets of a request together. The environment variable PAGESTONE_LIMITS_DATA_TOTAL_CELLS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 4 data sets of 2 million cells took 897 MiB, about what one of 8 million takes.",
               "minimum": 1,
               "maximum": 8000000,
               "default": 2000000
@@ -240,33 +240,33 @@
         },
         "text": {
           "type": "object",
-          "description": "limits.text",
+          "description": "The limits of each text block of Markdown or HTML.",
           "additionalProperties": false,
           "properties": {
             "sourceBytes": {
               "type": "integer",
-              "description": "The setting limits.text.sourceBytes; the environment variable PAGESTONE_LIMITS_TEXT_SOURCE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a block of 4 MiB took 946 MiB and held /healthz 1.1 s, and one of 16 MiB killed Chromium.",
+              "description": "The most UTF-8 bytes of Markdown or HTML one text block may hold. The environment variable PAGESTONE_LIMITS_TEXT_SOURCE_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a block of 4 MiB took 946 MiB and held /healthz 1.1 s, and one of 16 MiB killed Chromium.",
               "minimum": 1,
               "maximum": 4194304,
               "default": 262144
             },
             "outputBytes": {
               "type": "integer",
-              "description": "The setting limits.text.outputBytes; the environment variable PAGESTONE_LIMITS_TEXT_OUTPUT_BYTES wins over it. Its range stops at four times the ceiling of limits.text.sourceBytes, as the defaults are.",
+              "description": "The most UTF-8 bytes of HTML one text block may become. The environment variable PAGESTONE_LIMITS_TEXT_OUTPUT_BYTES wins over this file. Its range stops at four times the ceiling of limits.text.sourceBytes, as the defaults are.",
               "minimum": 1,
               "maximum": 16777216,
               "default": 1048576
             },
             "tableCells": {
               "type": "integer",
-              "description": "The setting limits.text.tableCells; the environment variable PAGESTONE_LIMITS_TEXT_TABLE_CELLS wins over it. Its range stops at the ceiling of limits.budget.printedCells, which counts the cells of a text block's tables.",
+              "description": "The most cells the tables of one text block may have. The environment variable PAGESTONE_LIMITS_TEXT_TABLE_CELLS wins over this file. Its range stops at the ceiling of limits.budget.printedCells, which counts the cells of a text block's tables.",
               "minimum": 1,
               "maximum": 60000,
               "default": 20000
             },
             "nestingDepth": {
               "type": "integer",
-              "description": "The setting limits.text.nestingDepth; the environment variable PAGESTONE_LIMITS_TEXT_NESTING_DEPTH wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 5,000 levels held /healthz 1.0 s, and 20,000 took 23 s and left it unanswered.",
+              "description": "The deepest nesting of HTML elements in one text block; elements left open count as nested. The environment variable PAGESTONE_LIMITS_TEXT_NESTING_DEPTH wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 5,000 levels held /healthz 1.0 s, and 20,000 took 23 s and left it unanswered.",
               "minimum": 1,
               "maximum": 5000,
               "default": 100
@@ -275,33 +275,33 @@
         },
         "diagram": {
           "type": "object",
-          "description": "limits.diagram",
+          "description": "The limits of each diagram block.",
           "additionalProperties": false,
           "properties": {
             "sourceBytes": {
               "type": "integer",
-              "description": "The setting limits.diagram.sourceBytes; the environment variable PAGESTONE_LIMITS_DIAGRAM_SOURCE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, has 55 KiB of source with short labels; long labels were not measured.",
+              "description": "The most UTF-8 bytes of source one diagram block may hold. The environment variable PAGESTONE_LIMITS_DIAGRAM_SOURCE_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, has 55 KiB of source with short labels; long labels were not measured.",
               "minimum": 1,
               "maximum": 65536,
               "default": 51200
             },
             "edges": {
               "type": "integer",
-              "description": "The setting limits.diagram.edges; the environment variable PAGESTONE_LIMITS_DIAGRAM_EDGES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,000 edges held /healthz 3.1 s on 1 CPU, and 4,000 held it 5.2 s, past the image's 5 s.",
+              "description": "The most edges one diagram may have. The environment variable PAGESTONE_LIMITS_DIAGRAM_EDGES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,000 edges held /healthz 3.1 s on 1 CPU, and 4,000 held it 5.2 s, past the image's 5 s.",
               "minimum": 1,
               "maximum": 2000,
               "default": 500
             },
             "outputBytes": {
               "type": "integer",
-              "description": "The setting limits.diagram.outputBytes; the environment variable PAGESTONE_LIMITS_DIAGRAM_OUTPUT_BYTES wins over it. Its range stops at the ceiling of limits.block.svgBytes, since a diagram's SVG passes the same check as a drawing.",
+              "description": "The most UTF-8 bytes of SVG one diagram may become. The environment variable PAGESTONE_LIMITS_DIAGRAM_OUTPUT_BYTES wins over this file. Its range stops at the ceiling of limits.block.svgBytes, since a diagram's SVG passes the same check as a drawing.",
               "minimum": 1,
               "maximum": 8388608,
               "default": 2097152
             },
             "timeMs": {
               "type": "integer",
-              "description": "The setting limits.diagram.timeMs; the environment variable PAGESTONE_LIMITS_DIAGRAM_TIME_MS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end.",
+              "description": "How long drawing one diagram may take, in milliseconds. The environment variable PAGESTONE_LIMITS_DIAGRAM_TIME_MS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end.",
               "minimum": 1,
               "maximum": 30000,
               "default": 10000
@@ -310,40 +310,40 @@
         },
         "chart": {
           "type": "object",
-          "description": "limits.chart",
+          "description": "The limits of each chart block.",
           "additionalProperties": false,
           "properties": {
             "labelLength": {
               "type": "integer",
-              "description": "The setting limits.chart.labelLength; the environment variable PAGESTONE_LIMITS_CHART_LABEL_LENGTH wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 1,000 labels of 4,000 characters held /healthz 1.1 s; longer were not measured.",
+              "description": "The most characters of a chart's title, labels, categories and series names. The environment variable PAGESTONE_LIMITS_CHART_LABEL_LENGTH wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 1,000 labels of 4,000 characters held /healthz 1.1 s; longer were not measured.",
               "minimum": 1,
               "maximum": 4000,
               "default": 200
             },
             "series": {
               "type": "integer",
-              "description": "The setting limits.chart.series; the environment variable PAGESTONE_LIMITS_CHART_SERIES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 1,000 series took 614 MiB and held /healthz 4.0 s on 1 CPU; more were not measured.",
+              "description": "The most series of one line or bar chart. The environment variable PAGESTONE_LIMITS_CHART_SERIES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 1,000 series took 614 MiB and held /healthz 4.0 s on 1 CPU; more were not measured.",
               "minimum": 1,
               "maximum": 1000,
               "default": 24
             },
             "categories": {
               "type": "integer",
-              "description": "The setting limits.chart.categories; the environment variable PAGESTONE_LIMITS_CHART_CATEGORIES wins over it. Its range stops at the ceiling of limits.chart.values, since each category or slice holds a value.",
+              "description": "The most categories of a chart's axis, or slices of a pie. The environment variable PAGESTONE_LIMITS_CHART_CATEGORIES wins over this file. Its range stops at the ceiling of limits.chart.values, since each category or slice holds a value.",
               "minimum": 1,
               "maximum": 25000,
               "default": 1000
             },
             "values": {
               "type": "integer",
-              "description": "The setting limits.chart.values; the environment variable PAGESTONE_LIMITS_CHART_VALUES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a heatmap of 25,000 values held /healthz 4.3 s on 1 CPU, and one of 40,000 left it unanswered.",
+              "description": "The most values one chart may hold: series times categories, or heatmap cells. The environment variable PAGESTONE_LIMITS_CHART_VALUES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a heatmap of 25,000 values held /healthz 4.3 s on 1 CPU, and one of 40,000 left it unanswered.",
               "minimum": 1,
               "maximum": 25000,
               "default": 10000
             },
             "outputBytes": {
               "type": "integer",
-              "description": "The setting limits.chart.outputBytes; the environment variable PAGESTONE_LIMITS_CHART_OUTPUT_BYTES wins over it. Its range stops at the ceiling of limits.block.svgBytes, since a chart's SVG passes the same check as a drawing.",
+              "description": "The most UTF-8 bytes of SVG one chart may become. The environment variable PAGESTONE_LIMITS_CHART_OUTPUT_BYTES wins over this file. Its range stops at the ceiling of limits.block.svgBytes, since a chart's SVG passes the same check as a drawing.",
               "minimum": 1,
               "maximum": 8388608,
               "default": 4194304
@@ -352,26 +352,26 @@
         },
         "concurrency": {
           "type": "object",
-          "description": "limits.concurrency",
+          "description": "How many renders the REST server runs at once, and how many requests may wait for one.",
           "additionalProperties": false,
           "properties": {
             "slots": {
               "type": "integer",
-              "description": "The setting limits.concurrency.slots; the environment variable PAGESTONE_LIMITS_CONCURRENCY_SLOTS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 4 slots took 1889 MiB, and 5 killed Chromium in 2 of 3 runs.",
+              "description": "How many renders the REST server runs at once; 0 works out at the start how many fit in the container. The environment variable PAGESTONE_LIMITS_CONCURRENCY_SLOTS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 4 slots took 1889 MiB, and 5 killed Chromium in 2 of 3 runs.",
               "minimum": 0,
               "maximum": 4,
               "default": 0
             },
             "waitList": {
               "type": "integer",
-              "description": "The setting limits.concurrency.waitList; the environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 18 requests of 64 MiB at once took 1709 MiB; in 1 GiB, 10 killed the server.",
+              "description": "How many requests may wait for a free slot. The environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 18 requests of 64 MiB at once took 1709 MiB; in 1 GiB, 10 killed the server.",
               "minimum": 0,
               "maximum": 16,
               "default": 4
             },
             "waitPerCaller": {
               "type": "integer",
-              "description": "The setting limits.concurrency.waitPerCaller; the environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER wins over it. Its range stops at the ceiling of limits.concurrency.waitList, which binds first.",
+              "description": "How many of the waiting requests may come from one caller. The environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER wins over this file. Its range stops at the ceiling of limits.concurrency.waitList, which binds first.",
               "minimum": 1,
               "maximum": 16,
               "default": 2
@@ -387,59 +387,59 @@
       "properties": {
         "port": {
           "type": "integer",
-          "description": "The setting server.port; the environment variable PAGESTONE_SERVER_PORT wins over it. Its range stops at the highest TCP port.",
+          "description": "The TCP port the REST server listens on. The environment variable PAGESTONE_SERVER_PORT wins over this file. Its range stops at the highest TCP port.",
           "minimum": 1,
           "maximum": 65535,
           "default": 8080
         },
         "host": {
           "type": "string",
-          "description": "The setting server.host; the environment variable PAGESTONE_SERVER_HOST wins over it. An IP address or a host name.",
+          "description": "The address the REST server listens on. Beyond loopback, it needs sign-in or server.allowUnauthenticated. The environment variable PAGESTONE_SERVER_HOST wins over this file. An IP address or a host name.",
           "default": "127.0.0.1"
         },
         "allowUnauthenticated": {
           "type": "boolean",
-          "description": "The setting server.allowUnauthenticated; the environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED wins over it.",
+          "description": "Lets the server listen beyond loopback without sign-in: anyone who reaches the address can then render reports with its time and memory. The environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED wins over this file.",
           "default": false
         },
         "allowUnauthenticatedSetuid": {
           "type": "boolean",
-          "description": "The setting server.allowUnauthenticatedSetuid; the environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID wins over it.",
+          "description": "Lets a server without sign-in start while browser.sandbox is setuid, so whoever reaches it can have the browser print without its filter of system calls. The environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID wins over this file.",
           "default": false
         },
         "publicUrl": {
           "type": "string",
-          "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. The http or https address callers reach the server at, without a query; empty for the Host a request names.",
+          "description": "The address callers reach the server at, such as behind a proxy: for the links in its answers, the address in a webhook, its sign-in and the Host it takes. The environment variable PAGESTONE_SERVER_PUBLIC_URL wins over this file. The http or https address callers reach the server at, without a query; empty for the Host a request names.",
           "default": ""
         },
         "allowedHosts": {
           "type": "array",
-          "description": "The setting server.allowedHosts; the environment variable PAGESTONE_SERVER_ALLOWED_HOSTS wins over it. The variable separates them by commas.",
+          "description": "More host names a request's Host may name, such as a Compose or Kubernetes service name, beside loopback, the listening address and server.publicUrl's host. The environment variable PAGESTONE_SERVER_ALLOWED_HOSTS wins over this file. The variable separates them by commas.",
           "maxItems": 256,
           "items": { "type": "string", "description": "A host name." },
           "default": []
         },
         "startPage": {
           "type": "string",
-          "description": "The setting server.startPage; the environment variable PAGESTONE_SERVER_START_PAGE wins over it.",
+          "description": "Whether / shows the start page, or answers 404. The environment variable PAGESTONE_SERVER_START_PAGE wins over this file.",
           "enum": ["on", "off"],
           "default": "on"
         },
         "headersTimeoutMs": {
           "type": "integer",
-          "description": "The setting server.headersTimeoutMs; the environment variable PAGESTONE_SERVER_HEADERS_TIMEOUT_MS wins over it.",
+          "description": "How long a caller may take to send a request's headers, in milliseconds, before the server answers 408. The environment variable PAGESTONE_SERVER_HEADERS_TIMEOUT_MS wins over this file.",
           "minimum": 1,
           "default": 15000
         },
         "requestTimeoutMs": {
           "type": "integer",
-          "description": "The setting server.requestTimeoutMs; the environment variable PAGESTONE_SERVER_REQUEST_TIMEOUT_MS wins over it.",
+          "description": "How long a caller may take to send a whole request, its body too, in milliseconds, before the server answers 408. The environment variable PAGESTONE_SERVER_REQUEST_TIMEOUT_MS wins over this file.",
           "minimum": 1,
           "default": 120000
         },
         "maxConnections": {
           "type": "integer",
-          "description": "The setting server.maxConnections; the environment variable PAGESTONE_SERVER_MAX_CONNECTIONS wins over it.",
+          "description": "How many connections the server holds at once; it closes a new one past them at once. The environment variable PAGESTONE_SERVER_MAX_CONNECTIONS wins over this file.",
           "minimum": 1,
           "default": 1024
         }
@@ -452,43 +452,43 @@
       "properties": {
         "timeoutMs": {
           "type": "integer",
-          "description": "The setting jobs.timeoutMs; the environment variable PAGESTONE_JOBS_TIMEOUT_MS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the slowest render measured took 234 s, and a job's PDF is kept 1 hour by default.",
+          "description": "The time limit of one job's render, in milliseconds, from the moment it starts; its wait does not count. The environment variable PAGESTONE_JOBS_TIMEOUT_MS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the slowest render measured took 234 s, and a job's PDF is kept 1 hour by default.",
           "minimum": 1,
           "maximum": 3600000,
           "default": 300000
         },
         "ttlMs": {
           "type": "integer",
-          "description": "The setting jobs.ttlMs; the environment variable PAGESTONE_JOBS_TTL_MS wins over it. Its range stops at the longest timer Node.js keeps.",
+          "description": "How long a finished job and its PDF are kept, in milliseconds, from the moment it finished. The environment variable PAGESTONE_JOBS_TTL_MS wins over this file. Its range stops at the longest timer Node.js keeps.",
           "minimum": 1,
           "maximum": 2147483647,
           "default": 3600000
         },
         "dir": {
           "type": "string",
-          "description": "The setting jobs.dir; the environment variable PAGESTONE_JOBS_DIR wins over it. The path of a folder; without it, a new folder under the system's temporary folder at each start. A relative path counts from the folder of this file."
+          "description": "The folder that keeps the jobs' PDFs and the requests that wait. The environment variable PAGESTONE_JOBS_DIR wins over this file. The path of a folder; without it, a new folder under the system's temporary folder at each start. A relative path counts from the folder of this file."
         },
         "maxQueued": {
           "type": "integer",
-          "description": "The setting jobs.maxQueued; the environment variable PAGESTONE_JOBS_MAX_QUEUED wins over it.",
+          "description": "How many jobs may wait for their turn to render. The environment variable PAGESTONE_JOBS_MAX_QUEUED wins over this file.",
           "minimum": 1,
           "default": 20
         },
         "maxStoredBytes": {
           "type": "integer",
-          "description": "The setting jobs.maxStoredBytes; the environment variable PAGESTONE_JOBS_MAX_STORED_BYTES wins over it.",
+          "description": "The most bytes of all stored PDFs together. The environment variable PAGESTONE_JOBS_MAX_STORED_BYTES wins over this file.",
           "minimum": 1,
           "default": 268435456
         },
         "maxPerOwner": {
           "type": "integer",
-          "description": "The setting jobs.maxPerOwner; the environment variable PAGESTONE_JOBS_MAX_PER_OWNER wins over it.",
+          "description": "How many jobs one caller may hold at a time, whatever their state. The environment variable PAGESTONE_JOBS_MAX_PER_OWNER wins over this file.",
           "minimum": 1,
           "default": 10
         },
         "maxLinkedPerOwner": {
           "type": "integer",
-          "description": "The setting jobs.maxLinkedPerOwner; the environment variable PAGESTONE_JOBS_MAX_LINKED_PER_OWNER wins over it.",
+          "description": "How many PDFs of the MCP tool render_report over HTTP one caller may hold at a time, each kept for its download link's hour. The environment variable PAGESTONE_JOBS_MAX_LINKED_PER_OWNER wins over this file.",
           "minimum": 1,
           "default": 5
         }
@@ -501,19 +501,19 @@
       "properties": {
         "level": {
           "type": "string",
-          "description": "The setting log.level; the environment variable PAGESTONE_LOG_LEVEL wins over it.",
+          "description": "The lowest level the log writes: debug adds refused paths and error details, info a line per request but the health probes and per job, warn failures and warnings, error server errors only, off nothing. The environment variable PAGESTONE_LOG_LEVEL wins over this file.",
           "enum": ["debug", "info", "warn", "error", "off"],
           "default": "info"
         },
         "format": {
           "type": "string",
-          "description": "The setting log.format; the environment variable PAGESTONE_LOG_FORMAT wins over it.",
+          "description": "The format of a log line: json, text for a person at a terminal, or auto, which picks text at a terminal. The environment variable PAGESTONE_LOG_FORMAT wins over this file.",
           "enum": ["auto", "text", "json"],
           "default": "auto"
         },
         "address": {
           "type": "string",
-          "description": "The setting log.address; the environment variable PAGESTONE_LOG_ADDRESS wins over it.",
+          "description": "Whether a request's log lines name the caller's address, which is personal data; behind a proxy, it is the proxy's. The environment variable PAGESTONE_LOG_ADDRESS wins over this file.",
           "enum": ["on", "off"],
           "default": "on"
         }
@@ -526,7 +526,7 @@
       "properties": {
         "tokens": {
           "type": "array",
-          "description": "The setting auth.tokens, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
+          "description": "The static API tokens that sign callers in. Set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -560,7 +560,7 @@
         },
         "issuers": {
           "type": "array",
-          "description": "The setting auth.issuers, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
+          "description": "The OpenID Connect issuers whose access tokens sign callers in. Set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -627,7 +627,7 @@
         },
         "allowInsecureIssuers": {
           "type": "boolean",
-          "description": "The setting auth.allowInsecureIssuers, set only in this file.",
+          "description": "Allows plain http to an issuer on a loopback address, for a test issuer only. Never set it on a server others use. Set only in this file.",
           "default": false
         }
       }
@@ -639,7 +639,7 @@
       "properties": {
         "serve": {
           "type": "string",
-          "description": "The setting docs.serve; the environment variable PAGESTONE_DOCS_SERVE wins over it.",
+          "description": "Whether the REST server serves its docs under /docs/; auto serves them while the branding keeps its default name. The environment variable PAGESTONE_DOCS_SERVE wins over this file.",
           "enum": ["auto", "on", "off"],
           "default": "auto"
         }
@@ -652,19 +652,19 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "The setting webhooks.enabled; the environment variable PAGESTONE_WEBHOOKS_ENABLED wins over it.",
+          "description": "Whether a caller may give a job a webhook address. The environment variable PAGESTONE_WEBHOOKS_ENABLED wins over this file.",
           "default": false
         },
         "keyFiles": {
           "type": "array",
-          "description": "The setting webhooks.keyFiles; the environment variable PAGESTONE_WEBHOOKS_KEY_FILES wins over it. The variable separates them as PATH does. A relative path counts from the folder of this file.",
+          "description": "The files of the Ed25519 private keys that sign webhooks. Every key signs each message; list a new key first and keep the old one while receivers change. The environment variable PAGESTONE_WEBHOOKS_KEY_FILES wins over this file. The variable separates them as PATH does. A relative path counts from the folder of this file.",
           "maxItems": 4,
           "items": { "type": "string", "description": "A path." },
           "default": []
         },
         "allowedHosts": {
           "type": "array",
-          "description": "The setting webhooks.allowedHosts; the environment variable PAGESTONE_WEBHOOKS_ALLOWED_HOSTS wins over it. The variable separates them by commas.",
+          "description": "The host names a webhook may reach. Empty: any public host, so any caller may have the server send signed requests there. The environment variable PAGESTONE_WEBHOOKS_ALLOWED_HOSTS wins over this file. The variable separates them by commas.",
           "maxItems": 256,
           "items": { "type": "string", "description": "A host name." },
           "default": []
@@ -673,35 +673,35 @@
     },
     "render": {
       "type": "object",
-      "description": "How every render answers what looks poor: from which level it fails instead of printing.",
+      "description": "How every render answers what looks poor: from which level it fails instead of printing, and whether its problems name columns and data sets.",
       "additionalProperties": false,
       "properties": {
         "failOn": {
           "type": "string",
-          "description": "The setting render.failOn; the environment variable PAGESTONE_RENDER_FAIL_ON wins over it.",
+          "description": "The level a render fails from: critical fails on errors only, warning on any warning too. A request may make it stricter, never looser. The environment variable PAGESTONE_RENDER_FAIL_ON wins over this file.",
           "enum": ["critical", "warning"],
           "default": "critical"
         },
         "namesInProblems": {
           "type": "boolean",
-          "description": "The setting render.namesInProblems; the environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over it.",
+          "description": "Whether a problem's message names the column and the data set it is about, which can be customer data. The environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over this file.",
           "default": false
         }
       }
     },
     "browser": {
       "type": "object",
-      "description": "Whether a missing print browser is installed without asking.",
+      "description": "Whether a missing print browser is installed without asking, and the sandbox it prints in.",
       "additionalProperties": false,
       "properties": {
         "autoInstall": {
           "type": "boolean",
-          "description": "The setting browser.autoInstall; the environment variable PAGESTONE_BROWSER_AUTO_INSTALL wins over it.",
+          "description": "Whether a missing or outdated print browser is installed without asking: by the command line at its first render, by the server at its start. The environment variable PAGESTONE_BROWSER_AUTO_INSTALL wins over this file.",
           "default": false
         },
         "sandbox": {
           "type": "string",
-          "description": "The setting browser.sandbox; the environment variable PAGESTONE_BROWSER_SANDBOX wins over it.",
+          "description": "The sandbox the browser prints in: full needs user namespaces and the filter of system calls, setuid also allows its setuid helper without that filter. The environment variable PAGESTONE_BROWSER_SANDBOX wins over this file.",
           "enum": ["full", "setuid"],
           "default": "full"
         }
@@ -714,49 +714,49 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "The setting branding.name; the environment variable PAGESTONE_BRANDING_NAME wins over it. One line of at most 64 characters.",
+          "description": "The name people see in place of the default one: the command line's, the MCP server's and the start page's. The environment variable PAGESTONE_BRANDING_NAME wins over this file. One line of at most 64 characters.",
           "minLength": 1,
           "maxLength": 64,
           "default": "Pagestone"
         },
         "docsUrl": {
           "type": ["string", "null"],
-          "description": "The setting branding.docsUrl; the environment variable PAGESTONE_BRANDING_DOCS_URL wins over it. An http: or https: address that ends with /, without a query, a fragment or a user; \"none\" or null for none.",
+          "description": "The base of every docs link, in the help and in errors. The environment variable PAGESTONE_BRANDING_DOCS_URL wins over this file. An http: or https: address that ends with /, without a query, a fragment or a user; \"none\" or null for none.",
           "maxLength": 2000,
           "default": "https://pagestone.dev/"
         },
         "schemaBaseUrl": {
           "type": "string",
-          "description": "The setting branding.schemaBaseUrl; the environment variable PAGESTONE_BRANDING_SCHEMA_BASE_URL wins over it. An http: or https: address that ends with /, without a query, a fragment or a user.",
+          "description": "The start of the $id of each JSON Schema the server serves. The environment variable PAGESTONE_BRANDING_SCHEMA_BASE_URL wins over this file. An http: or https: address that ends with /, without a query, a fragment or a user.",
           "minLength": 1,
           "maxLength": 2000,
           "default": "https://pagestone.dev/schemas/"
         },
         "icon": {
           "type": ["string", "null"],
-          "description": "The setting branding.icon; the environment variable PAGESTONE_BRANDING_ICON wins over it. The path of a PNG file, not read yet; \"none\" or null for none. A relative path counts from the folder of this file.",
+          "description": "The icon of the MCP server; nothing shows it yet. The environment variable PAGESTONE_BRANDING_ICON wins over this file. The path of a PNG file, not read yet; \"none\" or null for none. A relative path counts from the folder of this file.",
           "maxLength": 2000
         },
         "logo": {
           "type": ["string", "null"],
-          "description": "The setting branding.logo; the environment variable PAGESTONE_BRANDING_LOGO wins over it. The path of a PNG or JPEG file; \"none\" or null for none. A relative path counts from the folder of this file.",
+          "description": "The logo on every cover that sends none of its own. The environment variable PAGESTONE_BRANDING_LOGO wins over this file. The path of a PNG or JPEG file; \"none\" or null for none. A relative path counts from the folder of this file.",
           "maxLength": 2000
         },
         "support": {
           "type": ["string", "null"],
-          "description": "The setting branding.support; the environment variable PAGESTONE_BRANDING_SUPPORT wins over it. One line of at most 200 characters; \"none\" or null for none.",
+          "description": "One line that says where to get help, under the command line's help and after an unexpected error. The environment variable PAGESTONE_BRANDING_SUPPORT wins over this file. One line of at most 200 characters; \"none\" or null for none.",
           "maxLength": 200,
           "default": "Questions and bugs: https://github.com/eizedev/pagestone/issues"
         },
         "pdfProducer": {
           "type": "string",
-          "description": "The setting branding.pdfProducer; the environment variable PAGESTONE_BRANDING_PDF_PRODUCER wins over it. One line of at most 64 characters. Without it: the name.",
+          "description": "The producer in every PDF's metadata. The environment variable PAGESTONE_BRANDING_PDF_PRODUCER wins over this file. One line of at most 64 characters. Without it: the name.",
           "minLength": 1,
           "maxLength": 64
         },
         "webhookUserAgent": {
           "type": "string",
-          "description": "The setting branding.webhookUserAgent; the environment variable PAGESTONE_BRANDING_WEBHOOK_USER_AGENT wins over it. One line of at most 200 characters of visible ASCII. Without it: the name, in ASCII.",
+          "description": "The User-Agent header of webhook requests. The environment variable PAGESTONE_BRANDING_WEBHOOK_USER_AGENT wins over this file. One line of at most 200 characters of visible ASCII. Without it: the name, in ASCII.",
           "minLength": 1,
           "maxLength": 200
         }
@@ -769,31 +769,31 @@
       "properties": {
         "tag": {
           "type": "string",
-          "description": "The setting locale.tag; the environment variable PAGESTONE_LOCALE_TAG wins over it. A BCP 47 language tag without an extension, such as de-CH.",
+          "description": "The default locale of every report for language, numbers and dates, after a request's own. The environment variable PAGESTONE_LOCALE_TAG wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
           "minLength": 1,
           "maxLength": 35
         },
         "language": {
           "type": "string",
-          "description": "The setting locale.language; the environment variable PAGESTONE_LOCALE_LANGUAGE wins over it. A BCP 47 language tag without an extension, such as de-CH.",
+          "description": "The default language of the text a report writes itself, such as labels; it comes before locale.tag. The environment variable PAGESTONE_LOCALE_LANGUAGE wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
           "minLength": 1,
           "maxLength": 35
         },
         "numbers": {
           "type": "string",
-          "description": "The setting locale.numbers; the environment variable PAGESTONE_LOCALE_NUMBERS wins over it. A BCP 47 language tag without an extension, such as de-CH.",
+          "description": "The default locale of numbers: the decimal mark, grouping, the percent sign and the currency's place; it comes before locale.tag. The environment variable PAGESTONE_LOCALE_NUMBERS wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
           "minLength": 1,
           "maxLength": 35
         },
         "dates": {
           "type": "string",
-          "description": "The setting locale.dates; the environment variable PAGESTONE_LOCALE_DATES wins over it. A BCP 47 language tag without an extension, such as de-CH.",
+          "description": "The default locale of dates and times: their order, separators and month names; it comes before locale.tag. The environment variable PAGESTONE_LOCALE_DATES wins over this file. A BCP 47 language tag without an extension, such as de-CH.",
           "minLength": 1,
           "maxLength": 35
         },
         "timeZone": {
           "type": "string",
-          "description": "The setting locale.timeZone; the environment variable PAGESTONE_LOCALE_TIME_ZONE wins over it. An IANA time zone, such as Europe/Zurich, or an offset, such as +01:00.",
+          "description": "The default time zone a date and time with an offset is shown in, after a request's own. The environment variable PAGESTONE_LOCALE_TIME_ZONE wins over this file. An IANA time zone, such as Europe/Zurich, or an offset, such as +01:00.",
           "minLength": 1,
           "maxLength": 64
         }
@@ -806,7 +806,7 @@
       "properties": {
         "dir": {
           "type": "string",
-          "description": "The setting templates.dir; the environment variable PAGESTONE_TEMPLATES_DIR wins over it. The path of a folder; without it, none: only the built-in templates. A relative path counts from the folder of this file."
+          "description": "The folder of the operator's own templates, one template per folder in it, offered beside the built-in ones. They are trusted code. The environment variable PAGESTONE_TEMPLATES_DIR wins over this file. The path of a folder; without it, none: only the built-in templates. A relative path counts from the folder of this file."
         }
       }
     }

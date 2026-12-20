@@ -5,22 +5,26 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { after, before, suite, test } from "node:test";
 import { readFileSync } from "node:fs";
+import { waitFor } from "../wait.ts";
 import {
   invoice,
   linesOf,
+  linesUntilNow,
   postJson,
   problemOf,
-  settle,
   started,
   type LogLine,
   type Started,
 } from "./helpers.ts";
 
+/** The events of the server's own life, as the operations page lists them. */
+const LIFE_EVENTS = new Set(["started", "ready", "not_ready", "stopped"]);
+
 /** The lines of `event` since the line count `from`. */
-function eventsSince(running: Started, from: number, event?: string): LogLine[] {
-  return linesOf(running)
-    .slice(from)
-    .filter((line) => event === undefined || line.event === event);
+async function eventsSince(running: Started, from: number, event?: string): Promise<LogLine[]> {
+  return (await linesUntilNow(running, from)).filter(
+    (line) => event === undefined || line.event === event,
+  );
 }
 
 /** The manifest of an installed library. */
@@ -40,12 +44,12 @@ suite("the lines of requests", () => {
   test("the start writes started and ready, with the log's settings and no address of a caller", () => {
     const [first, second] = linesOf(running);
     assert.equal(first?.msg, "started");
-    assert.equal(first.event, "info");
+    assert.equal(first.event, "started");
     assert.equal(first.url, running.server.url);
     assert.deepEqual([first.logLevel, first.logFormat, first.logAddress], ["info", "json", "on"]);
     // the versions of the carried libraries, as their installed manifests give them
     assert.deepEqual([first.echarts, first.mermaid], [ECHARTS.version, MERMAID.version]);
-    assert.equal(second?.event, "info");
+    assert.equal(second?.event, "ready");
     assert.match(String(second.msg), /^ready/);
   });
 
@@ -54,8 +58,7 @@ suite("the lines of requests", () => {
     const response = await postJson(running.server, "/v1/render", invoice());
     assert.equal(response.status, 200);
     await response.arrayBuffer();
-    await settle();
-    const lines = eventsSince(running, from);
+    const lines = await eventsSince(running, from);
     assert.equal(lines.length, 1);
     const [line] = lines;
     assert.equal(line?.event, "request");
@@ -75,8 +78,7 @@ suite("the lines of requests", () => {
     const from = linesOf(running).length;
     const response = await postJson(running.server, "/v1/validate", { schemaVersion: 1 });
     const body = (await response.json()) as { requestId: string; code: string };
-    await settle();
-    const [line] = eventsSince(running, from, "request");
+    const [line] = await eventsSince(running, from, "request");
     assert.equal(body.requestId, response.headers.get("x-request-id"));
     assert.deepEqual(
       [line?.requestId, line?.status, line?.outcome, line?.code, line?.level],
@@ -101,8 +103,7 @@ suite("the ids and the requests without a line", () => {
       });
       await response.arrayBuffer();
     }
-    await settle();
-    const [valid, invalid] = eventsSince(running, from, "request");
+    const [valid, invalid] = await eventsSince(running, from, "request");
     assert.equal(valid?.traceId, traceId);
     assert.match(String(invalid?.traceId), /^[\da-f]{32}$/);
     assert.notEqual(invalid?.traceId, traceId);
@@ -115,8 +116,7 @@ suite("the ids and the requests without a line", () => {
       assert.match(response.headers.get("x-request-id") ?? "", /^[\w-]{11}$/);
       await response.arrayBuffer();
     }
-    await settle();
-    assert.deepEqual(eventsSince(running, from), []);
+    assert.deepEqual(await eventsSince(running, from), []);
   });
 
   test("a path or a method nobody serves writes no line at info", async () => {
@@ -125,8 +125,7 @@ suite("the ids and the requests without a line", () => {
     assert.deepEqual(await problemOf(missing), [404, "not-found"]);
     const method = await fetch(new URL("/v1/render", running.server.url));
     assert.deepEqual(await problemOf(method), [405, "method-not-allowed"]);
-    await settle();
-    assert.deepEqual(eventsSince(running, from), []);
+    assert.deepEqual(await eventsSince(running, from), []);
   });
 });
 
@@ -155,8 +154,7 @@ suite("at debug", () => {
     const from = linesOf(running).length;
     await (await fetch(new URL("/v2/secret-path", running.server.url))).arrayBuffer();
     assert.equal(await getRaw(running.server.url, "//elsewhere/v1/render"), 400);
-    await settle();
-    const lines = eventsSince(running, from, "refused");
+    const lines = await eventsSince(running, from, "refused");
     assert.deepEqual(
       lines.map((line) => [line.level, line.status, line.reason, line.code, line.route]),
       [
@@ -202,8 +200,7 @@ test("nothing a caller sent reaches the log, even at debug: path, query, headers
     assert.equal(invalid.status, 422);
     const syntax = await postJson(running.server, "/v1/validate", `{"${canary}":`);
     assert.equal(syntax.status, 400);
-    await settle();
-    assert.equal(eventsSince(running, from, "request").length, 4);
+    assert.equal((await eventsSince(running, from, "request")).length, 4);
     assert.ok(!running.stderr.includes(canary), running.stderr);
     // the id the caller sent never replaces the server's own
     assert.notEqual(json.headers.get("x-request-id"), canary);
@@ -221,9 +218,10 @@ suite("an unexpected error", () => {
         const response = await postJson(running.server, "/v1/render", invoice());
         const body = (await response.json()) as { code: string; requestId: string };
         assert.equal(body.code, "internal-error");
-        await settle();
-        const [error] = linesOf(running).filter((line) => line.event === "error");
-        assert.equal(error?.level, "error");
+        const error = await waitFor("the error line", () =>
+          linesOf(running).find((line) => line.event === "error"),
+        );
+        assert.equal(error.level, "error");
         assert.equal(error.error, "TypeError");
         assert.equal(error.requestId, body.requestId);
         assert.equal(error.route, "POST /v1/render");
@@ -238,19 +236,33 @@ suite("an unexpected error", () => {
   }
 });
 
+test("the server's own life has an event each: started, ready, not_ready, stopped", async () => {
+  const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
+  await running.server.close();
+  const lines = linesOf(running).filter((line) => LIFE_EVENTS.has(String(line.event)));
+  assert.deepEqual(
+    lines.map((line) => [line.event, line.level, line.message === line.msg]),
+    [
+      ["started", "info", true],
+      ["ready", "info", true],
+      ["not_ready", "info", true],
+      ["stopped", "info", true],
+    ],
+  );
+});
+
 suite("the log's settings", () => {
   test("warn drops what went well, keeps what did not, and the start and stop", async () => {
     const running = await started({ PAGESTONE_LOG_LEVEL: "warn", PAGESTONE_LOG_FORMAT: "json" });
     await (await postJson(running.server, "/v1/render", invoice())).arrayBuffer();
     await (await postJson(running.server, "/v1/validate", {})).arrayBuffer();
-    await settle();
     await running.server.close();
     assert.deepEqual(
       linesOf(running).map((line) => [line.event, line.msg, line.status]),
       [
-        ["info", "started", undefined],
+        ["started", "started", undefined],
         ["request", "POST /v1/validate: 422 request-invalid", 422],
-        ["info", "stopped", undefined],
+        ["stopped", "stopped", undefined],
       ],
     );
     const stopped = linesOf(running).at(-1);
@@ -260,7 +272,6 @@ suite("the log's settings", () => {
   test("off writes nothing at all", async () => {
     const running = await started({ PAGESTONE_LOG_LEVEL: "off" });
     await (await postJson(running.server, "/v1/validate", {})).arrayBuffer();
-    await settle();
     await running.server.close();
     assert.equal(running.stderr, "");
   });
@@ -268,7 +279,6 @@ suite("the log's settings", () => {
   test("address off leaves the caller's address out", async () => {
     const running = await started({ PAGESTONE_LOG_ADDRESS: "off", PAGESTONE_LOG_FORMAT: "json" });
     await (await postJson(running.server, "/v1/validate", {})).arrayBuffer();
-    await settle();
     await running.server.close();
     const [line] = linesOf(running).filter((each) => each.event === "request");
     assert.ok(line !== undefined);
@@ -279,7 +289,7 @@ suite("the log's settings", () => {
   test("text writes key=value lines", async () => {
     const running = await started({ PAGESTONE_LOG_FORMAT: "text" });
     await running.server.close();
-    assert.match(running.stderr, /^time=\S+ level=info event=info msg=started version=\S+ url=/);
+    assert.match(running.stderr, /^time=\S+ level=info event=started msg=started version=\S+ url=/);
   });
 });
 
@@ -294,6 +304,7 @@ test("a caller that goes away while its body is read gets a gone line, and no er
       sent.on("error", () => {
         resolve();
       });
+      // time for the server to take the headers; nothing it exposes says when it has
       sent.write('{"schemaVersion":', () => {
         setTimeout(() => {
           sent.destroy();
@@ -301,8 +312,8 @@ test("a caller that goes away while its body is read gets a gone line, and no er
         }, 50);
       });
     });
-    await settle();
-    const lines = linesOf(running).filter((line) => line.event !== "info");
+    await waitFor("the gone line", () => linesOf(running).some((line) => line.reason === "gone"));
+    const lines = linesOf(running).filter((line) => !LIFE_EVENTS.has(String(line.event)));
     assert.deepEqual(
       lines.map((line) => [line.event, line.level, line.status, line.outcome, line.reason]),
       [["request", "warn", undefined, "error", "gone"]],

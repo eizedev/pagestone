@@ -7,8 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { newToken, tokenHash } from "../../../src/engine/index.ts";
-import { waitFor } from "../../wait.ts";
-import { invoice, linesOf, started, type Started } from "../helpers.ts";
+import { invoice, lineOf, started, type Started } from "../helpers.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-auth-reasons-"));
 const TOKENS = { valid: newToken(), old: newToken() };
@@ -37,10 +36,7 @@ async function sent(headers: Record<string, string>): Promise<unknown[]> {
     body: JSON.stringify(invoice()),
   });
   await response.arrayBuffer();
-  const id = response.headers.get("x-request-id");
-  const line = await waitFor(`a line for the request ${String(id)}`, () =>
-    linesOf(running).find((each) => each.requestId === id),
-  );
+  const line = await lineOf(running, response);
   return [line.status, line.code, line.authReason, line.token];
 }
 
