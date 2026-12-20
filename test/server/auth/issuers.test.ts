@@ -87,6 +87,13 @@ describe("the checks of an issuer's token", () => {
     }
   });
 
+  it("takes an aud list that holds the audience, and refuses one that does not", async () => {
+    const holds = await local.sign({ aud: ["another", "pagestone"] });
+    assert.equal((await issuers.verify(holds)).kind, "signed-in");
+    const lacks = await local.sign({ aud: ["another", "third"] });
+    assert.deepEqual(await issuers.verify(lacks), { kind: "refused" });
+  });
+
   it("refuses an HMAC token signed with the issuer's public key as its secret", async () => {
     const [own] = local.keys;
     assert.ok(own);
@@ -122,9 +129,8 @@ describe("the scopes of a claim", () => {
 });
 
 describe("the algorithm of a token and its key", () => {
-  /** A token signed with `key`, valid on the test clock, with `header` over the key's own. */
-  const signed = (key: IssuerKey, header: Record<string, unknown> = {}, claims = {}) =>
-    local.sign({ exp: Math.floor(time.now() / 1000) + 300, ...claims }, key, header);
+  /** A token signed with `key`, valid on the test clock, which the tests above moved ahead. */
+  const signed = (key: IssuerKey) => local.sign({ exp: Math.floor(time.now() / 1000) + 300 }, key);
 
   /**
    * Serves `keys` and makes the issuer read them, so a refusal below is the check's and not a key
@@ -144,7 +150,7 @@ describe("the algorithm of a token and its key", () => {
     return { ...key, jwk };
   };
 
-  it("refuses a token signed with an algorithm outside the list, also when its key names it", async () => {
+  it("refuses a token signed with an algorithm outside the list, whether or not its key names one", async () => {
     const rs512 = await issuerKey("RS512");
     const es384 = await issuerKey("ES384");
     const bare = withoutAlg(await issuerKey("RS512"));
@@ -155,26 +161,16 @@ describe("the algorithm of a token and its key", () => {
   });
 
   it("refuses a token whose alg differs from its key's alg", async () => {
+    // signed with PS256, while the key set names the key RS256
     const pss = await issuerKey("PS256");
     const labelled: IssuerKey = { ...pss, jwk: { ...pss.jwk, alg: "RS256" } };
     await served(labelled);
-    assert.deepEqual(await issuers.verify(await signed(labelled, { alg: "PS256" })), {
-      kind: "refused",
-    });
+    assert.deepEqual(await issuers.verify(await signed(labelled)), { kind: "refused" });
   });
 
-  it("signs in with a key that names no alg, by an algorithm of the list its type fits", async () => {
+  it("signs in with a key that names no alg", async () => {
     const bare = withoutAlg(await issuerKey("ES256"));
     await served(bare);
     assert.equal((await issuers.verify(await signed(bare))).kind, "signed-in");
-  });
-
-  it("takes an aud list that holds the audience, and refuses one that does not", async () => {
-    const [own] = local.keys;
-    assert.ok(own);
-    const holds = await signed(own, {}, { aud: ["another", "pagestone"] });
-    assert.equal((await issuers.verify(holds)).kind, "signed-in");
-    const lacks = await signed(own, {}, { aud: ["another", "third"] });
-    assert.deepEqual(await issuers.verify(lacks), { kind: "refused" });
   });
 });
