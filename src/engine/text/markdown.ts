@@ -5,10 +5,14 @@ import markdownit from "markdown-it";
 import type { Env, MarkdownIt, StateBlock, StateCore, Token } from "markdown-it";
 import { TextLimitError, type TextLimits } from "./limits.ts";
 
-/** What one parse carries through the rules: the limits and the table cells counted so far. */
+/**
+ * What one parse carries through the rules and the renderer: the limits, the table cells counted
+ * so far, and the images that became their alternative text.
+ */
 interface ParseEnv extends Env {
   limits: TextLimits;
   tableCells: number;
+  images: number;
 }
 
 // a GitHub table's delimiter row, such as `| :-- | --: |`, with at least one pipe
@@ -55,6 +59,16 @@ function alignCells(state: StateCore) {
   }
 }
 
+/**
+ * Takes the language off a fenced code block, such as the `js` of a fence written as three
+ * backticks and js. The renderer would make it a `class`, which the sanitiser drops: the author
+ * wrote no class, so the block would warn that it lost something (text-content-dropped) while it
+ * prints as written.
+ */
+function plainFences(state: StateCore) {
+  for (const token of state.tokens) if (token.type === "fence") token.info = "";
+}
+
 function createParser(): MarkdownIt {
   // the default preset is CommonMark with tables and strikethrough; linkify and typographer stay off
   const md = markdownit("default", { html: false, linkify: false, typographer: false });
@@ -62,9 +76,14 @@ function createParser(): MarkdownIt {
     alt: ["paragraph", "reference"],
   });
   md.core.ruler.push("align_cells", alignCells);
+  md.core.ruler.push("plain_fences", plainFences);
   // images come only as image blocks, with their own limits; in text an image is its alt text
-  md.renderer.rules.image = (tokens, index, options, env, renderer) =>
-    md.utils.escapeHtml(renderer.renderInlineAsText(tokens[index]?.children ?? [], options, env));
+  md.renderer.rules.image = (tokens, index, options, env, renderer) => {
+    (env as ParseEnv).images += 1;
+    return md.utils.escapeHtml(
+      renderer.renderInlineAsText(tokens[index]?.children ?? [], options, env),
+    );
+  };
   return md;
 }
 
@@ -85,13 +104,20 @@ function textLength(tokens: readonly Token[]): number {
   return length;
 }
 
-/** The HTML of a Markdown text, raw HTML in it escaped. Throws a TextLimitError over a limit. */
-export function markdownToHtml(source: string, limits: TextLimits): string {
-  const env: ParseEnv = { limits, tableCells: 0 };
+/**
+ * The HTML of a Markdown text, raw HTML in it escaped, and how many of its images became their
+ * alternative text. Throws a TextLimitError over a limit.
+ */
+export function markdownToHtml(
+  source: string,
+  limits: TextLimits,
+): { html: string; images: number } {
+  const env: ParseEnv = { limits, tableCells: 0, images: 0 };
   const tokens = parser.parse(source, env);
   // characters are at most as many as UTF-8 bytes, so a text over the limit is surely over it
   if (textLength(tokens) > limits.outputBytes) {
     throw new TextLimitError("text-output-too-large", limits.outputBytes);
   }
-  return parser.renderer.render(tokens, parser.options, env);
+  const html = parser.renderer.render(tokens, parser.options, env);
+  return { html, images: env.images };
 }

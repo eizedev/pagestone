@@ -10,6 +10,7 @@ import type { Config } from "dompurify";
 import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { createPurifier } from "../purifier.ts";
+import { droppedOf, type Dropped } from "./dropped.ts";
 import { TextLimitError, utf8Bytes, type TextLimits } from "./limits.ts";
 
 /**
@@ -108,13 +109,16 @@ const cellsOf = (element: DefaultTreeAdapterTypes.Element): number =>
  * off, so `noscript` content counts as elements. Returns the table cells and the elements it counted: at least as many as the sanitised
  * fragment has, since the sanitiser only removes.
  */
-function checkTree(html: string, limits: TreeLimits): Counted {
+function checkTree(html: string, limits: TreeLimits): Counted & { headElements: number } {
   type Node = DefaultTreeAdapterTypes.ChildNode;
   const document = parse(html, { scriptingEnabled: false });
   // `html` is depth 0, `head` and `body` depth 0 too, the fragment's own elements start at 1
   const pending: { node: Node; depth: number }[] = document.childNodes
     .flatMap((node) => ("childNodes" in node ? node.childNodes : []))
     .map((node) => ({ node, depth: 0 }));
+  // what the parser puts into `head`, such as a `style` or `script` before any text, is dropped
+  const head = pending.find(({ node }) => "tagName" in node && node.tagName === "head")?.node;
+  const inHead = head && "childNodes" in head ? head.childNodes.filter((n) => "tagName" in n) : [];
   let cells = 0;
   let elements = 0;
   for (let next = pending.pop(); next; next = pending.pop()) {
@@ -132,10 +136,11 @@ function checkTree(html: string, limits: TreeLimits): Counted {
     const children = [...node.childNodes, ...("content" in node ? node.content.childNodes : [])];
     for (const child of children) pending.push({ node: child, depth: depth + 1 });
   }
-  if (utf8Bytes(serialize(document)) > limits.outputBytes) {
-    throw new TextLimitError("text-output-too-large", limits.outputBytes);
+  const bytes = utf8Bytes(serialize(document));
+  if (bytes > limits.outputBytes) {
+    throw new TextLimitError("text-output-too-large", limits.outputBytes, bytes);
   }
-  return { tableCells: cells, elements };
+  return { tableCells: cells, elements, headElements: inHead.length };
 }
 
 /** What checkTree counted in a fragment before sanitising. */
@@ -146,20 +151,22 @@ interface Counted {
   readonly elements: number;
 }
 
-/** A sanitised fragment, with what it prints as checkTree counted it before sanitising. */
+/** A sanitised fragment, with what it prints as checkTree counted it, and what it left out. */
 export interface Sanitised extends Counted {
   readonly html: string;
+  readonly dropped: Dropped;
 }
 
 /**
  * The sanitised form of an HTML fragment: only the allowed elements and attributes, links only
- * to `https`, `mailto` or a fragment. Throws a TextLimitError over the nesting, table cell or
- * output limit.
+ * to `https`, `mailto` or a fragment, and what it left out. Throws a TextLimitError over the
+ * nesting, table cell or output limit.
  *
  * The result is a value for a template, never template source: a `{{ }}` in it is printed as it
  * is, so DOMPurify's SAFE_FOR_TEMPLATES is not needed here.
  */
 export function sanitiseHtml(html: string, limits: TreeLimits): Sanitised {
-  const counted = checkTree(html, limits);
-  return { html: purifier.sanitize(html, CONFIG), ...counted };
+  const { headElements, ...counted } = checkTree(html, limits);
+  const clean = purifier.sanitize(html, CONFIG);
+  return { html: clean, ...counted, dropped: droppedOf(purifier.removed, headElements) };
 }

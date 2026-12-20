@@ -15,7 +15,7 @@ const MARKDOWN_ELEMENTS = new Set(
 );
 
 const render = (source: string, limits: Partial<TextLimits> = {}) =>
-  markdownToHtml(source, { ...TEXT_LIMITS, ...limits });
+  markdownToHtml(source, { ...TEXT_LIMITS, ...limits }).html;
 
 function elements(html: string): string[] {
   const names: string[] = [];
