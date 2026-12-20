@@ -25,13 +25,15 @@ function gaugeArc(ctx: Context, radius: number) {
     progress: { show: true, width: arc, itemStyle: { color: theme.accent } },
     axisLine: { lineStyle: { width: arc, color: [[1, theme.line]] as [number, string][] } },
     axisTick: { show: false },
-    splitLine: { show: false },
+    // ECharts measures the labels' distance from the arc's outer edge, past the split lines even
+    // when they are hidden: without them, the labels keep a gap from the arc's inner edge (#571)
+    splitLine: { show: false, length: 0, distance: 0 },
     pointer: { show: false },
     anchor: { show: false },
     axisLabel: {
       color: theme.muted,
       fontSize: theme.size.label,
-      distance: theme.gap.small,
+      distance: arc + theme.gap.small,
       formatter: (value: number) => ctx.formats.number(value),
     },
   };

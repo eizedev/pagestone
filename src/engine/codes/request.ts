@@ -85,6 +85,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "concepts/text.md",
     },
   ),
+  "text-font-unavailable": entry(
+    "warning",
+    "The design names first a font family that not every document embeds, such as Source Sans 3, sans-serif or DejaVu Sans. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
+    "Name Inter or JetBrains Mono first; DejaVu Sans after them keeps the symbols.",
+    {
+      example: 'A design whose font.family.body is ["Source Sans 3", "sans-serif"].',
+      see: "concepts/templates.md#fonts",
+    },
+  ),
   "text-glyph-missing": entry(
     "warning",
     "The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
@@ -114,7 +123,7 @@ export const REQUEST_CODES = inArea(
     ),
     "request-invalid": entry(
       "critical",
-      "The request does not match the schemas. `errors` lists every error with its path, its code and a hint.",
+      "The request, or the arguments of an MCP tool, do not match the schemas. `errors` lists every error with its path, its code and a hint.",
       "Fix each error at its path.",
     ),
     "request-too-large": entry(

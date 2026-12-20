@@ -171,5 +171,11 @@ export function httpService(routes: Routes, at: McpCaller): McpService {
     validate: (request, signal) => outcome(() => checked(routes, at, request, signal), routes, at),
     render: (request, signal) => outcome(() => renderKept(routes, at, request, signal), routes, at),
     jobs: jobsOf(routes, at),
+    refused: (problem) => {
+      const error = new HttpProblem(problem);
+      const typed = toolProblem(error, routes);
+      at.failed(typed, error);
+      return typed;
+    },
   };
 }
