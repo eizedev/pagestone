@@ -75,7 +75,6 @@ test("a published release is announced by a job with only the rights it needs", 
   const job = jobs(workflow).get("discussion") ?? "";
   const rights = [...job.matchAll(/^ {6}[a-z-]+: (?:read|write)$/gm)].map((m) => m[0].trim());
   assert.deepEqual(rights, ["contents: write", "discussions: write"]);
-  assert.match(job, /if: \$\{\{ !github\.event\.release\.prerelease \}\}/);
   // values of the release reach the shell through env:, never as an expression inside the script
   const script = job.slice(job.indexOf("run: |"));
   assert.ok(script.length > 6, "the job has no script");

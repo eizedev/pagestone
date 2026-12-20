@@ -20,4 +20,4 @@ After the merge:
 
 - [ ] Tag `v<version>` pushed; the release workflow ran
 - [ ] npm package and container image approved; both checked as the docs say
-- [ ] GitHub release published; the docs site shows the release
+- [ ] GitHub release published; the docs site shows the release, and the release links its Announcements discussion

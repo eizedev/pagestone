@@ -2,8 +2,8 @@
 # version is announced where people follow the project. GitHub creates the discussion from the
 # release's notes when the release is edited with a discussion category. A release that already has
 # one (published with "Create a discussion for this release" or `gh release create
-# --discussion-category`) is left as it is, and a prerelease gets none. Needs the discussion category
-# in the repository. RELEASING.md describes how a release runs.
+# --discussion-category`) is left as it is. Needs the discussion category in the repository.
+# RELEASING.md describes how a release runs.
 name: Announce
 
 on:
@@ -14,7 +14,6 @@ permissions: {}
 
 jobs:
   discussion:
-    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
