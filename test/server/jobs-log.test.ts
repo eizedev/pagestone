@@ -49,7 +49,7 @@ test("a job's requests and its end are logged with its id and nothing of the req
   }
 });
 
-test("a job past its time limit is logged with the step that ran out of time", async () => {
+test("a job past its time limit names its own setting, and its log line the step", async () => {
   // time for the steps before the print, also on a busy machine: the time runs out in the print
   const running = await started({
     PAGESTONE_LOG_FORMAT: "json",
@@ -62,6 +62,11 @@ test("a job past its time limit is logged with the step that ran out of time", a
     // the print never ends: the job fails once its 2 s are up
     const status = await until(running, id, "failed");
     assert.deepEqual([status.problem?.code, status.problem?.step], ["job-timeout", "print"]);
+    // the hint names the job's own limit, not the one of a synchronous render
+    assert.equal(
+      status.problem?.hint,
+      "Render a smaller report, or ask the operator to raise jobs.timeoutMs.",
+    );
     const [job] = await jobLines(running, 1);
     assert.deepEqual([job?.code, job?.step, job?.path], ["job-timeout", "print", undefined]);
   } finally {

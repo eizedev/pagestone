@@ -351,7 +351,8 @@ caller who sends many requests holds up no one else. A request waits and renders
 at most that long for its answer, counted from when its body has been read. Past it, the answer
 is 422 with the code `job-timeout`. Its `step` says whether the request was still waiting for its
 turn (`queue`) or which step was running: `data`, `diagrams`, `blocks`, `template` or `print`.
-Its `detail` says the same in words, and its `hint` points to [jobs](#jobs). A caller that goes away
+Its `detail` says the same in words. Its `hint` names `limits.jobTimeoutMs`, and for a render it
+points to [jobs](#jobs), which have their own limit, `jobs.timeoutMs`. A caller that goes away
 while it waits leaves the wait list; a render that has started runs to its end.
 
 A request that cannot be served in time gets 429 `server-busy` at once, before its body is read, or

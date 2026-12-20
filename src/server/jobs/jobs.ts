@@ -11,9 +11,10 @@
 // with the job. A job takes its turn in the wait list that is fair per caller, as its owner, but
 // counts only against the jobs' limits, not against the wait list's (slots.ts).
 import { randomBytes } from "node:crypto";
-import type { JobSettings } from "../../engine/index.ts";
+import { JobTimeoutError, type Branding, type JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
-import { HttpProblem, problemOfError } from "../problem.ts";
+import { HttpProblem, problemOfError, type Problem } from "../problem.ts";
+import { TIMEOUT_HINTS } from "../timeouts.ts";
 import {
   JobCancelled,
   notFound,
@@ -197,7 +198,7 @@ export class Jobs {
         record.id,
         signal.aborted && signal.reason instanceof JobCancelled
           ? { state: "cancelled" }
-          : { state: "failed", problem: problemOfError(error, this.#renderer.settings.branding) },
+          : { state: "failed", problem: failure(error, this.#renderer.settings.branding) },
       );
     } finally {
       this.#running.delete(record.id);
@@ -381,4 +382,10 @@ export class Jobs {
     await this.#sweeping;
     await this.#store.close();
   }
+}
+
+/** The problem of a failed job; one past its time limit names the job's own, jobs.timeoutMs. */
+function failure(error: unknown, branding: Branding): Problem {
+  const problem = problemOfError(error, branding);
+  return error instanceof JobTimeoutError ? { ...problem, hint: TIMEOUT_HINTS.job } : problem;
 }

@@ -5,7 +5,7 @@
 // nothing else reaches the caller. Each request but a health probe writes one log line
 // (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { JobTimeoutError, type Scope } from "../engine/index.ts";
+import type { Scope } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
 import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
@@ -24,7 +24,7 @@ import { validity } from "../mcp/index.ts";
 import { MCP_ROUTE } from "./mcp/route.ts";
 import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
-import { HttpProblem, problemOf, problemOfError, type Problem } from "./problem.ts";
+import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, PROBES, type ReadyState } from "./readiness.ts";
 import { checkReading, rendersHeld } from "./reading.ts";
 import { admit, check, render, type Renderer } from "./render.ts";
@@ -40,6 +40,7 @@ import { answerServed, type Served } from "./schemas.ts";
 import { warningCodes, warningHeaders } from "./warnings.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
 import { onClose } from "./closed.ts";
+import { TIMEOUT_HINTS, timedOut, viaJobs } from "./timeouts.ts";
 
 /**
  * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the schemas,
@@ -125,9 +126,7 @@ async function inTurn<T>(
   const receiving = rendersHeld(routes);
   checkReading(routes, receiving, "render requests");
   onClose(response, receiving.add(caller));
-  return work(await sent(message, routes), routes, gone, caller).catch((error: unknown) => {
-    throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
-  });
+  return work(await sent(message, routes), routes, gone, caller);
 }
 
 /** Each route without a part of its own, by its path, with its methods. */
@@ -137,7 +136,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
     methods: {
       POST: async (message, response, routes, { said }) => {
         const { pdf, warnings } = await inTurn(message, response, routes, said, render).catch(
-          busyRender,
+          (error: unknown) => viaJobs(error, routes.settings.branding),
         );
         said.warnings = warningCodes(warnings);
         response.writeHead(200, {
@@ -154,7 +153,11 @@ const ROUTES: Readonly<Record<string, Route>> = {
     scope: "render",
     methods: {
       POST: async (message, response, routes, { said }) => {
-        const warnings = await inTurn(message, response, routes, said, check);
+        const warnings = await inTurn(message, response, routes, said, check).catch(
+          (error: unknown) => {
+            throw timedOut(error, routes.settings.branding, TIMEOUT_HINTS.check);
+          },
+        );
         said.warnings = warningCodes(warnings);
         json(response, 200, validity(warnings));
       },
@@ -190,31 +193,6 @@ const ROUTES: Readonly<Record<string, Route>> = {
     },
   },
 };
-
-/** `problem` with the way to render the request anyway: a job (decision on #313). */
-function toJobs(problem: Problem, headers?: Readonly<Record<string, string>>): HttpProblem {
-  // every field of the problem, its type, title and status the same again
-  return new HttpProblem(
-    {
-      ...problem,
-      hint: "Send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
-    },
-    headers,
-  );
-}
-
-/** The problem of a render past its limit, with the way to render it anyway. */
-function tooSlow(error: JobTimeoutError, routes: Routes): HttpProblem {
-  return toJobs(problemOfError(error, routes.settings.branding));
-}
-
-/** A render the server has no room or no time for, with the way to render it anyway. */
-function busyRender(error: unknown): never {
-  if (error instanceof HttpProblem && error.problem.code === "server-busy") {
-    throw toJobs(error.problem, error.headers);
-  }
-  throw error;
-}
 
 /**
  * A request target as an address: its path names the route, its query changes nothing but a

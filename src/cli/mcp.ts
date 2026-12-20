@@ -34,14 +34,10 @@ import { warnTo } from "./browser.ts";
 import { readLogo, type Io } from "./commands.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode } from "./problems.ts";
 
-/** The problem of a failed render as a tool result shows it; a time limit names its setting. */
+/** The problem of a failed render as a tool result shows it. */
 function toolProblem(error: unknown, branding: Branding): ToolProblem {
   const { message, ...problem } = problemOf(error, branding).problem;
-  const hint =
-    problem.code === "job-timeout"
-      ? "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs."
-      : problem.hint;
-  return { ...problem, detail: message, ...(hint === undefined ? {} : { hint }) };
+  return { ...problem, detail: message };
 }
 
 /** The folder --output names, as an absolute path; a usage error when it is no folder. */
