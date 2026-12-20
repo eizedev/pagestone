@@ -66,3 +66,17 @@ test("the image is signed and tagged only after the image check passed on the pu
     steps.some((step) => /docker pull "\$IMAGE"/.test(step) && /inputs\.image != ''/.test(step)),
   );
 });
+
+test("a published release is announced by a job with only the rights it needs", () => {
+  const workflow = readFileSync(new URL("announce.yml", folder), "utf8");
+  assert.match(workflow, /^ {2}release:\n {4}types: \[published\]$/m);
+  // the workflow has no rights of its own; the one job asks for exactly two
+  assert.match(workflow, /^permissions: \{\}$/m);
+  const job = jobs(workflow).get("discussion") ?? "";
+  const rights = [...job.matchAll(/^ {6}[a-z-]+: (?:read|write)$/gm)].map((m) => m[0].trim());
+  assert.deepEqual(rights, ["contents: write", "discussions: write"]);
+  // values of the release reach the shell through env:, never as an expression inside the script
+  const script = job.slice(job.indexOf("run: |"));
+  assert.ok(script.length > 6, "the job has no script");
+  assert.doesNotMatch(script, /\$\{\{/);
+});
