@@ -1,6 +1,7 @@
 // The fonts a design names (#557). Pagestone brings its fonts with it (PRODUCT.md, principle 3)
-// and embeds only those (fonts/faces.ts). A family list prints in its first family that the page
-// has: a bundled family always, any other only where the machine has it. A design whose list starts
+// and embeds only those (fonts/faces.ts). A family list prints in its first family that is bundled
+// or installed: a bundled family always, any other only where the machine has it. Whether the
+// machine has one is not checked: that would make the warning, like the PDF, differ by machine. A design whose list starts
 // with another family, a generic one such as `sans-serif` included, prints in a font of the machine,
 // which differs from machine to machine. The PDF still prints, with a warning at the token.
 import type { TokenDocument } from "../schema/types.ts";
@@ -26,7 +27,7 @@ export function fontFamilyWarnings(tokens: TokenDocument | undefined): RenderWar
     const [first = ""] = typeof value === "string" ? [value] : (value as readonly string[]);
     if (BUNDLED.has(first.toLowerCase())) continue;
     const name = path.join(".");
-    const message = `${name} starts with a font family that is not bundled, so its text prints in a font of the machine.`;
+    const message = `${name} starts with a font family that is not bundled: its text prints in that family only where the machine has it, otherwise in the next family of the list.`;
     warnings.push(warning("font-unavailable", message, tokenPath(name)));
   }
   return warnings;

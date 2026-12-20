@@ -34,14 +34,17 @@ suite("a font family that is not bundled", () => {
     assert.ok(first);
     assert.equal(
       first.message,
-      "font.family.body starts with a font family that is not bundled, so its text prints in a font of the machine.",
+      "font.family.body starts with a font family that is not bundled: its text prints in that family only where the machine has it, otherwise in the next family of the list.",
     );
     assert.match(first.hint, /Inter, JetBrains Mono or DejaVu Sans/);
   });
 
-  test("an alias warns at the token that has it, and a design's own family token warns too", async () => {
+  test("a single name warns, and an alias warns at the token that has it", async () => {
     const paths = (
-      await warningsOf({ display: family("Georgia"), body: { $value: "{font.family.display}" } })
+      await warningsOf({
+        display: { $type: "fontFamily", $value: "Georgia" },
+        body: { $value: "{font.family.display}" },
+      })
     ).map(({ path }) => path);
     assert.deepEqual(paths, [
       "/tokens/tokens/font/family/display",

@@ -229,7 +229,7 @@ or an SVG drawing prints in a font of the machine: an image carries only the bod
 ([SVG](svg.md#fonts)).
 
 A design's `fontFamily` token, such as `font.family.body`, prints in the first family of its list
-that the page has. The bundled families are always there: `Inter`, `JetBrains Mono` and
+that is bundled or installed. The bundled families are always there: `Inter`, `JetBrains Mono` and
 `DejaVu Sans`. Any other family, a generic one such as `sans-serif` included, comes from the
 machine where it has one. So a design whose list starts with another family prints differently
 from machine to machine, often in `Helvetica` or `Times`. The PDF still prints, with the warning

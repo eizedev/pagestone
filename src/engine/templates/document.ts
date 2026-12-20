@@ -254,8 +254,9 @@ async function renderSections(report: Report, context: BlockContext, signal: Abo
 
 /**
  * The template the input names, and every block rendered in `context`, for a template that places
- * them, after the warnings of the request's design (tokens/small-text.ts, tokens/font-family.ts). `draw` false leaves each
- * diagram empty instead of drawing it in the browser: a check that prints nothing. Throws what
+ * them, after the warnings of the request's design (tokens/small-text.ts, tokens/font-family.ts).
+ * `draw` false leaves each diagram empty instead of drawing it in the browser: a check that prints
+ * nothing. Throws what
  * renderDocument throws for the template and the blocks.
  */
 async function sectionsOf(
@@ -269,8 +270,8 @@ async function sectionsOf(
     input.template ?? DEFAULT_TEMPLATE,
   );
   const job = options.job ?? untimedJob();
-  for (const design of [...smallTextWarnings(input.tokens), ...fontFamilyWarnings(input.tokens)])
-    context.warn?.(design);
+  const designWarnings = [...smallTextWarnings(input.tokens), ...fontFamilyWarnings(input.tokens)];
+  for (const warned of designWarnings) context.warn?.(warned);
   const page = template.page && pageRoom(input.tokens, template.page);
   const budget = budgetCounter(printBudget(options.budget), page);
   // the blocks render only for a template that places them
