@@ -17,9 +17,9 @@ Report a way to break a promise of the baseline, or to:
 
 - run code, or script in the print page, from any of them
 - make Pagestone read a file, or send a request to an address the operator did not configure.
-  The one such address by design is a job's webhook once the operator switches webhooks on; a
-  webhook that reaches an address
-  [a webhook may not reach](docs/reference/webhooks.md#what-a-webhook-may-reach) counts.
+  The one such address by design is a job's webhook once the operator switches webhooks on. A
+  webhook counts when it reaches an address that
+  [what a webhook may reach](docs/reference/webhooks.md#what-a-webhook-may-reach) refuses.
 - escape the limits of the template worker, which bound the operator's templates
 - put something dangerous into a PDF, such as a link outside `https`, `mailto` and in-document links
 - get another caller's job, result or token, or a result after it expired
