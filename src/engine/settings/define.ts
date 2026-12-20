@@ -28,6 +28,36 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
  */
 export const FILE_ONLY_PREFIXES: readonly string[] = Object.freeze(["PAGESTONE_AUTH_"]);
 
+/** The start of every variable Pagestone reads. */
+export const VARIABLE_PREFIX = "PAGESTONE_";
+
+/** The variable that names the configuration file when no file is given. */
+export const CONFIG_VARIABLE = "PAGESTONE_CONFIG";
+
+/** The variable that gives the command line another name (src/cli/name.ts). */
+export const CLI_NAME_VARIABLE = "PAGESTONE_CLI_NAME";
+
+/**
+ * The `PAGESTONE_` variables outside every group that Pagestone reads: the configuration file's
+ * (load.ts) and the command line's name (src/cli/name.ts). A warning of a variable nothing reads
+ * may name one of them as the one probably meant.
+ */
+export const READ_VARIABLES: readonly string[] = Object.freeze([
+  CONFIG_VARIABLE,
+  CLI_NAME_VARIABLE,
+]);
+
+/**
+ * The `PAGESTONE_` variables outside every group the server does not warn of: READ_VARIABLES
+ * and the folders the Compose files in docker/ take from the operator's shell. The server warns of
+ * any other variable outside a group it is started with (settingsFromEnvironment's `unread`).
+ */
+export const OTHER_VARIABLES: readonly string[] = Object.freeze([
+  ...READ_VARIABLES,
+  "PAGESTONE_REPORTS",
+  "PAGESTONE_CONFIG_DIR",
+]);
+
 /** The `max` of a setting that has no bound of its own: the largest whole number a check can hold. */
 export const UNBOUNDED = Number.MAX_SAFE_INTEGER;
 

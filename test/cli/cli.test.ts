@@ -120,6 +120,13 @@ suite("validate", () => {
     assert.equal(fromStdin.code, EXIT_CODES.ok, fromStdin.stderr);
   });
 
+  test("with --json, a valid request without warnings is the line REST answers", async () => {
+    const args = ["validate", "request.json", "--data", "services=services.csv", "--json"];
+    const result = await pagestone(args, { cwd: work.dir });
+    assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+    assert.equal(result.stdout.toString(), '{"valid":true}\n');
+  });
+
   test("an invalid request exits with 1 and lists every error with its path", async () => {
     const request = { schemaVersion: 1, report: { schemaVersion: 1, sections: [{}] }, extra: 1 };
     const result = await pagestone(["validate", "--json"], { stdin: JSON.stringify(request) });

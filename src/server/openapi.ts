@@ -6,7 +6,7 @@
 // sign-in (auth.tokens) lists the token each operation needs, and the answers 401 and 403. The
 // jobs' part is in jobs/openapi.ts, the pieces all parts use in openapi-answers.ts. The contract
 // test (test/server/contract.test.ts) checks every answer of the server against this document.
-import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts";
+import { buildSchemas, packageVersion, WARNINGS_SCHEMA, type Branding } from "../engine/index.ts";
 import { JOB, jobPaths, WEBHOOK_KEY_PATHS } from "./jobs/openapi.ts";
 import {
   BODY_PROBLEMS,
@@ -16,7 +16,6 @@ import {
   PROBLEM,
   requestBody,
   RETRY_AFTER_SCHEMA,
-  WARNINGS,
   type Operation,
   type Paths,
 } from "./openapi-answers.ts";
@@ -129,7 +128,10 @@ function postPaths(schema: string) {
             required: ["valid"],
             properties: {
               valid: { const: true },
-              warnings: { ...WARNINGS, description: "The report's warnings, when it has any." },
+              warnings: {
+                ...WARNINGS_SCHEMA,
+                description: "The report's warnings, when it has any.",
+              },
             },
           }),
           ...BODY_PROBLEMS,
