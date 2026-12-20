@@ -150,9 +150,10 @@ of it. These limits bound what is read. What a report prints is bounded by its
 [print budget](limits.md), which is smaller: a pivot can read every row and print a short summary
 of them.
 
-### What the limits cost
+### Sizing the data
 
-What data sets cost the server, measured: [data sets](../reference/operations.md#data-sets).
+What data sets cost the server, measured: [data sets](../reference/operations.md#data-sets). As
+JSON, the same cells take more than twice the bytes of CSV, so send large data as CSV.
 
 The defaults of rows and columns suit a printed report: 100,000 rows are about 2,000 pages of a
 plain table. A table's list of `columns` names at most 200, and a data set declares `types` for at

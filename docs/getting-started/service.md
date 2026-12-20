@@ -7,14 +7,16 @@ description: Running the Pagestone REST server from npm as a systemd service on 
 
 The [container image](container.md) is the tested way to run the server: it brings its browser,
 its user and a hardened setup. This page runs the npm package instead, as a systemd service on a
-Linux host with Node.js 24 from 24.15, or Node.js 26 or later. **CI does not run this unit**; check
+Linux host with Node.js 24 from 24.15, or Node.js 26 or later, installed where systemd finds
+`node`, such as `/usr/bin` or `/usr/local/bin`. **CI does not run this unit**; check
 it on your host before the first report ([check it](#check)).
 
 ## The host { #host }
 
 The print browser sets up its sandbox with unprivileged user namespaces
 ([printing](../concepts/printing.md#the-sandbox)). On Ubuntu 23.10 and later, AppArmor keeps
-programs out of them unless a profile lets the headless shell in. The browser also needs
+programs out of them unless a profile lets the headless shell in: here, the one under
+`/var/lib/pagestone/.cache/pagestone/browsers`. The browser also needs
 [system libraries](../reference/cli.md#libraries-on-linux) that a small system may lack.
 
 ## Set it up { #setup }
@@ -24,7 +26,7 @@ programs out of them unless a profile lets the headless shell in. The browser al
 
     ```bash
     sudo useradd --system --home-dir /var/lib/pagestone --create-home --shell /usr/sbin/nologin pagestone
-    sudo npm install --prefix /opt/pagestone --omit=dev pagestone@0.1
+    sudo npm install --prefix /opt/pagestone --omit=dev pagestone
     ```
 
 2. Install the print browser as that user. It goes to `~/.cache/pagestone/browsers` in the user's
@@ -32,7 +34,11 @@ programs out of them unless a profile lets the headless shell in. The browser al
 
     ```bash
     sudo -u pagestone -H /opt/pagestone/node_modules/.bin/pagestone install-browser
+    sudo -u pagestone -H /opt/pagestone/node_modules/.bin/pagestone install-browser --check
     ```
+
+    The check starts the browser the way every print does. It exits with 4 and the code
+    `browser-sandbox` when the host does not let it set up its sandbox ([the host](#host)).
 
 3. Make a token and note the entry it prints. The token itself goes to your callers:
 
@@ -46,9 +52,13 @@ programs out of them unless a profile lets the headless shell in. The browser al
     sudo install -d -m 0750 -g pagestone /etc/pagestone
     ```
 
-    Put the entry into `auth.tokens` of `/etc/pagestone/config.json`
+    As root, write `/etc/pagestone/config.json` with the entry in `auth.tokens`
     ([the entries](../reference/tokens.md#the-entries)). Every other
-    [setting](../reference/configuration.md) may go there too.
+    [setting](../reference/configuration.md) may go there too:
+
+    ```json
+    { "auth": { "tokens": [ { "name": "reports", "sha256": "<sha256>", "scopes": ["render"] } ] } }
+    ```
 
 5. Write the unit as `/etc/systemd/system/pagestone.service`, then start it:
 
@@ -70,6 +80,7 @@ User=pagestone
 Group=pagestone
 Environment=PAGESTONE_CONFIG=/etc/pagestone/config.json
 Environment=PAGESTONE_JOBS_DIR=/var/lib/pagestone/jobs
+Environment=PAGESTONE_LIMITS_CONCURRENCY_SLOTS=2
 ExecStart=/opt/pagestone/node_modules/.bin/pagestone-server
 TimeoutStopSec=70
 Restart=on-failure
@@ -82,6 +93,10 @@ WantedBy=multi-user.target
 - **The configuration** comes from the file `PAGESTONE_CONFIG` names, then from the `PAGESTONE_`
   variables, which win ([configuration](../reference/configuration.md)). A wrong setting stops
   the start with exit code 2; the journal names it.
+- **The slots.** The server works out how many renders it runs at once from a container's memory
+  limit. On a host it finds none and takes one, and `MemoryMax=` does not change that. So the unit
+  sets `limits.concurrency.slots`: 2 fit 2 GiB at the print budget's defaults, beside nothing else
+  ([capacity](../reference/operations.md#capacity)).
 - **The jobs' folder** holds the PDFs and the waiting requests, on a disk you choose. Without
   `jobs.dir`, the server uses a new folder under the system's temporary folder, which may be
   memory. The server creates the folder with mode 0700 and refuses one that others may enter
@@ -89,14 +104,13 @@ WantedBy=multi-user.target
 - **The stop.** systemd sends `SIGTERM`, and the server answers the requests it has within the
   time limit. `TimeoutStopSec` is that limit, `limits.jobTimeoutMs` of 60 s, and the server's 5 s,
   with room to spare ([starting the server](../reference/rest-api.md#starting-the-server)). Raise
-  it with the limit.
+  it with the limit, and where requests wait.
 - **Where it listens.** The server listens on `127.0.0.1:8080` and speaks plain HTTP: put a proxy
   in front of it for TLS, and set `server.publicUrl` to the address callers reach
   ([where it listens](../reference/rest-api.md#where-it-listens)).
 - **The sandbox.** The browser's sandbox works with `NoNewPrivileges`, as in the container image.
-  systemd settings that
-  limit namespaces, such as `RestrictNamespaces=` or `PrivateUsers=`, keep it from setting up its
-  sandbox, and the server then does not start.
+  systemd settings that limit namespaces, such as `RestrictNamespaces=` or `PrivateUsers=`, keep
+  it from setting up its sandbox, and the server then does not start.
 
 ## Check it { #check }
 
@@ -118,10 +132,10 @@ The server logs one line per event to standard error, which the journal keeps
 ## Update { #update }
 
 A new version may name another build of the browser, so install the package, then the browser,
-then restart:
+then restart. `latest` stands for the version you want:
 
 ```bash
-sudo npm install --prefix /opt/pagestone --omit=dev pagestone@0.1
+sudo npm install --prefix /opt/pagestone --omit=dev pagestone@latest
 sudo -u pagestone -H /opt/pagestone/node_modules/.bin/pagestone install-browser
 sudo systemctl restart pagestone
 ```

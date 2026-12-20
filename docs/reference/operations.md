@@ -153,7 +153,7 @@ budget's defaults leave some room.
 The PDF of the report takes 301 KiB. Nothing ran out of memory but the jobs past the budget's
 defaults in 1 GiB. The kernel ended a process of their render and the job failed, but the server
 went on and answered the job's status. A heatmap at the limit of one chart holds up the server while
-it is drawn ([chart values](../concepts/limits.md#the-print-budget)).
+it is drawn ([charts](#charts)).
 
 The workflow also renders pictures at and past the image budgets
 ([image pixels and bytes](#the-print-budget)). Run the workflow by

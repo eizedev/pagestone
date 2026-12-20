@@ -103,8 +103,8 @@ There are two layers:
   profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs and its
   health check too. Both take time that grows with the values the chart draws. So the values of all
   charts add up, each chart counted after its [own limits](charts.md#limits) and before ECharts
-  draws it. So the budget allows about one chart at the limit of one, or the same values spread
-  over several ([measured](../reference/operations.md#the-print-budget)). 10,000 values are also
+  draws it. The default allows about one chart at its own limit of 10,000 values, or the same
+  values spread over several ([measured](../reference/operations.md#the-print-budget)). 10,000 values are also
   far more than a page shows readably.
 
 ## Where the defaults come from
@@ -180,7 +180,7 @@ A template can raise the columns of a pivot for its page
 
 ## Other limits
 
-Each step has limits on the page of its topic, with what raising them costs:
+Each step has limits on the page of its topic, with a link to what raising them costs:
 
 - [data](data.md#limits): size, rows, columns and cells of each data set and of all of them
 - [text](text.md#limits): source, HTML, table cells and nesting of each text block

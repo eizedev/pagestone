@@ -23,8 +23,8 @@ This section holds the exact details of each interface:
   rotation
 - the [webhooks](webhooks.md) a job sends when it is done: asking for one, verifying it, retries
   and what a webhook may reach
-- [operations and logs](operations.md): the REST server's log, its settings and fields, and how
-  to find a request's lines
+- [operations and logs](operations.md): how many renders the REST server runs at once, what each
+  limit costs, its log, its settings and fields, and how to find a request's lines
 - the [configuration](configuration.md): the operator's settings in a file or in `PAGESTONE_`
   environment variables, each with its default and the values it allows
 - the [branding](branding.md) settings: the name, links and texts an operator replaces
