@@ -20,6 +20,8 @@ curl --fail-with-body --json @request.json -H 'Webhook-Url: https://hooks.exampl
 ```
 
 The address must be `https:`, hold no user name or password, and have at most 2,048 characters.
+It names no port but 443 unless the operator lists the webhook hosts
+([settings](#settings)).
 The job's status shows its webhook, without the address:
 
 ```json
@@ -133,8 +135,9 @@ A webhook never reaches the server's own host or private network:
   broadcast addresses, and the cloud metadata addresses. So are the addresses of the server's own
   network interfaces, and IPv6 forms that carry one of the refused IPv4 addresses (mapped, NAT64 on its
   well-known prefixes, 6to4, Teredo). No setting allows them.
-- **What it can reach**: any public address, including other hosts of the operator's with public
-  addresses, and, when the server runs in a container, the public address of the host it runs on. On an IPv6
+- **What it can reach**: port 443 of any public address, and any port of a host in
+  `webhooks.allowedHosts`. That includes other hosts of the operator's with public addresses and,
+  when the server runs in a container, the public address of the host it runs on. On an IPv6
   network whose DNS64 uses a prefix of its own, or on a host with an ISATAP tunnel, a name can
   carry a private IPv4 address in an address that looks public. In each case, set `webhooks.allowedHosts`.
 - **Where it is checked**: in the connection's own DNS lookup, so a name that answers differently
@@ -164,10 +167,10 @@ The [configuration](configuration.md#the-webhooks-settings) lists the keys and t
   `/v1/webhook-keys`. Then remove the old key. The server reads its keys when it starts, so each
   change takes a restart.
 - **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names, up to 256.
-  Write an international name in its `xn--` form, as an address holds it. Without the list, a
-  webhook may reach any host with a public address. So any caller may have the server send up to 5
-  signed messages per job to any public `https:` address and port, and learn from the job's
-  `reason` whether a port answered. A server [without sign-in](rest-api.md#running-without-sign-in)
+  Write an international name in its `xn--` form, as an address holds it. A listed host may take
+  any port. Without the list, a webhook may reach port 443 of any host with a public address. So
+  any caller may have the server send up to 5 signed messages per job to any public `https:`
+  address, and learn from the job's `reason` whether it answered. A server [without sign-in](rest-api.md#running-without-sign-in)
   that listens beyond loopback therefore does not start with webhooks on and no list: list the
   hosts, or set up [sign-in](tokens.md). Behind a proxy on the same machine, the server listens on
   loopback and cannot tell whether the proxy signs callers in. If it does not, list the hosts too.

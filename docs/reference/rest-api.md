@@ -149,7 +149,7 @@ of an OpenID Connect access token. The table shows what that changes:
 | Render and validate | Anyone who reaches the server | A token with the scope `render` |
 | A job's status, PDF and cancel | Anyone with its id | Only its owner; 404 to others |
 | A [linked PDF](mcp.md#the-pdf) of an MCP call | Anyone with the link, for its hour | The same: the key in the link is the permission |
-| [Webhooks](webhooks.md), where `webhooks.enabled` is `true` | Anyone can have the server send signed `POST` requests to a public `https` host, one of `webhooks.allowedHosts` where set ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)). Beyond loopback, the server does not start without that list. All callers share one turn | A token with `render` can; deliveries take turns per owner |
+| [Webhooks](webhooks.md), where `webhooks.enabled` is `true` | Anyone can have the server send signed `POST` requests to port 443 of a public `https` host, or to one of `webhooks.allowedHosts` where set ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)). Beyond loopback, the server does not start without that list. All callers share one turn | A token with `render` can; deliveries take turns per owner |
 | [MCP over HTTP](mcp.md#over-http), cancelling included | Anyone; a cancel stops any client's call with the same id from the same address | A token with `render`; a cancel stops only the owner's calls from the same address |
 | `jobs.maxPerOwner`, `jobs.maxLinkedPerOwner`, turns in the wait list | All callers count as one; turns per address | Per owner |
 | [Scopes](tokens.md) | None checked | `render`, the only scope; an issuer's token gets it from its claims |

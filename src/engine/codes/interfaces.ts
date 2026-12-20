@@ -97,7 +97,7 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   ),
   "webhook-invalid": entry(
     "critical",
-    "The webhook's address is not `https:`, holds a user name or password, is too long, or is an IP address a webhook never reaches.",
+    "The webhook's address is not `https:`, holds a user name or password, is too long, or is an IP address a webhook never reaches. Or it names a port other than 443 while the operator lists no webhook hosts.",
     "Give an `https` address without a user name or password, of at most 2048 characters.",
     { see: "reference/webhooks.md#asking-for-one", status: 422 },
   ),

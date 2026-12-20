@@ -182,28 +182,35 @@ test("refuses a webhook address it never sends to, before the job is created", a
       "https://2130706433/",
       `https://hooks.example.com/${"x".repeat(2048)}`,
       "not an address",
+      // without a list of hosts, no port but 443: a job's status would tell which ports answer
+      "https://hooks.example.com:8443/",
+      "https://hooks.example.com:22/",
     ]) {
       assert.deepEqual(await problemOf(await createWith(running, address)), [
         422,
         "webhook-invalid",
       ]);
     }
-    // the one job the caller may hold is still free
-    const answer = await createWith(running, "https://hooks.example.com/");
+    // the one job the caller may hold is still free; 443 written out is no other port
+    const answer = await createWith(running, "https://hooks.example.com:443/");
     assert.equal(answer.status, 202);
   } finally {
     await running.server.close();
   }
 });
 
-test("with a list of hosts, only those hosts", async () => {
+test("with a list of hosts, only those hosts, on any port", async () => {
   const running = await withWebhooks({ PAGESTONE_WEBHOOKS_ALLOWED_HOSTS: "hooks.example.com" });
   holdPrints(running.engine);
   try {
     const other = await createWith(running, "https://other.example.com/");
     assert.deepEqual(await problemOf(other), [422, "webhook-host-not-allowed"]);
+    const otherPort = await createWith(running, "https://other.example.com:8443/");
+    assert.deepEqual(await problemOf(otherPort), [422, "webhook-host-not-allowed"]);
     // in any case, and with the trailing dot of a fully qualified name
     assert.equal((await createWith(running, "https://HOOKS.example.com./pdf")).status, 202);
+    // the operator vouches for a listed host, so its ports are theirs to choose
+    assert.equal((await createWith(running, "https://hooks.example.com:8443/pdf")).status, 202);
   } finally {
     await running.server.close();
   }
