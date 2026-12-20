@@ -8,8 +8,9 @@
 #
 # The jobs:
 # - "build" has no publishing right. It checks the tag, waits for the green CI run of the tagged
-#   commit, builds, packs and installs the package in a clean folder (scripts/stage-package.ts), and
-#   only then runs lint, types and tests: they cannot change a tarball that is already packed.
+#   commit, then builds, packs and installs the package in a clean folder
+#   (scripts/stage-package.ts). It runs no lint, types or tests of its own: the green CI run it
+#   waits for ran them on the same commit, with the print browser the tests need.
 # - "publish" gets the OIDC token. It installs only npm itself, from a tarball whose integrity is
 #   committed here, and stages the tarball "build" made, after checking its integrity.
 # - "image-check" and "image" publish the container image of the same tag on GHCR once "build"
@@ -86,7 +87,6 @@ jobs:
       - name: Registry signatures
         run: npm audit signatures
       - name: Build, pack and install in a clean folder
-        # before lint, types and tests: only the TypeScript compiler has run yet
         id: stage
         run: node scripts/stage-package.ts --out "$RUNNER_TEMP/pack"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -95,8 +95,6 @@ jobs:
           path: ${{ runner.temp }}/pack/${{ steps.stage.outputs.file }}
           if-no-files-found: error
           retention-days: 7
-      - name: Lint, types, tests
-        run: npm run lint && npm run types && npm test
 
   publish:
     needs: build
