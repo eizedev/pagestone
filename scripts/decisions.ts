@@ -14,7 +14,6 @@
 // other form is reported (QUOTE_WHEN says when a value needs quotes). It does not catch every value
 // YAML reads as a number, such as 1.50.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url);
 
@@ -229,8 +228,7 @@ export function readRecords(): Record<string, string> {
   return files;
 }
 
-// Run as a script (npm run decisions), not when the test imports it; see scripts/doc-images.ts.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const records = parseRecords(readRecords());
   const problems = checkRecords(records);
   if (problems.length > 0) {

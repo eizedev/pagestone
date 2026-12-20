@@ -4,7 +4,6 @@
 // test/repository/ fails when a committed file differs from what this script draws, and when a
 // page's alt text differs from the image's title.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { chain } from "./doc-images/chain.ts";
 import { chainNarrow } from "./doc-images/chain-narrow.ts";
 import { flow } from "./doc-images/flow.ts";
@@ -53,9 +52,7 @@ export function render(): Map<string, string> {
   );
 }
 
-// Run as a script (npm run images), not when the test imports it. import.meta.main would say the
-// same, but it needs Node.js 24.2, and package.json allows every 24.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   mkdirSync(DIRECTORY, { recursive: true });
   for (const [file, content] of render()) {
     writeFileSync(new URL(file, DIRECTORY), content);

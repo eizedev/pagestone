@@ -202,8 +202,7 @@ export function summary(report: Report, stopped?: Stopped): string {
   ].join("\n");
 }
 
-// Run as a script (npm run mutation), not when the test imports it; see scripts/doc-images.ts.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   // paths as the patterns write them: from the repository root, with forward slashes; npm runs
   // the script in the root and leaves the folder it was called from in INIT_CWD
   const from = process.env.INIT_CWD ?? process.cwd();

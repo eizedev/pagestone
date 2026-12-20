@@ -300,8 +300,7 @@ async function stage(out: string): Promise<void> {
   }
 }
 
-// Run as a script, not when the test imports it (scripts/doc-images.ts says why not import.meta.main).
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const flag = process.argv.indexOf("--out");
   const keep = flag === -1 ? undefined : process.argv[flag + 1];
   if (flag !== -1 && (keep === undefined || keep.startsWith("-"))) {

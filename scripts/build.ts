@@ -118,6 +118,4 @@ export function buildPackage(): void {
   writeFileSync(join(root, MERMAID_LICENCES), mermaidLicences(join(root, "node_modules")));
 }
 
-// Run as a script, not when another script imports it (scripts/doc-images.ts says why not
-// import.meta.main).
-if (process.argv[1] === fileURLToPath(import.meta.url)) buildPackage();
+if (import.meta.main) buildPackage();

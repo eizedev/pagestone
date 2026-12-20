@@ -13,7 +13,6 @@
 // the line, not the mutant. Two equal mutants in one file count as two.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { type Missed, type Report, missedEntry, missedIn, score } from "./mutation.ts";
 
 /** The new mutants the issue lists at most; the run's reports have them all. */
@@ -120,8 +119,7 @@ export function loadParts(folder: string): Part[] {
     });
 }
 
-// Run as a script, not when the test imports it (scripts/doc-images.ts says why not import.meta.main).
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const [reports, previousFile, run, bodyFile, missedFile] = process.argv.slice(2);
   if (!reports || !previousFile || !run || !bodyFile || !missedFile) {
     throw new Error(

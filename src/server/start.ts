@@ -1,7 +1,7 @@
 // How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
 // names, then the PAGESTONE_ variables), its branding among them, the operator's templates in
 // templates.dir and the logo the branding names, and does not start on a wrong one. It refuses an address beyond loopback without sign-in
-// (auth.tokens, auth.ts), unless the operator set server.allowUnauthenticated, and then warns that
+// (auth.tokens or auth.issuers, auth/sign-in.ts), unless the operator set server.allowUnauthenticated, and then warns that
 // it runs open; it warns of each configured token that has expired too. It listens first, so
 // /healthz answers at once, then starts the browser, installed first with browser.autoInstall
 // (browser.ts); /readyz says ready once that passed its check. A browser that does not start ends
