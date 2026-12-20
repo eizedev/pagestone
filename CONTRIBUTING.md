@@ -147,6 +147,7 @@ change to the docs, build it strictly as CI does and look at it locally, from th
 ```bash
 ./scripts/docs-assets.sh
 curl -fsSo docs/assets/site.css https://raw.githubusercontent.com/eizedev/brand/<commit>/docs-site/site.css
+curl -fsSo overrides/partials/copyright.html https://raw.githubusercontent.com/eizedev/brand/<commit>/docs-site/partials/copyright.html
 uvx zensical@<version> build --strict --clean
 uvx zensical@<version> serve
 ```

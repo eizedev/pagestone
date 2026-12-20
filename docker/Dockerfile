@@ -76,15 +76,15 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell chr
 
 # The docs site (pagestone.dev) of the same commit, which the server serves under /docs/ (#38): built
 # as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
-# the same commit of eizedev/brand (docs-site/). The two files fetched from that commit carry their
-# SHA-256: the checksums cover these two files, and a changed download of either stops the build.
+# the same commit of eizedev/brand (docs-site/), whose footer links eize.dev. The three files fetched
+# from that commit carry their SHA-256, and a changed download of any of them stops the build.
 # test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins, and prints what
 # to change when that pin moves.
 # The pages are the same on every platform, so this stage runs on the build machine's platform: the
 # arm64 image does not build them again under emulation. It therefore names the base image again,
 # pinned as the stage "base" pins it (test/repository/node-version.test.ts).
 FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS docs
-ARG BRAND_COMMIT=3d07cfc4efe22b31d04cbabe02fd52b446bd349e
+ARG BRAND_COMMIT=ae6d0e280d55fa03b45730217870275ab27d3fd5
 WORKDIR /src
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends python3 python3-venv \
@@ -103,6 +103,7 @@ COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
 COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
 ADD --checksum=sha256:31e9b7ef865d7459215f16cf972334564e68f38a6b58a9ed94fdf74da63ed0cd https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+ADD --checksum=sha256:7d34872c7a91b2958d3e74c6194e0df8282f9a044215ceeae7f403871d27256c https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/partials/copyright.html overrides/partials/copyright.html
 # The image names no address of its own, so nothing names pagestone.dev as its home. llms.txt needs
 # a site_url, and Zensical takes only a full address, so the build gets the placeholder
 # http://docs.invalid/docs/, a name reserved never to resolve. Afterwards each link to it in
