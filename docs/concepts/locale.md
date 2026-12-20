@@ -141,27 +141,3 @@ wall clock too: a Gantt chart shows them as written, in UTC
 An instant Pagestone knows itself, such as the time a report was made, is shown in the resolved
 time zone, with summer time where the zone has it. With the time zone `Europe/Zurich`, the instant
 `2026-07-01T22:30Z` shows as `02.07.2026, 00:30` in `de-CH`.
-
-## Use it from code
-
-Tables, KPIs and charts take their formatters from one module of the engine. `resolveLocale` takes
-the request's settings (`request.locale`) and the operator's (`locale` of the render's options,
-from the settings `locale.*`) and returns the four aspects. A format
-is plain data, checked when the formatter is made; the formatter is a function from a value to
-text. Code inside the engine imports them from `src/engine/index.ts`. The text holds no-break
-spaces where the locale puts them, such as after `CHF`.
-
-```ts
-const locale = resolveLocale({ tag: "de-CH", numbers: "en-GB" }, { timeZone: "Europe/Zurich" });
-numberFormat(locale, { style: "currency", currency: "CHF" })(1234.5); // "CHF 1,234.50"
-wallTimeFormat(locale)({ kind: "date", ms: Date.UTC(2026, 11, 31) }); // "31.12.2026"
-instantFormat(locale)(new Date("2026-07-01T22:30:00Z")); // "02.07.2026, 00:30"
-```
-
-These functions belong to the engine, not to the public interface
-([versioning](../versioning.md#what-is-public-interface)), and can change in any release.
-
-A setting or a format Pagestone cannot use throws a `LocaleError` with the code from this page. A
-value that cannot be shown, such as `NaN` or an invalid date, throws a `RangeError`. So a block that
-shows a computed value, such as a ratio, checks it with `Number.isFinite` first. How an empty cell or
-such a value shows is up to the block.

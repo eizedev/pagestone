@@ -17,6 +17,7 @@ const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8"))
   version: string;
   private?: boolean;
   bin?: Record<string, string>;
+  exports?: unknown;
 };
 
 test("packProblems accepts the built modules, stylesheets, templates and the files npm adds", () => {
@@ -181,4 +182,10 @@ test("only the README of an unreleased version says that Pagestone is not releas
     [],
   );
   if (unreleased) assert.equal(found.length, 1, "the README says once that 0.1.0 is not out");
+});
+
+test("the package exports no JavaScript module: they are not public interface", () => {
+  // docs/versioning.md: the modules inside the package can change in any release, so nothing in
+  // dist/ can be imported; the commands of bin are the way in
+  assert.deepEqual(manifest.exports, { "./package.json": "./package.json" });
 });
