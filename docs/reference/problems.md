@@ -73,7 +73,7 @@ With the setting on, the names reach everything that carries a problem's message
 
 - the answers of the [REST API](rest-api.md#answers) and of the [MCP tools](mcp.md), so a model
   and its client read them
-- a [job's](rest-api.md#jobs) status, until the job expires; until the server signs callers in,
+- a [job's](rest-api.md#jobs) status, until the job expires; on a server without sign-in,
   whoever has the job's id can read it
 - the command line's standard error, and every log that keeps it, such as a CI or container log
 

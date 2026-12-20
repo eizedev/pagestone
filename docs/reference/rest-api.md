@@ -87,7 +87,9 @@ names it in the links it returns, in its [start page](mcp.md#the-start-page), in
 [sign-in resource](mcp.md#signing-in-from-an-mcp-client). Its path also comes first in a new job's
 `Location` and in the redirects of `/mcp` and of the docs. Its host passes the
 [Host check](#host-and-origin). The proxy must pass on the `Host` the caller sent, such as nginx
-with `proxy_set_header Host $host`, not its own name for the server.
+with `proxy_set_header Host $host`, not its own name for the server. The server's log then has
+the proxy's address for every caller ([the log's settings](operations.md#settings)); the
+`X-Request-Id` it answers with ties a line to the proxy's own log, where the proxy logs it.
 
 ### Running without sign-in { #running-without-sign-in }
 

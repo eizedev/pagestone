@@ -6,7 +6,7 @@ description: The Pagestone command line - render a request to a PDF or validate 
 # Command line
 
 The command `pagestone` prints a render request to a PDF, checks a request without printing,
-installs the print browser, and says what a code means.
+installs the print browser, says what a code means, makes API tokens, and serves the MCP tools.
 Use it from scripts and CI. This page lists its commands, options, exit codes and errors.
 
 It comes with the npm package `pagestone`. Printing needs the print browser, which the npm package
@@ -40,7 +40,7 @@ The request is a JSON file as the [request schema](schemas.md) describes. Withou
 with `-`, the command reads it from standard input. A request file must be a regular file, so a
 pipe such as `<(command)` is refused: give `-` and pipe it to standard input instead. A request is
 at most 64 MiB by default ([the size of a request](../concepts/limits.md#the-size-of-a-request));
-a larger one is refused before it is read.
+a larger file is refused before it is read, and standard input once it passes the limit.
 
 ## Options
 
@@ -88,8 +88,8 @@ command reads such a file only when it lies under the root folder:
   root.
 - A data file is at most 10 MiB, and all of them together at most 32 MiB, by default. These are the
   settings `limits.data.bytes` and `limits.data.totalBytes` of the
-  [data limits](../concepts/data.md#limits). A file over its limit is refused before it is read, and
-  the hint names the setting.
+  [data limits](../concepts/data.md#limits). A file over its own limit is refused before it is
+  read, and a file that takes them over the total once it is read; the hint names the setting.
 
 A `--data` for a name the request does not have fails, and so does a data set with content both
 inline and from a file. The command line reads no other file, and it makes no network connection
@@ -115,7 +115,7 @@ npm package brings none, and Pagestone downloads it only with consent
   lists the ways to install it:
 
 ```text
-pagestone: The print browser Chrome Headless Shell 161.0.8219.4 (build 1260) is not installed. Only an older build (1259) is there, from an earlier version. (browser-missing)
+pagestone: The print browser Chrome Headless Shell <version> (build <build>) is not installed. Only an older build (<build>) is there, from an earlier version. (browser-missing)
 It looks for it in /home/me/.cache/pagestone/browsers. Install it in one of these ways:
 - give --auto-install, or set browser.autoInstall (PAGESTONE_BROWSER_AUTO_INSTALL=true), and a render installs it without asking
 - run "pagestone install-browser" once
