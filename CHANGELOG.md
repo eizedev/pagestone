@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The warning `text-content-dropped`: a text block that lost something to sanitising prints with
+  it, such as a link to an `http` address, an image or a `style` attribute. It counts each kind
+  and names nothing of the text. Before, a link's address or an image went without a word. A
+  render that fails on warnings fails on it too
+  ([#561](https://github.com/eizedev/pagestone/issues/561)).
 - Pagestone reports which layers of its sandbox Chromium runs with: on Linux, user namespaces or
   the `setuid` helper, each with or without the seccomp-bpf filter of system calls, also on a
   kernel without user namespaces. So a host whose kernel has no seccomp-bpf no longer loses the
@@ -697,6 +702,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The message of a text block over a limit gave a bare number, such as "the limit is 262144". It
+  now names the size in KiB, the limit and the setting that raises it, with what to do
+  ([#558](https://github.com/eizedev/pagestone/issues/558)).
 - Raising `limits.block.imageBytes` or `limits.block.svgBytes` had no effect: the request schema
   refused a picture or a drawing over the default size with `maxLength`. The schemas now leave
   their size to the renderer, which checks the operator's limit and refuses a larger one with

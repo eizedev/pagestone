@@ -3,6 +3,8 @@
 // A whole HTML page with its own styles is a template, not a text block.
 import type { BudgetCounter } from "../budget.ts";
 import { TEXT_LIMITS, TextLimitError, utf8Bytes, type TextLimits } from "./limits.ts";
+import type { Warn } from "../warnings.ts";
+import { droppedWarning } from "./dropped.ts";
 import { markdownToHtml } from "./markdown.ts";
 import { sanitiseHtml } from "./sanitise.ts";
 
@@ -24,27 +26,36 @@ export interface TextBlockOptions {
    * (budget.ts).
    */
   readonly budget?: BudgetCounter | undefined;
+  /** What takes the block's warning text-content-dropped, at `/content`. Without it, none warns. */
+  readonly warn?: Warn | undefined;
 }
 
 /**
- * The sanitised HTML of a text block, ready for a template to place as a value. Throws a
+ * The sanitised HTML of a text block, ready for a template to place as a value. What sanitising
+ * left out, such as a link's address or an image, is the warning text-content-dropped. Throws a
  * TextLimitError when the block is over one of its limits, and a ReportTooLargeError when its
  * elements, bytes or table cells take the report over its print budget.
  */
 export function renderTextBlock(block: TextBlock, options: TextBlockOptions = {}): string {
   const limits: TextLimits = { ...TEXT_LIMITS, ...options.limits };
-  if (utf8Bytes(block.content) > limits.sourceBytes) {
-    throw new TextLimitError("text-source-too-large", limits.sourceBytes);
+  const source = utf8Bytes(block.content);
+  if (source > limits.sourceBytes) {
+    throw new TextLimitError("text-source-too-large", limits.sourceBytes, source);
   }
-  const html = block.format === "markdown" ? markdownToHtml(block.content, limits) : block.content;
+  const { html, images } =
+    block.format === "markdown"
+      ? markdownToHtml(block.content, limits)
+      : { html: block.content, images: 0 };
   // the sanitiser checks the tree it will build against the limits before it builds it
-  const { html: clean, tableCells, elements } = sanitiseHtml(html, limits);
+  const { html: clean, tableCells, elements, dropped } = sanitiseHtml(html, limits);
   const bytes = utf8Bytes(clean);
   if (bytes > limits.outputBytes) {
-    throw new TextLimitError("text-output-too-large", limits.outputBytes);
+    throw new TextLimitError("text-output-too-large", limits.outputBytes, bytes);
   }
   options.budget?.count("printedCells", tableCells);
   options.budget?.count("totalTextElements", elements);
   options.budget?.count("totalTextBytes", bytes);
+  const left = droppedWarning({ ...dropped, images: dropped.images + images });
+  if (left !== undefined) options.warn?.(left);
   return clean;
 }
