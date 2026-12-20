@@ -101,7 +101,10 @@ suite("the exit code and the status of each code", () => {
         assert.deepEqual([exit, status], [undefined, undefined], code);
         continue;
       }
-      assert.ok(exit !== undefined || status !== undefined, `${code}: an exit code or a status`);
+      assert.ok(
+        exit !== undefined || status !== undefined,
+        `${code}: an exit code or a status, or add it to mcpOnly if only an MCP tool answers with it`,
+      );
       // critical: exit 1 to 3 or a 4xx answer; fault: exit 4 or 5 or a 5xx answer (entry.ts)
       if (exit !== undefined)
         assert.equal(exit >= 4, level === "fault", `${code}: exit ${String(exit)}`);

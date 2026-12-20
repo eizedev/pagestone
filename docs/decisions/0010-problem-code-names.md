@@ -44,7 +44,9 @@ line or a Problem Details answer must not need its area to be understood.
   `pagestone explain` show them. An engine code answers by its level:
   critical exits with 1 and answers 422, a fault exits with 4 and answers 503. So a changed level is
   a breaking change too.
-- `test/engine/codes.test.ts` checks the words, the prefixes and the answers.
+- `test/engine/codes.test.ts` checks the words, the prefixes and the answers by level. The
+  problems page is generated from the catalogue, and a test keeps it equal, so a changed exit code
+  or status shows in the page's diff.
 
 ### Consequences
 
