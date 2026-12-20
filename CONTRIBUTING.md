@@ -193,7 +193,8 @@ comment on each job there says what it checks. This list says what each job mean
   package: update the package in a pull request of its own first. If no fixed version exists, open
   an issue that links the advisory; a maintainer decides there how the check handles it.
 - `actionlint` checks the workflows. Run `actionlint` locally after a change to a workflow.
-- `docs` builds the site strictly, as it is published ([docs site](#docs-site)).
+- `docs` builds the site strictly, as it is published ([docs site](#docs-site)), and checks the
+  README's links to it.
 - `whole-change` reads the description's whole-change check ([pull request](#pull-request)).
 - `done` is the one check a merge requires. It passes only when every other job passed.
 
