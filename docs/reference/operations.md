@@ -35,8 +35,10 @@ the file and a `PAGESTONE_LOG_` variable:
 - **`log.level`**: a line is written when its level reaches the setting.
     - `info`, the default, writes a line for every request but the health probes, and one for
       every finished [job](rest-api.md#jobs).
-    - `warn` keeps every failure, failed jobs too, and drops the requests and jobs that went well. Where you only look at
-      what went wrong, or pay for a log by its volume, run with `warn`.
+    - `warn` keeps every failure, failed jobs and MCP tool calls too, and drops the requests and
+      jobs that went well. A JSON-RPC error of the MCP protocol, such as an unknown tool, is no
+      failed call and is dropped too ([lines](#lines)). Where you only look at what
+      went wrong, or pay for a log by its volume, run with `warn`.
     - `error` keeps only server errors (5xx) and unexpected errors.
     - `debug` adds a line for a path or method nobody serves, and the message of an unexpected
       error, which may quote a request. Use it to set a server up, not to leave it on.

@@ -67,6 +67,7 @@ test("logs the tool of a call and a failed call's code at warn, and nothing of t
     );
     assert.equal(calls[3]?.jobId, jobId);
     assert.ok(!running.stderr.includes("secret-title"));
+    assert.ok(!running.stderr.includes("no-such-block"));
   } finally {
     await client.close();
     await running.server.close();

@@ -89,7 +89,8 @@ export interface McpService {
   readonly jobs?: McpJobs;
   /**
    * A problem the tools found before the host ran anything, such as arguments that do not match a
-   * tool's input schema, as the host answers it: over HTTP with REST's type, title and status.
+   * tool's input schema, as the host answers it: over HTTP with REST's type, title and status where
+   * REST has the code, and noted for the request's log line.
    */
   refused(problem: ToolProblem): ToolProblem;
 }
