@@ -6,14 +6,22 @@
 // Which packages, in which versions: the source map of that file (mermaid.min.js.map) names every
 // source it was built from by its path in Mermaid's pnpm store, such as
 // node_modules/.pnpm/elkjs@0.12.0/node_modules/elkjs/... For the part that comes from Mermaid's
-// parser it names only the parser's chunks; the source maps of the installed parser's chunks name
-// what those hold. A source of any other kind stops the build, so a new Mermaid cannot bring a
-// package this file leaves out.
+// parser it names only the parser's chunks, by names whose hashes differ from those the installed
+// parser ships, which is the release Mermaid requires: the source maps of the installed parser's
+// chunks name what they hold, once their kinds (info, pie, ...) are the same. A source of any other
+// kind stops the build, so a new Mermaid cannot bring a package this file leaves out.
+//
+// Some builds inside the bundle hold code of yet other libraries, which no map names: DOMPurify's
+// and cytoscape's. esbuild keeps their licence comments at the end of mermaid.min.js. The file
+// carries those comments, and mermaid-licences/inlined.txt the licence texts they refer to; a
+// change of the comments stops the build until both are read again.
 //
 // The licence texts: from the installed copy of each package, of the same version where npm
-// installed one. Some packages npm does not install with Mermaid, because only its build holds
-// them; their texts are in mermaid-licences/ beside this file, read from their repositories at
-// that version. Each text appears once, with every package it belongs to and where its source is.
+// installed one, else of the same release line, which the entry says. Some packages npm does not
+// install with Mermaid, because only its build holds them; their texts are in mermaid-licences/
+// beside this file, one per package, read from their repositories at that version: "Package:",
+// "Version:", "Licence:" and "Source:" lines, a blank line, then the text. Each text appears once,
+// with every package it belongs to and where its source is.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -36,14 +44,14 @@ export interface Bundled {
  * The licence Pagestone takes where a package offers a choice, and what that licence asks for.
  * EPL-2.0 asks whoever passes the code on in compiled form to say where its source is (3.1 a).
  */
-const CHOSEN: Partial<
-  Record<string, { licence: string; statement?: (p: Bundled, source: string) => string }>
-> = {
+const CHOSEN: Partial<Record<string, { licence: string; statement?: (p: Bundled) => string }>> = {
+  // elkjs is ELK's Java code compiled to JavaScript with GWT: its source is ELK's
   elkjs: {
     licence: "EPL-2.0",
-    statement: (p, source) =>
-      `The source code of elkjs ${p.version} is available under EPL-2.0 at ${source} ` +
-      `(tag ${p.version}) and in the npm package elkjs@${p.version}.`,
+    statement: (p) =>
+      `elkjs ${p.version} is compiled from the Java source of the Eclipse Layout Kernel, available ` +
+      `under EPL-2.0 at https://github.com/eclipse-elk/elk (tag v${p.version}); the build that ` +
+      `compiles it is at https://github.com/kieler/elkjs (tag ${p.version}).`,
   },
   dompurify: { licence: "Apache-2.0" },
 };
@@ -102,18 +110,40 @@ function sourcesOf(map: string): string[] {
   return (readJson(map) as { sources: string[] }).sources;
 }
 
+/** What to do when the licence list stops the build, said once for every error. */
+const FIX = "scripts/mermaid-licences.ts says in its header how the list is made and what to add";
+
 function unknownSource(map: string, source: string): Error {
-  return new Error(`${map} names ${source}, which is in no package the licence list knows`);
+  return new Error(`${map} names ${source}, which is in no package the licence list knows. ${FIX}`);
 }
 
-/** The packages the parser's part of the build holds, from the installed parser's chunk maps. */
-function parserPackages(nodeModules: string, add: (p: Bundled) => void): void {
+/** The kind of a parser chunk, its file name without the hash: info-5BNCTR6C.mjs is info. */
+function chunkKinds(files: string[]): string {
+  const kinds = files.map((f) => (f.split("/").pop() ?? "").replace(/(-[A-Z0-9]{8})?\.mjs$/, ""));
+  return [...new Set(kinds)]
+    .filter((k) => k !== "mermaid-parser.core")
+    .sort()
+    .join(" ");
+}
+
+/**
+ * The packages the parser's part of the build holds, from the installed parser's chunk maps, once
+ * its chunks are of the same kinds as those `bundled` names. The parser's version is the installed
+ * one; the map names none.
+ */
+function parserPackages(nodeModules: string, bundled: string[], add: (p: Bundled) => void): void {
   const dir = join(nodeModules, "@mermaid-js/parser");
   add({
     name: "@mermaid-js/parser",
     version: (readJson(join(dir, "package.json")) as Bundled).version,
   });
   const chunks = join(dir, "dist/chunks/mermaid-parser.core");
+  const installed = readdirSync(chunks).filter((f) => f.endsWith(".mjs"));
+  if (chunkKinds(installed) !== chunkKinds(bundled))
+    throw new Error(
+      `Mermaid's build holds parser chunks (${chunkKinds(bundled)}) other than the installed ` +
+        `parser's (${chunkKinds(installed)}). ${FIX}`,
+    );
   for (const file of readdirSync(chunks)
     .filter((f) => f.endsWith(".map"))
     .sort()) {
@@ -139,14 +169,14 @@ export function bundledPackages(nodeModules: string): Bundled[] {
     found.set(`${p.name}@${p.version}`, p);
   };
   const map = join(nodeModules, "mermaid/dist/mermaid.min.js.map");
-  let parser = false;
+  const parser: string[] = [];
   for (const source of sourcesOf(map)) {
     const p = packageOf(source);
     if (p) add(p);
-    else if (source.startsWith("../../parser/dist/")) parser = true;
+    else if (source.startsWith("../../parser/dist/")) parser.push(source);
     else if (!source.startsWith("../src/")) throw unknownSource(map, source);
   }
-  if (parser) parserPackages(nodeModules, add);
+  if (parser.length > 0) parserPackages(nodeModules, parser, add);
   return [...found.values()].sort(
     (a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
   );
@@ -205,8 +235,8 @@ function describe(p: Bundled, licence: string, source: string, note: string): Om
   const chosen = CHOSEN[p.name];
   const version = p.version || "(version not named in the build)";
   const used = chosen ? `, used under ${chosen.licence}` : "";
-  const line = `${p.name} ${version}, ${licence || "named in its licence file"}${used}${note}, source: ${source}`;
-  const statement = chosen?.statement?.(p, source);
+  const line = `${p.name} ${version}, ${licence || "licence: see its text below"}${used}${note}, source: ${source}`;
+  const statement = chosen?.statement?.(p);
   return statement ? { line, statement } : { line };
 }
 
@@ -226,7 +256,7 @@ function fromInstalled(p: Bundled, copies: Installed[]): Entry | undefined {
     copies.find((c) => releaseLine(c.version) === releaseLine(p.version));
   if (!copy) return undefined;
   const files = licenceFiles(copy.dir);
-  if (files.length === 0) throw new Error(`${p.name} has no licence file to carry`);
+  if (files.length === 0) throw new Error(`${p.name} has no licence file to carry. ${FIX}`);
   const text = files
     .map((file) => `--- ${file} ---\n\n${readFileSync(join(copy.dir, file), "utf8").trim()}`)
     .join("\n\n");
@@ -247,13 +277,27 @@ function fromStored(p: Bundled): Entry | undefined {
   const stored = field("Version");
   if (p.version && stored !== p.version)
     throw new Error(
-      `the licence text of ${p.name} is stored for ${stored}, the build holds ${p.version}`,
+      `the licence text of ${p.name} is stored for ${stored}, the build holds ${p.version}. ${FIX}`,
     );
   const note = p.version ? "" : ` (licence text of ${stored})`;
   return {
     ...describe(p, field("Licence"), field("Source"), note),
     text: rest.join("\n\n").trim(),
   };
+}
+
+/** The licence comments at the end of mermaid.min.js, as stored when their texts were read. */
+function keptComments(nodeModules: string): string {
+  const bundle = readFileSync(join(nodeModules, "mermaid/dist/mermaid.min.js"), "utf8");
+  const start = bundle.lastIndexOf("/*! Bundled license information:");
+  const kept = start < 0 ? "" : bundle.slice(start, bundle.indexOf("*/", start) + 2);
+  const stored = readFileSync(new URL("bundled-license-information.txt", STORED_LICENCES), "utf8");
+  if (kept.trim() !== stored.trim())
+    throw new Error(
+      `The licence comments at the end of mermaid.min.js differ from ` +
+        `mermaid-licences/bundled-license-information.txt. ${FIX}`,
+    );
+  return kept;
 }
 
 /**
@@ -266,16 +310,19 @@ export function mermaidLicences(nodeModules: string): string {
   const texts = new Map<string, Entry[]>();
   for (const p of bundledPackages(nodeModules)) {
     const entry = fromInstalled(p, copies.get(p.name) ?? []) ?? fromStored(p);
-    if (!entry) throw new Error(`Mermaid's build holds ${p.name}, whose licence text is unknown`);
+    if (!entry)
+      throw new Error(`Mermaid's build holds ${p.name}, whose licence text is unknown. ${FIX}`);
     texts.set(entry.text, [...(texts.get(entry.text) ?? []), entry]);
   }
   const parts = [
     "Licences of the packages in Mermaid's browser build",
     "",
     `mermaid.min.js beside this file is the browser build of Mermaid ${version}. It holds code of`,
-    "the packages below, in the versions its source map names. Mermaid's own licence and notices",
-    "are LICENSE and THIRD_PARTY_NOTICES beside this file. Each package below names its licence",
-    "and the address of its source; where it offers a choice, the licence Pagestone uses.",
+    "the packages below, in the versions its source map names, and of the libraries named in the",
+    "licence comments at the end. Mermaid's own licence and notices are LICENSE and",
+    "THIRD_PARTY_NOTICES beside this file. Each package below names its licence and the address of",
+    "its source; where it offers a choice, the licence Pagestone uses. Where an entry names another",
+    "version for its licence text, the text comes from that version of the same release line.",
     "",
   ];
   for (const [text, entries] of texts) {
@@ -283,5 +330,8 @@ export function mermaidLicences(nodeModules: string): string {
     for (const entry of entries) if (entry.statement) parts.push(entry.statement, "");
     parts.push(text, "");
   }
+  const inlined = readFileSync(new URL("inlined.txt", STORED_LICENCES), "utf8").split("\n\n");
+  parts.push("=".repeat(78), "The licence comments at the end of mermaid.min.js", "=".repeat(78));
+  parts.push("", keptComments(nodeModules), "", inlined.slice(1).join("\n\n").trim(), "");
   return parts.join("\n");
 }

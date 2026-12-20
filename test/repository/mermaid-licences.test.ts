@@ -1,7 +1,7 @@
 // The licences the package carries beside Mermaid's browser build (scripts/mermaid-licences.ts):
 // one entry for each package its source maps name, in the version they name.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -32,14 +32,28 @@ test("the package carries a licence for each package inside Mermaid's build, in 
     const version = p.version || "(version not named in the build)";
     assert.match(text, new RegExp(`^${escape(`${p.name} ${version}`)}, `, "m"), p.name);
   }
+  // the version as the map names it, read here apart from the writer
+  const map = readFileSync(join(nodeModules, "mermaid/dist/mermaid.min.js.map"), "utf8");
+  const elkjs = /\.pnpm\/elkjs@([^/_]+)\//.exec(map)?.[1] ?? "";
   // elkjs, used under the Eclipse Public License, which asks where its source is
-  assert.match(text, /^elkjs \S+, EPL-2\.0 OR GPL-3\.0-or-later, used under EPL-2\.0\b/m);
   assert.match(
     text,
-    /^The source code of elkjs (\S+) is available under EPL-2\.0 at \S+ \(tag \1\)/m,
+    new RegExp(
+      `^elkjs ${escape(elkjs)}, EPL-2\\.0 OR GPL-3\\.0-or-later, used under EPL-2\\.0\\b`,
+      "m",
+    ),
+  );
+  assert.ok(
+    text.includes(`under EPL-2.0 at https://github.com/eclipse-elk/elk (tag v${elkjs})`),
+    "where elkjs's Java source is",
   );
   assert.match(text, /Eclipse Public License - v 2\.0/);
   assert.match(text, /^dompurify \S+, \(MPL-2\.0 OR Apache-2\.0\), used under Apache-2\.0\b/m);
+  // the code DOMPurify's and cytoscape's builds hold, with its licence comments and text
+  assert.match(
+    text,
+    /Ralf S\. Engelschall[\s\S]*Gaetan Renaudeau[\s\S]*Permission is hereby granted/,
+  );
   // licence files only: no script whose name starts with "license"
   assert.doesNotMatch(text, /^--- \S+\.m?js ---$/m);
 });
@@ -60,12 +74,19 @@ function fixture(t: TestContext, sources: string[], files: Record<string, string
     "mermaid/dist/mermaid.min.js.map",
     JSON.stringify({ sources: ["../src/a.ts", ...sources] }),
   );
+  write("mermaid/dist/mermaid.min.js", `code\n${comments}`);
   for (const [path, text] of Object.entries(files)) write(path, text);
   return dir;
 }
 
-const store = (name: string, version: string) =>
-  `../../../node_modules/.pnpm/${name}@${version}/node_modules/${name}/index.js`;
+/** The licence comments the bundle must end with, as stored. */
+const comments = readFileSync(
+  new URL("../../scripts/mermaid-licences/bundled-license-information.txt", import.meta.url),
+  "utf8",
+);
+
+const store = (name: string, version: string, peers = "") =>
+  `../../../node_modules/.pnpm/${name.replace("/", "+")}@${version}${peers}/node_modules/${name}/index.js`;
 const manifest = (name: string, version: string, license: string) =>
   JSON.stringify({ name, version, license });
 
@@ -118,4 +139,37 @@ test("an installed package without a licence file stops the build", (t) => {
 test("a stored licence text of another version stops the build", (t) => {
   const dir = fixture(t, [store("js-yaml", "9.9.9")], {});
   assert.throws(() => mermaidLicences(dir), /js-yaml is stored for \S+, the build holds 9\.9\.9/);
+});
+
+test("a scoped package and two versions of one package each get their entry", (t) => {
+  const dir = fixture(
+    t,
+    [store("@s/a", "1.0.0", "_peer@2.0.0"), store("b", "1.0.0"), store("b", "2.0.0")],
+    {},
+  );
+  assert.deepEqual(bundledPackages(dir), [
+    { name: "@s/a", version: "1.0.0" },
+    { name: "b", version: "1.0.0" },
+    { name: "b", version: "2.0.0" },
+  ]);
+});
+
+test("a package only the build holds takes its stored licence text", (t) => {
+  const dir = fixture(t, [store("fastdom", "1.0.12")], {});
+  assert.match(
+    mermaidLicences(dir),
+    /^fastdom 1\.0\.12, MIT, source: https:\/\/github\.com\/wilsonpage\/fastdom$/m,
+  );
+});
+
+test("changed licence comments at the end of the bundle stop the build", (t) => {
+  const dir = fixture(t, [], {});
+  writeFileSync(
+    join(dir, "mermaid/dist/mermaid.min.js"),
+    `${comments}\n/*! more */`.replace("Koen Bok", "K. B."),
+  );
+  assert.throws(
+    () => mermaidLicences(dir),
+    /licence comments at the end of mermaid\.min\.js differ/,
+  );
 });
