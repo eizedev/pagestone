@@ -404,9 +404,9 @@ waits or runs, the answer has `Retry-After` with the seconds to wait before aski
 The job's id has two names. REST calls it `id`, in the job's status, its address
 `/v1/jobs/<id>` and a webhook's `data`, as REST names the id of the resource an address points to.
 The [MCP tools](mcp.md#the-tools) and the [log](operations.md#lines) call it `jobId`. They have
-no address per job, and their fields stand beside others of other kinds, such as the PDF's `uri`
-in the result of `render_report` or a request's `requestId` on a line. A client that uses both
-maps one name to the other.
+no address per job, so a bare `id` would not say which id it is, such as in the result of
+`render_report` beside the PDF's `uri`, or on a line beside the `requestId`. A client that uses
+both maps one name to the other.
 
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the
