@@ -5,8 +5,8 @@
 # "ghcr" as the npm release waits for its approval: no tag alone puts an image on GHCR. Called by
 # image.yml for the weekly rebuild of the latest release (tags <version>-r<n>, <major>.<minor>,
 # latest; <version> stays the image that was released), in the environment "ghcr-rebuild", which
-# deploys from main only and has no reviewers. The caller checked the image first
-# (image-check.yml). RELEASING.md describes the one-time setup.
+# deploys from main only. The caller checked the image first (image-check.yml). RELEASING.md
+# describes the release and the rebuild.
 name: Image publish
 
 on:
