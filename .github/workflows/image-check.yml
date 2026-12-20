@@ -2,7 +2,9 @@
 # arm64: its own user, the browser's libraries and sandbox, the server, every example, the served
 # schemas and the served docs without a network, and a vulnerability scan. Called by ci.yml for
 # every pull request and push to main, by release.yml for the release tag before it publishes, and
-# by image.yml for the weekly rebuild. Nothing is pushed.
+# by image.yml for the weekly rebuild. Nothing is pushed. image-publish.yml calls it once more with
+# the image it pushed, by digest: then it pulls that image instead of building one, and leaves the
+# scan to image-publish.yml, so the checks hold for the image people pull.
 name: Image check
 
 on:
@@ -16,6 +18,10 @@ on:
         description: Whether critical or high findings with a fix fail the check
         type: boolean
         default: true
+      image:
+        description: A pushed image by digest, <name>@sha256:<digest>, to check instead of a build
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -33,6 +39,8 @@ jobs:
       contents: read
       # the scan's findings go to code scanning
       security-events: write
+      # to pull a pushed image (inputs.image)
+      packages: read
     env:
       # the examples as the folder the command line reads, relative to docker/compose.yaml
       PAGESTONE_REPORTS: ../examples
@@ -50,7 +58,23 @@ jobs:
         # for the growth guard below
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build
+        if: inputs.image == ''
         run: docker compose --file docker/compose.yaml build
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: inputs.image != ''
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Pull the pushed image for this runner's platform
+        # under the name the Compose file and the steps below run, so they check this image
+        if: inputs.image != ''
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          [[ "$IMAGE" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "::error::$IMAGE names no digest"; exit 1; }
+          docker pull "$IMAGE"
+          docker tag "$IMAGE" pagestone
       - name: Runs as its own user, without npm
         run: |
           user=$(docker image inspect --format '{{.Config.User}}' pagestone)
@@ -334,6 +358,8 @@ jobs:
             echo "The SBOM lists $library $version"
           done
       - name: Vulnerability scan
+        # a pushed image is scanned by image-publish.yml once its tags moved
+        if: inputs.image == ''
         uses: ./.github/actions/scan-image
         with:
           image: docker:pagestone
