@@ -9,6 +9,7 @@
 // 1,000 text blocks (45 MB of HTML, past what a report's value limit allows) rendered in about
 // 1 s with a heap of 300 MB, and, with the output cap raised for the measurement, four tables of
 // 32 MiB each, the most a table block makes, in 0.1 s with 280 MB.
+import type { TemplateField } from "./catalogue.ts";
 
 /** The limits one template render is checked against. */
 export interface TemplateLimits {
@@ -81,29 +82,44 @@ export interface TemplatePosition {
   readonly column: number;
 }
 
+/** What a TemplateError knows besides its code and position, with the error's own options. */
+export interface TemplateErrorOptions extends ErrorOptions {
+  /**
+   * The field of the contracts (TEMPLATE_FIELDS) whose variable the template used and the render
+   * did not have. A field's name is no text of the template, so a problem may name it.
+   */
+  readonly field?: TemplateField | undefined;
+}
+
+/** The position as a problem says it, after the message: ` (page.liquid, line 3, column 4)`. */
+export function positionText(position: TemplatePosition | undefined): string {
+  return position === undefined
+    ? ""
+    : ` (${position.file}, line ${String(position.line)}, column ${String(position.column)})`;
+}
+
 /**
  * A template render that failed. The message is Pagestone's own text with the code's meaning and,
  * where known, the template file and position. It holds no value from the data, no text of
- * LiquidJS and no path of the machine. A crash of the worker keeps the worker's error as `cause`,
- * for the operator's log; it never goes into an answer.
+ * LiquidJS and no path of the machine; a missing field's name is kept apart, as `field`. A crash
+ * of the worker keeps the worker's error as `cause`, for the operator's log; it never goes into an
+ * answer.
  */
 export class TemplateError extends Error {
   readonly code: TemplateErrorCode;
   readonly position: TemplatePosition | undefined;
+  readonly field: TemplateField | undefined;
 
   constructor(
     code: TemplateErrorCode,
     message: string,
     position?: TemplatePosition,
-    options?: ErrorOptions,
+    options?: TemplateErrorOptions,
   ) {
-    const where =
-      position === undefined
-        ? ""
-        : ` (${position.file}, line ${String(position.line)}, column ${String(position.column)})`;
-    super(message + where, options);
+    super(message + positionText(position), options);
     this.name = "TemplateError";
     this.code = code;
     this.position = position;
+    this.field = options?.field;
   }
 }

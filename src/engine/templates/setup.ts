@@ -1,7 +1,9 @@
 // What runs inside a template worker: LiquidJS with templates from memory only, the prototypes
 // frozen before the first render, and the output counted while it streams. The worker answers with
-// the HTML or a code and a position, never with a message or stack of LiquidJS, which can hold the
-// source and a path. worker.ts starts it; host.ts runs the worker and ends it at the limits.
+// the HTML or a code, a position and the name of a variable that was missing, never with a message
+// or stack of LiquidJS, which can hold the source and a path. The host keeps that name only when
+// it is a field of the contracts. worker.ts starts it; host.ts runs the worker and ends it at the
+// limits.
 import { parentPort, workerData } from "node:worker_threads";
 import { Liquid } from "liquidjs";
 import { TEMPLATE_FILTERS } from "./filters.ts";
@@ -18,7 +20,11 @@ export interface WorkerJob {
 /** What the worker answers. */
 type WorkerAnswer =
   | { readonly html: string }
-  | { readonly code: TemplateErrorCode; readonly position?: TemplatePosition };
+  | {
+      readonly code: TemplateErrorCode;
+      readonly position?: TemplatePosition;
+      readonly variable?: string;
+    };
 
 /**
  * The engine for one render. `templates` is the only source of templates: LiquidJS then reads no
@@ -51,6 +57,8 @@ interface LiquidLike {
   readonly name?: unknown;
   readonly message?: unknown;
   readonly originalError?: unknown;
+  /** The variable LiquidJS did not find, with strictVariables. */
+  readonly variableName?: unknown;
   readonly token?: { readonly file?: unknown; getPosition?: () => [number, number] };
 }
 
@@ -114,9 +122,14 @@ function render(liquid: Liquid, job: WorkerJob, answer: (message: WorkerAnswer) 
   const fail = (error: unknown) => {
     const errors = chain(error);
     const where = position(errors, job);
-    finish(
-      where === undefined ? { code: codeOf(errors) } : { code: codeOf(errors), position: where },
-    );
+    const variable = errors
+      .map(({ variableName }) => variableName)
+      .find((name) => name !== undefined);
+    finish({
+      code: codeOf(errors),
+      ...(where !== undefined && { position: where }),
+      ...(typeof variable === "string" && { variable }),
+    });
   };
   let stream: NodeJS.ReadableStream;
   try {

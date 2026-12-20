@@ -9,7 +9,10 @@ export interface JobSettings {
   readonly timeoutMs: number;
   /** How long a finished job and its PDF are kept, from the moment it finished. */
   readonly ttlMs: number;
-  /** The folder of the PDFs, absolute; empty for one under the system's temporary folder. */
+  /**
+   * The folder of the PDFs, made absolute by the check; empty for one under the system's temporary
+   * folder.
+   */
   readonly dir: string;
   /** Jobs that wait for a place to render. */
   readonly maxQueued: number;

@@ -466,7 +466,7 @@
         },
         "dir": {
           "type": "string",
-          "description": "The setting jobs.dir; the environment variable PAGESTONE_JOBS_DIR wins over it. The absolute path of a folder; without it, a new folder under the system's temporary folder at each start."
+          "description": "The setting jobs.dir; the environment variable PAGESTONE_JOBS_DIR wins over it. The path of a folder; without it, a new folder under the system's temporary folder at each start. A relative path counts from the folder of this file."
         },
         "maxQueued": {
           "type": "integer",
@@ -657,9 +657,9 @@
         },
         "keyFiles": {
           "type": "array",
-          "description": "The setting webhooks.keyFiles; the environment variable PAGESTONE_WEBHOOKS_KEY_FILES wins over it. The variable separates them as PATH does.",
+          "description": "The setting webhooks.keyFiles; the environment variable PAGESTONE_WEBHOOKS_KEY_FILES wins over it. The variable separates them as PATH does. A relative path counts from the folder of this file.",
           "maxItems": 4,
-          "items": { "type": "string", "description": "An absolute path." },
+          "items": { "type": "string", "description": "A path." },
           "default": []
         },
         "allowedHosts": {
@@ -734,12 +734,12 @@
         },
         "icon": {
           "type": ["string", "null"],
-          "description": "The setting branding.icon; the environment variable PAGESTONE_BRANDING_ICON wins over it. The path of a PNG file, not read yet; \"none\" or null for none.",
+          "description": "The setting branding.icon; the environment variable PAGESTONE_BRANDING_ICON wins over it. The path of a PNG file, not read yet; \"none\" or null for none. A relative path counts from the folder of this file.",
           "maxLength": 2000
         },
         "logo": {
           "type": ["string", "null"],
-          "description": "The setting branding.logo; the environment variable PAGESTONE_BRANDING_LOGO wins over it. The path of a PNG or JPEG file; \"none\" or null for none.",
+          "description": "The setting branding.logo; the environment variable PAGESTONE_BRANDING_LOGO wins over it. The path of a PNG or JPEG file; \"none\" or null for none. A relative path counts from the folder of this file.",
           "maxLength": 2000
         },
         "support": {
@@ -806,7 +806,7 @@
       "properties": {
         "dir": {
           "type": "string",
-          "description": "The setting templates.dir; the environment variable PAGESTONE_TEMPLATES_DIR wins over it. The absolute path of a folder; without it, none: only the built-in templates."
+          "description": "The setting templates.dir; the environment variable PAGESTONE_TEMPLATES_DIR wins over it. The path of a folder; without it, none: only the built-in templates. A relative path counts from the folder of this file."
         }
       }
     }

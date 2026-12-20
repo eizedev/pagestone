@@ -8,7 +8,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 import {
-  DEFAULT_BRANDING,
   type ChromiumEngine,
   type PdfJob,
   type RenderRequest,
@@ -86,7 +85,7 @@ export function rendererOf(
   engine: FakeEngine;
 } {
   const slots = new Slots({ count: 1, waitList: 4, waitPerCaller: 2 });
-  return { engine, settings, branding: DEFAULT_BRANDING, slots, times: new RenderTimes() };
+  return { engine, settings, slots, times: new RenderTimes() };
 }
 
 /**

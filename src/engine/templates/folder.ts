@@ -19,7 +19,7 @@ import {
   type TemplateField,
 } from "./catalogue.ts";
 import { runTemplate } from "./host.ts";
-import { TEMPLATE_LIMITS, TemplateError } from "./limits.ts";
+import { positionText, TEMPLATE_LIMITS, TemplateError } from "./limits.ts";
 
 /** The limits of what is read from templates.dir, each checked before what it counts is read. */
 export const TEMPLATE_FOLDER_LIMITS = Object.freeze({
@@ -277,6 +277,22 @@ function trialData(fields: Template["fields"], bare: boolean): Record<string, un
 }
 
 /**
+ * Why a trial render failed: the field of the contracts the template used without having it, by
+ * what its contract says of the field, or else the error's own message.
+ */
+function trialProblem(error: TemplateError, fields: Template["fields"]): string {
+  const { field } = error;
+  const need = field === undefined ? undefined : fields[field];
+  // a required field is in every trial, so only an optional or a missing one can be the cause
+  if (field === undefined || need === "required") return error.message;
+  const why =
+    need === "optional"
+      ? `The template uses the optional field ${field} outside an {% if %}, and a report may leave it out.`
+      : `The template uses the field ${field}, which its contract does not name: add it to fields in template.json.`;
+  return why + positionText(error.position);
+}
+
+/**
  * Renders the template in its worker, within its limits, with TRIAL and once more bare: a Liquid
  * error, a partial or a variable that does not exist stops the start, not the first report. A path
  * only longer content takes, such as a second section, is left to the render.
@@ -290,15 +306,16 @@ async function tried(template: Template, name: string): Promise<void> {
       // anything else is a programmer error of the job, such as limits that cannot hold
       if (!(error instanceof TemplateError)) throw error;
       const at = shownAt(name, error.position?.file ?? entry);
-      throw new TemplateFolderError(at, `A trial render failed: ${error.message}`);
+      throw new TemplateFolderError(at, `A trial render failed: ${trialProblem(error, fields)}`);
     }
   }
 }
 
 /**
- * The built-in templates and the operator's from the folder `dir`, an absolute path; only the
- * built-in ones for "". Throws a TemplateFolderError for the first problem: a folder that cannot
- * be used, a template that is not well-formed or over a limit, or one with a built-in one's name.
+ * The built-in templates and the operator's from the folder `dir`, absolute or from the working
+ * folder; only the built-in ones for "". Throws a TemplateFolderError for the first problem: a
+ * folder that cannot be used, a template that is not well-formed or over a limit, or one with a
+ * built-in one's name.
  */
 export async function readTemplateFolder(dir: string): Promise<Catalogue> {
   const builtin = builtinTemplates();

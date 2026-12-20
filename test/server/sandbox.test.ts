@@ -7,10 +7,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { newToken, tokenHash } from "../../src/engine/index.ts";
+import { newToken, settingsFromEnvironment, tokenHash } from "../../src/engine/index.ts";
+import { openServer } from "../../src/server/open.ts";
 import { startServer } from "../../src/server/start.ts";
 import { warnOpenSetuid } from "../../src/server/sandbox.ts";
 import type { Log } from "../../src/server/log.ts";
+import { settingsOf } from "../engine/settings/helpers.ts";
 import { fakeEngine, linesOf, started } from "./helpers.ts";
 
 const JSON_LOG = { PAGESTONE_LOG_FORMAT: "json" };
@@ -217,4 +219,18 @@ test("the warning of an open server at setuid repeats until the server stops", a
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.equal(events.length, written, "no warning once it stopped");
   assert.ok(events.every((event) => event === "open_setuid"));
+});
+
+test("the refusal of an open, lowered sandbox links the docs of the settings' branding", () => {
+  const env = { ...OPEN, PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true" };
+  const own = settingsOf(
+    settingsFromEnvironment({ ...env, PAGESTONE_BRANDING_DOCS_URL: "https://docs.example/" }),
+  );
+  assert.match(openServer(own, false).docs ?? "", /^https:\/\/docs\.example\//);
+  const off = settingsOf(settingsFromEnvironment({ ...env, PAGESTONE_BRANDING_DOCS_URL: "none" }));
+  const refused = openServer(off, false);
+  assert.equal(typeof refused.problem, "string");
+  assert.equal(refused.docs, undefined);
+  // signed in, the same server starts
+  assert.equal(openServer(own, true).problem, undefined);
 });

@@ -6,7 +6,7 @@
 // its start and again every hour, so the choice stays in the log. Webhooks on such a server stay
 // refused (webhooks/start.ts). Once the browser started, a server at the level setuid warns of a
 // missing filter (readiness.ts).
-import { docsLink, sitePage, type Branding, type Settings } from "../engine/index.ts";
+import { docsLink, sitePage, type Settings } from "../engine/index.ts";
 import type { Log } from "./log.ts";
 
 /** How often a server open to anyone with a lowered sandbox repeats its warning: every hour. */
@@ -32,7 +32,6 @@ const openSetuid = (settings: Settings, reach: string | undefined): reach is str
  */
 export function openSandboxProblem(
   settings: Settings,
-  branding: Branding,
   { reach }: { reach: string | undefined },
 ): { message: string; docs: string | undefined } | undefined {
   if (!openSetuid(settings, reach) || settings.server.allowUnauthenticatedSetuid) return undefined;
@@ -41,7 +40,7 @@ export function openSandboxProblem(
     "seccomp-bpf filter. Set auth.tokens or auth.issuers; listen on 127.0.0.1 without " +
     "server.publicUrl and server.allowedHosts, only where no proxy or other machine reaches it " +
     "(a proxy on this machine is not detected); or set server.allowUnauthenticatedSetuid to true.";
-  return { message, docs: docsLink(branding, sitePage(HOST_DOCS)) };
+  return { message, docs: docsLink(settings.branding, sitePage(HOST_DOCS)) };
 }
 
 /**

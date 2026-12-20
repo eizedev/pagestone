@@ -198,7 +198,7 @@ function toJobs(problem: Problem, headers?: Readonly<Record<string, string>>): H
 
 /** The problem of a render past its limit, with the way to render it anyway. */
 function tooSlow(error: JobTimeoutError, routes: Routes): HttpProblem {
-  return toJobs(problemOfError(error, routes.branding));
+  return toJobs(problemOfError(error, routes.settings.branding));
 }
 
 /** A render the server has no room or no time for, with the way to render it anyway. */
@@ -378,7 +378,7 @@ export async function handle(
     }
     const headers: Record<string, string> =
       error instanceof HttpProblem ? { ...error.headers } : {};
-    const problem = problemOfError(error, routes.branding);
+    const problem = problemOfError(error, routes.settings.branding);
     noteProblem(said, problem, error);
     said.warnings = warningCodes(problem.warnings);
     // a target that is no path reached no route and named none

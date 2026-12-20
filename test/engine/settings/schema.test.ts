@@ -44,7 +44,7 @@ function expectedOf(setting: (typeof SETTINGS)[number]): object {
         maxItems: setting.max,
         items: {
           type: "string",
-          description: setting.of === "path" ? "An absolute path." : "A host name.",
+          description: setting.of === "path" ? "A path." : "A host name.",
         },
         default: [],
       };

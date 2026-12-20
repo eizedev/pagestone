@@ -81,10 +81,21 @@ const CASES: [string, TemplateFiles, string, RegExp][] = [
     /trial render failed: The template is no valid Liquid/,
   ],
   [
-    "an optional title printed without an if",
-    { q: quarterly({ "quarterly.liquid": "{{ title }}" }) },
+    "an optional title printed without an if, named",
+    { q: quarterly({ "quarterly.liquid": "x\n{{ title }}" }) },
     "q/quarterly.liquid",
-    /trial render failed: The template failed while rendering/,
+    /^A trial render failed: The template uses the optional field title outside an \{% if %\}, and a report may leave it out\. \(quarterly\.liquid, line 2, column 4\)$/,
+  ],
+  [
+    "a field its contract does not name, named",
+    {
+      q: quarterly({
+        "template.json": manifest({ fields: { sections: "required", stylesheet: "required" } }),
+        "quarterly.liquid": "{{ lang | upcase }}",
+      }),
+    },
+    "q/quarterly.liquid",
+    /trial render failed: The template uses the field lang, which its contract does not name/,
   ],
   [
     "a section's title printed without an if",

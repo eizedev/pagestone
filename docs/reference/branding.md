@@ -39,8 +39,9 @@ outside ASCII are left out. A name with no ASCII character left gives the `User-
 
 The [REST server](rest-api.md#starting-the-server) reads the logo's file once when it starts, and
 `render` and `validate` read it before the request, whether the request has a cover or not. A
-relative path is read from the working folder of the command or the server. Each reads it the same
-way and refuses the same files with the code `branding-invalid`:
+relative path counts from the configuration file's folder, or in a variable from the working folder
+([configuration](configuration.md#where-the-settings-come-from)). Each reads the file the same way
+and refuses the same files with the code `branding-invalid`:
 
 - a file that cannot be read as a regular file
 - a file that is no PNG or JPEG

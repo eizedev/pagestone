@@ -1,11 +1,13 @@
 // The command line reads the operator's settings as the server does: the file of --config or
 // PAGESTONE_CONFIG, then the PAGESTONE_LIMITS_ variables, which win. A wrong setting is wrong usage
-// and lists every problem, as text or as JSON. render.namesInProblems reaches the problems.
+// and lists every problem, as text or as JSON. render.namesInProblems reaches the problems, and
+// a relative path in the file counts from its folder.
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
+import { PNG } from "../engine/blocks/helpers.ts";
 import { pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
 
 let work: ReturnType<typeof scratch>;
@@ -110,4 +112,20 @@ test("render.namesInProblems in the file names the column and the data set of a 
   );
   const off = await pagestone(["validate"], { stdin: request });
   assert.ok(!off.stderr.includes("Nm4wQe"), off.stderr);
+});
+
+test("a relative path in the file counts from the file's folder, whatever the working folder", async () => {
+  const folder = join(work.dir, "operator");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "own-logo.png"), Buffer.from(PNG, "base64"));
+  writeFileSync(join(folder, "c.json"), JSON.stringify({ branding: { logo: "own-logo.png" } }));
+  // a cover without a logo of its own shows the operator's
+  const cover = { type: "cover", title: "Services" };
+  const request = {
+    schemaVersion: 1,
+    report: { schemaVersion: 1, sections: [{ blocks: [cover] }] },
+  };
+  const args = ["validate", "-", "--config", join("operator", "c.json"), "--json"];
+  const result = await pagestone(args, { stdin: JSON.stringify(request), cwd: work.dir });
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
 });

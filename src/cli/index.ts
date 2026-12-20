@@ -252,7 +252,7 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
     if (settings.browser.autoInstall || given["auto-install"] === true) {
       await ensureBrowser(io, { name: shown.name, autoInstall: true, canAsk: false });
     }
-    return serveMcp(given.output, io, { branding: settings.branding, settings });
+    return serveMcp(given.output, io, settings);
   }
   return runRequest(command, { values, positionals }, io, shown);
 }
@@ -288,13 +288,11 @@ async function runRequest(
     },
   };
   const settings = await commandSettings(given.config, io.env, shown);
-  const { branding, name } = shown;
-  if (command === "validate") return validate(request, flags, io, { branding, settings });
+  if (command === "validate") return validate(request, flags, io, settings);
   const autoInstall = settings.browser.autoInstall || given["auto-install"] === true;
   return render(request, { ...flags, output: given.output, autoInstall }, io, {
-    branding,
     settings,
-    name,
+    name: shown.name,
   });
 }
 

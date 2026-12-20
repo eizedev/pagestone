@@ -14,7 +14,7 @@ const CSP = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ance
 
 /** The page for a visitor of `routes`' server who reached it at `message`'s address. */
 function pageOf(message: IncomingMessage, routes: Routes): string {
-  const { name } = routes.branding;
+  const { name } = routes.settings.branding;
   const base = baseOf(message, routes.settings.server);
   const endpoint = `${base}${MCP_PATH}`;
   // the links keep the visitor's scheme and host, under the path a proxy serves the server at
