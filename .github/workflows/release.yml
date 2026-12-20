@@ -8,9 +8,9 @@
 #
 # The jobs:
 # - "build" has no publishing right. It checks the tag, waits for the green CI run of the tagged
-#   commit, then builds, packs and installs the package in a clean folder (scripts/stage-package.ts).
-#   It runs no lint, types or tests of its own: the green CI run it waits for ran them on the same
-#   commit, with the print browser the tests need.
+#   commit, then builds, packs and installs the package in a clean folder
+#   (scripts/stage-package.ts). It runs no lint, types or tests of its own: the green CI run it
+#   waits for ran them on the same commit, with the print browser the tests need.
 # - "publish" gets the OIDC token. It installs only npm itself, from a tarball whose integrity is
 #   committed here, and stages the tarball "build" made, after checking its integrity.
 # - "image-check" and "image" publish the container image of the same tag on GHCR once "build"
