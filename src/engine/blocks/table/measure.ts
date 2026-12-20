@@ -56,8 +56,10 @@ export interface MeasuredText extends CellStyle {
 export function textNeed({ text, wraps, ...style }: MeasuredText): ColumnNeed {
   const most = figures(text, style);
   if (!wraps) return { least: most, most };
-  const words = text.split(/\s+|(?<=-)/u);
-  return { least: Math.max(0, ...words.map((word) => figures(word, style))), most };
+  // a loop, not a spread into Math.max: a cell may hold more words than a call takes arguments
+  let least = 0;
+  for (const word of text.split(/\s+|(?<=-)/u)) least = Math.max(least, figures(word, style));
+  return { least, most };
 }
 
 /** What a column needs for all of these: the most of each. */

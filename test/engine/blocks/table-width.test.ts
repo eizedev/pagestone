@@ -91,6 +91,15 @@ suite("columns as their cells print", () => {
   });
 });
 
+suite("a cell of many words", () => {
+  test("is measured, however many words it has", () => {
+    // more words than a function call takes arguments: a spread of them overflowed the stack
+    const words = jsonReader.read(JSON.stringify([{ note: "a ".repeat(300_000) }]));
+    const html = render({ type: "table", data: "words" }, words);
+    assert.match(html, /<col style="width: 100\.00%">/);
+  });
+});
+
 suite("the total row", () => {
   test("a total wider than its column's cells keeps its room", () => {
     const data = jsonReader.read(
