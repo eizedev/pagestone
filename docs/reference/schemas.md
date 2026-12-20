@@ -210,7 +210,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `maxDepth` | the document nests deeper than the limit below; it is not checked further |
 | `unicode` | the document holds text that is not well-formed Unicode; it is not checked further |
 | `number` | the document holds a number that is not finite, such as `1e999`; it is not checked further |
-| `maxSize` | a list, a text or an object is larger than any field of the schemas allows, also inside a pivot's `view`; the message names the limit, and it is not checked further |
+| `maxSize` | a list, a text or an object is larger than the [limits](#limits) allow anywhere, also inside a pivot's `view`; the message names the limit. It is not checked further |
 | `maxValues` | the document holds more values than the limit below; it is not checked further |
 | `fieldName` | a field name is longer than the name limit or holds a control or formatting character; it is not checked further |
 | `aliasMissing` | a token's alias points to a token that does not exist |

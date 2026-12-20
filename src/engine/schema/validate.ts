@@ -73,6 +73,13 @@ const DATA_CONTENT = /^\/data\/\d+\/content$/;
 const BLOCK_CONTENT =
   /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?(?:\/logo)?\/content$/;
 
+/**
+ * Where a report holds a pivot's view, in a report or in a request's report, also of a block in a
+ * column of a columns block. Only a pivot has a `view`; the schema leaves its content open.
+ */
+const PIVOT_VIEW =
+  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?\/view(?:\/|$)/;
+
 /** A field name no schema has: with a control or formatting character, such as a line break. */
 const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 
@@ -81,8 +88,7 @@ const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
  * on it: it nests deeper than LIMITS.depth; holds text that is not well-formed Unicode or a number
  * that is not finite (JSON.parse reads `1e999` as Infinity); holds more than LIMITS.values values,
  * or a list, a text or an object larger than any schema allows, except a data set's or a block's
- * content;
- * or a field name no schema has. Field names are checked before they become part of a path, so an
+ * content, each with its limit in the message; or a field name no schema has. Field names are checked before they become part of a path, so an
  * error never echoes a long or control-laden name. Walked without recursion, so no input
  * overflows the stack.
  */
@@ -93,7 +99,7 @@ function unreadable(document: unknown, file: SchemaFile): SchemaError | undefine
     const [value, depth, path] = item;
     if (++count > LIMITS.values) return UNREADABLE.values;
     const refused = unreadableValue(value, depth, textBound(file, path));
-    if (refused !== undefined) return located(refused, path);
+    if (refused !== undefined) return withViewHint(refused, path);
     if (typeof value !== "object" || value === null) continue;
     for (const [key, inner] of Object.entries(value)) {
       if (!key.isWellFormed()) return { ...UNREADABLE.unicode, path };
@@ -107,7 +113,7 @@ function unreadable(document: unknown, file: SchemaFile): SchemaError | undefine
 }
 
 /** A pre-check error at `path`, with the hint for a pivot's view where it lies in one. */
-function located(refused: SchemaError, path: string): SchemaError {
+function withViewHint(refused: SchemaError, path: string): SchemaError {
   const inView = refused.code === "maxSize" && PIVOT_VIEW.test(path);
   return { ...refused, path, ...(inView ? { hint: SMALLER_IN_VIEW } : {}) };
 }
@@ -138,19 +144,15 @@ function unreadableValue(value: unknown, depth: number, bound: number): SchemaEr
 type Unreadable =
   "depth" | "unicode" | "number" | "list" | "object" | "text" | "values" | "name" | "errors";
 
-/** What to do about a part larger than any schema allows (`maxSize`). */
-const SMALLER = "Send a smaller part. The limits of the schemas hold for every part of a document.";
+/** What to do about a part larger than any part of a document may be (`maxSize`). */
+const SMALLER = "Send a smaller part.";
 
 /**
- * The hint of `maxSize` inside a pivot's `view`: the schema leaves the view open, so the limit is
- * the report's, not one of the view's own.
+ * The hint of `maxSize` inside a pivot's `view`: the schema leaves the view open, and pivotkit
+ * allows more, so a caller does not expect the document's limit there.
  */
 const SMALLER_IN_VIEW =
-  "The report's limits hold inside a pivot's view too, such as for the items of a filter. Send a smaller part.";
-
-/** Where a report holds a block's pivotkit view, also of a block in a column of a columns block. */
-const PIVOT_VIEW =
-  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?\/view(?:\/|$)/;
+  "This limit holds inside a pivot's view too, such as for the items of a filter. Send a smaller part.";
 
 /** The errors of a document too large, too deep or too broken to check; text-scan.ts shares them. */
 export const UNREADABLE: Readonly<Record<Unreadable, Readonly<SchemaError>>> = {
@@ -179,21 +181,21 @@ export const UNREADABLE: Readonly<Record<Unreadable, Readonly<SchemaError>>> = {
     path: "",
     schemaPath: "",
     code: "maxSize",
-    message: `Is a list of more than ${String(LARGEST.list)} items, which no list of the schemas allows.`,
+    message: `Is a list of more than ${String(LARGEST.list)} items, the most any list in a document may hold.`,
     hint: SMALLER,
   },
   object: {
     path: "",
     schemaPath: "",
     code: "maxSize",
-    message: `Is an object of more than ${String(LARGEST.fields)} fields, which no object of the schemas allows.`,
+    message: `Is an object of more than ${String(LARGEST.fields)} fields, the most any object in a document may hold.`,
     hint: SMALLER,
   },
   text: {
     path: "",
     schemaPath: "",
     code: "maxSize",
-    message: `Is a text of more than ${String(LARGEST.text)} UTF-16 units, which no text of the schemas allows.`,
+    message: `Is a text of more than ${String(LARGEST.text)} UTF-16 units, the most any text in a document may hold.`,
     hint: SMALLER,
   },
   values: {
