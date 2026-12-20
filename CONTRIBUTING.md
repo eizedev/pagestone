@@ -246,6 +246,8 @@ comment on each job there says what it checks. This list says what each job mean
 ## Dependencies
 
 - Check the licence of every library you add. It must be permissive and free for companies.
+  One exception is deliberate: `elkjs` inside Mermaid's browser build, under EPL-2.0
+  ([decision 0013](docs/decisions/0013-elkjs-licence-exception.md)).
 - Check that it is maintained: its last release, whether its repository is archived, whether npm
   marks it deprecated, and whether a successor is announced.
 - Pin it to an exact version ([AGENTS.md](AGENTS.md#hard-rules)); `npm install` does that with the
