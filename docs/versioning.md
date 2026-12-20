@@ -51,8 +51,8 @@ or gives a different meaning, without a change on the caller's side. Adding some
 an optional field, a route or a flag, is not breaking.
 
 - **The REST API under `/v1`**: its routes, methods, status codes, the bodies and headers of its
-  answers, such as `Location`, `Retry-After`, `X-Request-Id` and `Report-Warnings`, and the OpenAPI
-  document. From 1.0.0 on, a break of the API needs a new path, `/v2`. The health routes `/healthz`
+  answers that the OpenAPI document lists, such as `Location`, `Retry-After`, `X-Request-Id`,
+  `Report-Warnings` and `Report-Warnings-Count`, and the OpenAPI document itself. From 1.0.0 on, a break of the API needs a new path, `/v2`. The health routes `/healthz`
   and `/readyz` and their answers count too.
 - **Webhooks**: the `Webhook-Url` header, the [message](reference/webhooks.md#the-message) with its
   types and fields, and its [signature](reference/webhooks.md#verifying-a-webhook): its headers, its
@@ -61,8 +61,9 @@ an optional field, a route or a flag, is not breaking.
   level, and the names of the fields they carry; the [problems](reference/problems.md) page lists
   them. A code keeps the exit code it leads to on the command line, and the `status` of
   the RFC 9457 Problem Details answer it leads to over REST. The codes of validation come inside
-  the `errors` of `request-invalid`; the [schemas](reference/schemas.md#errors) page lists them. Match on `code` and `path`, not on the text or on
-  `schemaPath`, which points into a schema file and changes when a schema is rearranged. A new code
+  the `errors` of `request-invalid`; the [schemas](reference/schemas.md#errors) page lists them.
+  Match on `code` and `path`, not on the text or on `schemaPath`, which points into a schema file
+  and changes when a schema is rearranged. A new code
   for a new kind of failure is no break. Renaming or removing a code, changing its exit code or
   status, or giving a failure a new code in place of its old one, such as `maxSize` for
   `maxLength`, is one. A new warning is no break either, though a render that

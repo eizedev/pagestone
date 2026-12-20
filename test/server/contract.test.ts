@@ -204,7 +204,7 @@ test("lists every status it answers with a problem as Problem Details", () => {
   }
 });
 
-test("declares X-Request-Id on every answer, which the answers above then must carry", () => {
+test("declares X-Request-Id on every answer of the document", () => {
   for (const [path, operations] of Object.entries(document.paths)) {
     for (const [method, { responses }] of Object.entries(operations)) {
       for (const [status, answer] of Object.entries(responses)) {
