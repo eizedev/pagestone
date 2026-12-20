@@ -48,7 +48,7 @@ function issuerProblem(issuer: unknown): string | undefined {
     return "has an issuer that is no absolute address.";
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") {
-    return "has an issuer that is no https address.";
+    return "has an issuer that is no http or https address.";
   }
   if (url.username !== "" || url.password !== "" || url.search !== "" || url.hash !== "") {
     return "has an issuer with a user name, a password, a query or a fragment.";

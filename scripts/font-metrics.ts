@@ -11,7 +11,6 @@
 // a fraction of a character, and the layout leaves more room than that.
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { format, resolveConfig } from "prettier";
 import {
@@ -212,8 +211,7 @@ export async function generateSymbols(): Promise<string> {
   return formatted(lines, GENERATED_SYMBOLS);
 }
 
-// run as a script, not imported by the test
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   await writeFile(new URL(GENERATED, root), await generate());
   await writeFile(new URL(GENERATED_SYMBOLS, root), await generateSymbols());
   console.log(`wrote ${GENERATED} and ${GENERATED_SYMBOLS}`);

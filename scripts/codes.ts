@@ -4,7 +4,6 @@
 // test/engine/codes.test.ts fails until the committed page is what this writes: run
 // `npm run codes` after a change to a code.
 import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { CODE_AREAS, CODES, type CodeArea, type CodeEntry } from "../src/engine/codes/index.ts";
 
 export const PAGE = new URL("../docs/reference/problems.md", import.meta.url);
@@ -61,7 +60,6 @@ export function pageWith(page: string): string {
   return `${page.slice(0, from + START.length)}\n\n${codesText()}\n\n${page.slice(end)}`;
 }
 
-// run as a script (npm run codes), not when the test imports it
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   writeFileSync(PAGE, pageWith(readFileSync(PAGE, "utf8")));
 }

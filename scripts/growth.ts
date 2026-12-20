@@ -34,7 +34,7 @@
 // duplication: they repeat their setup on purpose, so each case reads alone. jscpd 5 is a native
 // program, installed as a pinned package per platform. CONTRIBUTING.md says what to do when a
 // guard fails, and AGENTS.md how far a pull request may raise a limit on its own.
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   docsPages,
@@ -327,9 +327,7 @@ async function main(argv: string[]): Promise<number> {
   return failed ? 1 : 0;
 }
 
-// whether Node was started with this file; import.meta.main needs Node 24.2, engines allows 24.0
-const started = process.argv[1];
-if (started && realpathSync(started) === realpathSync(fileURLToPath(import.meta.url))) {
+if (import.meta.main) {
   try {
     process.exitCode = await main(process.argv.slice(2));
   } catch (error) {

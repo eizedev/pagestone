@@ -3,7 +3,6 @@
 // of token names. Run it with `npm run tokens` after a change to the tokens.
 // test/engine/tokens.test.ts fails while the files are stale.
 import { readFile, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
 import { cssName, cssValue, cssValues, tokensToCss } from "../src/engine/tokens/css.ts";
 import { resolveTokens, type TokenGroup } from "../src/engine/tokens/dtcg.ts";
@@ -89,8 +88,7 @@ export async function generate(): Promise<Record<keyof typeof GENERATED, string>
   };
 }
 
-// run as a script, not imported by the test
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const files = await generate();
   for (const [kind, path] of Object.entries(GENERATED)) {
     await writeFile(new URL(path, root), files[kind as keyof typeof GENERATED]);

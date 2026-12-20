@@ -111,6 +111,4 @@ export function buildPackage(): void {
   writeManifests();
 }
 
-// Run as a script, not when another script imports it (scripts/doc-images.ts says why not
-// import.meta.main).
-if (process.argv[1] === fileURLToPath(import.meta.url)) buildPackage();
+if (import.meta.main) buildPackage();

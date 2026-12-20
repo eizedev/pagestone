@@ -45,7 +45,10 @@ export interface PrintBudget {
    * pages before the cap refused them, where the rows alone fill at least 486.
    */
   readonly pages: number;
-  /** The most images the report places. Not measured yet; each image has its size limits besides. */
+  /**
+   * The most images the report places; each image has its size limits besides. The default was
+   * not measured; its ceiling was (settings/ceilings.ts).
+   */
   readonly images: number;
   /**
    * The most pixels of all images the report places, width times height of each, read from each
@@ -82,9 +85,9 @@ export interface PrintBudget {
   readonly chartValues: number;
   /**
    * The most drawing cost of all SVG blocks together, in the unit of svg/limits.ts: an element
-   * drawn once, more for a filter, a mask or a pattern. Not measured in the container yet: one
-   * drawing at its own limit of 50,000 took Chromium about 0.2 GB to print on a laptop, so two
-   * such fit the slot of a job.
+   * drawn once, more for a filter, a mask or a pattern. One drawing at its own limit of 50,000
+   * took Chromium about 0.2 GB to print on a laptop, so two such fit the slot of a job; in the
+   * container, the ceiling's measurement took about 190 MiB a drawing (settings/ceilings.ts).
    */
   readonly drawingCost: number;
   /**
