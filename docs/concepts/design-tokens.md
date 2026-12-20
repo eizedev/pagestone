@@ -40,7 +40,7 @@ Pagestone understands these types:
 | --- | --- |
 | `color` | an sRGB colour: `colorSpace` `srgb`, three `components` from 0 to 1, an optional `alpha`, which [charts](charts.md#design) and [diagrams](diagrams.md#the-design) refuse below 1 |
 | `dimension` | a `value` and a `unit`: `px`, `rem`, `pt` or `mm`, at most 14400 `pt` (5080 `mm`) either way, the largest PDF page side ([limits](../reference/schemas.md#limits)) |
-| `fontFamily` | a font name, or a list of names from first choice to fallback |
+| `fontFamily` | a font name, or a list of names from first choice to fallback; a first name other than `Inter` or `JetBrains Mono` warns ([fonts](templates.md#fonts)) |
 | `fontWeight` | a number from 1 to 1000 |
 | `number` | a number from -1000 to 1000, such as a line height ([limits](../reference/schemas.md#limits)) |
 
@@ -98,6 +98,7 @@ the other tokens of its side.
 | The page, the type and the logo have a size. | `page.width`, `page.height`, the `font.size`, `font.line-height` and `logo` tokens above zero | `tokenRange` |
 | Distances are not negative. | the `page.margin`, `space` and `border` tokens zero or more | `tokenRange` |
 | These tokens keep their type. | the tokens above are `dimension`s, `font.line-height` tokens `number`s | `typeMismatch` |
+| No two tokens make one CSS property ([in a template](#in-a-template)). A token of the design changes a default token only at that token's own path. | every token of the design, against the design and the default design | `cssNameClash` |
 
 Lengths compare across units: 72 `pt` or 25.4 `mm` to the inch, 96 `px`, and a `rem` as 16 `px`.
 The margins are checked against the page as the design sets it, upright: a landscape template turns
