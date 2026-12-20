@@ -12,11 +12,12 @@ Source: [#642](https://github.com/eizedev/pagestone/issues/642), built in
 
 ## Context and Problem Statement
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md#dependencies) asks that every library is permissive and
-free for companies. Pagestone carries Mermaid's browser build, and that one file holds code of
-about 70 packages. One of them, `elkjs`, draws Mermaid's ELK layout. It is offered under EPL-2.0 or
-GPL-3.0-or-later. Both are copyleft: free for companies, but not permissive. EPL-2.0 is weak
-copyleft: whoever passes the compiled code on must carry its licence and say where its source is.
+[CONTRIBUTING.md](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#dependencies)
+asks that every library is permissive and free for companies. Pagestone carries Mermaid's browser
+build, and that one file holds code of about 70 packages. One of them, `elkjs`, draws Mermaid's ELK
+layout. It is offered under EPL-2.0 or GPL-3.0-or-later. Both are copyleft: free for companies, but
+not permissive. EPL-2.0 is weak copyleft: whoever passes the compiled code on must carry its
+licence and say where its source is.
 
 ## Considered Options
 
