@@ -167,7 +167,9 @@ No result repeats a value of the request: the errors name places and rules, as t
 ## The PDF
 
 `render_report`, and `get_job` for a job that succeeded, return the PDF's address `uri`, a
-file name `name`, its size `bytes` and, over HTTP, `expiresAt`. For a client of the 2025-06-18
+file name `name`, its size `bytes` and, over HTTP, `expiresAt`. `render_report` returns them at the
+top of its result. `get_job` returns them in its `result`, beside the job's status, as the REST job
+status does. For a client of the 2025-06-18
 revision or later, the result also holds a `resource_link`, which the client shows or opens for
 the user.
 

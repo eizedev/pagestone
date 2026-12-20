@@ -21,7 +21,8 @@ import type { Sent } from "../body.ts";
 import type { Problem } from "../problem.ts";
 
 /** Where a job is: waiting for a place, rendering, or finished in one of three ways. */
-export type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+import type { JobState } from "../../engine/index.ts";
+export type { JobState };
 
 /**
  * Where a job's webhook is (#36): waiting to be sent, delivered, failed for good, or skipped,

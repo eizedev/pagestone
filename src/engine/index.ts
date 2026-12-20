@@ -195,6 +195,7 @@ export {
   type FailOn,
   type RenderWarning,
   type WarningCode,
+  WARNINGS_SCHEMA,
 } from "./warnings.ts";
 // the operator's settings for every interface: their table, their sources and their check
 export {
@@ -264,11 +265,13 @@ export {
 } from "./codes/index.ts";
 export {
   JOB_LIMITS,
+  JOB_STATES,
   JOB_STEPS,
   JobTimeoutError,
   runJob,
   type Job,
   type JobLimits,
+  type JobState,
   type JobStep,
 } from "./job.ts";
 // the print budget of a whole report, over all its blocks, and the error of a report over it
