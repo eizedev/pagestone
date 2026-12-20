@@ -379,6 +379,13 @@ PAGESTONE_LIMITS_BUDGET_PAGES: "5000" is more than 2400, the ceiling of limits.b
 The command line reports the same problems as the error
 [`settings-invalid`](cli.md#errors), with exit code 2.
 
+No command checks a whole configuration without starting the server. Before a restart,
+`pagestone install-browser --check` with the same `PAGESTONE_CONFIG` and variables reports the
+problems of every setting, as above, and starts the print browser once. The server's own start
+checks run only when it starts: the logo file, sign-in and its issuers, the address it listens on,
+the connections, the webhook keys and the folder of `jobs.dir`. Keep the previous file, so a server
+that does not start can go back to it.
+
 - A file that does not exist, cannot be read, or is not JSON is a problem too. So is a folder of
   `templates.dir`, or a template in it, that cannot be used; its problem names the template and
   the file.
