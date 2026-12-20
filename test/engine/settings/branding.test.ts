@@ -42,7 +42,8 @@ suite("the branding's variables", () => {
     );
     assert.equal(branding.name, "Acme");
     assert.equal(branding.docsUrl, null);
-    assert.equal(branding.support, DEFAULT_BRANDING.support);
+    // empty is not set: the support line takes its default, none under another name
+    assert.equal(branding.support, null);
     assert.equal(branding.logo, "/srv/acme/logo.png");
     // `none` only switches off what can be off: a producer named none is a name
     assert.equal(branding.pdfProducer, "none");
@@ -128,6 +129,7 @@ suite("a branding value its rules refuse", () => {
     assert.ok("problems" in resolveSettings(layers));
     const shown = settingsSkippingProblems(layers).branding;
     assert.equal(shown.name, "Acme Reports");
-    assert.equal(shown.docsUrl, DEFAULT_BRANDING.docsUrl);
+    // the default of the docs links under another name: none
+    assert.equal(shown.docsUrl, null);
   });
 });
