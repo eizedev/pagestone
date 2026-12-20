@@ -35,8 +35,10 @@ the file and a `PAGESTONE_LOG_` variable:
 - **`log.level`**: a line is written when its level reaches the setting.
     - `info`, the default, writes a line for every request but the health probes, and one for
       every finished [job](rest-api.md#jobs).
-    - `warn` keeps every failure, failed jobs too, and drops the requests and jobs that went well. Where you only look at
-      what went wrong, or pay for a log by its volume, run with `warn`.
+    - `warn` keeps every failure, failed jobs and MCP tool calls too, and drops the requests and
+      jobs that went well. A JSON-RPC error of the MCP protocol, such as an unknown tool, is no
+      failed call and is dropped too ([lines](#lines)). Where you only look at what
+      went wrong, or pay for a log by its volume, run with `warn`.
     - `error` keeps only server errors (5xx) and unexpected errors.
     - `debug` adds a line for a path or method nobody serves, and the message of an unexpected
       error, which may quote a request. Use it to set a server up, not to leave it on.
@@ -396,9 +398,12 @@ The line of a request adds:
 | `error` | With `jobs-store-full`: the system's code, such as `ENOSPC` or `EACCES`, when `jobs.dir` did not take a new job's request or the [linked PDF](mcp.md#the-pdf) of a tool call; never a path |
 | `ms` | The time from the request's first byte to its answer, in milliseconds |
 
-The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `error`. A caller that
-went away is `warn`, an answer the server broke off `error`. A text on a line is cut to 500
-characters.
+The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `error`. An MCP tool
+call that failed answers 200, and its line takes the level of its problem's status over REST, so
+`report-too-large` is `warn`; a code no REST answer carries, such as `schema-block-unknown`, is
+`warn` too. A JSON-RPC error of the protocol, such as an unknown tool or method, is no failed
+tool call: its line is `info`. A caller that went away is `warn`, an answer the server broke off
+`error`. A text on a line is cut to 500 characters.
 
 ## Events { #events }
 
@@ -460,8 +465,8 @@ A line never holds what a caller sent:
 The one exception is `debug`: the message of an unexpected error may quote a request. The caller's
 address is on a line unless `log.address` is `off` ([why](#settings)).
 
-A line of a job holds its `jobId`. Until the server signs callers in, the id is all a caller needs
-to fetch the job's PDF ([jobs](rest-api.md#jobs)), so whoever reads the log can fetch it too, until
+A line of a job holds its `jobId`. On a server without sign-in, the id is all a caller needs to
+fetch the job's PDF ([jobs](rest-api.md#jobs)), so whoever reads the log can fetch it too, until
 the job expires. Give the log the same care as the PDFs.
 
 ## OpenTelemetry { #opentelemetry }

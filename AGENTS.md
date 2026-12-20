@@ -2,7 +2,7 @@
 
 Pagestone is a self-hosted report engine. Content (data, text, pictures), a description of the
 report (the report schema) and a design (design tokens, a template) go in; a branded multi-page
-PDF comes out, through REST, a command line and MCP. It will ship as one npm package, `pagestone`,
+PDF comes out, through REST, a command line and MCP. It ships as one npm package, `pagestone`,
 and a container image, written in TypeScript on Node.js 26.
 
 Read [PRODUCT.md](PRODUCT.md) before you plan or build anything. It says what Pagestone is, who it
@@ -175,13 +175,12 @@ maintainer's decision.
 
 ## Rendering rules
 
-Every path from a request to a PDF must keep these. The print page and the check of every finished
-PDF ([printing](docs/concepts/printing.md)), the sanitising of text
-([text](docs/concepts/text.md)) and the locale keep theirs today. So do the drawing page of
-Mermaid ([diagrams](docs/concepts/diagrams.md)), the template worker
-([templates](docs/concepts/templates.md)) and the time limit of a render (`src/engine/job.ts`,
-[concepts](docs/concepts/index.md#the-time-limit-of-a-render)); the others are design rules for the
-code to come.
+Every path from a request to a PDF must keep these. These pages say how the code keeps them:
+[printing](docs/concepts/printing.md) for the print page and the check of every finished PDF,
+[text](docs/concepts/text.md) for sanitising, [locale](docs/concepts/locale.md), and
+[diagrams](docs/concepts/diagrams.md) for the drawing page of Mermaid.
+[Templates](docs/concepts/templates.md) covers the template worker, and
+[concepts](docs/concepts/index.md#the-time-limit-of-a-render) the time limit of a render (`src/engine/job.ts`).
 
 - The print page runs with JavaScript off, from content set by Pagestone, behind a content security
   policy. Every request from the page is blocked except `data:`, and a navigation of the main
@@ -212,7 +211,7 @@ code to come.
   contributors do: [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits).
 - Describe a change people see on the one page that owns its topic. Rewrite that page's section
   instead of adding a paragraph beside the old one.
-- Check the overview pages (README, PRODUCT.md, the docs start page once it exists). Correct what
+- Check the overview pages (README, PRODUCT.md, the docs start page `docs/index.md`). Correct what
   the change made false; link instead of copying.
 - Public text is plain English: the important point first, one statement per sentence, no emojis.
 

@@ -40,29 +40,34 @@ test("answers a full wait list with server-busy and retryAfterSeconds", async ()
   }
 });
 
-test("logs the tool of a call and a failed call's code, and nothing of the request", async () => {
+test("logs the tool of a call and a failed call's code at warn, and nothing of the request", async () => {
   const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
   const client = await httpClient(new URL("/mcp", running.server.url), "modern");
   try {
     await call(client, "get_schema", { document: "request" });
     await call(client, "validate_report", { request: { report: "secret-title" } });
+    await call(client, "get_schema", { document: "report", block: "no-such-block" });
     const job = await call(client, "start_job", { request: invoice() });
     const jobId = String(job.data?.["jobId"]);
     // a call's line comes once its answer's connection closes
-    const calls = await waitFor("a line for each of the three calls", () => {
+    const calls = await waitFor("a line for each of the four calls", () => {
       const lines = linesOf(running).filter((line) => line.tool !== undefined);
-      return lines.length === 3 && lines;
+      return lines.length === 4 && lines;
     });
     assert.deepEqual(
-      calls.map(({ tool, outcome, code }) => ({ tool, outcome, code })),
+      calls.map(({ tool, outcome, code, level }) => ({ tool, outcome, code, level })),
       [
-        { tool: "get_schema", outcome: "ok", code: undefined },
-        { tool: "validate_report", outcome: "error", code: "request-invalid" },
-        { tool: "start_job", outcome: "ok", code: undefined },
+        { tool: "get_schema", outcome: "ok", code: undefined, level: "info" },
+        // at warn, as the same problem over REST, so log.level warn keeps it
+        { tool: "validate_report", outcome: "error", code: "request-invalid", level: "warn" },
+        // a code without a status over REST is a failure still
+        { tool: "get_schema", outcome: "error", code: "schema-block-unknown", level: "warn" },
+        { tool: "start_job", outcome: "ok", code: undefined, level: "info" },
       ],
     );
-    assert.equal(calls[2]?.jobId, jobId);
+    assert.equal(calls[3]?.jobId, jobId);
     assert.ok(!running.stderr.includes("secret-title"));
+    assert.ok(!running.stderr.includes("no-such-block"));
   } finally {
     await client.close();
     await running.server.close();

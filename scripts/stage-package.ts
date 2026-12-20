@@ -72,6 +72,26 @@ function run(command: string, args: string[], cwd: string): string {
 }
 
 /**
+ * Runs a command of the installed package through npm's link. The script puts `--` before the
+ * command on purpose: npx takes a flag such as `--version` after the package's name as its own,
+ * prints npm's version and never starts the command.
+ */
+function npx(command: string, args: string[], cwd: string): string {
+  return run("npx", ["--no", "--", command, ...args], cwd);
+}
+
+/**
+ * Undefined when the first line of `pagestone --version`'s output is the installed version;
+ * otherwise what it printed instead.
+ */
+export function versionProblem(printed: string, version: string): string | undefined {
+  const first = printed.split("\n", 1)[0]?.trim();
+  return first === version
+    ? undefined
+    : `pagestone --version printed "${first ?? ""}", not ${version}`;
+}
+
+/**
  * The modules staging imports by path: the entry of each part, `dist/<part>/index.js`. The package
  * exports none of them. Its static imports load the rest of the part under plain Node.js, where
  * Node.js strips no types in node_modules, so a .ts import the build left behind fails here. The
@@ -132,7 +152,7 @@ function builtins(): string {
  * server, then stops with exit code 2 before it listens or starts a browser.
  */
 function checkServerCommand(clean: string): void {
-  const result = spawnSync("npx", ["--no", "pagestone-server"], {
+  const result = spawnSync("npx", ["--no", "--", "pagestone-server"], {
     cwd: clean,
     encoding: "utf8",
     env: { ...process.env, PAGESTONE_SERVER_PORT: "staged" },
@@ -169,11 +189,13 @@ async function checkBundledVersions(installed: string): Promise<void> {
 }
 
 /**
- * Runs each command of the installed package as people run it, through npm's link, imports the
- * entry of each part (ENTRY) and renders a report's HTML with the installed engine.
+ * Runs each command of the installed package through npm's link, checks that `--version` names
+ * `version`, imports the entry of each part (ENTRY) and renders a report's HTML with the installed
+ * engine.
  */
 async function checkInstalled(
   clean: string,
+  version: string,
   paths: readonly string[],
   bin: Record<string, string>,
 ): Promise<void> {
@@ -185,7 +207,8 @@ async function checkInstalled(
     }
     return path;
   });
-  run("npx", ["--no", "pagestone", "--version"], clean);
+  const problem = versionProblem(npx("pagestone", ["--version"], clean), version);
+  if (problem !== undefined) throw new Error(problem);
   const heading = { type: "heading", text: "Staged" };
   // a chart from the package's copy of ECharts, its categories named as Object.prototype's fields
   const chart = {
@@ -202,9 +225,9 @@ async function checkInstalled(
   ];
   const request = { schemaVersion: 1, report, data };
   writeFileSync(join(clean, "request.json"), JSON.stringify(request));
-  run("npx", ["--no", "pagestone", "validate", "request.json"], clean);
+  npx("pagestone", ["validate", "request.json"], clean);
   // finds the installed playwright-core's installer and lists its plan, without a download
-  run("npx", ["--no", "pagestone", "install-browser", "--dry-run"], clean);
+  npx("pagestone", ["install-browser", "--dry-run"], clean);
   checkServerCommand(clean);
   for (const path of paths.filter((p) => ENTRY.test(p) && !programs.includes(p))) {
     await import(pathToFileURL(join(installed, path)).href);
@@ -264,7 +287,7 @@ async function stage(out: string): Promise<void> {
     if (manifest.version !== expected.version) {
       throw new Error(`installed ${manifest.version}, package.json says ${expected.version}`);
     }
-    await checkInstalled(clean, paths, manifest.bin ?? {});
+    await checkInstalled(clean, manifest.version, paths, manifest.bin ?? {});
     console.log(
       "Installed in a clean folder; the commands run, the entries load, the HTML renders.",
     );

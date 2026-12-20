@@ -1,6 +1,6 @@
 ---
 title: Branding
-description: The branding settings of Pagestone - the name, the docs and schema links, the icon, the logo on covers, the support line, the PDF producer and the webhook User-Agent - so an operator can run it under their own name.
+description: The branding settings of Pagestone - the name, the docs and schema links, the logo on covers, the support line, the PDF producer and the webhook User-Agent - so an operator can run it under their own name.
 ---
 
 # Branding
@@ -30,7 +30,6 @@ the values it allows.
 | `branding.name` | the command line's display name, unless `PAGESTONE_CLI_NAME` is set; the default of `pdfProducer` and `webhookUserAgent`; the OpenAPI title, the MCP server's name and the start page |
 | `branding.docsUrl` | the base of every docs link: the `Docs:` line of the help and the page an error links. `none` removes every docs link. The server's own address and `/docs/`, such as `https://reports.example/docs/`, points them to the [docs in the image](rest-api.md#the-docs) |
 | `branding.schemaBaseUrl` | the start of the `$id` of each JSON Schema, in the schemas the [REST server serves](rest-api.md#the-schemas) and where its OpenAPI document refers to them. The server's own address points them to its copies, so they resolve without the internet: [how](rest-api.md#the-schemas) |
-| `branding.icon` | the icon of the MCP server: the path of a PNG file, not shown yet ([#339](https://github.com/eizedev/pagestone/issues/339)) |
 | `branding.logo` | the logo on every cover that sends none of its own ([cover](layout-blocks.md#cover)): the path of a PNG or JPEG file. Its alternative text is the name |
 | `branding.support` | one line that says where to get help: under the help of the command line and after an unexpected error |
 | `branding.pdfProducer` | the producer in every PDF's metadata ([printing](../concepts/printing.md#metadata)) |
@@ -38,7 +37,7 @@ the values it allows.
 
 Setting the name alone renames the producer and the `User-Agent` too. It also switches off the
 docs links and the support line unless you set them, so a service under your name sends nobody to
-Pagestone's site or issue tracker. `icon` is checked like every setting, but nothing shows it yet.
+Pagestone's site or issue tracker.
 
 For the `User-Agent`, the name is decomposed to ASCII where Unicode defines it, so accents are
 dropped, and other characters outside ASCII are left out. A name with no ASCII character left
@@ -73,14 +72,13 @@ into `volumes:` read-only, such as `/srv/pagestone/logo.png:/branding/logo.png:r
 
 - An empty variable, or one of only spaces, counts as not set.
 - A name is one line of at most 64 characters, and so is the producer. The support line and the
-  `User-Agent` hold at most 200 characters, an address or the path of the icon or the logo at most
-  2,000.
+  `User-Agent` hold at most 200 characters, an address or the path of the logo at most 2,000.
 - No setting may hold a control or formatting character.
 - `docsUrl` and `schemaBaseUrl` are absolute `http` or `https` addresses that end with `/`, without
   a query, a fragment, a user name or a password. Pages are found below them, such as
   `reference/cli/` below `docsUrl`.
 - `webhookUserAgent` is visible ASCII, as a header value is.
-- `none`, in lower case, switches off `docsUrl`, `icon`, `logo` and `support`, and so does `null`
+- `none`, in lower case, switches off `docsUrl`, `logo` and `support`, and so does `null`
   in the file. For any other setting `none` is a value; leave it out for its default.
 
 A value that breaks a rule is a wrong setting, as any other: the server does not start, and a

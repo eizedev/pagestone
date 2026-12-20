@@ -732,11 +732,6 @@
           "maxLength": 2000,
           "default": "https://pagestone.dev/schemas/"
         },
-        "icon": {
-          "type": ["string", "null"],
-          "description": "The icon of the MCP server; nothing shows it yet. The environment variable PAGESTONE_BRANDING_ICON wins over this file. The path of a PNG file, not read yet; \"none\" or null for none. A relative path counts from the folder of this file.",
-          "maxLength": 2000
-        },
         "logo": {
           "type": ["string", "null"],
           "description": "The logo on every cover that sends none of its own. The environment variable PAGESTONE_BRANDING_LOGO wins over this file. The path of a PNG or JPEG file; \"none\" or null for none. A relative path counts from the folder of this file.",

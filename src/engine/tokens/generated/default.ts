@@ -6,7 +6,7 @@ export const tokens = {
     text: { default: "#111827", muted: "#6b7280", "on-accent": "#ffffff" },
     surface: { page: "#ffffff", subtle: "#f6f7f9" },
     line: { default: "#e5e7eb", strong: "#8b929e" },
-    status: { ok: "#16a34a", warning: "#d97706", critical: "#dc2626" },
+    status: { ok: "#16a34a", critical: "#dc2626" },
     chart: {
       "1": "#2563eb",
       "2": "#facc15",
@@ -35,7 +35,7 @@ export const tokens = {
       h1: "20pt",
       cover: "28pt",
     },
-    weight: { regular: "400", bold: "700" },
+    weight: { bold: "700" },
     "line-height": { body: "1.45", heading: "1.2" },
   },
   space: { "1": "1.5pt", "2": "2pt", "3": "4pt", "4": "8pt", "5": "14pt", "6": "28pt" },

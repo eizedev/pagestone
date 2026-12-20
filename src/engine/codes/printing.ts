@@ -4,6 +4,9 @@ import { ENGINE_ANSWERS, entry, inArea } from "./entry.ts";
 /** What an operator does about a template's limit. */
 const TEMPLATE_LIMIT = "Print less, or ask the operator to check the template.";
 
+/** What to do after the engine failed on its own. */
+const AGAIN = "Render again later; if it stays, ask the operator to check the server's log.";
+
 export const TEMPLATE_CODES = inArea(
   "templates",
   "concepts/templates.md#limits",
@@ -52,17 +55,11 @@ export const TEMPLATE_CODES = inArea(
       "The template's HTML grew past its limit.",
       TEMPLATE_LIMIT,
     ),
-    "template-crash": entry(
-      "critical",
-      "The template's worker ended without a result.",
-      "Render again; if it stays, report it with the request's id.",
-    ),
+    // a crash, not the template's fault: a template past a limit ends with that limit's code
+    "template-crash": entry("fault", "The template's worker ended without a result.", AGAIN),
   },
   ENGINE_ANSWERS,
 );
-
-/** What to do after the engine failed on its own. */
-const AGAIN = "Render again later; if it stays, ask the operator to check the server's log.";
 
 export const PRINTING_CODES = inArea(
   "printing",

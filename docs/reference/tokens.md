@@ -19,16 +19,15 @@ and it listens only on loopback unless `server.allowUnauthenticated` is `true`
 
 ## Scopes
 
-A scope says what a token allows. A token without a scope reaches only the open routes.
+A scope says what a token allows. `render` is the only scope: there is no read-only or
+administrator scope. A token without a scope reaches only the
+[open routes](rest-api.md#routes), which need no token: a client or a webhook receiver reads them
+before it has one. The one with a report is a [linked PDF](mcp.md#the-pdf), which the key in its
+address protects.
 
 | Scope | What it allows |
 | --- | --- |
 | `render` | `POST /v1/render`, `POST /v1/validate` and the [jobs](rest-api.md#jobs). A job belongs to the static token that created it, or to the issuer and subject of an access token: any other caller gets 404 for it |
-
-The open routes need no token: `GET /healthz`, `GET /readyz`, `GET /v1/openapi.json`, the
-[JSON Schemas](rest-api.md#the-schemas) under `/v1/schemas/` and the
-[webhooks' public keys](webhooks.md#verifying-a-webhook) at `/v1/webhook-keys`. They hold no
-customer data, and a client or a webhook receiver reads them before it has a token.
 
 ## Making a token
 
@@ -88,7 +87,7 @@ a `PAGESTONE_AUTH_` variable stops the start.
 | --- | --- |
 | `name` | The caller's name: unique, one printable line of at most 64 characters. |
 | `sha256` | The SHA-256 of the token in base64url, as `token new` prints it. |
-| `scopes` | The [scopes](#scopes) the token allows; may be empty. |
+| `scopes` | The [scopes](#scopes) the token allows. `token new` needs at least one `--scope`; an entry written by hand may have none, and its token then gets 403 `insufficient-scope` on every route that needs one. |
 | `expires` | Optional. The last day the token is valid, `YYYY-MM-DD`, in UTC. Without it, the token has no end. |
 
 The start [checks](configuration.md#checked-before-the-start) the list and refuses a duplicate
@@ -201,6 +200,24 @@ application an issuer of its own, so each application is an entry. Give its prov
 key: without one, Authentik signs with HMAC, which the server refuses. Its scope `profile` puts
 `groups` into the token. The caller of an access token is its issuer and its subject (`sub`): its
 jobs belong to them.
+
+A program without a person, such as a nightly job, signs in with the client credentials grant.
+Authentik makes a service account for it, named after the provider,
+`ak-<provider name>-client_credentials`: put that account into the group the map names, then ask
+for the token with the scopes that carry the claim, `openid profile` for `groups` in Authentik:
+
+```bash
+token=$(curl --fail-with-body --silent --show-error https://auth.example.org/application/o/token/ \
+  --data grant_type=client_credentials --data client_id=pagestone \
+  --data-urlencode client_secret="$CLIENT_SECRET" --data-urlencode "scope=openid profile" \
+  | jq --raw-output .access_token)
+curl --fail-with-body --json @invoice.json --header "Authorization: Bearer $token" \
+  https://pagestone.example.org/v1/render --output invoice.pdf
+```
+
+In Authentik, a token without `profile` has no `groups`, so it reaches only the open routes and
+gets 403 `insufficient-scope`. Another provider names the grant's account and the scope that
+carries the claim differently; the token's claims show what the server reads.
 
 The server checks every token with the keys of the issuer it names, and only with that issuer's
 audience and mapping:

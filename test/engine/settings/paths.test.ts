@@ -22,7 +22,7 @@ test("a relative path in the file counts from the file's folder", () => {
       jobs: { dir: "jobs" },
       templates: { dir: "../templates" },
       webhooks: { keyFiles: ["keys/a.pem", "/srv/keys/b.pem"] },
-      branding: { logo: "logo.png", icon: "./icon.png" },
+      branding: { logo: "./logo.png" },
     },
     "pagestone.json",
     FOLDER,
@@ -36,7 +36,6 @@ test("a relative path in the file counts from the file's folder", () => {
     resolve("/srv/keys/b.pem"),
   ]);
   assert.equal(settings.branding.logo, join(FOLDER, "logo.png"));
-  assert.equal(settings.branding.icon, join(FOLDER, "icon.png"));
 });
 
 test("a relative path in a variable counts from the working folder", () => {
@@ -65,7 +64,6 @@ test("a variable wins over the file with its own folder, and a logo switched off
 test("names every setting that holds a path, and no other", () => {
   const paths = SETTINGS.filter(pathSetting).map(({ key }) => key);
   assert.deepEqual(paths.toSorted(), [
-    "branding.icon",
     "branding.logo",
     "jobs.dir",
     "templates.dir",
@@ -76,18 +74,16 @@ test("names every setting that holds a path, and no other", () => {
 test("Windows paths: absolute ones stay, relative ones count from the base, as Windows reads them", () => {
   const values = {
     "jobs.dir": "C:\\jobs",
-    "templates.dir": "templates",
+    "templates.dir": "D:templates",
     "branding.logo": "\\logo.png",
-    "branding.icon": "D:icon.png",
     "webhooks.keyFiles": ["C:a.pem", "keys\\b.pem"],
   };
   const resolved = resolvedPaths(values, "D:\\operator", win32);
   assert.equal(resolved["jobs.dir"], "C:\\jobs");
+  // drive-relative on the base's drive: from the base
   assert.equal(resolved["templates.dir"], "D:\\operator\\templates");
   // rooted without a drive: the base's drive
   assert.equal(resolved["branding.logo"], "D:\\logo.png");
-  // drive-relative on the base's drive: from the base
-  assert.equal(resolved["branding.icon"], "D:\\operator\\icon.png");
   const [other, nested] = resolved["webhooks.keyFiles"] as string[];
   // drive-relative on another drive: from that drive's working folder, never from the base
   assert.ok(other?.startsWith("C:\\"), other);

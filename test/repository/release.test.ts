@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CARRIED, releaseTsc, VENDORED } from "../../scripts/build.ts";
-import { packProblems } from "../../scripts/stage-package.ts";
+import { packProblems, versionProblem } from "../../scripts/stage-package.ts";
 import { VENDORED_ECHARTS } from "../../src/engine/charts/echarts/library.ts";
 import { plainNames } from "../../src/engine/charts/echarts/plain-names.ts";
 import { VENDORED_MERMAID } from "../../src/engine/pdf/chromium/mermaid-page.ts";
@@ -19,6 +19,20 @@ const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8"))
   bin?: Record<string, string>;
   exports?: unknown;
 };
+
+test("the stage check takes pagestone --version only when it names the installed version", () => {
+  assert.equal(versionProblem("0.1.0\nPrint browser: build 1260, installed\n", "0.1.0"), undefined);
+  // npx without "--" prints npm's own version and never starts the command
+  assert.match(versionProblem("12.2.2\n", "0.1.0") ?? "", /12\.2\.2/);
+  assert.notEqual(versionProblem("", "0.1.0"), undefined);
+});
+
+test("the stage check runs every command through npx after --, so npx takes no flag of the command", () => {
+  const stage = readFileSync(new URL("scripts/stage-package.ts", root), "utf8");
+  for (const [call] of stage.matchAll(/"npx", \[[^\]]*\]/g)) {
+    assert.match(call, /^"npx", \["--no", "--",/, call);
+  }
+});
 
 test("packProblems accepts the built modules, stylesheets, templates and the files npm adds", () => {
   assert.deepEqual(

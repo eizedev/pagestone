@@ -42,13 +42,14 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
 `up` starts the server and waits until it is healthy, for up to 2 minutes. A server that does not
 start keeps restarting rather than exiting, so without the time limit the command could wait for
 ever. `curl` sends it a request from the host, and the last command prints with the command line.
-`docker compose --file docker/compose.yaml down` stops it. The tag `0.1` gets rebuilds and patch
-releases. To take a newer image, run both blocks again from `digest=`; for a patch release, first
+`docker compose --file docker/compose.yaml down` stops it. The tag of the minor version, which the
+commands use, gets rebuilds and patch releases. To take a newer image, run both blocks again from `digest=`; for a patch release, first
 take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`.
 
 To build the image from a full clone instead, such as for `main`, run `unset PAGESTONE_IMAGE` and
 `docker compose --file docker/compose.yaml build` in place of the digest, `cosign` and `pull`. The
-Compose file and the `docker run` examples then name the image `pagestone`.
+Compose file and the `docker run` examples then name the image `pagestone`. Building needs
+BuildKit, and the digest step above Docker's `buildx` plugin ([what the host needs](host.md#docker)).
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
@@ -147,18 +148,18 @@ by default; give it at least `limits.jobTimeoutMs` and 5 s, as the Compose file'
 ## Published images
 
 Each release is published as `ghcr.io/eizedev/pagestone`, for linux/amd64 and linux/arm64. Take
-the tag of the minor version, such as `0.1`: it gets the patch releases of that line and Debian's
-fixes between releases.
+the tag of the minor version, as the commands above do: it gets the patch releases of that line
+and Debian's fixes between releases.
 
 | Tag | What it names |
 | --- | --- |
-| `0.1` | The latest image of 0.1: its latest release, or the latest rebuild of it. |
+| `<major>.<minor>` | The latest image of that minor version: its latest release, or the latest rebuild of it. |
 | `latest` | The latest image of the latest release. It moves to a new minor version too, which may change how the image behaves. |
-| `0.1.0` | The image of that release, built from its tag. It gets its tags only after the pushed image passed CI's image checks. It never moves. |
-| `0.1.0-r1` | The first rebuild of 0.1.0. It never moves. |
+| `<version>` | The image of that release, built from its tag. It gets its tags only after the pushed image passed CI's image checks. It never moves. |
+| `<version>-r<n>` | The rebuild number `n` of that release. It never moves. |
 
 The latest release is rebuilt every week when Debian has new packages for it. The rebuild gets
-the next number, such as `0.1.0-r2`, and `0.1` and `latest` move to it. Take a tag that never
+the next number, and the minor version's tag and `latest` move to it. Take a tag that never
 moves, or a digest, to pin one image. CI scans each image for known vulnerabilities before and
 after it is pushed, and the published image again every week. A critical or high one with a fix
 leads to a rebuild, or to a patch release when a rebuild does not fix it.

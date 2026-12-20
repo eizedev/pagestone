@@ -39,7 +39,6 @@ const ROWS: Readonly<Record<BrandingSetting, { allowed: string; unset?: string; 
     name: { allowed: lineOf(BRANDING_LIMITS.name) },
     docsUrl: { allowed: BASE, unset: renamedOff("docsUrl") },
     schemaBaseUrl: { allowed: BASE },
-    icon: { allowed: "the path of a PNG file, not read yet", unset: "none", path: true },
     logo: { allowed: "the path of a PNG or JPEG file", unset: "none", path: true },
     support: { allowed: lineOf(BRANDING_LIMITS.line), unset: renamedOff("support") },
     pdfProducer: { allowed: lineOf(BRANDING_LIMITS.name), unset: "the name" },
