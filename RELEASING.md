@@ -54,9 +54,6 @@ gh pr create --draft --template release.md
   `package-lock.json` too. Pick the version by [versioning](docs/versioning.md). For 0.1.0, also
   remove `"private": true`, the guard against an early publish, and the README's paragraph
   that 0.1.0 is not on npm yet: `test/repository/release.test.ts` fails while it is there.
-- For 0.1.0, check that `package.json` names the command `pagestone` in `bin`. A test fails for a
-  released version without `bin`, so 0.1.0 waits for the command line. `scripts/stage-package.ts`
-  must run the command from the clean folder as people run it.
 - Check that every dependency is still maintained, as [CONTRIBUTING.md](CONTRIBUTING.md#dependencies)
   says for a new one. Name what you find in the pull request.
 - Check the npm that the `publish` job pins: `NPM_VERSION` in `release.yml` against
