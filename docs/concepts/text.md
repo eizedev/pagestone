@@ -8,7 +8,9 @@ description: How Pagestone prints Markdown and HTML fragments from wikis, GitHub
 A text block holds Markdown or an HTML fragment, for example a page from a wiki, GitHub or GitLab.
 Pagestone prints it in the report's design. Both formats take the same path, which treats the
 caller's text as untrusted: Pagestone keeps the words and their structure, and drops everything that
-could run code, load something or change the design.
+could run code, load something or change the design. A block that lost something prints with the
+warning [`text-content-dropped`](../reference/problems.md#text-content-dropped). It counts what
+went by kind, such as link addresses, images and `style` attributes, and names none of it.
 
 ```json
 { "type": "text", "format": "markdown", "content": "## Uptime\n\nAll services met the **SLA**." }
@@ -30,8 +32,8 @@ Markdown follows [CommonMark](https://commonmark.org/), with GitHub's
 [tables and strikethrough](https://github.github.com/gfm/).
 
 - Raw HTML in Markdown is printed as text, as you wrote it.
-- An image prints as its alternative text. Images come as image blocks, with their own limits
-  ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- An image prints as its alternative text, and the block warns that it left an image out. Images
+  come as image blocks, with their own limits ([#14](https://github.com/eizedev/pagestone/issues/14)).
 - A bare address stays text. Write a link as `[text](https://...)` or `<https://...>`.
 
 ## HTML fragments
@@ -66,7 +68,7 @@ A link points to `https`, `mailto` or a place in the document (`#name`), as in e
 makes. Any other address is dropped:
 
 - In HTML, and in Markdown for `http` or a relative path, the link keeps its text and loses its
-  address.
+  address. The block warns that it left a link address out.
 - In Markdown, a link to `javascript:`, `vbscript:`, `file:` or `data:` is no link at all: its source
   is printed as written.
 
@@ -81,6 +83,7 @@ a template expression, such as `{{ name }}`, is printed as it is.
 
 A block over a limit fails the render, and nothing of the block is printed. The error has the
 limit's code and points at the block's `content`, such as `/report/sections/0/blocks/1/content`.
+Its message names the limit, a size in KiB, and the setting that raises it.
 
 | Limit | Setting | Default | Code | Why |
 | --- | --- | --- | --- | --- |
