@@ -14,15 +14,26 @@ test("the README links no docs/*.md file: a published README must point at the s
   assert.ok(siteLinks(readme).site.length > 0, "the README links the site");
 });
 
-test("site links are found in Markdown and HTML, and only on the site's own host", () => {
+test("links are found in Markdown and HTML outside code blocks, and only on the site's own host", () => {
   const text = [
     `[a](${SITE_URL}/reference/cli/#the-print-browser)`,
     `<a href="${SITE_URL}/">docs</a>`,
     `[other](${SITE_URL}.example/x/) [file](docs/security.md) [repo](CONTRIBUTING.md)`,
+    `[ref]: ${SITE_URL}/versioning/`,
+    `<a href='../docs/index.md'>up</a> <img srcset="${SITE_URL}/a.svg 1x, ${SITE_URL}/b.svg 2x">`,
+    "```",
+    `[example](${SITE_URL}/in-a-code-block/)`,
+    "```",
   ].join("\n");
   assert.deepEqual(siteLinks(text), {
-    site: [`${SITE_URL}/reference/cli/#the-print-browser`, `${SITE_URL}/`],
-    docsFiles: ["docs/security.md"],
+    site: [
+      `${SITE_URL}/reference/cli/#the-print-browser`,
+      `${SITE_URL}/versioning/`,
+      `${SITE_URL}/`,
+      `${SITE_URL}/a.svg`,
+      `${SITE_URL}/b.svg`,
+    ],
+    docsFiles: ["docs/security.md", "../docs/index.md"],
   });
 });
 

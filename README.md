@@ -17,13 +17,10 @@
 
 Pagestone is a self-hosted report engine. You send your content (data, text and pictures), a
 description of the report and, if you like, your design, and you get back a branded multi-page PDF.
-It runs on your server, you call it by REST, the command line or MCP, and it is MIT-licensed.
-
-Pagestone works offline (the container image needs no download) and [connects only where its operator tells it to](https://pagestone.dev/network-requests/).
-The service and its PDFs carry your name and design, not Pagestone's.
-Use it for reports, SLA reports, invoices, documentation and any other document that starts as data.
-It prints whatever it can and warns you when something looks poor. It fails only on real problems,
-each with a code [explained in the docs](https://pagestone.dev/reference/problems/).
+You call it by REST, the command line or MCP. It works offline and
+[connects only where its operator tells it to](https://pagestone.dev/network-requests/), and the PDFs
+carry your name and design, not Pagestone's. Use it for reports, SLA reports, invoices and any other
+document that starts as data.
 
 How a report is made:
 
@@ -55,15 +52,11 @@ With Node.js 24 from 24.15, or Node.js 26 or later:
 npm install --global pagestone
 ```
 
-The [quick start](https://pagestone.dev/getting-started/quick-start/) writes a first request and prints it with
-the command line, the REST service and an MCP client. The
-[container image](https://pagestone.dev/getting-started/container/) brings the print browser and needs no Node.js.
-
-The npm package brings no print browser. When it is missing, also after an update, `render` asks
-in a terminal whether to download it, then goes on. Scripts and servers download nothing unless you
-set `PAGESTONE_BROWSER_AUTO_INSTALL=true` or run `pagestone install-browser`
-([the print browser](https://pagestone.dev/reference/cli/#the-print-browser)). On Linux, the browser also needs
-[system libraries](https://pagestone.dev/reference/cli/#libraries-on-linux).
+The npm package brings no print browser: the first `render` in a terminal offers to download it
+([the print browser](https://pagestone.dev/reference/cli/#the-print-browser)). The
+[container image](https://pagestone.dev/getting-started/container/) brings it and needs no Node.js.
+The [quick start](https://pagestone.dev/getting-started/quick-start/) prints a first report with the
+command line, the REST service and an MCP client.
 
 ## Status
 
@@ -74,11 +67,9 @@ show the plan.
 ## Learn more
 
 - [Documentation](https://pagestone.dev), and for AI agents [llms.txt](https://pagestone.dev/llms.txt)
-- [What Pagestone is and is not](PRODUCT.md), and how it works [in a chain](https://pagestone.dev/concepts/chain/) with other tools
-- [Versioning](https://pagestone.dev/versioning/) and [decision records](https://pagestone.dev/decisions/)
-- [Network requests](https://pagestone.dev/network-requests/): every connection Pagestone makes
-- [Security baseline](https://pagestone.dev/security/): what Pagestone guarantees, each promise with its test
-- [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)
+- [What Pagestone is and is not](PRODUCT.md)
+- [Network requests](https://pagestone.dev/network-requests/) and the [security baseline](https://pagestone.dev/security/)
+- [Contributing](CONTRIBUTING.md) and [reporting a vulnerability](SECURITY.md)
 
 ## Licence
 

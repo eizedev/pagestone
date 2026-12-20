@@ -1,8 +1,9 @@
 // The README's links to the documentation site. The README goes out with each npm release and
 // cannot change there afterwards, so it links the site's pages by their absolute address, never a
-// docs/*.md file of the repository, and each page and heading anchor it names keeps its address.
-// test/repository/readme-links.test.ts checks the first on every change; this script checks the
-// second against a built site, and docs-build.yml runs it after the build.
+// docs/*.md file of the repository. test/repository/readme-links.test.ts checks that on every
+// change. This script checks that each page and heading anchor the README names exists on the site
+// built from the same commit; docs-build.yml runs it after the build. It cannot see the README of an
+// earlier release: renaming a page or heading that README names still breaks it there.
 //
 //   node scripts/readme-links.ts site      # the folder Zensical wrote
 import { existsSync, readFileSync } from "node:fs";
@@ -19,13 +20,18 @@ export const SITE_URL = (() => {
 })();
 
 /**
- * Every link and image address of the README, each once: Markdown [text](url) and ![alt](url),
- * and HTML href, src and srcset.
+ * Every link and image address of the README outside code blocks, each once: Markdown
+ * [text](url), ![alt](url) and [label]: url, and HTML href, src and each candidate of srcset.
  */
 export function links(text: string): string[] {
-  const markdown = [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1] ?? "");
-  const html = [...text.matchAll(/(?<![\w-])(?:href|src|srcset)="([^"]+)"/g)].map(
-    (match) => match[1] ?? "",
+  const prose = text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "");
+  const markdown = [
+    ...prose.matchAll(/\]\(<?([^)\s>]+)>?\)|^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gm),
+  ].map((match) => match[1] ?? match[2] ?? "");
+  const html = [...prose.matchAll(/(?<![\w-])(href|src|srcset)=(["'])(.+?)\2/g)].flatMap((match) =>
+    match[1] === "srcset"
+      ? (match[3] ?? "").split(",").map((candidate) => candidate.trim().split(/\s+/)[0] ?? "")
+      : [match[3] ?? ""],
   );
   return [...new Set([...markdown, ...html])];
 }
@@ -39,7 +45,7 @@ export function siteLinks(text: string): { site: string[]; docsFiles: string[] }
   const all = links(text);
   return {
     site: all.filter(onSite),
-    docsFiles: all.filter((url) => /^(\.\/)?docs\/.*\.md(#.*)?$/.test(url)),
+    docsFiles: all.filter((url) => /^(?:\/|(?:\.\.?\/)*)docs\/[^#]*\.md(?:#.*)?$/.test(url)),
   };
 }
 
