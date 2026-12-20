@@ -1,15 +1,17 @@
-// Rows as printed tables, for every block that prints a table (the table and the pivot block). The
-// rows print as a series of tables of TABLE_CHUNK_ROWS rows each, the last up to two more, with
-// the same column widths and the header repeated: Chromium lays out one table as a whole, and in
-// a measurement one table of 50,000 rows failed to print at all, as did one table with a tbody
-// per 500 rows. In chunks, 50,000 rows printed in 3.5 seconds and 100,000 in 8, with a peak of
+// Rows as printed tables, for every block that prints a table (the table, pivot and line items
+// blocks). The rows print as a series of tables of TABLE_CHUNK_ROWS rows each, the last up to two
+// more, with the same column widths and the header repeated: Chromium lays out one table as a
+// whole, and in a measurement one table of 50,000 rows failed to print at all, as did one table
+// with a tbody per 500 rows. In chunks, 50,000 rows printed in 3.5 seconds and 100,000 in 8, with a peak of
 // 3.6 and 4.5 GB in Chromium. A chunk that starts in the middle of a page shows the header there
 // once more, with its first rows. A cell never spans rows, so no cell crosses from one chunk into
 // the next. Before the first chunk is made, the table's cells count against the report's print
 // budget (budget.ts), and each chunk's rows towards its pages.
-import type { BudgetCounter } from "../../budget.ts";
 import { markup, type Html } from "../../html/html.ts";
+import type { BlockContext } from "../context.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
+import { DEFAULT_ROOM, type BlockRoom } from "../room.ts";
+import { FIGURE_EM, type ColumnNeed } from "./measure.ts";
 
 /**
  * Rows per printed table. Time grows with the rows either way; larger chunks took more memory
@@ -32,15 +34,17 @@ function chunkEnd(start: number, rowCount: number, endRows: number): number {
   return rowCount - stop + endRows < KEPT_ROWS ? rowCount : stop;
 }
 
-/** The width of a column in characters, as its widest text, within these bounds. */
+/** The width of a column in figures (measure.ts), as its text needs, within these bounds. */
 const WIDTH = { least: 4, most: 30 };
 
-/** Whether a column holding text this many characters long is as wide as a column gets. */
-export const widest = (characters: number): boolean => characters >= WIDTH.most;
+/** Whether a column that needs this much is as wide as a column gets: more text changes nothing. */
+export const widest = (need: ColumnNeed): boolean => need.least >= WIDTH.most;
 
-/** The width of a column whose widest text has this many characters. */
-export function columnWidth(characters: number): number {
-  return Math.min(Math.max(characters, WIDTH.least), WIDTH.most);
+/** `need` within the bounds of a column, its least no more than its most. */
+function bounded(need: ColumnNeed): ColumnNeed {
+  const within = (figures: number) => Math.min(Math.max(figures, WIDTH.least), WIDTH.most);
+  const most = within(need.most);
+  return { least: Math.min(within(need.least), most), most };
 }
 
 /** A cell of the body: a number aligns right. */
@@ -50,8 +54,8 @@ export function td(text: string, numeric: boolean): Html {
 
 /** What a block prints as a table. */
 export interface PrintedTable {
-  /** The width of each column in characters (columnWidth). */
-  readonly widths: readonly number[];
+  /** What each column's text needs (measure.ts). */
+  readonly widths: readonly ColumnNeed[];
   /** The header rows, each a `<tr>`, the same in every chunk. */
   readonly header: readonly Html[];
   readonly rowCount: number;
@@ -65,16 +69,33 @@ export interface PrintedTable {
 const printsText = (row: Html) => />\s*[^<\s]/.test(row.text);
 
 /**
- * The padding of a cell on both sides, in characters: the padding of `.ps-table td` (blocks.css)
- * over a figure of the body text in the default design, rounded up. The columns share the width
- * with it, so a narrow column keeps the room of its text, which a share of the text alone took
- * from it (#447).
- * @internal exported for its tests
+ * The width of each column in figures, from what its text needs and the room of the block. Every
+ * column gets its `most` where all of them fit; else every column its `least`, and the room left
+ * shared out by what each needs beyond it, so a number, a date or a word never breaks while plain
+ * text can wrap instead. Only where the `least` of all do not fit, every column is short of it, in
+ * proportion. The padding of the cells (`.ps-table td` in blocks.css) counts against the room, so
+ * a narrow column keeps the room of its text, which a share of the text alone took from it (#447).
+ * The figures are measured at the body's size (`font.size.body`), which a table prints at.
  */
-export const CELL_PADDING = 1.5;
+function widthsIn(
+  needs: readonly ColumnNeed[],
+  room: BlockRoom,
+): { widths: number[]; padding: number } {
+  const figure = FIGURE_EM * room.textSize;
+  const padding = (2 * room.cellPadding) / figure;
+  const across = room.width / figure - padding * needs.length;
+  const bounds = needs.map(bounded);
+  const most = bounds.reduce((sum, { most }) => sum + most, 0);
+  const least = bounds.reduce((sum, { least }) => sum + least, 0);
+  if (most <= across || least >= most) return { widths: bounds.map((b) => b.most), padding };
+  if (least >= across) return { widths: bounds.map((b) => b.least), padding };
+  const share = (across - least) / (most - least);
+  return { widths: bounds.map((b) => b.least + (b.most - b.least) * share), padding };
+}
 
-function head(widths: readonly number[], header: readonly Html[]): Html {
-  const padded = widths.map((width) => width + CELL_PADDING);
+function head(needs: readonly ColumnNeed[], room: BlockRoom, header: readonly Html[]): Html {
+  const { widths, padding } = widthsIn(needs, room);
+  const padded = widths.map((width) => width + padding);
   const sum = padded.reduce((all, width) => all + width, 0);
   const cols = padded.map(
     (width) => markup`<col style="width: ${((width / sum) * 100).toFixed(2)}%">`,
@@ -98,10 +119,10 @@ function printedCells(table: PrintedTable): number {
 export function printTable(
   table: PrintedTable,
   limits: BlockLimits,
-  budget: BudgetCounter | undefined,
+  { budget, room = DEFAULT_ROOM }: Pick<BlockContext, "budget" | "room">,
 ): Html {
   budget?.count("printedCells", printedCells(table));
-  const top = head(table.widths, table.header);
+  const top = head(table.widths, room, table.header);
   const chunks: Html[] = [];
   let bytes = 0;
   const endRows = table.end?.length ?? 0;

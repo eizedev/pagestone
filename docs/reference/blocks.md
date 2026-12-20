@@ -165,8 +165,9 @@ the request does not have fails validation with `block-data-missing` at the bloc
 - A column the block names must be in the data set, by its exact name.
 - A column of numbers aligns right, its heading too.
 - Text, `true` and `false` show as the data holds them. An empty value shows empty.
-- Each column is as wide as its longest value suggests, within bounds, so a long text column takes
-  more of the page than a column of small numbers.
+- Each column is as wide as its heading and values print, within bounds, so a long text column
+  takes more of the page than a column of small numbers. Where the columns do not fit side by side,
+  text wraps between its words first: numbers and dates keep the room they print in on one line.
 
 ### Sorting
 

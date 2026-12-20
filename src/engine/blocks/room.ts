@@ -3,26 +3,38 @@
 // scaled down (#283); a block too wide for its column makes the columns stack (columns.ts).
 import { defaultLength } from "../tokens/defaults.ts";
 
-/** The width a block prints in, and the gap between two columns of a columns block, in points. */
+/**
+ * The width a block prints in, and the gap between two columns of a columns block, in points, with
+ * what a table measures its columns against: the size of the body's text, and the padding of a
+ * table cell on each side (blocks.css, `.ps-table td`).
+ */
 export interface BlockRoom {
   readonly width: number;
   readonly gap: number;
+  readonly textSize: number;
+  readonly cellPadding: number;
   /** On a portrait page, the width of the same page turned: what a landscape template gives. */
   readonly turned?: number;
 }
 
 /**
  * The room of a page, from the length of each token: the page's width less its inside and outside
- * margins, turned on a landscape page, and the gap between two columns (blocks.css, `.ps-columns`).
+ * margins, turned on a landscape page, the gap between two columns (blocks.css, `.ps-columns`), the
+ * body's text size and a table cell's padding.
  */
 export function roomOf(
   length: (token: string) => number,
   page: "portrait" | "landscape",
 ): BlockRoom {
   const margins = length("page.margin.inside") + length("page.margin.outside");
-  const gap = length("space.5");
-  if (page === "landscape") return { width: length("page.height") - margins, gap };
-  return { width: length("page.width") - margins, gap, turned: length("page.height") - margins };
+  const shared = {
+    gap: length("space.5"),
+    textSize: length("font.size.body"),
+    cellPadding: length("space.3"),
+  };
+  if (page === "landscape") return { width: length("page.height") - margins, ...shared };
+  const turned = length("page.height") - margins;
+  return { width: length("page.width") - margins, ...shared, turned };
 }
 
 /** The room of an A4 portrait page in the default design, for a block rendered on its own. */
