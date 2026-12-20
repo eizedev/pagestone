@@ -23,6 +23,19 @@ If npm may not write to its global folder, give it one of your own first, for ex
 to work on Pagestone, build the package from a checkout instead
 ([CONTRIBUTING.md](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#set-up)).
 
+Each release is published by the repository's release workflow with npm provenance: the package's
+page on npm links it to the commit and the workflow run that built it. `npm audit signatures`
+checks the registry's signatures and that attestation, but only in a project folder, not for global
+packages. To check a release first, install the same version into an empty folder:
+
+```bash
+mkdir pagestone-check && cd pagestone-check
+npm install pagestone@<version>
+npm audit signatures
+```
+
+It reports `pagestone` among the packages with a verified attestation.
+
 The npm package brings no print browser, Chromium's headless shell. The first render below asks in
 the terminal whether to download it, and goes on after a yes. It asks again when an update needs a
 new build. In a script, or for the server, run `pagestone install-browser` first, or set

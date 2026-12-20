@@ -29,6 +29,9 @@ programs out of them unless a profile lets the headless shell in: here, the one 
     sudo npm install --prefix /opt/pagestone --omit=dev pagestone
     ```
 
+    `sudo npm audit signatures --prefix /opt/pagestone` checks the registry's signatures and the
+    package's provenance ([install](quick-start.md#install)); run it again after each update.
+
 2. Install the print browser as that user. It goes to `~/.cache/pagestone/browsers` in the user's
    home ([the print browser](../reference/cli.md#the-print-browser)):
 
