@@ -10,7 +10,6 @@ Release summary for the maintainer: every change people notice, with a picture w
 Before the merge:
 
 - [ ] For 0.1.0: the trusted publisher, the environments and the variables [RELEASING.md](https://github.com/eizedev/pagestone/blob/main/RELEASING.md) names before the first release are in place
-- [ ] For 0.1.0: the environment `github-pages` deploys from tags `v*` only, with no rule for `main`
 - [ ] 1. Docs walked through with the packed package; what did not run is fixed
 - [ ] 1. Docs reviewed by someone who did not write them
 - [ ] 1. Sizes on the getting-started page measured again with the packed package

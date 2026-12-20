@@ -13,9 +13,9 @@ Before the first release, a maintainer sets up what the workflows name: a truste
 for `release.yml` and the environment `npm`, the GitHub environments `npm`, `ghcr` and
 `ghcr-rebuild`, and the repository variables `NPM_RELEASE_ENABLED` and `IMAGE_RELEASE_ENABLED`.
 
-The docs site follows releases ([GitHub release](#5-github-release)). So, also before the first
-release, set the environment `github-pages` to deploy from tags `v*` only, and remove its rule for
-`main`. Until the first release, the site stays as main last published it.
+The docs site follows releases: `docs.yml` publishes it when a release is published, from its tag
+([GitHub release](#5-github-release)). Until the first release, the site stays as main last
+published it.
 
 Prerelease versions such as `0.2.0-rc.1` are not supported: npm needs a dist-tag for them, and the
 workflow sets none.
