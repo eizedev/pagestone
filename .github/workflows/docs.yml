@@ -1,9 +1,9 @@
 # Publishes the documentation site (pagestone.dev) to GitHub Pages when a GitHub release is
 # published, from the release's tag, so the site describes the release people install, not main.
-# "Run workflow" on a release tag publishes that tag's docs again (RELEASING.md). ci.yml builds the
-# site on every pull request; both use docs-build.yml. The custom domain is a Pages setting of the
-# repository (Settings > Pages), not a file: GitHub ignores a CNAME file when Actions deploy the
-# site.
+# "Run workflow" on a release tag publishes that tag's docs again; run on a branch, it publishes
+# nothing. ci.yml builds the site on every pull request; both use docs-build.yml. The custom
+# domain is a Pages setting of the repository (Settings > Pages), not a file: GitHub ignores a CNAME
+# file when Actions deploy the site.
 name: Docs
 
 on:

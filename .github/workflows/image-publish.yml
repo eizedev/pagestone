@@ -6,7 +6,7 @@
 # image.yml for the weekly rebuild of the latest release (tags <version>-r<n>, <major>.<minor>,
 # latest; <version> stays the image that was released), in the environment "ghcr-rebuild", which
 # deploys from main only. The caller checked the image first (image-check.yml). RELEASING.md
-# describes the release and the rebuild.
+# describes how a release runs.
 name: Image publish
 
 on:
@@ -199,7 +199,7 @@ jobs:
           DIGEST: ${{ needs.publish.outputs.digest }}
         run: docker pull "$IMAGE@$DIGEST"
       - name: Vulnerability scan
-        # a finding here means a patch release or a rebuild (RELEASING.md)
+        # a finding here means a patch release or a rebuild
         uses: ./.github/actions/scan-image
         with:
           image: docker:${{ env.IMAGE }}@${{ needs.publish.outputs.digest }}

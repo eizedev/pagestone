@@ -1,7 +1,7 @@
 # Stages the npm package `pagestone` on npm, with provenance, and publishes its container image on
 # GHCR, when a tag v<version> is pushed. A maintainer approves the staged version on npm with
 # two-factor authentication, and the image in the GitHub environment "ghcr"; only then does each go
-# live. RELEASING.md describes the whole release. The workflow needs trusted publishing on npm for
+# live. RELEASING.md describes how a release runs. The workflow needs trusted publishing on npm for
 # this workflow and the environment "npm", the GitHub environments "npm" and "ghcr", and the
 # repository variables NPM_RELEASE_ENABLED and IMAGE_RELEASE_ENABLED set to "true". Without
 # NPM_RELEASE_ENABLED every run is skipped; without IMAGE_RELEASE_ENABLED the image is.
@@ -123,7 +123,8 @@ jobs:
         # staged publishing needs npm 11.15.0 or later. One pinned version instead of the one that
         # ships with the runner's Node.js. This job holds the OIDC token, so npm is installed only
         # from a tarball with the integrity committed here; npm bundles its dependencies, so the
-        # install fetches nothing else. Dependabot does not see this pin: RELEASING.md says how to raise it
+        # install fetches nothing else. Dependabot does not see this pin: raise NPM_VERSION by hand with
+        # NPM_INTEGRITY from `npm view npm@<version> dist.integrity`, taken on a trusted machine
         env:
           NPM_VERSION: "12.2.3"
           NPM_INTEGRITY: "sha512-ovmNRRe76Jvcp1E6iOePQ6H9Zr4XMOrqgfaeGNhtRvP3XSl2Lo/a9C1N5/jRlLLrsqCem/omgGdZHpZ5a6yn1Q=="

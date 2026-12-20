@@ -36,7 +36,8 @@ The webhook tests over TLS make their certificate with the `openssl` command; wi
 skipped locally, and CI runs them.
 
 Node.js runs the TypeScript files as they are, so working on Pagestone needs no build step; only the
-npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). [`.npmrc`](.npmrc) runs no
+npm package is built, by `npm run build`. [`scripts/stage-package.ts`](scripts/stage-package.ts)
+builds, packs and installs it in a clean folder, as CI and the release do. [`.npmrc`](.npmrc) runs no
 install scripts and saves exact versions. For the docs you need [Vale](https://vale.sh/docs/install),
 and [`uv`](https://docs.astral.sh/uv/) to build the site.
 
@@ -216,7 +217,9 @@ comment on each job there says what it checks. This list says what each job mean
   marked **Breaking**, with who is affected and a link to its steps on the
   [upgrading page](docs/upgrading.md) ([versioning](docs/versioning.md)). There, the first break
   since the last release adds the section `## In the next release { #next }` above "Releases".
-  Each break is a heading that names it, then "Who is affected:" and "What to do:".
+  Each break is a heading that names it, then "Who is affected:" and "What to do:". The release
+  renames the section after the version it starts from, such as "From 0.1 to 0.2" with the anchor
+  `{ #from-0-1 }`, and points the links to `#next` in the changelog at that anchor.
 - The changelog is the release notes for users. An entry says what a user of the latest release
   gets or must do, in a few lines; the docs hold the details. A change to something no release has
   yet changes that thing's entry instead of adding one, so a fix of a new feature has no entry of

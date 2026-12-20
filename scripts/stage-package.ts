@@ -1,6 +1,6 @@
 // Builds the npm package, packs it and installs the tarball in a clean folder, as people will
-// install it. CI runs it on every pull request; the release workflow runs it before it publishes
-// (RELEASING.md). It prints what the tarball holds and its integrity, and fails when the tarball
+// install it. CI runs it on every pull request; the release workflow (release.yml) runs it before
+// it publishes. It prints what the tarball holds and its integrity, and fails when the tarball
 // holds a file that does not belong in it or lacks a file of src/ that is not TypeScript, when an
 // entry module does not load under plain Node.js, a command does not run, or the installed engine
 // cannot render a small report's HTML with its bundled fonts.
