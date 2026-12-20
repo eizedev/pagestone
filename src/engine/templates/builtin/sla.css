@@ -4,7 +4,7 @@
  */
 .ps-sla .ps-section-title {
   padding-bottom: var(--ps-space-2);
-  border-bottom: var(--ps-border-width) solid var(--ps-color-line-default);
+  border-bottom: var(--ps-border-width-default) solid var(--ps-color-line-default);
 }
 
 .ps-sla .ps-kpi-label {

@@ -92,7 +92,8 @@ report's title into the page header this way:
 A template is a set of Liquid files: one it starts with and its partials. `include`, `render` and
 `layout` name a partial of the same template, without quotes: `{% include header %}`. The name is
 the file's name as written, never a path and never a value from the data. A template reads no file
-from the disk.
+from the disk. Its output starts with `<!doctype html>`, with nothing but white space before it: a
+comment there makes the page print in quirks mode ([the print page](printing.md#the-print-page)).
 
 A template takes every colour, font, size and distance from the
 [design tokens](design-tokens.md) as CSS custom properties, such as
@@ -127,7 +128,11 @@ CSS makes rows lower must leave it out; its pages are then counted only while pr
 The setting `templates.dir`, or the variable `PAGESTONE_TEMPLATES_DIR`, names a folder with the
 operator's own templates ([configuration](../reference/configuration.md#the-templates)). Each folder
 in it is one template, and a request picks it by the folder's name. The command line, the REST
-server and MCP offer them beside the built-in ones. A template is a folder like this:
+server and MCP offer them beside the built-in ones. The server reads the folder once at its start.
+In the [container image](../getting-started/container.md#what-the-compose-file-sets), mount it
+read-only, such as `/srv/pagestone/templates:/templates:ro`, with
+`PAGESTONE_TEMPLATES_DIR: /templates`; the container's user 10001 must be able to read its files.
+A template is a folder like this:
 
 ```text
 templates/
@@ -228,6 +233,13 @@ template's files, written as itself or as a reference such as `&rarr;` or `\2192
 that names its own font families can name `DejaVu Sans` after them to keep it. A symbol in a diagram
 or an SVG drawing prints in a font of the machine: an image carries only the body font
 ([SVG](svg.md#fonts)).
+
+A design's `fontFamily` token, such as `font.family.body`, prints in the first family of its list
+that the document embeds or the machine has. Every document embeds `Inter` and `JetBrains Mono`;
+`DejaVu Sans` only for a character they lack. Any other family, a generic one such as `sans-serif`
+included, comes from the machine where it has one. So a design whose list starts with another
+family, `DejaVu Sans` included, prints differently from machine to machine. The PDF still prints,
+with the warning [`text-font-unavailable`](../reference/problems.md#text-font-unavailable) at that token.
 
 No bundled font has Chinese, Japanese, Korean, Thai or Devanagari letters. DejaVu Sans has only a
 few emoji, and lacks some symbols such as `ⓘ` or `⏱`. Such a character prints in a font of the

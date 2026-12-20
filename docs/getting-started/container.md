@@ -1,6 +1,6 @@
 ---
 title: Container image
-description: Build and run the Pagestone container image - the REST server with its port and health check, or the command line, hardened with a read-only root, no capabilities and a seccomp profile for Chromium's sandbox - and what the host needs.
+description: Run the published Pagestone container image, or build it from a checkout - the REST server with its port and health check, or the command line, hardened with a read-only root, no capabilities and a seccomp profile for Chromium's sandbox - and what the host needs.
 ---
 
 # Container image
@@ -11,33 +11,51 @@ Chrome Headless Shell. It downloads nothing when it runs. It runs the
 [REST server](../reference/rest-api.md), `pagestone-server`; the
 [command line](../reference/cli.md) runs in it with `--entrypoint pagestone`.
 
-Each release publishes the image ([published images](#published-images)). The commands below
-build it from a checkout with the repository's Compose file, which also runs it hardened:
+Each release publishes the image as `ghcr.io/eizedev/pagestone`
+([published images](#published-images)). The repository's Compose file runs it hardened, with the
+seccomp profile beside it, so fetch both with the release's tag. Then check the image's signature
+with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), by the digest the tag
+names now:
 
 ```bash
-git clone https://github.com/eizedev/pagestone.git
+git clone --depth 1 --branch v0.1.0 https://github.com/eizedev/pagestone.git
 cd pagestone
+digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ .Manifest.Digest }}')
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone@$digest
+cosign verify "$PAGESTONE_IMAGE" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$'
+```
+
+Go on only if `cosign` reports the signature as verified. The Compose file runs the image
+`PAGESTONE_IMAGE` names, in every shell that sets it:
+
+```bash
 export PAGESTONE_REPORTS=../examples
-docker compose --file docker/compose.yaml build
+docker compose --file docker/compose.yaml pull
 docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
 curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
   render /reports/report.json > report.pdf
 ```
 
-The first command after `build` starts the server and waits until it is healthy, for up to 2
-minutes. A server that does not start keeps restarting rather than exiting, so without the time
-limit the command could wait for ever. The second sends it a request from the host, and the last
-prints with the command line instead.
-`docker compose --file docker/compose.yaml down` stops the server.
+`up` starts the server and waits until it is healthy, for up to 2 minutes. A server that does not
+start keeps restarting rather than exiting, so without the time limit the command could wait for
+ever. `curl` sends it a request from the host, and the last command prints with the command line.
+`docker compose --file docker/compose.yaml down` stops it. The tag `0.1` gets rebuilds and patch
+releases. To take a newer image, run both blocks again from `digest=`; for a patch release, first
+take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`.
+
+To build the image from a full clone instead, such as for `main`, run `unset PAGESTONE_IMAGE` and
+`docker compose --file docker/compose.yaml build` in place of the digest, `cosign` and `pull`. The
+Compose file and the `docker run` examples then name the image `pagestone`.
 
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
 `build` and the host check too. The files must be readable by the user 10001, such as with mode
 0644. The container sees the folder, read-only, as `/reports`, so no PDF is written there. The
 command line sends the PDF to standard output, as above, rather than to a file with `--output`,
-and jobs keep theirs in [the jobs' folder](#the-jobs-folder). The example above prints the
-repository's examples.
+and jobs keep theirs in [the jobs' folder](#the-jobs-folder).
 
 ## The server in the image
 
@@ -84,7 +102,7 @@ docker run --rm --user 10001:10001 --read-only \
   --memory 2g --memory-swap 2g --pids-limit 512 --stop-timeout 70 \
   --volume pagestone-jobs:/var/lib/pagestone/jobs --env PAGESTONE_JOBS_DIR=/var/lib/pagestone/jobs \
   --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true --publish 127.0.0.1:8080:8080 \
-  pagestone
+  "${PAGESTONE_IMAGE:-pagestone}"
 ```
 
 Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` and without tokens, it stops at once with exit
@@ -145,13 +163,10 @@ moves, or a digest, to pin one image. CI scans each image for known vulnerabilit
 after it is pushed, and the published image again every week. A critical or high one with a fix
 leads to a rebuild, or to a patch release when a rebuild does not fix it.
 
-Each image carries a provenance and an SBOM attestation. The workflow that built it signs its
-digest with cosign, without a key. Check the signature and read the SBOM:
+Each image carries a provenance and an SBOM attestation, and the workflow that built it signs its
+digest with cosign, without a key ([checked above](#container-image)). Read the SBOM:
 
 ```bash
-cosign verify ghcr.io/eizedev/pagestone:0.1 \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$'
 docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json .SBOM }}'
 ```
 
@@ -222,13 +237,11 @@ What you set:
   of `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` ([the server in the image](#the-server-in-the-image)).
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
 - The [branding](../reference/branding.md), in the configuration file or with an `environment:`
-  entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`.
-- Your own [templates](../concepts/templates.md#your-own-templates), if any: their folder as a
-  read-only volume, such as `/srv/pagestone/templates:/templates:ro`, and
-  `PAGESTONE_TEMPLATES_DIR: /templates`. The user 10001 must be able to read its files. The server
-  reads it once at its start.
+  entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`, and a
+  [logo in a container](../reference/branding.md#the-logo-in-a-container).
+- Your own [templates](../concepts/templates.md#your-own-templates), if any, as a read-only volume.
 
-Without Compose, `docker run` takes the same settings, with the image built above:
+Without Compose, `docker run` takes the same settings:
 
 ```bash
 docker run --rm --user 10001:10001 --read-only \
@@ -236,7 +249,7 @@ docker run --rm --user 10001:10001 --read-only \
   --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
   --memory 2g --memory-swap 2g --pids-limit 512 \
   --volume "$PWD/examples:/reports:ro" \
-  --entrypoint pagestone pagestone render /reports/report.json > report.pdf
+  --entrypoint pagestone "${PAGESTONE_IMAGE:-pagestone}" render /reports/report.json > report.pdf
 ```
 
 ## The jobs' folder

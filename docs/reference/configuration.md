@@ -386,10 +386,20 @@ The command line reports the same problems as the error
 - A variable that starts with the prefix of a group of settings, such as `PAGESTONE_LIMITS_` or
   `PAGESTONE_BRANDING_`, but names no setting is a problem. So a typo after the prefix does not
   leave a setting at its default unnoticed. So is every variable that starts with
-  `PAGESTONE_AUTH_`: the tokens are set only in the file. Other `PAGESTONE_` variables, such as
-  `PAGESTONE_CLI_NAME`, are not checked here.
+  `PAGESTONE_AUTH_`: the tokens are set only in the file.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
   characters. The problems of the branding, the locale and `server.publicUrl` quote nothing of the
   value.
+
+Any other `PAGESTONE_` variable changes nothing, and neither does a variable written in another
+case, such as `pagestone_server_port`: names are case-sensitive. The server still starts, and warns
+of each in an [`unread_variables`](operations.md#events) line with the variable probably meant,
+such as `PAGESTONE_SERVER_PORT` for `PAGESTONE_PORT`. The command line does not warn. The warning
+leaves out:
+
+- `PAGESTONE_CONFIG` and `PAGESTONE_CLI_NAME`, which Pagestone reads.
+- `PAGESTONE_REPORTS` and `PAGESTONE_CONFIG_DIR`, which only the
+  [Compose files](../getting-started/container.md) read from your shell.
+- The variables Kubernetes sets for a Service named `pagestone`.
 
 What the check lets through, the engine accepts, so a render never fails for a wrong setting.

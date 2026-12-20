@@ -69,7 +69,7 @@ deviation from it, and marks whether the target is met.
   "type": "kpi",
   "label": "Uptime",
   "value": 99.95,
-  "format": { "style": "percent", "digits": 2 },
+  "number": { "style": "percent", "digits": 2 },
   "target": { "value": 99.9, "label": "Target", "better": "higher" }
 }
 ```
@@ -81,7 +81,7 @@ check, as met, and "Target 99.90%".
 | --- | --- | --- |
 | `label` | yes | what the value is |
 | `value` | yes | the value: a number, or a [decimal as text](formats.md#exact-numbers) |
-| `format` | no | how the value shows: a [number format](formats.md#number-formats) |
+| `number` | no | how the value shows: a [number format](formats.md#number-formats), as in a table's column |
 | `target.value` | with `target` | the value to measure against |
 | `target.label` | with `target` | the word before the target, such as `Target` or `Ziel` |
 | `target.better` | no | `higher` (the default) when a value above the target is better, `lower` when one below it is |
@@ -90,14 +90,14 @@ check, as met, and "Target 99.90%".
   its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
   one keeps its sign even where it rounds to zero, such as `-0.00%`.
 - A met target is marked by a check after the deviation and, unless the deviation is exactly zero,
-  by the triangle before it, in the colour `status.ok` of the design. A missed one gets a cross
-  and a triangle in `status.bad`.
+  by the triangle before it, in the colour `color.status.ok` of the design. A missed one gets a
+  cross and a triangle in `color.status.critical`.
   The triangle points up for a value above the target and down for one below it; an exact zero
   has none. The check and the cross are drawn in the deviation's text colour and need no font, so
   they read in black and white and for readers who cannot tell the colours apart. They are
   drawings, not text: a screen reader or a copy of the PDF's text does not carry them. The status
   colours are for graphics, not for text, so the deviation stays in the text colour.
-- The block has a thin border in `line.default` and no fill.
+- The block has a border of `border.width.default` in `color.line.default` and no fill.
 - The deviation's sign and the triangle give the direction only. With `better: lower`, a plus and
   a triangle pointing up are a miss: the cross and the red colour say so. A `label` that says which
   way is better, such as `Target (at most)`, still helps the reader.
@@ -260,7 +260,8 @@ that release can change what a pivot prints, and the changelog names it. The rul
 - The view passes pivotkit's own check, with pivotkit's tighter
   [limits](https://pivotkit.eize.dev/concepts/limits/) for a view from outside, such as at most 50
   filters. Before that, the report's own [limits](schemas.md#limits) hold inside the view too. A
-  list holds at most 1000 items, such as the items of a filter. A key has at most 64 characters,
+  list holds at most 1000 items, such as the items of a filter, and an object at most 202 fields;
+  a larger one fails with `maxSize`. A key has at most 64 characters,
   such as a field's name in `fieldLabels`. A field named in a value, such as in `rows`, may have up to 256
   characters, pivotkit's limit. pivotkit leaves out a part it cannot use. Pagestone prints no pivot of what is left:
   every issue pivotkit counts as an error fails the block with `block-view`. A warning prints, as
@@ -302,8 +303,8 @@ that release can change what a pivot prints, and the changelog names it. The rul
   are equally wide. What fits on one line was measured on an A4 page in the default design, with
   four row labels, one value and totals. Four-digit values fit up to 11 columns, all 18 on
   landscape; five-digit values up to 9, 15 on landscape. A column header such as `2026-01` fits
-  up to 7 columns, 12 on landscape; with more, it breaks at its hyphen. Put a field with many
-  values on the rows, or turn the page.
+  up to 7 columns, 12 on landscape; with more, a header may break at its hyphen, some of them
+  and not others. Put a field with many values on the rows, or turn the page.
 - A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
   most 20,000 cells, headers included. pivotkit counts the cells while it computes the pivot and
   before it builds the table, so a pivot that cannot print stops early

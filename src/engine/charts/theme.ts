@@ -36,7 +36,7 @@ export interface ChartDesign {
     readonly weight: { readonly bold: string };
   };
   readonly space: { readonly "3": string; readonly "4": string };
-  readonly border: { readonly width: string; readonly "width-strong": string };
+  readonly border: { readonly width: { readonly default: string; readonly strong: string } };
 }
 
 /**
@@ -151,8 +151,8 @@ function readTheme(tokens: ChartDesign): ChartTheme {
       value: pixels(font.size.kpi, "font.size.kpi"),
     },
     stroke: {
-      thin: pixels(tokens.border.width, "border.width"),
-      strong: pixels(tokens.border["width-strong"], "border.width-strong"),
+      thin: pixels(tokens.border.width.default, "border.width.default"),
+      strong: pixels(tokens.border.width.strong, "border.width.strong"),
     },
     gap: {
       small: pixels(tokens.space["3"], "space.3"),

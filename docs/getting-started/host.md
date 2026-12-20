@@ -28,6 +28,7 @@ their own settings, untested; [Kubernetes](kubernetes.md#seccomp) shows how.
 Check a host once, before the first report:
 
 ```bash
+export PAGESTONE_REPORTS=../examples
 docker compose --file docker/compose.yaml run --rm --entrypoint pagestone pagestone install-browser --check
 ```
 

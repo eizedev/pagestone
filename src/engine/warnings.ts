@@ -23,6 +23,29 @@ export interface RenderWarning {
   readonly hint: string;
 }
 
+/**
+ * A list of warnings as a JSON Schema, for every answer that carries one: the REST answers in the
+ * OpenAPI document and the MCP tools' output schemas.
+ */
+export const WARNINGS_SCHEMA: Readonly<Record<string, unknown>> = {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["code", "message", "hint"],
+    properties: {
+      code: {
+        type: "string",
+        description: "What a caller matches on; listed on the problems page.",
+      },
+      message: { type: "string" },
+      path: { type: "string", description: "Where in the request, as a JSON Pointer." },
+      hint: { type: "string" },
+      docs: { type: "string", description: "The link to the code's entry on the problems page." },
+    },
+  },
+};
+
 /** What takes a warning while a render runs. */
 export type Warn = (warning: RenderWarning) => void;
 

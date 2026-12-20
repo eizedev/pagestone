@@ -5,9 +5,9 @@
 import { dirname, resolve } from "node:path";
 import { NotRegularFileError, readAtMost } from "../util/read-file.ts";
 import { settingsFromEnvironment, settingsFromObject, type SettingsLayer } from "./check.ts";
+import { CONFIG_VARIABLE } from "./define.ts";
 
-/** The variable that names the configuration file when no file is given. */
-export const CONFIG_VARIABLE = "PAGESTONE_CONFIG";
+export { CONFIG_VARIABLE };
 
 /** The most bytes of a configuration file: room for far more than every setting. */
 export const CONFIG_BYTES = 1024 * 1024;

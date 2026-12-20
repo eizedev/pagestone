@@ -23,7 +23,9 @@ npx pagestone install-browser
 npx pagestone-server
 ```
 
-On Linux, the browser also needs some [system libraries](cli.md#libraries-on-linux).
+On Linux, the browser also needs some [system libraries](cli.md#libraries-on-linux). To run it as
+a systemd service, with its own user and the jobs' folder, see
+[the npm server as a service](../getting-started/service.md).
 
 It takes no arguments but `--help`, which prints its usage, and `--version`, which prints its
 version, each without starting it. Any other argument stops it with exit code 2 and says so,
@@ -37,7 +39,8 @@ everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, 
   `PAGESTONE_BRANDING_`, must be a setting, and no variable may start with `PAGESTONE_AUTH_`. On
   Kubernetes, a Service named after a group, such as `pagestone-server`, `pagestone-branding` or
   `pagestone-auth`, makes Kubernetes set such variables in every pod of its namespace: give it
-  another name, or set `enableServiceLinks: false`.
+  another name, or set `enableServiceLinks: false`. Any other `PAGESTONE_` variable nothing reads,
+  such as `PAGESTONE_PORT`, does not stop the start: the server warns of it.
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)). With `server.allowUnauthenticated` set, so do webhooks
   that are on while `webhooks.allowedHosts` is empty, and the sandbox level `setuid` without
@@ -238,6 +241,11 @@ proxy in front should close its own idle connections to the server sooner.
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.
 
+No setting switches off `/v1/render`, `/v1/validate`, the job routes, `/mcp`, `/v1/downloads/`,
+`/v1/openapi.json`, `/v1/schemas/` or the health probes. The other routes come and go with their
+setting, as the table says. To keep a route from callers, block its path in the proxy in front of
+the server.
+
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
 method 405 with the code `method-not-allowed` and an `Allow` header. Every answer but a schema
 has `Cache-Control: no-store`, since none is to be stored; a schema has `no-cache`, so a cache may
@@ -392,6 +400,13 @@ waits or runs, the answer has `Retry-After` with the seconds to wait before aski
   "result": { "bytes": 1843200 }
 }
 ```
+
+The job's id has two names. REST calls it `id`, in the job's status, its address
+`/v1/jobs/<id>` and a webhook's `data`, as REST names the id of the resource an address points to.
+The [MCP tools](mcp.md#the-tools) and the [log](operations.md#lines) call it `jobId`. They have
+no address per job, so a bare `id` would not say which id it is, such as in the result of
+`render_report` beside the PDF's `uri`, or on a line beside the `requestId`. A client that uses
+both maps one name to the other.
 
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the

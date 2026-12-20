@@ -98,6 +98,14 @@ export class Jobs {
   }
 
   /**
+   * How many requests of new jobs are being read now.
+   * @internal a test seam: the tests wait until a request is counted, rather than for a guessed time.
+   */
+  get receiving(): number {
+    return this.#receiving.total;
+  }
+
+  /**
    * Counts a new job of `owner` before its body is read, or refuses it with 429 and Retry-After:
    * past a limit of the jobs, with the bodies being read counted as waiting jobs, or when the
    * server reads as many job bodies as it renders and lets wait (admission.ts). Returns the

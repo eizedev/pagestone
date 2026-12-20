@@ -92,7 +92,10 @@ CSV data follows [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180).
 | Values | text, as written, spaces included, unless the column's type is declared |
 
 Excel saves UTF-8 with "CSV UTF-8". Its "CSV" in a German or Swiss locale uses `;` and the
-computer's own encoding: save as UTF-8 and name the delimiter.
+computer's own encoding: save as UTF-8 and name the delimiter. Data read with the wrong delimiter
+prints as one column of whole lines. When another delimiter splits its first two rows alike, it
+prints with the warning [`data-delimiter`](../reference/problems.md#data-delimiter). When a later row
+splits into more values, the `data-shape` error names the delimiter the first row holds.
 
 ## Types
 
@@ -150,23 +153,10 @@ of it. These limits bound what is read. What a report prints is bounded by its
 [print budget](limits.md), which is smaller: a pivot can read every row and print a short summary
 of them.
 
-### What the limits cost
+### Sizing the data
 
-A data set's memory and time grow with its cells, counted over every column of the input, also
-those no block uses. The [capacity measurement](../reference/operations.md#capacity) read data sets
-of 40 columns and summed them up with a pivot, in containers of 1 CPU and 1 GiB and of 2 CPUs and
-2 GiB:
-
-- Each million cells took about 70 to 85 MiB of memory. On 1 CPU, it held the server's thread for
-  about 0.4 to 0.6 seconds, while the server answered nothing else.
-- At the defaults, a data set of a million cells, 6 MiB of CSV, took 0.7 seconds and grew the small
-  container by about 110 MiB. So it fits beside a render at the print budget's defaults.
-- Four data sets of 2 million cells took what one of 8 million did, so the total of a request, not
-  the count of its data sets, bounds the memory.
-- The columns cost nothing of their own: a million cells in 10,000 columns took what 40 columns
-  took.
-- As JSON, the same cells take more than twice the bytes of CSV: a million cells took 6 MiB as CSV
-  and 14 MiB as JSON. Raise the size with the cells when callers send JSON.
+What data sets cost the server, measured: [data sets](../reference/operations.md#data-sets). As
+JSON, the same cells take more than twice the bytes of CSV, so send large data as CSV.
 
 The defaults of rows and columns suit a printed report: 100,000 rows are about 2,000 pages of a
 plain table. A table's list of `columns` names at most 200, and a data set declares `types` for at
@@ -176,16 +166,6 @@ caller sends prepared data, not raw data to summarise ([PRODUCT.md](https://gith
 principle 5). An export that holds far more columns than the report uses is best cut down before
 the call.
 
-An operator may raise each limit up to its
-[ceiling](../reference/configuration.md#ceilings). At 8 million cells, the ceiling of
-`limits.data.cells` and `limits.data.totalCells`, a data set took about 850 MiB in the larger
-container and held the thread about 3.3 seconds. On 1 CPU, at 0.4 to 0.6 seconds for each million
-cells, that is about 3 to 5 seconds, close to the image's health check of 5 seconds. That was not
-measured at this size. In 1 GiB it ended the server in one of three runs:
-reading data that large ends Node.js itself, not only the job. Inline data sets also count against
-the size of a request ([limits](limits.md#the-size-of-a-request)), which `limits.requestBytes`
-sets apart.
-
 Before JSON is parsed, a first pass over the text counts its rows, the keys of each row and its
 nesting. So JSON over a limit, or with a nested value, is refused before it takes memory.
 
@@ -194,10 +174,10 @@ nesting. So JSON over a limit, or with a nested value, is refused before it take
 An error has a code and a message that says in plain words what was refused and where: the row,
 the CSV line and the column, by number. Its `path` names the data set in the request, such as
 `/data/1`; it is `/data` for all data sets together, and empty for the time zone. Neither the
-message nor the error holds a value from the data. By default, they hold no column name and no
-data set name either: all of them can be customer data, and messages reach logs. The operator's
-setting `render.namesInProblems` adds the names, never a value
-([names in problems](../reference/problems.md#names-in-problems)).
+message nor the error holds a value from the data; a message may name one of the four delimiters.
+By default, they hold no column name and no data set name either: all of them can be customer
+data, and messages reach logs. The operator's setting `render.namesInProblems` adds the names,
+never a value ([names in problems](../reference/problems.md#names-in-problems)).
 
 The [problems](../reference/problems.md#data) page lists every code with what it means and what
 to do.

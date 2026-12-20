@@ -45,6 +45,9 @@ Every decision is measured against these.
    code that keeps it and its test.
 2. **Secure without effort.** The default is the secure one. Loosening it is a deliberate setting.
    When a choice is unclear, it becomes a setting with a secure default rather than a guess.
+   One default is a privacy trade-off, not a security one: the log records a caller's address,
+   because on a server without sign-in it is the only trace of who rendered what. An operator who
+   must not keep it sets `log.address` to `off` ([why](docs/reference/operations.md#settings)).
 3. **Neutral and offline by design.** Pagestone works without internet access: fonts and chart
    libraries come with it, the container image also brings the browser, and there is no telemetry
    and no update check. It connects only to targets the operator configures, and to a job's webhook

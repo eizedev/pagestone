@@ -22,7 +22,8 @@ export interface PrintBudget {
    * before it cleans it; the rows and cells of their tables count as printed cells instead.
    * Chromium's memory to lay out many short paragraphs follows their elements: 16,000 of them grew
    * it by about 265 MiB on a laptop, and a block of 3,840 already printed more than 100 pages
-   * (docs/concepts/limits.md). Long paragraphs count by their bytes (totalTextBytes).
+   * (docs/reference/operations.md#limit-costs). Long paragraphs count by their bytes
+   * (totalTextBytes).
    */
   readonly totalTextElements: number;
   /**
@@ -31,14 +32,15 @@ export interface PrintBudget {
    * Chromium grew by about 70 to 100 MiB per MiB of such text, and 64 blocks of a single paragraph
    * each took it to about 1.3 GiB. At the default of 100 pages, dense prose holds less than 1 MiB of
    * HTML, so 2 MiB leave room for twice that, at about 150 to 170 MiB between the measured points
-   * (docs/concepts/limits.md).
+   * (docs/reference/operations.md#limit-costs).
    */
   readonly totalTextBytes: number;
   /**
    * The most pages the report prints. Measured in the same container: the renderer grew by about
    * 4.3 MiB per page, so 100 pages take about 0.4 GiB. At 25,000 cells a table of five columns laid
    * out 132 pages, one of ten columns 120, so a narrow table meets the page limit first
-   * (docs/concepts/limits.md). The two limits measure much the same memory, and are not added up.
+   * (docs/reference/operations.md#limit-costs). The two limits measure much the same memory, and are
+   * not added up.
    * Tables count towards it before printing (PageRoom): 20,000 rows of one column laid out 527
    * pages before the cap refused them, where the rows alone fill at least 486.
    */
@@ -50,7 +52,7 @@ export interface PrintBudget {
    * file's header before anything decodes it (blocks/image/raster.ts). Chromium decodes an image to
    * four bytes per pixel, so the count of images alone does not bound its memory. 50 million
    * pixels, two pictures at the limit of one image (BLOCK_LIMITS.imagePixels), grew a container by
-   * about 390 MiB, and 100 million by little more (docs/concepts/limits.md).
+   * about 390 MiB, and 100 million by little more (docs/reference/operations.md#limit-costs).
    */
   readonly totalImagePixels: number;
   /**
@@ -59,7 +61,7 @@ export interface PrintBudget {
    * Chromium hold that text several times on its way to the print, so the bytes cost memory that
    * the pixels do not bound. In a container, 16 MiB of pictures that do not compress grew it by
    * about 630 MiB, more than one slot, and about 30 MiB for each MiB past 8 MiB
-   * (docs/concepts/limits.md).
+   * (docs/reference/operations.md#limit-costs).
    */
   readonly totalImageBytes: number;
   /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */

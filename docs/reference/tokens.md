@@ -1,9 +1,9 @@
 ---
-title: Tokens
-description: Signing callers in to the Pagestone REST server with static API tokens and OpenID Connect access tokens - scopes, making a token with token new, the auth.tokens entries, sending a token, the answers 401, 403 and 503, expiry, rotation and removal, and issuers such as Authentik.
+title: Sign-in tokens
+description: Signing callers in to the Pagestone REST server with static API tokens and OpenID Connect access tokens - scopes, making a token with token new, the auth.tokens entries, sending a token, the answers 401, 403 and 503, why a request got 401, expiry, rotation and removal, and issuers such as Authentik.
 ---
 
-# Tokens
+# Sign-in tokens
 
 A token lets an application call the [REST server](rest-api.md). The operator makes it, gives it
 to the application, and enters its hash in the [configuration](configuration.md). The application
@@ -132,10 +132,31 @@ not tell whether a guessed token once existed. Neither the answer nor the server
 the token or its hash. The line of each request names a static token's `name` in its field
 `token`, or an access token's `issuer` and `subject` ([operations and logs](operations.md)).
 
+### Why a request got 401 { #auth-reason }
+
+The line of a 401 says why in `authReason`, so you can find a wrong setting without the caller
+learning which check failed. The line of an expired static token also names it in `token`.
+
+| `authReason` | What happened | What to check |
+| --- | --- | --- |
+| `no_token` | No `Authorization` header | Whether a proxy in front drops the header |
+| `malformed` | An `Authorization` that is no Bearer token, or an access token that does not parse | How the client sends the token |
+| `unknown_token` | A static token that no entry has. Without issuers, every token is read as a static one, and with them every token that is no JWT ([OpenID Connect](#openid-connect)) | The entry's `sha256`, made with `token new`; or `auth.issuers`, and whether the provider issues JWT access tokens |
+| `expired` | A static token after its `expires` day, or an access token after its `exp` | A static token: renew its entry ([expiry](#expiry-rotation-and-removal)). An access token: the client's token refresh, and the clocks of the server and the provider |
+| `unknown_issuer` | An access token whose `iss` is no configured issuer | The `issuer` setting, to the last character, such as a trailing `/` |
+| `audience` | Its `aud` names neither the issuer's `audience` nor the server's resource | The `audience` setting, and the audience the provider puts in the token |
+| `not_yet_valid` | Its `nbf` is more than 60 seconds ahead | The clocks of the server and the provider |
+| `claims` | Its `exp` or `sub` is missing, empty or of the wrong type, or another claim is malformed | Whether the provider puts both in the token |
+| `algorithm` | It is signed with an algorithm outside RS256, PS256, ES256 and EdDSA, such as HMAC | The provider's signing key: Authentik needs one, or it signs with HMAC ([OpenID Connect](#openid-connect)) |
+| `unknown_key` | No key of the issuer fits its `kid` and algorithm, or several do, or the keys could not be read again | [The issuer's keys](#the-issuers-keys), and an `issuer_unavailable` line |
+| `signature` | Its signature does not match the issuer's key | Whether the token comes from that issuer |
+| `invalid` | Any other failure of the check, such as a key the server cannot use | The token, decoded with a JWT tool on your own machine, and the issuer's key set |
+
 ## Expiry, rotation and removal
 
-The server reads `auth.tokens` when it starts. A change takes effect with the next start, which
-ends the renders that run.
+The server reads `auth.tokens` when it starts. A change takes effect with the next start. A stop
+lets the requests it has finish and cancels its jobs
+([starting the server](rest-api.md#starting-the-server)).
 
 - **Expiry.** A token is valid through its last day, in UTC, and gets 401 from the next day on. At
   the start, the server logs a `token_expired` line at `warn` for each expired entry, with its name,
@@ -185,7 +206,8 @@ The server checks every token with the keys of the issuer it names, and only wit
 audience and mapping:
 
 - the signature, with a key of the issuer that matches the token's `kid`
-- the algorithm: `RS256`, `PS256`, `ES256` or `EdDSA`; `none` and the HMAC algorithms are refused
+- the algorithm: `RS256`, `PS256`, `ES256` or `EdDSA`; `none` and the HMAC algorithms are refused,
+  and a key that names an `alg` checks only tokens of that `alg`
 - `iss`, `aud` (the `audience`, or the MCP resource with `server.publicUrl`), `exp` and `nbf`,
   with 60 seconds of allowed clock difference; a token needs `exp` and `sub`
 

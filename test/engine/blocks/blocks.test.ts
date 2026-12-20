@@ -37,7 +37,7 @@ const uptime: KpiBlock = {
   type: "kpi",
   label: "Uptime",
   value: 99.95,
-  format: { style: "percent", digits: 2 },
+  number: { style: "percent", digits: 2 },
   target: { value: 99.9, label: "Target" },
 };
 
@@ -47,7 +47,7 @@ suite("key figures", () => {
       type: "kpi",
       label: "Uptime",
       value: 99.95,
-      format: { style: "percent", digits: 2 },
+      number: { style: "percent", digits: 2 },
     };
     assert.equal(
       render(plain),
@@ -80,7 +80,7 @@ suite("key figures", () => {
         type: "kpi",
         label: "Kosten",
         value: "1234567890123456789.05",
-        format: { style: "currency", currency: "CHF" },
+        number: { style: "currency", currency: "CHF" },
         target: { value: "1234567890123456789", label: "Budget", better: "lower" },
       },
       { locale: swiss },
@@ -116,7 +116,7 @@ suite("the state of a key figure", () => {
     const css = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
     const blocks = css("../../../src/engine/blocks/blocks.css");
     assert.match(blocks, /\.ps-kpi-met \{\s*--ps-kpi-state: var\(--ps-color-status-ok\);/);
-    assert.match(blocks, /\.ps-kpi-missed \{\s*--ps-kpi-state: var\(--ps-color-status-bad\);/);
+    assert.match(blocks, /\.ps-kpi-missed \{\s*--ps-kpi-state: var\(--ps-color-status-critical\);/);
     assert.match(
       blocks,
       /\.ps-kpi-arrow\.ps-kpi-up \{\s*border-bottom: [^;]+ var\(--ps-kpi-state\);/,
@@ -130,7 +130,7 @@ suite("the state of a key figure", () => {
     // the block has one thin border all round, in the default line colour, and no fill
     assert.match(
       blocks,
-      /\.ps-kpi \{[^}]*border: var\(--ps-border-width\) solid var\(--ps-color-line-default\);/,
+      /\.ps-kpi \{[^}]*border: var\(--ps-border-width-default\) solid var\(--ps-color-line-default\);/,
     );
     for (const sheet of [blocks, css("../../../src/engine/templates/builtin/sla.css")]) {
       assert.doesNotMatch(sheet, /\.ps-kpi(-met|-missed)? \{[^}]*(border-(left|top)|background)/);
@@ -142,11 +142,11 @@ suite("key figures that cannot be shown", () => {
   test("a value or format the schema lets through but the renderer cannot use names its field", () => {
     fails(() => render({ ...uptime, value: "1e3" }), "block-value", "/value");
     fails(() => render({ ...uptime, value: 1e30 }), "block-value", "/value");
-    fails(() => render({ ...uptime, format: { style: "currency" } }), "block-format", "/format");
+    fails(() => render({ ...uptime, number: { style: "currency" } }), "block-format", "/number");
     fails(
-      () => render({ ...uptime, format: { style: "currency", currency: "XYZ" } }),
+      () => render({ ...uptime, number: { style: "currency", currency: "XYZ" } }),
       "block-format",
-      "/format",
+      "/number",
     );
   });
 

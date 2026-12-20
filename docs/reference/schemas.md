@@ -90,7 +90,7 @@ A design token document holds a token tree in the DTCG format.
     },
     "font": {
       "family": {
-        "body": { "$type": "fontFamily", "$value": ["Source Sans 3", "sans-serif"] }
+        "body": { "$type": "fontFamily", "$value": ["Inter", "DejaVu Sans", "sans-serif"] }
       }
     }
   }
@@ -158,6 +158,7 @@ letters, digits, `.`, `_` and `-`.
 | `tokens` | no | design tokens for this report |
 | `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
 | `locale` | no | the locale per aspect: `tag`, `language`, `numbers`, `dates` and `timeZone`, as [locale](../concepts/locale.md) describes. Each aspect not set here comes from the operator, then the default |
+| `failOn` | no | `warning` fails this render on any [warning](problems.md#failing-on-warnings), with no PDF. It can make the operator's setting `render.failOn` stricter, never looser |
 
 A data set's `content` is one text of any length: its size counts against the
 [data limits](../concepts/data.md#limits) of the server, not against `text` below.
@@ -210,7 +211,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `maxDepth` | the document nests deeper than the limit below; it is not checked further |
 | `unicode` | the document holds text that is not well-formed Unicode; it is not checked further |
 | `number` | the document holds a number that is not finite, such as `1e999`; it is not checked further |
-| `maxSize` | a list, a text or an object is larger than any field of the schemas allows; it is not checked further |
+| `maxSize` | a list, a text or an object is larger than the [limits](#limits) allow anywhere, also inside a pivot's `view`; the message names the limit. It is not checked further |
 | `maxValues` | the document holds more values than the limit below; it is not checked further |
 | `fieldName` | a field name is longer than the name limit or holds a control or formatting character; it is not checked further |
 | `aliasMissing` | a token's alias points to a token that does not exist |
@@ -219,7 +220,8 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `typeMismatch` | a token's value is not of the type it has from its group, or its alias points to a token of another type. Also: a token the templates read has another type ([rules](../concepts/design-tokens.md#what-a-design-must-keep)) |
 | `tokenRange` | a length or line height the templates read is below zero, or at zero where a page or type size needs more |
 | `pageMargins` | the margins across one side of the page leave no room on it |
-| `cssNameClash` | two tokens become the same CSS property, such as `a.b-c` and `a-b.c` |
+| `cssNameClash` | two tokens become the same CSS property, such as `a.b-c` and `a-b.c`, in the design or with a token of the default design at another path |
+| `tokenPath` | a token of the design stands where the default design has a group, such as `border.width`, or inside a token of the default design, such as `color.accent.hover` |
 | `maxTokens` | the design holds more tokens than the limit below |
 | `moreErrors` | the errors past the limit below, counted |
 | `maxErrors` | the document has too many errors to list at all; check one part of it |

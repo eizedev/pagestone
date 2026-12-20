@@ -24,7 +24,7 @@ h3.ps-heading {
   min-width: 25%;
   margin: 0 var(--ps-space-4) var(--ps-space-4) 0;
   padding: var(--ps-space-3) var(--ps-space-4);
-  border: var(--ps-border-width) solid var(--ps-color-line-default);
+  border: var(--ps-border-width-default) solid var(--ps-color-line-default);
   border-radius: var(--ps-border-radius);
   break-inside: avoid;
 }
@@ -48,7 +48,7 @@ h3.ps-heading {
   --ps-kpi-state: var(--ps-color-status-ok);
 }
 .ps-kpi-missed {
-  --ps-kpi-state: var(--ps-color-status-bad);
+  --ps-kpi-state: var(--ps-color-status-critical);
 }
 /* the arrow and the mark stay on the line of the number; the deviation in the text colour */
 .ps-kpi-deviation {
@@ -121,7 +121,7 @@ h3.ps-heading {
 .ps-text th,
 .ps-text td {
   padding: var(--ps-space-2) var(--ps-space-3);
-  border-bottom: var(--ps-border-width) solid var(--ps-color-line-default);
+  border-bottom: var(--ps-border-width-default) solid var(--ps-color-line-default);
   vertical-align: top;
   overflow-wrap: anywhere;
 }
@@ -168,7 +168,7 @@ h3.ps-heading {
 }
 .ps-table-total td {
   font-weight: var(--ps-font-weight-bold);
-  border-top: var(--ps-border-width) solid var(--ps-color-line-strong);
+  border-top: var(--ps-border-width-default) solid var(--ps-color-line-strong);
 }
 /* a pivot (pivot/grid.ts): its subtotal rows and its total columns, such as the grand total */
 .ps-pivot-subtotal td,
@@ -238,7 +238,7 @@ h3.ps-heading {
   border-bottom: none;
 }
 .ps-lineitems .ps-lineitems-net td {
-  border-top: var(--ps-border-width) solid var(--ps-color-line-strong);
+  border-top: var(--ps-border-width-default) solid var(--ps-color-line-strong);
 }
 .ps-lineitems .ps-lineitems-total td {
   font-weight: var(--ps-font-weight-bold);
@@ -273,6 +273,23 @@ h3.ps-heading {
 }
 .ps-text :is(h3, h4, h5, h6) {
   font-size: var(--ps-font-size-body);
+}
+/*
+ * A link takes the accent, and stays underlined: on paper and in grey it is a link by its line, not
+ * by its colour alone. An `a` without an address, one the sanitiser took (text/sanitise.ts) or an
+ * anchor's target, is no link and prints as text. A quote stands apart by a rule at its start in
+ * the strong line colour, not the browser's indent on both sides.
+ */
+.ps-text a[href] {
+  color: var(--ps-color-accent);
+  text-decoration: underline;
+  text-decoration-thickness: var(--ps-border-width-default);
+  text-underline-offset: 0.15em;
+}
+.ps-text blockquote {
+  margin: 0 0 var(--ps-space-4);
+  padding-inline-start: var(--ps-space-4);
+  border-inline-start: var(--ps-border-width-strong) solid var(--ps-color-line-strong);
 }
 .ps-text pre {
   padding: var(--ps-space-3) var(--ps-space-4);

@@ -5,6 +5,9 @@ description: The branding settings of Pagestone - the name, the docs and schema 
 
 # Branding
 
+These settings are the operator's. To give a report its own colours, logo and layout, see
+[brand a report](../concepts/index.md#brand-a-report).
+
 An operator can run Pagestone under their own name. The branding settings replace the name and the
 links people see, and can put a logo on covers. They apply to the command line's help and
 messages, and to every PDF's metadata and covers. They also set the title of the [REST
@@ -59,6 +62,12 @@ defaults, or what `limits.block.imageBytes` and `limits.block.imagePixels` set
 ([configuration](configuration.md#the-limits-of-a-render)).
 Each cover that shows the logo counts it against the [print budget](../concepts/limits.md) once
 more: one image, with its pixels and its bytes.
+
+### The logo in a container { #the-logo-in-a-container }
+
+In the [container image](../getting-started/container.md#what-the-compose-file-sets), the logo goes
+into `volumes:` read-only, such as `/srv/pagestone/logo.png:/branding/logo.png:ro`, with
+`PAGESTONE_BRANDING_LOGO: /branding/logo.png`. The container's user 10001 must be able to read it.
 
 ## Values
 
