@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, text elements and bytes, pages, images, their pixels and bytes, diagrams, charts, chart values, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, the limits of each block, the size of a request, and how the settings set them.
+description: The print budget of a report - printed cells, text elements and bytes, pages, images, their pixels and bytes, diagrams, charts, chart values, drawing cost and SVG bytes over the whole report - with the reason for each default, the error a report over it fails with, the limits of each block, the size of a request, and how the settings set them.
 ---
 
 # Limits
@@ -103,108 +103,14 @@ There are two layers:
   profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs and its
   health check too. Both take time that grows with the values the chart draws. So the values of all
   charts add up, each chart counted after its [own limits](charts.md#limits) and before ECharts
-  draws it. The [capacity measurement](../reference/operations.md#capacity) renders a report of one
-  heatmap at the limit of one chart, 10,000 cells. It took about 4 seconds in all on 1 CPU and 2
-  seconds on 2 CPUs, the print in Chromium included. Meanwhile the server answered `/healthz` after
-  up to 3 seconds on 1 CPU and 1.3 seconds on 2 CPUs. It added about 230 MiB to the server's memory,
-  less than the 420 MiB of a render at the budget's defaults. On a laptop, drawing and checking the
-  heatmap alone took 0.4 seconds; how the runner's longer wait divides between drawing, the data and
-  Chromium on the same CPU is not measured. The labels of the heatmap print only where every one
-  fits, so none were drawn. With every label drawn, at 1,200 points wide, the laptop took 0.9
-  seconds for 3 MiB of SVG instead of 1 MiB. So the budget allows about one such chart, or the same
-  values spread over several. 10,000 values are also far more than a page shows readably.
+  draws it. So the budget allows about one chart at the limit of one, or the same values spread
+  over several ([measured](../reference/operations.md#the-print-budget)). 10,000 values are also
+  far more than a page shows readably.
 
 ## Where the defaults come from
 
-The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
-with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
-approximate, and your server's numbers differ. The default of 20 images is not measured yet. What the
-defaults of image pixels and bytes cost was measured later, on GitHub's runners, and the elements
-of text on a laptop (below).
-
-| Measured | About |
-| --- | --- |
-| a container with nothing to print | 300 MiB |
-| each printed cell, in Chromium's renderer | 21 KB |
-| each printed page, in Chromium's renderer | 4.3 MiB |
-| 20 charts | 50 to 90 MiB |
-| 20 Mermaid diagrams | 185 MiB |
-
-The target is one job in a slot of 512 MiB, on top of what the container takes with nothing to
-print:
-
-- At 25,000 cells and 120 pages, the renderer took about 585 MiB, more than the slot. Estimated from
-  the measurements, 20,000 cells and 100 pages take it about 450 MiB.
-- At 25,000 cells, a table of five columns laid out 132 pages, and one of ten columns 120. So at
-  the cell limit, a table of five columns would print about 106 pages, and fails on the page limit
-  first. The two limits measure much the same memory, seen two ways, so their costs do not add up.
-- A table of 20,000 rows of one column, within the cell limit, laid out 527 pages before the page
-  limit refused it. Counted from its rows, it fills at least 486, and fails before Chromium.
-- When a job ran out of memory under plain Docker, only Chromium's renderer was ended. Kubernetes
-  may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
-
-For an image, the count alone does not bound the memory. Chromium decodes each image to four bytes
-per pixel, which the pixel budget bounds. The [capacity
-measurement](../reference/operations.md#capacity) renders two kinds of PNG pictures, each scenario
-in a fresh container. Pictures of 25 million pixels each are at the limit of one image. Pictures of
-noise of about 2 MiB each do not compress and have few pixels, so mainly their bytes cost memory.
-The table gives the medians of three runs: how much the container's memory grew, and the time. After
-one small render it held about 220 MiB with 1 CPU and 240 MiB with 2 CPUs:
-
-| Pictures | 1 CPU, 1 GiB: growth, time | 2 CPUs, 2 GiB: growth, time |
-| --- | --- | --- |
-| 1 of 25 million pixels | about 360 MiB, 0.5 s | about 370 MiB, 0.4 s |
-| 2 of 25 million pixels, the default of 50 million | about 385 MiB, 1.1 s | about 395 MiB, 0.8 s |
-| 4 of 25 million pixels, the budget raised, as a job | about 405 MiB, 2.0 s | about 420 MiB, 1.5 s |
-| 4 of 2 MiB, 8 MiB in all | about 380 MiB, 2.2 s | about 365 MiB, 1.7 s |
-| 8 of 2 MiB, the default of 16 MiB | about 630 MiB, 4.3 s | about 630 MiB, 3.2 s |
-| 16 of 2 MiB, the budget raised, as a job | killed out of memory in each run | about 1085 MiB, 7.3 s |
-
-So the pixels cost little past the first picture, as if Chromium did not keep the decoded pictures:
-the default of 50 million pixels stays within the slot, and so do 100 million. The bytes cost about
-30 MiB of memory for each MiB past 8 MiB. At the default of 16 MiB a job takes about 630 MiB, more
-than the slot of 512 MiB, but one such job fits a container of 1 GiB. At 32 MiB the kernel ended a
-process of the render in 1 GiB, and the server went on. So the server counts each slot with the
-memory of the pictures this setting allows
-([capacity](../reference/operations.md#capacity)). The document also carries the SVG
-drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
-210 KB per drawing. The limits are not added up.
-
-For text, the pages bound printing but not laying out: Chromium lays out the whole document before
-it knows the pages. A measurement on the same laptop took the peak of all Chromium processes, at
-about 280 MiB before. Each text block is Markdown of 250 KiB source, just under its limit, unless
-the row says otherwise:
-
-| Text blocks | Elements | HTML | Peak of all Chromium processes |
-| --- | --- | --- | --- |
-| 1 of 3,840 short paragraphs, 60 KiB source | 3,840 | 0.08 MiB | about 350 MiB |
-| 1 of short paragraphs | 16,000 | 0.34 MiB | about 550 MiB |
-| 4 of short paragraphs | 64,000 | 1.4 MiB | about 1,230 MiB |
-| 16 of short paragraphs | 256,000 | 5.4 MiB | about 3,710 MiB |
-| 4 of long paragraphs | about 670 | 0.97 MiB | about 390 MiB |
-| 16 of long paragraphs | about 2,700 | 3.9 MiB | about 580 MiB |
-| 64 of long paragraphs | about 10,750 | 15.6 MiB | about 1,390 MiB |
-| 64 of a single paragraph each | 64 | 15.6 MiB | about 1,340 MiB |
-
-Each of these failed on the page limit, but only after the layout. In the default template, even the
-block of 3,840 short paragraphs printed more than 100 pages. Paragraphs with links or bold words
-have more elements per page, so the default of 20,000 elements leaves room for 100 pages of such
-text. Plain short paragraphs reach the page limit first, which still fails after the layout, but at
-a cost the element limit bounds. Estimated from the row of 16,000 elements, 20,000 grow Chromium
-by about 330 MiB over what it takes before.
-
-Long paragraphs cost far less per byte than short ones. Chromium still grew by about 70 to 100 MiB
-per MiB of their HTML, more per byte in small reports, and blocks of a single paragraph each pass
-the element limit at any size. At the default of 100 pages, such prose holds less than 1 MiB of
-HTML: the four blocks of 0.97 MiB already failed on the page limit. So the default of 2 MiB leaves
-room for twice that and grows Chromium by about 150 to 170 MiB, between the rows of four and 16
-blocks. An operator who raises the pages may need to raise the text bytes too. The limits are not
-added up: a report near several of them at once may take more than the slot, and has not been
-measured. A container has not confirmed these numbers.
-
-An operator with more memory may raise the limits up to their
-[ceilings](../reference/configuration.md#ceilings), for example on a separate instance for large
-reports.
+The defaults come from measurements of what a report costs the server: memory and time for each
+limit. [What the limits cost](../reference/operations.md#limit-costs) has the numbers.
 
 ## A report over its budget
 

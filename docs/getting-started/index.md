@@ -15,6 +15,8 @@ Each of these guides ends with a first PDF:
   [MCP](quick-start.md#mcp) for AI clients
 - the [container image](container.md), for operators, and an untested [Kubernetes](kubernetes.md)
   example
+- the [npm server as a service](service.md), for operators who run it on a host without a
+  container
 
 [Pagestone in a chain](../concepts/chain.md) follows one document from another tool to your own
 PDF, with an AI client or a script.

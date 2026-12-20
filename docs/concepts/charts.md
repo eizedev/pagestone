@@ -257,20 +257,8 @@ range a value may have, are fixed: no setting changes them.
 A report draws at most 20 charts, counted before the first, and its charts draw at most 10,000
 values together, each chart's counted before it is drawn. Both are part of its
 [print budget](limits.md#the-print-budget): `limits.budget.charts` and
-`limits.budget.chartValues`. The budget bounds what the charts of a report cost together; the
-values of one chart bound how long it holds the server's thread. On 1 CPU, the
-[capacity measurement](../reference/operations.md#capacity) found:
-
-- A heatmap of 10,000 values, the default, held `/healthz` for up to 3 seconds. One of 25,000 held
-  it 4.3 seconds, and one of 40,000 left it unanswered within the image's health check of 5
-  seconds. Raising `limits.chart.values` lengthens that wait; raising the budget alone does not,
-  since each chart holds the thread on its own.
-- 1,000 series of 10 values took 5 seconds and held `/healthz` 4 seconds: the legend costs time
-  of its own.
-- 1,000 labels of 4,000 characters each took 1.4 seconds: a long label is measured and shortened.
-
-An operator may raise each limit up to its [ceiling](../reference/configuration.md#ceilings). A
-chart of more values also needs the budget's `chartValues` for them.
+`limits.budget.chartValues`. What one chart's values cost the server, measured:
+[charts](../reference/operations.md#charts).
 
 An error names the block's field and, for a value from the data, its row, counted from 1:
 `Row 3: The value must be a number from ...` at `/series/1/column`, never a label or a value from
