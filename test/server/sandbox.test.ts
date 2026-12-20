@@ -14,6 +14,7 @@ import { warnOpenSetuid } from "../../src/server/sandbox.ts";
 import type { Log } from "../../src/server/log.ts";
 import { settingsOf } from "../engine/settings/helpers.ts";
 import { fakeEngine, linesOf, started } from "./helpers.ts";
+import { waitFor } from "../wait.ts";
 
 const JSON_LOG = { PAGESTONE_LOG_FORMAT: "json" };
 const OPEN = {
@@ -212,10 +213,9 @@ test("the warning of an open server at setuid repeats until the server stops", a
   const events: unknown[] = [];
   const log = { write: (_level: string, event: string) => events.push(event) } as unknown as Log;
   const quiet = warnOpenSetuid(log, "open", "0.0.0.0", 10);
-  await new Promise((resolve) => setTimeout(resolve, 55));
+  await waitFor("three warnings", () => events.length >= 3);
   quiet();
   const written = events.length;
-  assert.ok(written >= 3, `${String(written)} warnings`);
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.equal(events.length, written, "no warning once it stopped");
   assert.ok(events.every((event) => event === "open_setuid"));

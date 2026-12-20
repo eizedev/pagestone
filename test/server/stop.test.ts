@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { connect } from "node:net";
 import { test } from "node:test";
 import { startServer } from "../../src/server/index.ts";
-import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started } from "./helpers.ts";
+import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started, waiting } from "./helpers.ts";
 import { waitFor } from "../wait.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 
@@ -54,8 +54,7 @@ test("a caller that leaves while it waits is never rendered", async () => {
       body: JSON.stringify(invoice()),
       signal: leaving.signal,
     });
-    // time for the second request to reach the wait list; were it slower, the test checks less
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await waiting(running, 1);
     leaving.abort();
     await assert.rejects(second);
     // the place comes free only once the server has seen the caller go: its request line
@@ -98,6 +97,7 @@ test(
     socket.write(
       "POST /v1/render HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{",
     );
+    // time for the server to take the request; nothing it exposes says when it has
     await new Promise((resolve) => setTimeout(resolve, 200));
     const begun = performance.now();
     await running.server.close();
@@ -116,6 +116,7 @@ test("a server that stops answers /readyz with 503 on a request it still has", a
   const ended = new Promise((resolve) => socket.once("close", resolve));
   // the request has begun before the stop, so the stop waits for it
   socket.write("GET /readyz HTTP/1.1\r\nHost: test\r\n");
+  // time for the server to take the request; nothing it exposes says when it has
   await new Promise((resolve) => setTimeout(resolve, 100));
   const stop = running.server.close();
   socket.end("\r\n");

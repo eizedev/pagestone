@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { after, before, describe, test } from "node:test";
 import { call, ERAS, httpClient, type Era } from "../mcp/client.ts";
+import { waitFor } from "../wait.ts";
 import { invoice, started, type Started } from "./helpers.ts";
 
 let running: Started;
@@ -60,10 +61,10 @@ for (const era of Object.keys(ERAS) as Era[]) {
       assert.match(jobId, /^[\w-]{22}$/);
       const byId = await call(client, "get_job", { id: jobId });
       assert.equal(byId.isError, true, "only jobId names a job");
-      let state = String(startedJob.data?.["state"]);
-      while (state === "queued" || state === "running") {
-        state = String((await call(client, "get_job", { jobId })).data?.["state"]);
-      }
+      const state = await waitFor("the job finished", async () => {
+        const now = String((await call(client, "get_job", { jobId })).data?.["state"]);
+        return now !== "queued" && now !== "running" && now;
+      });
       assert.equal(state, "succeeded");
       const removed = await call(client, "cancel_job", { jobId });
       assert.deepEqual(removed.data, { jobId, done: "removed" }, removed.text);

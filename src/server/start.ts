@@ -83,6 +83,12 @@ export interface StartOptions {
    * @internal a test seam: the tests' receiver is on loopback and speaks plain http.
    */
   readonly webhookMeans?: SendMeans;
+  /**
+   * Called with what the routes share once they are made.
+   * @internal a test seam: the tests wait until a request joined the wait list or is being read,
+   * rather than for a guessed time.
+   */
+  readonly onRoutes?: (routes: Routes) => void;
 }
 
 /** A server that listens. */
@@ -307,6 +313,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const ready = startingState(engine, readyOf(config.signIn));
   const capacity = await slotLimitsOf(settings);
   const routes = routesOf(config, store, engine, ready, capacity.limits);
+  options.onRoutes?.(routes);
   const server = createHttpServer(settings.server, log, (message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
     handle(message, response, routes).catch(() => response.destroy());

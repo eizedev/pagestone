@@ -7,12 +7,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
-import { setTimeout as sleep } from "node:timers/promises";
 import { newToken, tokenHash } from "../../../src/engine/index.ts";
 import { authOf, callerOf, ownerOf } from "../../../src/server/auth/sign-in.ts";
 import { startServer } from "../../../src/server/index.ts";
 import { conformsTo, type Document } from "../contract-helpers.ts";
-import { freePort, invoice, problemOf, started, type Started } from "../helpers.ts";
+import { waitFor } from "../../wait.ts";
+import { freePort, invoice, lineOf, problemOf, started, type Started } from "../helpers.ts";
 import { startIssuer, type LocalIssuer } from "./issuer.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-oidc-"));
@@ -46,14 +46,12 @@ function post(running: Started, path: string, headers: Record<string, string> = 
 }
 
 /** Waits until /readyz is ready with `notLoaded` issuers not loaded, and gives its answer. */
-async function readyWith(running: Started, notLoaded: number): Promise<Response> {
-  for (let tries = 0; tries < 200; tries += 1) {
+function readyWith(running: Started, notLoaded: number): Promise<Response> {
+  return waitFor(`/readyz ready with ${String(notLoaded)} issuers not loaded`, async () => {
     const response = await fetch(new URL("/readyz", running.server.url));
     const body = (await response.clone().json()) as { issuersNotLoaded?: number };
-    if (response.ok && (body.issuersNotLoaded ?? 0) === notLoaded) return response;
-    await sleep(10);
-  }
-  throw new Error(`/readyz was never ready with ${String(notLoaded)} issuers not loaded`);
+    return response.ok && (body.issuersNotLoaded ?? 0) === notLoaded && response;
+  });
 }
 
 const STATIC = newToken();
@@ -138,17 +136,8 @@ suite("what a server with an issuer keeps and tells", () => {
     const token = await up.sign({ groups: ["report-writers"], sub: "carol" });
     const response = await post(running, "/v1/validate", bearer(token));
     await response.arrayBuffer();
-    const id = response.headers.get("x-request-id");
-    let line: Record<string, unknown> | undefined;
-    for (let tries = 0; tries < 100 && line === undefined; tries += 1) {
-      line = running.stderr
-        .split("\n")
-        .filter((text) => text.startsWith("{"))
-        .map((text) => JSON.parse(text) as Record<string, unknown>)
-        .find((each) => each.requestId === id);
-      if (line === undefined) await sleep(10);
-    }
-    assert.equal(line?.issuer, up.issuer);
+    const line = await lineOf(running, response);
+    assert.equal(line.issuer, up.issuer);
     assert.equal(line.subject, "carol");
     assert.ok(!running.stderr.includes(token));
   });
@@ -209,9 +198,9 @@ suite("the start with issuers", () => {
     );
     const only = await started({ PAGESTONE_CONFIG: config });
     try {
-      for (let tries = 0; tries < 200 && !only.stderr.includes("issuer_unavailable"); tries += 1) {
-        await sleep(10);
-      }
+      await waitFor("the issuer_unavailable line", () =>
+        only.stderr.includes("issuer_unavailable"),
+      );
       const ready = await fetch(new URL("/readyz", only.server.url));
       const body = (await ready.json()) as { status: number; code: string; detail: string };
       assert.deepEqual([body.status, body.code], [503, "not-ready"]);

@@ -49,14 +49,15 @@ function announced(running: Started): { sending: ClientRequest; answer: Promise<
   return { sending, answer };
 }
 
-/** Lets a request that was sent reach the jobs and be counted. */
-const counted = () => new Promise((resolve) => setTimeout(resolve, 200));
+/** Waits until `count` requests of new jobs reached the jobs and are counted while being read. */
+const counted = (running: Started, count: number) =>
+  waitFor(`${String(count)} job bodies being read`, () => running.routes.jobs.receiving === count);
 
 test("a job whose body is being read counts against jobs.maxPerOwner, and the next is not read", async () => {
   const running = await started({ PAGESTONE_JOBS_MAX_PER_OWNER: "1" });
   try {
     const reading = announced(running);
-    await counted();
+    await counted(running, 1);
     // its body is never sent: only an answer before it is read can come
     const refused = announced(running);
     const answer = await refused.answer;
@@ -83,7 +84,7 @@ test("the server reads as many job bodies at once as it renders and lets wait", 
   try {
     for (let i = 0; i < 2; i += 1) {
       sent.push(announced(running).sending);
-      await counted();
+      await counted(running, i + 1);
     }
     const refused = announced(running);
     sent.push(refused.sending);
