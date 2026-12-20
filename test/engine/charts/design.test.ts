@@ -8,6 +8,7 @@ import { ChartError } from "../../../src/engine/charts/limits.ts";
 import { chartDesign, chartTheme, outline, textOn } from "../../../src/engine/charts/theme.ts";
 import { contrastRatio, MIN_CONTRAST } from "../../../src/engine/tokens/contrast.ts";
 import { srgb } from "../../../src/engine/tokens/dtcg.ts";
+import { cssPixels } from "../../../src/engine/tokens/values.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
 import { charts, render } from "./fixtures.ts";
 import { elements, type SvgElement } from "./svg-tree.ts";
@@ -133,6 +134,42 @@ suite("chart contrast", () => {
         assert.equal(error.code, "chart-design");
         return true;
       });
+    }
+  });
+});
+
+suite("chart lengths", () => {
+  test("reads every length a dimension token takes: rem, and a number with every digit", async () => {
+    // a rem, and the kind of number a script computes; both were refused before
+    const tree = {
+      space: { "4": { $type: "dimension", $value: { value: 0.5, unit: "rem" } } },
+      font: {
+        size: { kpi: { $type: "dimension", $value: { value: 23.799999999999997, unit: "pt" } } },
+      },
+      border: { width: { default: { $type: "dimension", $value: { value: 1e-7, unit: "mm" } } } },
+    } as const;
+    const design = chartDesign(tree);
+    const look = chartTheme(design);
+    assert.equal(look.gap.medium, 8);
+    assert.equal(look.size.value, cssPixels({ value: 23.799999999999997, unit: "pt" }));
+    assert.equal(look.stroke.thin, cssPixels({ value: 1e-7, unit: "mm" }));
+    const [chart] = charts();
+    assert.ok(chart);
+    assert.match(await render(chart, { design }), /<svg/);
+  });
+
+  test("refuses a negative length and one beyond 1000 px", () => {
+    for (const value of [-1, 751]) {
+      const tree = {
+        font: { size: { kpi: { $type: "dimension", $value: { value, unit: "pt" } } } },
+      } as const;
+      assert.throws(
+        () => chartTheme(chartDesign(tree)),
+        (error: unknown) =>
+          error instanceof ChartError &&
+          error.code === "chart-design" &&
+          error.message.startsWith("font.size.kpi must be a length from 0 to"),
+      );
     }
   });
 });
