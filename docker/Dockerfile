@@ -75,7 +75,11 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell chr
 # The docs site (pagestone.dev) of the same commit, which the server serves under /docs/ (#38): built
 # as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
 # the same commit of eizedev/brand (docs-site/), so it needs nothing but the repository and that
-# commit. test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins. The image
+# commit. The two files fetched from it carry their SHA-256, so a changed download stops the build.
+# test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins, and says what to
+# change when that pin moves. The pages are the same on every platform, so this stage runs on the
+# build machine's platform: the arm64 image does not build them again under emulation. Its base is
+# the base image of the stage "base", pinned alike (test/repository/node-version.test.ts). The image
 # names no address of its own, so nothing names pagestone.dev as its home. llms.txt needs a site_url,
 # and Zensical takes only a full address, so the build gets the placeholder http://docs.invalid/docs/,
 # a name reserved never to resolve. Afterwards each link to it in llms.txt and the pages' Markdown
@@ -83,13 +87,13 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell chr
 # carry no link preview tags (overrides/main.html adds them only for an https:// site_url), their
 # canonical links are taken out, and the sitemap and robots.txt, which need the site's address and
 # mean nothing under /docs/, are left out.
-FROM base AS docs
+FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS docs
 ARG BRAND_COMMIT=3d07cfc4efe22b31d04cbabe02fd52b446bd349e
 WORKDIR /src
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends python3 python3-venv \
   && rm -rf /var/lib/apt/lists/*
-ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
+ADD --checksum=sha256:001ea005fadfb4e337e6858dcfafbe0f4e891cdd0493d4d301bfdfa9123ddd00 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
 RUN python3 -m venv /tmp/zensical \
   && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check \
     --requirement /tmp/brand/requirements.txt
@@ -102,7 +106,7 @@ COPY docker/kubernetes.example.yaml docker/
 COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
 COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
-ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+ADD --checksum=sha256:31e9b7ef865d7459215f16cf972334564e68f38a6b58a9ed94fdf74da63ed0cd https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
 RUN sh scripts/docs-assets.sh \
   && sed -i -e 's|^site_url = .*|site_url = "http://docs.invalid/docs/"|' -e '/^repo_url = /d' \
     -e '/^repo_name = /d' -e '/^edit_uri = /d' zensical.toml \

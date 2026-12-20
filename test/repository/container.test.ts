@@ -120,12 +120,36 @@ test("the Compose file keeps the jobs in a volume, in the folder the image makes
 });
 
 test("the image builds its docs with the commit of the shared design the docs site uses", () => {
-  const image = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(read("docker/Dockerfile"))?.[1];
+  const dockerfile = read("docker/Dockerfile");
+  const image = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(dockerfile)?.[1];
   const site = /eizedev\/brand\/docs-site@([0-9a-f]{40})/.exec(
     read(".github/workflows/docs-build.yml"),
   )?.[1];
   assert.ok(image !== undefined && site !== undefined);
-  assert.equal(image, site);
+  const files = ["requirements.txt", "site.css"];
+  const fetched = (file: string) =>
+    `https://raw.githubusercontent.com/eizedev/brand/${site}/docs-site/${file}`;
+  assert.equal(
+    image,
+    site,
+    `In docker/Dockerfile, set ARG BRAND_COMMIT=${site} and the --checksum=sha256:... of the ` +
+      `ADD lines to the output of ${files.map((file) => `curl -fsSL ${fetched(file)} | sha256sum`).join(" and ")}`,
+  );
+  // a changed download stops the build: each file the docs stage fetches carries its SHA-256
+  for (const file of files) {
+    const add = new RegExp(
+      String.raw`^ADD --checksum=sha256:[0-9a-f]{64} https://raw\.githubusercontent\.com/eizedev/brand/\$\{BRAND_COMMIT\}/docs-site/` +
+        file.replaceAll(".", String.raw`\.`) +
+        " ",
+      "m",
+    );
+    assert.match(dockerfile, add, `the docs stage fetches ${file} with its checksum`);
+  }
+  assert.doesNotMatch(
+    dockerfile,
+    /^ADD (?!--checksum=)/m,
+    "every ADD from the network carries its SHA-256",
+  );
 });
 
 test("Playwright's full Chromium, the helper's source, is the headless shell's build", () => {
