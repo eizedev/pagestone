@@ -64,6 +64,21 @@ export function scopeFields(scope: RequestScope): Fields {
 const levelOfStatus = (status: number): Level =>
   status >= 500 ? "error" : status >= 400 ? "warn" : "info";
 
+/**
+ * The level of a request's line, by its status, or without one by why it has none. A path or
+ * method nobody serves is debug. A tool call that failed answers 200 with its problem in the
+ * result, so it takes the level of the status the problem has over REST, and warn for a problem
+ * without one: log.level warn keeps every failure.
+ */
+function lineLevel(status: number | undefined, { reason, tool, code }: Outcome): Level {
+  if (status === undefined) return reason === "broken" ? "error" : "warn";
+  if (reason === "not_found" || reason === "method_not_allowed") return "debug";
+  if (tool !== undefined && code !== undefined && status < 400) {
+    return levelOfStatus(codeEntry(code)?.status ?? 400);
+  }
+  return levelOfStatus(status);
+}
+
 /** What a request's line says beside its scope: the route it reached, if any, and its problem's code. */
 export interface Outcome {
   /** The route, such as `POST /v1/render`: a fixed text, never the path the caller sent. */
@@ -134,23 +149,11 @@ export function logOnClose(
     const error = said.systemError;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
-    // a tool call that failed answers 200 with its problem in the result, so its level is that of
-    // the status the problem would answer with over REST; one without a status is a failure still
-    const failedCall = tool !== undefined && code !== undefined;
-    const failed = status === undefined || status >= 400 || failedCall;
-    const levelStatus =
-      failedCall && status !== undefined && status < 400
-        ? (codeEntry(code)?.status ?? 400)
-        : status;
+    // a tool call that failed answers 200 with its problem in the result
+    const failed =
+      status === undefined || status >= 400 || (tool !== undefined && code !== undefined);
     const event = route === undefined ? "refused" : "request";
-    const level =
-      status === undefined
-        ? reason === "broken"
-          ? "error"
-          : "warn"
-        : reason === "not_found" || reason === "method_not_allowed"
-          ? "debug"
-          : levelOfStatus(levelStatus ?? status);
+    const level = lineLevel(status, said);
     const what = route ?? "request refused";
     const msg = finished
       ? `${what}: ${String(status)}${code === undefined ? "" : ` ${code}`}`
