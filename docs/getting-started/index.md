@@ -5,7 +5,7 @@ description: How to install Pagestone and print a first PDF, how it reports prob
 
 # Getting started
 
-Pagestone comes as the npm package `pagestone`, for Node.js 24 from 24.15 or Node.js 26 or later,
+Pagestone comes as the npm package `pagestone`, for Node.js 24 from 24.15, or Node.js 26 or later,
 and as a container image that brings everything it needs.
 
 Each of these guides ends with a first PDF:
