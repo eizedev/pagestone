@@ -9,6 +9,7 @@
 !README.md
 !LICENSE
 !scripts/build.ts
+!scripts/mermaid-licences.ts
 !src/
 !docker/healthcheck.mjs
 !docker/kubernetes.example.yaml
