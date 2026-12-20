@@ -9,7 +9,7 @@ An operator can run Pagestone under their own name. The branding settings replac
 links people see, and can put a logo on covers. They apply to the command line's help and
 messages, and to every PDF's metadata and covers. They also set the title of the [REST
 API's](rest-api.md#the-openapi-document) OpenAPI document, and the name of the
-[MCP server](mcp.md) and its [start page](mcp.md#the-start-page). Each setting has a default.
+[MCP server](mcp.md) and its [start page](mcp.md#the-start-page).
 [Decision 0002](../decisions/0002-neutral-and-offline.md) says what an operator can rename and what
 stays fixed, [decision 0005](../decisions/0005-messages-without-pagestone.md) that messages and
 schemas never name Pagestone, and [decision 0010](../decisions/0010-renamed-service-links.md) that a
@@ -35,9 +35,11 @@ the values it allows.
 
 Setting the name alone renames the producer and the `User-Agent` too. It also switches off the
 docs links and the support line unless you set them, so a service under your name sends nobody to
-Pagestone's site or issue tracker. For the `User-Agent`, the name is decomposed to ASCII where
-Unicode defines it, so accents are dropped, and other characters outside ASCII are left out. A name with no ASCII character left gives the `User-Agent`
-`report-engine`. `icon` is checked like every setting, but nothing shows it yet.
+Pagestone's site or issue tracker. `icon` is checked like every setting, but nothing shows it yet.
+
+For the `User-Agent`, the name is decomposed to ASCII where Unicode defines it, so accents are
+dropped, and other characters outside ASCII are left out. A name with no ASCII character left
+gives the `User-Agent` `report-engine`.
 
 The [REST server](rest-api.md#starting-the-server) reads the logo's file once when it starts, and
 `render` and `validate` read it before the request, whether the request has a cover or not. A
@@ -84,8 +86,8 @@ when another setting breaks a rule.
 ## Removing the name completely
 
 One link keeps its default under another name: the `$id` of the schemas, which names Pagestone's
-site. Set the name, the
-schemas' base, and your own help where you have one, in the configuration file:
+site. Set the name, the schemas' base, and your own help where you have one, in the configuration
+file:
 
 ```json
 {

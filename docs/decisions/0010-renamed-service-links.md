@@ -33,6 +33,8 @@ at a product they do not know.
 - With `branding.name` unset or `Pagestone`, `branding.docsUrl` and `branding.support` default to
   Pagestone's site and tracker, as before.
 - With any other name, both default to none. An operator who wants links sets them.
+- The configuration's JSON Schema gives Pagestone's links as the `default` of both, and its
+  descriptions say only that they are none under another name, as 0005 asks.
 - The other branding settings keep their defaults. The JSON Schemas' base URL stays Pagestone's,
   as [branding](../reference/branding.md#removing-the-name-completely) explains.
 
