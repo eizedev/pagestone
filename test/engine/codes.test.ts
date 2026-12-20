@@ -122,6 +122,11 @@ suite("the exit code and the status of each code", () => {
       const expected = entry.level === "fault" ? [4, 503] : [1, 422];
       assert.deepEqual([entry.exit, entry.status], expected, code);
     }
+    // a worker or a page of the engine that crashed is the engine's failure, whatever it ran (#647)
+    for (const code of ["print-crash", "template-crash", "diagram-aborted"] as const) {
+      const { level, exit, status } = CODES[code];
+      assert.deepEqual([level, exit, status], ["fault", 4, 503], code);
+    }
     assert.deepEqual(
       [...own].map((code) => [CODES[code as Code].exit, CODES[code as Code].status]),
       [

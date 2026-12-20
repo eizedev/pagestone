@@ -73,7 +73,8 @@ export async function renderDiagramBlock(
     const path = options.path ?? "";
     if (error instanceof DiagramError) throw error.at(path);
     if (error instanceof ReportTooLargeError) error.path = path + error.path;
-    // a crash or a navigation while drawing is most likely the diagram's doing; a closed engine is not
+    // a crash or a navigation of the drawing page aborts the diagram at its path; a closed engine stays
+    // the engine's own problem
     if (
       error instanceof PdfEngineError &&
       (error.code === "print-crash" || error.code === "print-navigation")
