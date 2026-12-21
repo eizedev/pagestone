@@ -19,6 +19,17 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The README and [Getting started](https://pagestone.dev/getting-started/#try-it) open with the
+  quickest way to a first PDF: with Docker, on an
+  [older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas) without user
+  namespaces and seccomp, with Docker Compose or with npm
+  ([#681](https://github.com/eizedev/pagestone/issues/681),
+  [#686](https://github.com/eizedev/pagestone/issues/686)).
+- The docs say who can reach a server without sign-in on `127.0.0.1`: before Docker 28 also other
+  machines on the same network segment.
+- The quick start shows how to change the server's port and how to send a job, and the
+  [design tokens](https://pagestone.dev/concepts/design-tokens/#the-format) page how a hex colour
+  becomes components ([#636](https://github.com/eizedev/pagestone/issues/636)).
 - The hint of a problem about a limit helps its reader. On the command line, it names the
   environment variable to set. For a setting at its
   [ceiling](https://pagestone.dev/reference/configuration/#ceilings), it says that raising is not

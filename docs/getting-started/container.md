@@ -1,6 +1,6 @@
 ---
 title: Container image
-description: Run the published Pagestone container image, or build it from a checkout - the REST server with its port and health check, or the command line, hardened with a read-only root, no capabilities and a seccomp profile for Chromium's sandbox - and what the host needs.
+description: Run the published Pagestone container image for real, or build it from a checkout - the REST server or the command line, its signature checked, hardened with a read-only root, no capabilities and a seccomp profile for Chromium's sandbox - also on older hosts such as a NAS with Linux 4.4.
 ---
 
 # Container image
@@ -9,13 +9,14 @@ The container image holds everything Pagestone needs to print: Node.js 26 on Deb
 slim, the npm package `pagestone` with the dependencies of its lock file, and the print browser,
 Chrome Headless Shell. It downloads nothing when it runs. It runs the
 [REST server](../reference/rest-api.md), `pagestone-server`; the
-[command line](../reference/cli.md) runs in it with `--entrypoint pagestone`.
+[command line](../reference/cli.md) runs in it with `--entrypoint pagestone`. For a first look,
+[try it](index.md#try-it). This page runs it for real, on a host with user namespaces and seccomp
+([check yours](host.md)). **It also runs on older hosts without them**, such as a NAS with Linux 4.4
+([how](host.md#a-host-without-user-namespaces)).
 
-Each release publishes the image as `ghcr.io/eizedev/pagestone`
-([published images](#published-images)). The repository's Compose file runs it hardened, with the
-seccomp profile beside it, so fetch both with the release's tag. Then check the image's signature
-with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), by the digest the tag
-names now:
+The repository's Compose file runs the [published image](#published-images) hardened, with the
+seccomp profile beside it, so fetch both with the release's tag. Then check the image's signature with
+[cosign](https://docs.sigstore.dev/cosign/system_config/installation/), by the digest the tag names now:
 
 ```bash
 git clone --depth 1 --branch v0.1.0 https://github.com/eizedev/pagestone.git
@@ -44,7 +45,8 @@ start keeps restarting rather than exiting, so without the time limit the comman
 ever. `curl` sends it a request from the host, and the last command prints with the command line.
 `docker compose --file docker/compose.yaml down` stops it. The tag of the minor version, which the
 commands use, gets rebuilds and patch releases. To take a newer image, run both blocks again from `digest=`; for a patch release, first
-take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`.
+take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`. After a bad
+update, [go back](../upgrading.md#container-way-back) to the image before.
 
 To build the image from a full clone instead, such as for `main`, run `unset PAGESTONE_IMAGE` and
 `docker compose --file docker/compose.yaml build` in place of the digest, `cosign` and `pull`. The
@@ -65,10 +67,11 @@ The server listens on port 8080 of every address of the container (`PAGESTONE_SE
 unless `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
 ([running without sign-in](../reference/rest-api.md#running-without-sign-in) says what that opens). The Compose file sets it, so the
 example runs without a token, and publishes the port only on the host's loopback,
-`127.0.0.1:8080`. That keeps other machines and web pages out, but not the programs on the host or
-other containers on the same Compose network. Those call it by its service name,
-`http://pagestone:8080`, which the Compose file lists in `PAGESTONE_SERVER_ALLOWED_HOSTS`
-([Host and Origin](../reference/rest-api.md#host-and-origin)).
+`127.0.0.1:8080`. That keeps web pages out, and from Docker 28 on
+[other machines](https://docs.docker.com/engine/network/port-publishing/): before, those on the same
+network segment can reach it. Programs and other containers on the host reach it on any version;
+those on the same Compose network call it `http://pagestone:8080`, which the Compose file lists in
+`PAGESTONE_SERVER_ALLOWED_HOSTS` ([Host and Origin](../reference/rest-api.md#host-and-origin)).
 
 Before you publish it further, sign callers in with [tokens](../reference/tokens.md). Make one:
 
@@ -289,12 +292,3 @@ Where the folder lives is your choice:
 The server removes the job files it finds there when it starts, so the folder holds nothing worth a
 backup. Remote storage such as S3 is not supported yet
 ([#54](https://github.com/eizedev/pagestone/issues/54)).
-
-## What the host needs
-
-The print browser's sandbox needs user namespaces and seccomp from the host's kernel, and the
-Compose file's seccomp profile. [What the host needs](host.md) gives a one-line check of a host,
-explains the profile, and says how a host without user namespaces prints. There, a server without
-sign-in behind a proxy in the same container, or on the host's loopback, is not detected: give it
-sign-in ([running without sign-in](../reference/rest-api.md#running-without-sign-in)).
-

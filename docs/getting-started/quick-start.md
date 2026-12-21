@@ -6,9 +6,9 @@ description: Install Pagestone and print a first PDF three ways - with the comma
 # Quick start
 
 There are three short paths to a first PDF: the command line for scripts and CI, the REST service
-for applications, and MCP for AI clients. The simplest first path is the
-[container image](container.md): it brings the print browser and needs no Node.js. This page uses
-the npm package ([install](#install)).
+for applications, and MCP for AI clients. This page uses the npm package and writes a request of
+your own. For the quickest first PDF, also with Docker or on an older host such as a NAS with Linux
+4.4, [try it](index.md#try-it) with an example first.
 
 ## Install { #install }
 
@@ -135,11 +135,28 @@ curl --fail-with-body --json @report.json http://127.0.0.1:8080/v1/render --outp
 `--data-binary @report.json --header 'Content-Type: application/json'` instead.
 
 Without sign-in, the server listens only on loopback, port 8080
-([running without sign-in](../reference/rest-api.md#running-without-sign-in)). Outside a container
-with a memory limit, it renders one request at a time, its one slot, and lets two more from the
-same caller wait ([capacity](../reference/operations.md#capacity)). A program that sends more at
-once gets 429 `server-busy` for the rest: send those as [jobs](../reference/rest-api.md#jobs) to
-`/v1/jobs`, which wait their turn. The [REST API](../reference/rest-api.md) page has every route,
+([running without sign-in](../reference/rest-api.md#running-without-sign-in)). For another port,
+start it with `PAGESTONE_SERVER_PORT=9000 pagestone-server`.
+
+Outside a container with a memory limit, it renders one request at a time, its one slot, and lets
+two more from the same caller wait ([capacity](../reference/operations.md#capacity)). A program that
+sends more at once gets 429 `server-busy` for the rest. Send those as
+[jobs](../reference/rest-api.md#jobs), which wait their turn. The first command keeps the `id` from
+the answer, the second shows the job's `state`:
+
+```bash
+job=$(curl --fail-with-body --json @report.json http://127.0.0.1:8080/v1/jobs |
+  node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).id')
+curl --fail-with-body "http://127.0.0.1:8080/v1/jobs/$job"
+```
+
+Once the state is `succeeded`, fetch the PDF:
+
+```bash
+curl --fail-with-body "http://127.0.0.1:8080/v1/jobs/$job/result" --output report.pdf
+```
+
+The [REST API](../reference/rest-api.md) page has every route,
 and how to sign callers in with tokens before other machines reach the server.
 
 ## MCP client { #mcp }
@@ -159,7 +176,8 @@ JSON of clients such as Claude Code, with the folder's absolute path:
 }
 ```
 
-Then ask the client for a report, for example:
+To check the server without an AI client,
+[send it one line by hand](../reference/mcp.md#check). Then ask the client for a report, for example:
 
 ```text
 Make a one-page PDF report "Uptime in May" with a line chart of these daily figures:

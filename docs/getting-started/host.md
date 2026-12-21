@@ -1,6 +1,6 @@
 ---
 title: What the host needs
-description: What a host needs for Pagestone's container image - Docker with BuildKit, user namespaces and seccomp for the print browser's sandbox, a one-line check, the seccomp profile of the Compose file - and how a host without user namespaces and seccomp prints with a lowered sandbox level.
+description: What a host needs for Pagestone's container image - Docker, and user namespaces and seccomp for the print browser's whole sandbox, with a one-line check and the seccomp profile - and how it also runs on an older host without them, such as a NAS with Linux 4.4, with a lowered sandbox level.
 ---
 
 # What the host needs
@@ -17,9 +17,10 @@ ls /proc/self/ns/user && grep Seccomp: /proc/self/status
 
 Building the image needs [BuildKit](#docker) as well.
 
-On a kernel without them, such as Linux 4.4 on some NAS appliances, `docker compose up` stops:
-"seccomp is not enabled in your kernel". Such a host prints with fewer layers of the sandbox, as
-[below](#a-host-without-user-namespaces) says.
+**The container also runs on a kernel without them**, such as Linux 4.4 on some NAS appliances, with
+fewer layers of the sandbox. There, `docker compose up` stops: "seccomp is not enabled in your
+kernel". [Try it](index.md#older-host-or-nas) prints a first PDF there without a server, and
+[a host without user namespaces](#a-host-without-user-namespaces) runs the server with sign-in.
 
 Ubuntu 23.10 and later keep programs on the host out of user namespaces
 ([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
@@ -107,6 +108,10 @@ docker run --rm --user 10001:10001 --read-only \
   --volume "$PWD/docker/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json \
   --env PAGESTONE_BROWSER_SANDBOX=setuid --publish 127.0.0.1:8080:8080 "${PAGESTONE_IMAGE:-pagestone}"
 ```
+
+Such a kernel often has no PIDs cgroup either. Docker then drops `--pids-limit` and warns "Your
+kernel does not support PIDs limit capabilities". The container starts without that limit, and the
+memory limit still applies.
 
 For the check, run the same line with `--entrypoint pagestone` in place of `--publish ...` and
 `install-browser --check` after the image.
