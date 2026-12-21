@@ -1,12 +1,13 @@
 // pagestone example: writes an example's files, says what each is and the command that prints it,
 // and never replaces a file. The command it names is run here as printed, up to the PDF.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
 import { EXAMPLES } from "../../src/engine/index.ts";
-import { namesPagestone, pagestone, problem, scratch } from "./run.ts";
+import { BIN, namesPagestone, pagestone, problem, scratch } from "./run.ts";
 
 const NAMES = EXAMPLES.map(({ name }) => name);
 const source = (file: string) => readFileSync(new URL(`../../examples/${file}`, import.meta.url));
@@ -63,6 +64,32 @@ test("replaces no file, and writes none when one of them is there", async () => 
   });
 });
 
+test("writes nothing where the command it names would write over a PDF", async () => {
+  await inFolder(async (cwd) => {
+    writeFileSync(join(cwd, "invoice.pdf"), "mine");
+    const refused = await pagestone(["example", "invoice", "--json"], { cwd });
+    assert.equal(problem(refused.stderr).code, "file-exists");
+    assert.deepEqual(readdirSync(cwd), ["invoice.pdf"]);
+  });
+});
+
+test(
+  "leaves no file behind when one cannot be written whole",
+  { skip: process.platform === "win32" && "no limit on the size of a file" },
+  async () => {
+    await inFolder((cwd) => {
+      // the shell's smallest limit holds showcase.csv and stops showcase.json midway
+      const limited = 'ulimit -f 1; exec "$0" "$@"';
+      const args = ["-c", limited, process.execPath, BIN, "example", "--json"];
+      const { status, stderr } = spawnSync("sh", args, { cwd, encoding: "utf8" });
+      assert.equal(status, EXIT_CODES.file, stderr);
+      assert.equal(problem(stderr).code, "file-unwritable");
+      assert.deepEqual(readdirSync(cwd), []);
+      return Promise.resolve();
+    });
+  },
+);
+
 test("writes nothing through a link that stands in a file's place", async () => {
   await inFolder(async (cwd) => {
     symlinkSync("elsewhere.json", join(cwd, "invoice.json"));
@@ -98,12 +125,18 @@ test("a name that is no example is wrong usage, and the hint names those there a
   });
 });
 
-test("under another name, neither the output nor the help names Pagestone", async () => {
+test("under another name, neither the output nor a written file names Pagestone", async () => {
   await inFolder(async (cwd) => {
-    const env = { PAGESTONE_BRANDING_NAME: "Acme Reports" };
+    const env = {
+      PAGESTONE_BRANDING_NAME: "Acme Reports",
+      PAGESTONE_BRANDING_SCHEMA_BASE_URL: "https://reports.example/schemas/",
+    };
     for (const args of [["example"], ["example", "--list"], ["example", "--help"]]) {
       const { stdout } = await pagestone(args, { cwd, env });
       assert.ok(!namesPagestone(stdout.toString()), stdout.toString());
     }
+    const request = readFileSync(join(cwd, "showcase.json"), "utf8");
+    assert.match(request, /"\$schema": "https:\/\/reports\.example\/schemas\/request-1\.json"/);
+    assert.ok(!namesPagestone(request));
   });
 });

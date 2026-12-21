@@ -1,17 +1,22 @@
 // The command `example [name]`: writes the files of an example that comes with Pagestone
 // (src/engine/examples.ts) into the current folder, says what each is and what to run next. It
-// never writes over a file. `--list` names every example and writes nothing.
-import { lstat, writeFile } from "node:fs/promises";
+// never writes over a file, and writes nothing where the command it names would write over a PDF.
+// `--list` names every example and writes nothing.
+import { lstat, rm, writeFile } from "node:fs/promises";
 import { EXAMPLES, readExampleFile, type Example } from "../engine/index.ts";
 import { COMMAND } from "./name.ts";
 import { jsonLine, textLines } from "./output.ts";
 import { fileError, usageError, type CliError } from "./problems.ts";
 import { unwritable } from "./files.ts";
 
+/** The PDF of an example, as the command it names writes it. */
+const pdfOf = ({ name }: Example): string => `${name}.pdf`;
+
 /** What to run on an example's files: the render that prints its PDF. */
-function renderLine({ name, data }: Example): string {
+function renderLine(example: Example): string {
+  const { name, data } = example;
   const sets = Object.entries(data).map(([set, file]) => ` --data ${set}=${file}`);
-  return `${COMMAND} render ${name}.json${sets.join("")} --output ${name}.pdf`;
+  return `${COMMAND} render ${name}.json${sets.join("")} --output ${pdfOf(example)}`;
 }
 
 /** Rows of two columns, the first as wide as its longest text. */
@@ -51,16 +56,25 @@ const exists = (files: readonly string[]): CliError =>
     "Run the command in another folder, such as a new one.",
   );
 
-/** Writes the example's files, each only where none is, also when one appears meanwhile. */
-async function writeFiles(files: readonly string[]): Promise<void> {
-  await refuseExisting(files);
+/**
+ * Writes `files`, each only where none is, also when one appears meanwhile. Writes all or none:
+ * when one cannot be written, such as on a full disk, those written before it are removed.
+ */
+async function writeFiles(files: readonly string[], schemaBase: string): Promise<void> {
   // all are read before the first is written: a broken installation writes nothing
-  const contents = files.map((file) => ({ file, bytes: readExampleFile(file) }));
+  const contents = files.map((file) => ({ file, bytes: readExampleFile(file, schemaBase) }));
+  const written: string[] = [];
   for (const { file, bytes } of contents) {
-    await writeFile(file, bytes, { flag: "wx" }).catch((error: unknown) => {
-      if ((error as NodeJS.ErrnoException).code === "EEXIST") throw exists([file]);
-      throw unwritable(file, error);
-    });
+    try {
+      await writeFile(file, bytes, { flag: "wx" });
+    } catch (error) {
+      const taken = (error as NodeJS.ErrnoException).code === "EEXIST";
+      // a file that was there is somebody's own; a broken one is ours, and may not exist
+      const ours = taken ? written : [...written, file];
+      await Promise.all(ours.map((each) => rm(each, { force: true }).catch(() => undefined)));
+      throw taken ? exists([file]) : unwritable(file, error);
+    }
+    written.push(file);
   }
 }
 
@@ -82,15 +96,21 @@ function listText(json: boolean): string {
   ]);
 }
 
-/** The arguments of the command, as parsed. */
+/** The options of the command, as parsed. */
 export interface ExampleOptions {
-  readonly names: readonly string[];
-  readonly list: boolean;
-  readonly json: boolean;
+  readonly list?: boolean;
+  readonly json?: boolean;
 }
 
-/** Writes an example's files, or lists the examples; returns what goes to standard output. */
-export async function exampleText({ names, list, json }: ExampleOptions): Promise<string> {
+/**
+ * Writes the files of the example `names` holds, or lists the examples; returns what goes to
+ * standard output. `schemaBase` is where this installation has its schemas.
+ */
+export async function exampleText(
+  names: readonly string[],
+  { list = false, json = false }: ExampleOptions,
+  schemaBase: string,
+): Promise<string> {
   if (names.length > (list ? 0 : 1)) {
     throw usageError(
       list ? "--list takes no name." : "Give one name.",
@@ -100,7 +120,8 @@ export async function exampleText({ names, list, json }: ExampleOptions): Promis
   if (list) return listText(json);
   const example = named(names[0]);
   const files = Object.keys(example.files);
-  await writeFiles(files);
+  await refuseExisting([...files, pdfOf(example)]);
+  await writeFiles(files, schemaBase);
   const next = renderLine(example);
   if (json) return jsonLine({ example: example.name, files, next });
   return textLines([

@@ -45,7 +45,7 @@
           {
             "type": "text",
             "format": "markdown",
-            "content": "The three parks produced **8,616 MWh**, 3% more than planned. A sunny March and a strong June made up for a weak start to the year.\n\n- **Dunes** remains the largest park, with 42% of the energy.\n- **Lakeside** ran at reduced power for nine days in May, while an inverter was replaced."
+            "content": "The three parks produced **8,616 MWh**, 3% more than planned. A sunny March and a strong June made up for a weak start to the year.\n\n- **Dunes** remains the largest park, with 42% of the energy.\n- **Lakeside** ran at reduced power for nine days in May, while an inverter was replaced.\n\nThe parks and their figures are invented."
           },
           { "type": "heading", "text": "Energy by park", "level": 2 },
           {
@@ -86,7 +86,7 @@
               { "column": "total", "label": "Produced" },
               { "column": "plan", "label": "Planned" }
             ],
-            "valueAxis": { "title": "MWh", "min": 0, "max": 1500 }
+            "valueAxis": { "title": "MWh" }
           },
           { "type": "heading", "text": "Month by month", "level": 2 },
           {
@@ -119,10 +119,6 @@
     "schemaVersion": 1,
     "tokens": {
       "color": {
-        "accent": {
-          "$type": "color",
-          "$value": { "colorSpace": "srgb", "components": [0.059, 0.463, 0.431] }
-        },
         "text": {
           "default": {
             "$type": "color",
@@ -131,12 +127,6 @@
           "muted": {
             "$type": "color",
             "$value": { "colorSpace": "srgb", "components": [0.357, 0.42, 0.451] }
-          }
-        },
-        "surface": {
-          "subtle": {
-            "$type": "color",
-            "$value": { "colorSpace": "srgb", "components": [0.953, 0.969, 0.961] }
           }
         },
         "line": {
@@ -148,7 +138,7 @@
         "chart": {
           "1": {
             "$type": "color",
-            "$value": { "colorSpace": "srgb", "components": [0.961, 0.62, 0.043] }
+            "$value": { "colorSpace": "srgb", "components": [0.824, 0.478, 0] }
           },
           "2": {
             "$type": "color",

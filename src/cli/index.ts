@@ -16,7 +16,7 @@ import {
   type ExitCode,
   type Problem,
 } from "./problems.ts";
-import { exampleText } from "./example.ts";
+import { exampleText, type ExampleOptions } from "./example.ts";
 import { explainText } from "./explain.ts";
 import { jsonLine, textLines } from "./output.ts";
 import { ensureBrowser, installBrowser, levelLine, versionLine } from "./browser.ts";
@@ -248,13 +248,8 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
     return EXIT_CODES.ok;
   }
   if (command === "example") {
-    const { list, json } = values as { list?: boolean; json?: boolean };
-    const text = await exampleText({
-      names: positionals,
-      list: list === true,
-      json: json === true,
-    });
-    io.stdout.write(text);
+    const options = values as ExampleOptions;
+    io.stdout.write(await exampleText(positionals, options, branding.schemaBaseUrl));
     return EXIT_CODES.ok;
   }
   if (command === "mcp") {

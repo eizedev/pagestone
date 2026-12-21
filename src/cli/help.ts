@@ -92,7 +92,7 @@ const EXAMPLE = `Usage: {name} example [name] [options]
 
 Writes the files of an example into the current folder, says what each is and which command
 prints it. Without a name, it writes the showcase: a CSV file, and a request with a report
-and a design. It never replaces a file: if one of them is there, it writes nothing.
+and a design. It never replaces a file: if one of them, or the PDF, is there, it writes nothing.
 
 Options:
   --list              Name every example and what it prints; write nothing.

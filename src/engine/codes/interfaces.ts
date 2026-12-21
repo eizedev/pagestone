@@ -193,7 +193,7 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
   ),
   "file-exists": entry(
     "critical",
-    "The command `example` found one of its files in the current folder already. It replaces none.",
+    "The command `example` found one of its files, or the PDF they print, in the current folder already. It replaces none.",
     "Run it in another folder, such as a new one.",
     { see: "reference/cli.md#commands", exit: 3 },
   ),
