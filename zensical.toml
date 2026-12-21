@@ -72,22 +72,77 @@ pymdownx.inlinehilite = {}
 pymdownx.snippets = { base_path = ["."], check_paths = true }
 
 # llms.txt and llms-full.txt, so agents can read the docs: built from the pages on every build, with a
-# Markdown file next to each page. Every page belongs to exactly one section below, else it is missing
-# from both files (test/repository/docs-site.test.ts). The container image builds them too, with
-# relative links (docker/Dockerfile).
+# Markdown file next to each page. A page that no section below names is missing from both files, so
+# every page belongs to exactly one section (test/repository/docs-site.test.ts). Each page except the
+# decision records has a summary of one line there, shorter than the description in its front matter,
+# which the plugin does not read. The container image builds the files too, with relative links
+# (docker/Dockerfile).
 [project.plugins.llmstxt]
 full_output = "llms-full.txt"
 markdown_description = """
 Pagestone renders a branded multi-page PDF from a render request: a report (blocks of text, tables,
 charts, diagrams, pictures and key figures), its data and design tokens. It comes as the npm package
 `pagestone` with the command line `pagestone`, a REST service and an MCP server, and as a container
-image. The request's JSON Schemas are on the page "Schemas"; the MCP tools on "MCP tools".
+image. The container also runs on older hosts whose kernel lacks user namespaces and seccomp, such
+as a NAS with Linux 4.4, at the sandbox level `setuid`, with fewer layers of the browser's sandbox;
+its server then needs sign-in. Read [What the host needs](getting-started/host/index.md). The
+request's JSON Schemas are on the page "Schemas"; the MCP tools on "MCP tools".
 llms-full.txt holds every page listed here in one file.
 """
 
 [project.plugins.llmstxt.sections]
-"Start" = ["index.md", "getting-started/*.md"]
-"Concepts" = ["concepts/*.md"]
-"Reference" = ["reference/*.md"]
-"Operating and upgrading" = ["network-requests.md", "security.md", "versioning.md", "upgrading.md"]
-"Decisions" = ["decisions/*.md"]
+"Start" = [
+  { "index.md" = "what Pagestone is, and where to begin" },
+  { "getting-started/index.md" = "ways to install it, how it reports problems, what it takes on disk" },
+  { "getting-started/quick-start.md" = "install the npm package and print a first PDF by command line, REST or MCP" },
+  { "getting-started/examples.md" = "the example files that come with Pagestone and their PDFs, from the data to the printed pages" },
+  { "getting-started/container.md" = "run the published image: server, command line, tags, signature, Compose settings" },
+  { "getting-started/host.md" = "kernel features the container needs, and how older hosts without them print, such as a NAS with Linux 4.4" },
+  { "getting-started/service.md" = "run the npm server under systemd, update it and go back" },
+  { "getting-started/kubernetes.md" = "an example manifest, and which parts of it are untested" },
+]
+"Concepts" = [
+  { "concepts/index.md" = "the three parts of a request, and the steps of one render" },
+  { "concepts/chain.md" = "Pagestone after another tool or an AI client, with one worked example" },
+  { "concepts/data.md" = "how JSON and CSV become tables: types, limits, errors" },
+  { "concepts/text.md" = "what a text block keeps of Markdown and HTML" },
+  { "concepts/charts.md" = "line, bar, pie, gauge and heatmap charts, drawn on the server" },
+  { "concepts/chart-example.md" = "one complete request with every chart type" },
+  { "concepts/diagrams.md" = "Mermaid diagrams: what they can do, their limits and errors" },
+  { "concepts/svg.md" = "what the check of every SVG refuses" },
+  { "concepts/design-tokens.md" = "the design as tokens in the DTCG format, and their CSS names" },
+  { "concepts/templates.md" = "the built-in templates, your own templates, fonts" },
+  { "concepts/locale.md" = "how language, numbers, dates and the time zone are resolved" },
+  { "concepts/printing.md" = "how Chromium prints, its sandbox and the sandbox levels" },
+  { "concepts/limits.md" = "the limits of a report, their defaults and the settings that change them" },
+]
+"Reference" = [
+  { "reference/index.md" = "the list of the reference pages" },
+  { "reference/schemas.md" = "the JSON Schemas of the request, the report and the design tokens" },
+  { "reference/blocks.md" = "every content block with an example and its errors" },
+  { "reference/layout-blocks.md" = "columns, page break and cover" },
+  { "reference/formats.md" = "number and date formats" },
+  { "reference/design-tokens.md" = "every design token with its type and default" },
+  { "reference/templates.md" = "each built-in template with an example request and its pages" },
+  { "reference/cli.md" = "commands, options, exit codes and the print browser" },
+  { "reference/problems.md" = "every error and warning code, with what to do" },
+  { "reference/rest-api.md" = "routes, answers, jobs, health and the OpenAPI document" },
+  { "reference/mcp.md" = "the MCP server over stdio and HTTP: tools, results, a check by hand" },
+  { "reference/tokens.md" = "sign-in with API tokens and OpenID Connect" },
+  { "reference/webhooks.md" = "signed messages when a job ends" },
+  { "reference/operations.md" = "capacity, memory and the log" },
+  { "reference/configuration.md" = "every setting with its default" },
+  { "reference/branding.md" = "run Pagestone under your own name and logo" },
+]
+"Operating and upgrading" = [
+  { "network-requests.md" = "every network connection Pagestone makes" },
+  { "security.md" = "each security promise with its code and test" },
+  { "versioning.md" = "the public interface, and what a release may break" },
+  { "upgrading.md" = "what to change for a release, and the way back after an update" },
+]
+# the section llms.txt keeps for pages a reader may skip; a record's title says what it decides, so
+# a new record needs no entry here
+"Optional" = [
+  { "decisions/index.md" = "the lasting decisions and what is binding" },
+  "decisions/0*.md",
+]

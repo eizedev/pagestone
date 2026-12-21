@@ -1,6 +1,6 @@
 ---
 title: Upgrading
-description: What to change in your setup when a Pagestone release breaks something, release by release.
+description: What to change in your setup when a Pagestone release breaks something, release by release, what an npm update needs, and how to go back to the version before.
 ---
 
 # Upgrading
@@ -22,6 +22,73 @@ and the server download nothing unless `browser.autoInstall` is set; they fail w
 ([the print browser](reference/cli.md#the-print-browser)). Pagestone removes the older builds in
 its own folder once the new one is installed. The container image brings the matching build with
 each release.
+
+## Go back after an update { #way-back }
+
+Install the version you had before. Nothing needs converting back: the server keeps only its jobs,
+and [their files](reference/rest-api.md#jobs) end with every restart, also with this one.
+
+1. Take out what only the newer version knows. The older one does not start on a setting it does not
+   know: it fails with `settings-invalid` and names it. It also refuses requests and templates that
+   use newer blocks or fields.
+2. Install the older version, here `0.1.0`:
+
+    - **npm, installed globally.** The second command downloads the older version's print browser
+      again if it uses another build, since the update removed that one:
+
+        ```bash
+        npm install --global pagestone@0.1.0
+        pagestone install-browser
+        ```
+
+    - **npm as a service:** the commands of [its update](getting-started/service.md#update), with
+      `pagestone@0.1.0` in place of `pagestone@latest`.
+    - **MCP through `npx`:** write `pagestone@0.1.0` in place of `pagestone@0.1` in the
+      [client's configuration](reference/mcp.md#over-stdio), and install that version's browser:
+
+        ```bash
+        npx -y pagestone@0.1.0 install-browser
+        ```
+
+    - **The container image:** [below](#container-way-back).
+
+3. Restart what still runs the newer version: the server, and the AI client that started
+   `pagestone mcp`.
+4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.1`, name the
+   newer one again. Then report the fault as an [issue](https://github.com/eizedev/pagestone/issues).
+
+### The container image { #container-way-back }
+
+Each image brings its own browser. Choose the image by what the update was:
+
+| The update was | Go back to |
+| --- | --- |
+| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.1.0-r2` after a bad `0.1.0-r3`; before `r1`, the release itself, `0.1.0` |
+| a new release | the last rebuild of the version before; `<version>` alone is the image as first released, without Debian's later fixes |
+
+These tags never move. The [package page](https://github.com/eizedev/pagestone/pkgs/container/pagestone)
+lists them, and `docker image ls --digests` the images still on the host. In the clone the
+[container page](getting-started/container.md) makes, name the image and start it. After a new
+release, first take the files of the version before:
+
+```bash
+git fetch --depth 1 origin tag v0.1.0
+git checkout v0.1.0
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1.0-r2
+docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
+```
+
+Give every Compose file you started the server with, in the same order, and the same variables.
+Without your own file, the server loses what it sets, such as sign-in. A host
+[without user namespaces](getting-started/host.md#a-host-without-user-namespaces) needs its second
+file:
+
+```bash
+docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach --wait --wait-timeout 120
+```
+
+To check the signature first, use the container page's commands with the older tag, such as
+`0.1.0-r2`, in place of `0.1`.
 
 ## Releases
 
