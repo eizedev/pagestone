@@ -17,9 +17,10 @@
 
 Pagestone is a self-hosted report engine. You send your content (data, text and pictures), a
 description of the report and, if you like, your design, and you get back a branded multi-page PDF.
-You call it by REST, the command line or MCP. It runs as a container or an npm package, also on
+You call it by REST, the command line or MCP. It runs as an npm package or a container. The
+container also runs on
 [older hosts such as a NAS with Linux 4.4](https://pagestone.dev/getting-started/container/#older-host),
-without user namespaces and seccomp. It works offline and
+without user namespaces and seccomp. Pagestone works offline and
 [connects only where its operator tells it to](https://pagestone.dev/network-requests/), and the PDFs
 carry your name and design, not Pagestone's. Use it for reports, SLA reports, invoices and any other
 document that starts as data. Pivot tables use [pivotkit](https://pivotkit.eize.dev/), the pivot

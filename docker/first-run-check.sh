@@ -33,7 +33,9 @@ stop() {
 }
 trap stop EXIT
 
-# the first block starts the server on a usual host, the third on an older one; the second prints
+# The first block starts the server on a usual host, the third on an older one; the second prints.
+# CI's kernel has user namespaces, so Chromium uses them in the third too: this shows that the
+# command works, and image-check.yml checks the setuid helper itself.
 for start in 1 3; do
   echo "== block $start"
   cat "$start.sh"

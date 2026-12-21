@@ -14,7 +14,7 @@ hide:
 
 <p class="hero-lead"><strong>Data in. Branded PDF out.</strong></p>
 
-<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. It runs as a container or an npm package, also on <a href="getting-started/container/#older-host">older hosts such as a NAS with Linux 4.4</a>. Pagestone works offline and connects only where its operator tells it to. The service and its PDFs carry your name and design, not Pagestone's.</p>
+<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. It runs as an npm package or a container. The container also runs on <a href="getting-started/container/#older-host">older hosts such as a NAS with Linux 4.4</a>. Pagestone works offline and connects only where its operator tells it to. The service and its PDFs carry your name and design, not Pagestone's.</p>
 
 [Getting started](getting-started/index.md){ .md-button .md-button--primary }
 [Source on GitHub](https://github.com/eizedev/pagestone){ .md-button }
