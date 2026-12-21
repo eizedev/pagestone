@@ -57,10 +57,16 @@ data inline, since the tools read no file.
 
 ## Over HTTP
 
-The REST server serves the tools at `POST /mcp` (Streamable HTTP). A client is configured with the
-address and, with sign-in, a token in the `Authorization` header, here again in Claude Code's JSON.
-A [static token](tokens.md) needs a client that lets you set the header; a client that only
-signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
+The REST server serves the tools at `POST /mcp` (Streamable HTTP). A client needs its address, and
+what the server's [sign-in](tokens.md) asks for:
+
+- **[Static tokens](tokens.md#the-entries):** the token in the `Authorization` header, so the client must
+  let you set that header.
+- **[OpenID Connect issuers](tokens.md#openid-connect):** no header. The client
+  [signs its user in](#signing-in-from-an-mcp-client) at the provider.
+
+A server with both takes either. Here is a client with a static token, again in Claude Code's JSON;
+leave out `headers` for the provider or a server without sign-in:
 
 ```json
 {
@@ -198,10 +204,36 @@ With [OpenID Connect issuers](tokens.md#openid-connect), the MCP endpoint is an 
 resource (RFC 9728): `<base>/mcp`, where the base is `server.publicUrl`. Its metadata at
 `/.well-known/oauth-protected-resource/mcp` names the first issuer as the authorisation server,
 and every 401 and 403 points at it in `WWW-Authenticate` (`resource_metadata`). A client finds
-there where to sign in, and asks the issuer for a token for the resource. The client signs in as
-an OAuth client the issuer knows: register it there, unless the issuer registers clients itself.
+there where to sign in, and asks the issuer for a token for the resource.
 The metadata names no scopes: the server maps a claim of the token to its scopes
 ([the entries](tokens.md#openid-connect)).
+
+The issuer must know the client. A provider with dynamic client registration lets the client
+register itself. With any other, Claude Code stops with "does not support dynamic client
+registration" until you, as the operator, do this once:
+
+1. Register a public client, one without a secret, at the provider.
+2. Pick a free port and allow the redirect address `http://localhost:<port>/callback`.
+3. Give the client ID and the port to the people who use the server.
+
+They add both to the server's entry, in
+[Claude Code's `oauth` object](https://code.claude.com/docs/en/mcp#use-pre-configured-oauth-credentials):
+
+```json
+{
+  "mcpServers": {
+    "reports": {
+      "type": "http",
+      "url": "https://reports.example.com/mcp",
+      "oauth": { "clientId": "pagestone", "callbackPort": 8090 }
+    }
+  }
+}
+```
+
+If a person signs in but gets 403 `insufficient-scope`, the token may lack the claim the server
+maps. Name the provider's scope that carries it in the same object, such as
+`"scopes": "openid profile"` for `groups` in Authentik.
 
 A token whose `aud` names the resource signs in on REST too. So with `server.publicUrl` set, an
 issuer needs no `audience` of its own; set one, or a list, for a provider that puts its own value
@@ -210,14 +242,8 @@ into `aud` ([the entries](tokens.md#openid-connect)).
 ## The start page
 
 `GET /` shows a small page: what the service is, and the address of its MCP endpoint with a
-client's configuration. How the server signs callers in decides what the configuration holds:
-
-| Sign-in | The configuration |
-| --- | --- |
-| none | the address alone |
-| [static tokens](tokens.md) | the address and an `Authorization` header for the token |
-| [OpenID Connect issuers](tokens.md#openid-connect) | the address alone: the client [signs in through the provider](#signing-in-from-an-mcp-client) |
-| both | both, the one without the header first |
+client's configuration for the server's [way of signing in](#over-http). A server with issuers and
+static tokens shows both, the one without a token first.
 
 The page links to the [OpenAPI document](rest-api.md#the-openapi-document). Where the server serves
 the [docs](rest-api.md#the-docs), it links to them and names the address of their `llms.txt` for an

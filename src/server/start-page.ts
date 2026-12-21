@@ -1,9 +1,9 @@
 // The start page at `/` (docs/reference/mcp.md#the-start-page): what the service is, its MCP
 // endpoint with a client's configuration, and links to the OpenAPI document and the docs, with the
-// docs' llms.txt, when the server serves them. It names the operator's name, never a version, so it
-// tells a visitor nothing about the installation they could not learn from the API. A fixed page
-// without a script, under a CSP that allows its own style alone; server.startPage off answers 404
-// instead.
+// docs' llms.txt, when the server serves them. It names the operator's name, never a version. Of the
+// installation it tells a visitor only which ways of sign-in it has, since they need the right
+// configuration: never an issuer or the name of a token. A fixed page without a script, under a CSP
+// that allows its own style alone; server.startPage off answers 404 instead.
 import { createHash } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { markup, type Html } from "../engine/index.ts";
@@ -11,8 +11,8 @@ import { COMMON_HEADERS } from "./answer.ts";
 import { baseOf, MCP_PATH, publicPathOf } from "./auth/resource.ts";
 import type { Route, Routes } from "./routes.ts";
 
-/** The page's one style over the browser's own: on a narrow window no address or line widens it. */
-const STYLE = markup`<style>pre { overflow-x: auto } code { overflow-wrap: anywhere }</style>`;
+/** The page's one style over the browser's own: on a narrow window no name, address or line widens it. */
+const STYLE = markup`<style>body { overflow-wrap: anywhere } pre { overflow-x: auto }</style>`;
 
 /** The hash of what STYLE holds between its tags, which the CSP allows. */
 const STYLE_HASH = createHash("sha256")
@@ -37,10 +37,11 @@ function clientConfigs(endpoint: string, { settings, signIn }: Routes): Html {
   const withToken = config({ Authorization: "Bearer <token>" });
   if (signIn.issuers === undefined) return withToken;
   const provider = markup`${config()}
-<p>The client signs you in through this service's sign-in provider, so it needs no token here. If it asks for a client ID, ask the people who run this service.</p>`;
+<p>Your MCP client signs you in with this service's sign-in provider, so you need no token.</p>
+<p>If your client reports that it cannot register with the provider, ask the people who run this service for a client ID and a port, and add them above the line of the <code>url</code>: <code>"oauth": { "clientId": "&lt;client ID&gt;", "callbackPort": &lt;port&gt; },</code></p>`;
   if (signIn.keys.length === 0) return provider;
   return markup`${provider}
-<p>With an API token from the people who run this service, for a client that cannot sign in that way:</p>
+<p>If your client cannot sign in this way, ask the people who run this service for an API token and use this:</p>
 ${withToken}`;
 }
 

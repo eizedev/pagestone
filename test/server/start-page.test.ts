@@ -1,6 +1,7 @@
 // The start page at `/`: the service, its MCP endpoint and its links, under the operator's name,
-// without a version or a script, and with the client's configuration for each way of sign-in; a Host that is more than a name and a port names nothing;
-// server.startPage off answers 404, and a browser on /mcp gets what any GET gets there.
+// without a version or a script, and with the client's configuration for each way of sign-in; a
+// Host that is more than a name and a port names nothing; server.startPage off answers 404, and a
+// browser on /mcp gets what any GET gets there.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -84,20 +85,26 @@ suite("on a server with an OpenID Connect issuer", () => {
     ...more,
   });
 
-  test("asks for no token, and says that the client signs in through the provider", async () => {
-    const { page, configs } = await pageWith(auth());
-    assert.equal(configs.length, 1);
-    assert.match(page, /signs you in through this service's sign-in provider/);
-    assert.doesNotMatch(page, /Authorization/);
-    assert.ok(!page.includes(issuer.issuer), "the page does not name the issuer");
-  });
+  for (const [title, more] of [
+    ["asks for no token, and says that the client signs in through the provider", {}],
+    ["asks for no token either while its list of static tokens is empty", { tokens: [] }],
+  ] as const)
+    test(title, async () => {
+      const { page, configs } = await pageWith(auth(more));
+      assert.equal(configs.length, 1);
+      assert.match(page, /ask the people who run this service for a client ID/);
+      assert.ok(page.includes('"callbackPort"'), page);
+      assert.match(page, /signs you in with this service's sign-in provider/);
+      assert.doesNotMatch(page, /Authorization/);
+      assert.ok(!page.includes(issuer.issuer), "the page does not name the issuer");
+    });
 
   test("shows the variant with a token second when it has static tokens too", async () => {
     const { page, configs } = await pageWith(auth({ tokens: [tokenEntry()] }));
     assert.equal(configs.length, 2);
     assert.doesNotMatch(String(configs[0]), /Authorization/);
     assert.ok(configs[1]?.includes(TOKEN_HEADER), page);
-    assert.match(page, /signs you in through this service's sign-in provider/);
+    assert.match(page, /signs you in with this service's sign-in provider/);
   });
 });
 
@@ -107,6 +114,7 @@ test("keeps a long line of the configuration inside its box, by a style its poli
     const answer = await fetch(new URL("/", running.server.url));
     const style = /<style>(.*?)<\/style>/s.exec(await answer.text())?.[1] ?? "";
     assert.match(style, /pre \{ overflow-x: auto \}/);
+    assert.match(style, /body \{ overflow-wrap: anywhere \}/);
     const hash = createHash("sha256").update(style).digest("base64");
     const policy = String(answer.headers.get("content-security-policy"));
     assert.ok(policy.includes(`style-src 'sha256-${hash}';`), policy);
