@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { ReportTooLargeError } from "../../../src/engine/budget.ts";
+import { BlockError, overBlock } from "../../../src/engine/blocks/limits.ts";
 import { DiagramError } from "../../../src/engine/diagram/errors.ts";
 import {
   checkRender,
@@ -12,9 +13,11 @@ import {
   limitHint,
   TextLimitError,
   type HintReader,
+  type RenderOptions,
   type RenderRequest,
 } from "../../../src/engine/index.ts";
 import { CEILINGS, type CeilingKey } from "../../../src/engine/settings/ceilings.ts";
+import { atLimit } from "../../../src/engine/settings/raise.ts";
 
 const advice = { ways: ["Split the text", "use fewer links"], setting: "limits.text.outputBytes" };
 
@@ -65,6 +68,74 @@ suite("the hint of an error that knows its limit", () => {
   test("a report over its budget is sent to the table's own limit", () => {
     const hint = describeError(new ReportTooLargeError("pages", 100, 128))?.hint;
     assert.match(hint ?? "", /a table's `limit`, split the report/);
+  });
+});
+
+const table = { type: "table", data: "d" } as const;
+const line = {
+  type: "chart",
+  chart: "line",
+  alt: "A line",
+  data: "d",
+  category: "a",
+  series: [{ column: "b" }],
+};
+const view = { rows: ["a"], values: [{ field: "b", agg: "sum" }] };
+
+/** A limit below what the block or the data has, and how the hint begins. */
+const OVER: [
+  setting: CeilingKey,
+  block: object,
+  options: Omit<RenderOptions, "engine">,
+  ways: RegExp,
+][] = [
+  ["limits.data.bytes", table, { dataLimits: { bytes: 9 } }, /^Send less data/],
+  ["limits.data.rows", table, { dataLimits: { rows: 2 } }, /^Send fewer rows/],
+  ["limits.data.columns", table, { dataLimits: { columns: 1 } }, /^Send only the columns/],
+  ["limits.data.cells", table, { dataLimits: { cells: 3 } }, /^Send fewer rows or columns/],
+  ["limits.data.totalBytes", table, { requestDataLimits: { bytes: 9 } }, /^Send less data/],
+  ["limits.data.totalCells", table, { requestDataLimits: { cells: 3 } }, /^Send fewer rows or/],
+  ["limits.chart.categories", line, { chartLimits: { categories: 2 } }, /^Show fewer categ/],
+  ["limits.chart.values", line, { chartLimits: { values: 2 } }, /^Show fewer series or/],
+  ["limits.chart.outputBytes", line, { chartLimits: { outputBytes: 9 } }, /^Show fewer values/],
+  ["limits.block.tableRows", table, { blockLimits: { tableRows: 2 } }, /^Set the table's `limit`/],
+  ["limits.block.outputBytes", table, { blockLimits: { outputBytes: 9 } }, /^Show less/],
+  [
+    "limits.block.pivotRows",
+    { type: "pivot", data: "d", view },
+    { blockLimits: { pivotRows: 2 } },
+    /^Filter the rows/,
+  ],
+];
+suite("the hint of data, a chart or a block over its limit", () => {
+  /** The problem of a request with `block` over three rows of data, checked with `options`. */
+  async function problemOf(block: object, options: Omit<RenderOptions, "engine">) {
+    const request = {
+      schemaVersion: 1,
+      data: [
+        { name: "d", format: "json", content: '[{"a":"x","b":1},{"a":"y","b":2},{"a":"z","b":3}]' },
+      ],
+      report: { schemaVersion: 1, sections: [{ blocks: [block] }] },
+    } as RenderRequest;
+    const error = await checkRender(request, options).catch((caught: unknown) => caught);
+    return describeError(error);
+  }
+
+  for (const [setting, block, options, ways] of OVER) {
+    test(`names ${setting}`, async () => {
+      const { hint = "", message } = (await problemOf(block, options)) ?? {};
+      assert.match(hint, ways);
+      assert.ok(hint.endsWith(`, or ask the operator to raise ${setting}.`), hint);
+      assert.doesNotMatch(message ?? "", /Set a limit|Filter the rows/);
+    });
+  }
+
+  test("says at the ceiling that it cannot be raised, and names no setting for a fixed limit", () => {
+    const { max } = CEILINGS["limits.block.tableRows"];
+    const table = overBlock("Too long.", "tableRows", max, ["Send fewer rows"]);
+    assert.match(describeError(table)?.hint ?? "", /tableRows is at its ceiling already/);
+    const fixed = atLimit(new BlockError("block-too-large", "Too large."), { ways: ["Show less"] });
+    assert.equal(describeError(fixed)?.hint, "Show less.");
   });
 });
 

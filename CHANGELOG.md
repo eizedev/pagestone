@@ -13,17 +13,16 @@ All notable changes to Pagestone are listed here. The format follows
   [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide) when a number or a
   date may break across lines. The message says whether a landscape page would hold it. A render
   that fails on warnings fails on this one too.
-- Charts and diagrams take every font name the design tokens take, such as `Univers Next Pro 2.0`
-  or a name in Japanese. Before, such a design failed with `chart-design` or `diagram-design`.
 
 ### Changed
 
 - The hint of a problem about a limit helps its reader. On the command line, it names the
   environment variable to set. For a setting at its
   [ceiling](https://pagestone.dev/reference/configuration/#ceilings), it says that raising is not
-  possible. For `report-too-large`, it names a table's `limit`. The hint of `block-column-missing`
-  points at the name to correct and at `render.namesInProblems`. The advice of `report-too-large`
-  and of the `text-` limits moved from the message to the hint.
+  possible. The limits of data, charts and blocks have a hint too. For `report-too-large`, it names
+  a table's `limit`. The hint of `block-column-missing` points at the name to correct and at
+  `render.namesInProblems`. The advice of `report-too-large`, `block-too-large` and the `text-`
+  limits moved from the message to the hint.
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 
@@ -31,7 +30,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 - A link in a text whose address the PDF cannot hold, such as an invalid one or a `mailto` link
   with a field like `attach`, lost its address without a word. The warning `text-content-dropped`
-  now counts it.
+  now counts it. A render that fails on warnings fails on this one too.
+- Charts and diagrams take every font name the design tokens take, such as `Univers Next Pro 2.0`
+  or a name in Japanese. Before, such a design failed with `chart-design` or `diagram-design`.
 - A drawing or a diagram with a backslash or `url(` in a label, an id or a class, such as
   `aria-label="C:\temp"`, is no longer refused.
 - A stop during the automatic install of the print browser (`browser.autoInstall`) ends the command

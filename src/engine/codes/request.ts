@@ -77,7 +77,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "table-too-wide": entry(
     "warning",
-    "A table, a pivot or a list of line items has more columns than its width holds, so every column is narrower than its longest word, number or date. A number or a date may break across lines, where a reader can take its parts for two values. The message says how many columns are too narrow, and whether a landscape page would hold them.",
+    "A table, a pivot or a list of line items needs more width than it has, so one or more columns are narrower than their longest number or date. It may break across lines, where a reader can take its parts for two values. The message says how many columns are too narrow, and whether a landscape page would hold them.",
     "Show fewer columns, or a shorter number or date format, such as fewer digits; or print on a landscape page, such as with the template `report-landscape`.",
     {
       example: "Ten columns of amounts such as £1,450,000.50 on an A4 page.",
@@ -200,15 +200,18 @@ export const DATA_CODES = inArea(
   "data",
   "concepts/data.md#errors",
   {
-    "data-too-large": entry(
-      "critical",
-      "A data set is over its byte limit.",
-      "Send less data or aggregate it before, or ask the operator to raise limits.data.bytes, or limits.data.totalBytes for all data sets of a request.",
-      { see: "concepts/data.md#limits" },
+    "data-too-large": overLimit(
+      "A data set is over its byte limit, or all data sets of the request together are over theirs.",
+      ["Send less data, such as one row per month instead of one per day"],
+      "limits.data.bytes",
+      {
+        note: "For all data sets together, it is limits.data.totalBytes.",
+        see: "concepts/data.md#limits",
+      },
     ),
     "data-too-many-rows": overLimit(
       "A data set has more rows than its limit.",
-      ["Send fewer rows", "aggregate them before"],
+      ["Send fewer rows, such as one per month instead of one per day"],
       "limits.data.rows",
       { see: "concepts/data.md#limits" },
     ),
@@ -218,11 +221,14 @@ export const DATA_CODES = inArea(
       "limits.data.columns",
       { see: "concepts/data.md#limits" },
     ),
-    "data-too-many-cells": entry(
-      "critical",
-      "A data set has more cells, rows times columns, than its limit.",
-      "Send fewer rows or columns, or ask the operator to raise limits.data.cells, or limits.data.totalCells for all data sets of a request.",
-      { see: "concepts/data.md#limits" },
+    "data-too-many-cells": overLimit(
+      "A data set has more cells, rows times columns, than its limit, or all data sets of the request together have more than theirs.",
+      ["Send fewer rows or columns"],
+      "limits.data.cells",
+      {
+        note: "For all data sets together, it is limits.data.totalCells.",
+        see: "concepts/data.md#limits",
+      },
     ),
     "data-encoding": entry(
       "critical",

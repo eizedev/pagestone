@@ -62,16 +62,21 @@ export const entry = (
 
 /**
  * The `critical` entry of a code that stands for one limit: its action, and the hint of an error
- * that knows the limit's value (errors.ts), come from `ways` and `setting`.
+ * that knows the limit's value (errors.ts), come from `ways` and `setting`. `note` ends the action
+ * where a second setting stands behind the code; the error then says which one it met.
  */
 export const overLimit = (
   meaning: string,
   ways: readonly string[],
   setting: LimitAdvice["setting"],
-  more: Pick<CodeEntry, "example" | "see" | "exit" | "status"> = {},
+  {
+    note,
+    ...more
+  }: Pick<CodeEntry, "example" | "see" | "exit" | "status"> & { readonly note?: string } = {},
 ): Given => {
   const advice = { ways, setting };
-  return { ...entry("critical", meaning, limitHint(advice), more), advice };
+  const action = limitHint(advice) + (note === undefined ? "" : ` ${note}`);
+  return { ...entry("critical", meaning, action, more), advice };
 };
 
 /**

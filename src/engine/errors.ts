@@ -20,7 +20,7 @@ import { RenderWarningsError, type RenderWarning } from "./warnings.ts";
 import { CODES, withCodeDocs, type Code } from "./codes/index.ts";
 import { namesWithheld } from "./problem-names.ts";
 import { variableOf } from "./settings/define.ts";
-import { limitHint, type HintReader } from "./settings/raise.ts";
+import { limitHint, metHint, type HintReader } from "./settings/raise.ts";
 
 /** An engine error as a caller sees it. */
 export interface EngineProblem {
@@ -109,6 +109,12 @@ function hintOf(error: unknown, reader: HintReader): string | undefined {
   ) {
     const { advice } = CODES[error.code];
     return advice && limitHint(advice, error.limit, reader);
+  }
+  if (
+    (error instanceof DataError || error instanceof ChartError || error instanceof BlockError) &&
+    error.met !== undefined
+  ) {
+    return metHint(error.met, CODES[error.code].advice?.ways, reader);
   }
   if (error instanceof BlockError && error.code === "block-column-missing") {
     const correct = "Correct the name, which `path` points at in the request.";

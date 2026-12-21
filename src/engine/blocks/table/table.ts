@@ -4,7 +4,7 @@ import type { Cell, Table } from "../../data/table.ts";
 import { markup, type Html } from "../../html/html.ts";
 import type { TableBlock } from "../../schema/types.ts";
 import { dataOf, type BlockContext } from "../context.ts";
-import { BLOCK_LIMITS, BlockError } from "../limits.ts";
+import { BLOCK_LIMITS, overBlock } from "../limits.ts";
 import { columnFormat, type ColumnFormat } from "./cells.ts";
 import { textNeed, widestNeed, type ColumnNeed } from "./measure.ts";
 import { printTable, td, widest } from "./print.ts";
@@ -117,9 +117,11 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
   const limits = { ...BLOCK_LIMITS, ...context.limits };
   const shown = selectRows(block, table, context.locale);
   if (shown.rows.length > limits.tableRows) {
-    const message = `Shows more than ${String(limits.tableRows)} rows, the most a table prints. Set a limit or send fewer rows.`;
+    const message = `Shows more than ${String(limits.tableRows)} rows, the most a table prints.`;
     // the limit is the field to change where the block sets one; without it, the block is
-    throw new BlockError("block-too-large", message, block.limit === undefined ? "" : "/limit");
+    const path = block.limit === undefined ? "" : "/limit";
+    const ways = ["Set the table's `limit`", "send fewer rows"];
+    throw overBlock(message, "tableRows", limits.tableRows, ways, path);
   }
   // the sums first, so a value no sum can take names the total rather than its column
   const sums = block.total && totals(block, table, shown);

@@ -116,9 +116,12 @@ function narrowColumns(needs: readonly ColumnNeed[], room: BlockRoom): number {
   }).length;
 }
 
-/** The warning for a table whose numbers or dates may break in `room`, or undefined. */
+/**
+ * The warning for a table whose numbers or dates may break in `room`, or undefined: also where the
+ * room is a guess.
+ */
 function narrowWarning(needs: readonly ColumnNeed[], room: BlockRoom): RenderWarning | undefined {
-  const narrow = narrowColumns(needs, room);
+  const narrow = room.guessed === true ? 0 : narrowColumns(needs, room);
   if (narrow === 0) return undefined;
   const { turned } = room;
   const landscape = turned !== undefined && narrowColumns(needs, { ...room, width: turned }) === 0;

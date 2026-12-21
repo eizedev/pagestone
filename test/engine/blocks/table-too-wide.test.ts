@@ -14,6 +14,7 @@ import {
 } from "../../../src/engine/index.ts";
 import type { ContentBlock } from "../../../src/engine/schema/types.ts";
 import { defaultLength } from "../../../src/engine/tokens/defaults.ts";
+import { blockRoom } from "../../../src/engine/templates/page-room.ts";
 import { invoice, PLAIN } from "./lineitems-helpers.ts";
 
 /** A long text: wider than a column gets, with short words, so it may wrap. */
@@ -96,6 +97,12 @@ suite("what counts as too narrow", () => {
     assert.match(warning.message, /1 column is narrower than its/);
   });
 
+  test("a room that is a guess, of a template without its page, does not warn", () => {
+    const room = blockRoom(undefined, undefined);
+    assert.deepEqual(warningsOf(8, { room }), []);
+    assert.equal(warningsOf(8, { room: blockRoom(undefined, "portrait") }).length, 1);
+  });
+
   test("a pivot and line items warn as a table does", () => {
     const rows = Array.from({ length: 12 }, (_, i) => ({ month: `m${String(i)}`, n: 123456789 }));
     const data = jsonReader.read(JSON.stringify(rows));
@@ -121,5 +128,30 @@ suite("what counts as too narrow", () => {
       beside.map(({ code }) => code),
       ["table-too-wide"],
     );
+  });
+});
+
+suite("a pivot's value columns", () => {
+  /** The warnings of a pivot of `value` over twelve months, by `agg`. */
+  function pivotOf(value: (month: number) => unknown, agg: string) {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ month: `m${String(i)}`, v: value(i) }));
+    const view = { cols: ["month"], values: [{ field: "v", agg }] };
+    const read = jsonReader.read(JSON.stringify(rows), {
+      types: agg === "max" ? { v: "date" } : {},
+    });
+    return warningsOf(0, { data: () => read }, () => ({ type: "pivot", data: "d", view }));
+  }
+
+  test("one long number among twelve months counts its column and the total's, and fits a landscape page", () => {
+    const [warning] = pivotOf((i) => (i === 3 ? 123456 : 5), "sum");
+    assert.match(
+      warning?.message ?? "",
+      /: 2 columns are narrower .*; a landscape page would hold it/,
+    );
+  });
+
+  test("dates warn, as in a table", () => {
+    const [warning] = pivotOf((i) => `2026-01-${String(i + 10)}`, "max");
+    assert.equal(warning?.code, "table-too-wide");
   });
 });

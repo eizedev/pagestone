@@ -28,9 +28,6 @@ const AS_JOB: Partial<Record<keyof typeof TIMEOUTS, string>> = {
 export const timeoutHint = (place: keyof typeof TIMEOUTS, limit?: number): string =>
   limitHint(TIMEOUTS[place], limit) + (AS_JOB[place] ?? "");
 
-/** The hints of the MCP tools. */
-export const TIMEOUT_HINTS = { mcp: timeoutHint("mcp"), check: timeoutHint("check") } as const;
-
 /** `problem` with `hint`, the way to render the request anyway or the setting that stopped it. */
 const withHint = (problem: Problem, hint: string, headers?: Readonly<Record<string, string>>) =>
   // every field of the problem, its type, title and status the same again

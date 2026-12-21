@@ -17,6 +17,21 @@ export interface LimitAdvice {
   readonly setting: CeilingKey;
 }
 
+/**
+ * The limit an error met, as describeError (errors.ts) needs it for the hint: the setting that holds
+ * it and its value, none for a limit that is fixed, such as one of pivotkit's. `ways` where they
+ * differ from those of the error's code.
+ */
+export type LimitMet =
+  | { readonly setting: CeilingKey; readonly limit: number; readonly ways?: readonly string[] }
+  | { readonly setting?: undefined; readonly ways?: readonly string[] };
+
+/** `error` with the limit it met, so its problem gets the hint. */
+export function atLimit<T extends { met?: LimitMet }>(error: T, met: LimitMet): T {
+  error.met = met;
+  return error;
+}
+
 /** "a", "a, or b", "a, b, or c". */
 const either = (ways: readonly string[]) =>
   ways.length < 2 ? ways.join("") : `${ways.slice(0, -1).join(", ")}, or ${ways.at(-1) ?? ""}`;
@@ -32,4 +47,11 @@ export function limitHint(
   if (reader === "caller") return `${either([...ways, `ask the operator to raise ${setting}`])}.`;
   const raise = `raise ${setting}: set ${variableOf(setting)}, or the key in the configuration file`;
   return `${either([...ways, raise])}.`;
+}
+
+/** The hint of an error that met `met`, whose code names `ways` to need less. */
+export function metHint(met: LimitMet, ways: readonly string[] = [], reader?: HintReader): string {
+  const own = met.ways ?? ways;
+  if (met.setting === undefined) return `${either(own)}.`;
+  return limitHint({ ways: own, setting: met.setting }, met.limit, reader);
 }
