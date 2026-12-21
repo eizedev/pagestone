@@ -187,9 +187,15 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
   ),
   "file-unwritable": entry(
     "critical",
-    "The PDF cannot be written to the output file, or standard output closed first.",
+    "A file cannot be written, such as the PDF, or standard output closed first.",
     FILE,
     { exit: 3 },
+  ),
+  "file-exists": entry(
+    "critical",
+    "The command `example` found one of its files in the current folder already. It replaces none.",
+    "Run it in another folder, such as a new one.",
+    { see: "reference/cli.md#commands", exit: 3 },
   ),
   "browser-install": entry(
     "fault",

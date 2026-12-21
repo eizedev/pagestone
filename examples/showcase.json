@@ -1,0 +1,171 @@
+{
+  "$schema": "https://pagestone.dev/schemas/request-1.json",
+  "schemaVersion": 1,
+  "locale": { "tag": "en-GB", "timeZone": "Europe/London" },
+  "data": [
+    {
+      "name": "energy",
+      "format": "csv",
+      "types": [
+        { "column": "dunes", "type": "number" },
+        { "column": "hillside", "type": "number" },
+        { "column": "lakeside", "type": "number" },
+        { "column": "total", "type": "number" },
+        { "column": "plan", "type": "number" },
+        { "column": "availability", "type": "number" }
+      ]
+    }
+  ],
+  "report": {
+    "schemaVersion": 1,
+    "title": "Solar parks: the year 2025",
+    "sections": [
+      {
+        "title": "The year at a glance",
+        "blocks": [
+          {
+            "type": "kpi",
+            "label": "Energy produced (MWh)",
+            "value": 8616,
+            "target": { "value": 8360, "label": "Plan", "better": "higher" }
+          },
+          {
+            "type": "kpi",
+            "label": "Availability",
+            "value": 99.3,
+            "number": { "style": "percent", "digits": 1 },
+            "target": { "value": 99, "label": "Target", "better": "higher" }
+          },
+          {
+            "type": "kpi",
+            "label": "Days under repair",
+            "value": 9,
+            "target": { "value": 6, "label": "At most", "better": "lower" }
+          },
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "The three parks produced **8,616 MWh**, 3% more than planned. A sunny March and a strong June made up for a weak start to the year.\n\n- **Dunes** remains the largest park, with 42% of the energy.\n- **Lakeside** ran at reduced power for nine days in May, while an inverter was replaced."
+          },
+          { "type": "heading", "text": "Energy by park", "level": 2 },
+          {
+            "type": "chart",
+            "chart": "bar",
+            "data": "energy",
+            "stacked": true,
+            "category": "month",
+            "series": [
+              { "column": "dunes", "label": "Dunes" },
+              { "column": "hillside", "label": "Hillside" },
+              { "column": "lakeside", "label": "Lakeside" }
+            ],
+            "valueAxis": { "title": "MWh" }
+          },
+          { "type": "heading", "text": "Next steps", "level": 2 },
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "1. Keep a spare inverter at **Lakeside**, so that a repair takes two days instead of nine.\n2. Clean the panels at **Hillside** in March, before the strong months.\n3. Raise the plan for June and July by 5%."
+          }
+        ]
+      },
+      {
+        "title": "Against the plan",
+        "blocks": [
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "Eight of twelve months beat the plan. May fell short because of the repair at Lakeside. January, October and December had less sun than usual."
+          },
+          {
+            "type": "chart",
+            "chart": "line",
+            "data": "energy",
+            "category": "month",
+            "series": [
+              { "column": "total", "label": "Produced" },
+              { "column": "plan", "label": "Planned" }
+            ],
+            "valueAxis": { "title": "MWh", "min": 0, "max": 1500 }
+          },
+          { "type": "heading", "text": "Month by month", "level": 2 },
+          {
+            "type": "table",
+            "data": "energy",
+            "columns": [
+              { "column": "month", "label": "Month" },
+              { "column": "dunes", "label": "Dunes" },
+              { "column": "hillside", "label": "Hillside" },
+              { "column": "lakeside", "label": "Lakeside" },
+              { "column": "total", "label": "Produced" },
+              { "column": "plan", "label": "Planned" },
+              {
+                "column": "availability",
+                "label": "Availability",
+                "number": { "style": "percent", "digits": 1 }
+              }
+            ],
+            "total": {
+              "label": "2025",
+              "columns": ["dunes", "hillside", "lakeside", "total", "plan"]
+            }
+          }
+        ]
+      }
+    ],
+    "newPagePerSection": true
+  },
+  "tokens": {
+    "schemaVersion": 1,
+    "tokens": {
+      "color": {
+        "accent": {
+          "$type": "color",
+          "$value": { "colorSpace": "srgb", "components": [0.059, 0.463, 0.431] }
+        },
+        "text": {
+          "default": {
+            "$type": "color",
+            "$value": { "colorSpace": "srgb", "components": [0.11, 0.169, 0.2] }
+          },
+          "muted": {
+            "$type": "color",
+            "$value": { "colorSpace": "srgb", "components": [0.357, 0.42, 0.451] }
+          }
+        },
+        "surface": {
+          "subtle": {
+            "$type": "color",
+            "$value": { "colorSpace": "srgb", "components": [0.953, 0.969, 0.961] }
+          }
+        },
+        "line": {
+          "default": {
+            "$type": "color",
+            "$value": { "colorSpace": "srgb", "components": [0.851, 0.886, 0.875] }
+          }
+        },
+        "chart": {
+          "1": {
+            "$type": "color",
+            "$value": { "colorSpace": "srgb", "components": [0.961, 0.62, 0.043] }
+          },
+          "2": {
+            "$type": "color",
+            "$value": { "colorSpace": "srgb", "components": [0.059, 0.463, 0.431] }
+          },
+          "3": {
+            "$type": "color",
+            "$value": { "colorSpace": "srgb", "components": [0.118, 0.227, 0.373] }
+          }
+        }
+      },
+      "font": {
+        "size": {
+          "h1": { "$type": "dimension", "$value": { "value": 24, "unit": "pt" } },
+          "kpi": { "$type": "dimension", "$value": { "value": 20, "unit": "pt" } }
+        }
+      }
+    }
+  }
+}

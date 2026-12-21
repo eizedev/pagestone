@@ -18,7 +18,9 @@
     "pagestone-server": "./dist/server/bin.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "examples/*.csv",
+    "examples/*.json"
   ],
   "engines": {
     "node": ">=24.15.0 <25 || >=26.0.0"

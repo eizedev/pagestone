@@ -11,6 +11,7 @@ Prints reports to PDF from a render request: a report, and optionally a template
 tokens, as JSON.
 
 Commands:
+  example [name]      Write an example's files into the current folder: start here.
   render [request]    Print a render request to a PDF.
   validate [request]  Check a render request and its data as render does, without printing.
   install-browser     Install the print browser once, or check it.
@@ -87,6 +88,22 @@ Examples:
   {command} validate report.json
   {command} validate report.json --fail-on warning --data sales=sales.csv`;
 
+const EXAMPLE = `Usage: {name} example [name] [options]
+
+Writes the files of an example into the current folder, says what each is and which command
+prints it. Without a name, it writes the showcase: a CSV file, and a request with a report
+and a design. It never replaces a file: if one of them is there, it writes nothing.
+
+Options:
+  --list              Name every example and what it prints; write nothing.
+  --json              Write the names of the files and the next command as one JSON object,
+                      and an error as one JSON object to standard error.
+  -h, --help          Show this help.
+
+Examples:
+  {command} example
+  {command} example invoice`;
+
 const EXPLAIN = `Usage: {name} explain <code> [options]
 
 Says what the code of an error or a warning means: its level, what happened, what to do,
@@ -152,10 +169,11 @@ ${JSON_OPTION}
   -h, --help          Show this help.`;
 
 export type HelpTopic =
-  "overview" | "render" | "validate" | "explain" | "install-browser" | "token" | "mcp";
+  "overview" | "example" | "render" | "validate" | "explain" | "install-browser" | "token" | "mcp";
 
 const TEXTS: Readonly<Record<HelpTopic, string>> = {
   overview: OVERVIEW,
+  example: EXAMPLE,
   render: RENDER,
   validate: VALIDATE,
   explain: EXPLAIN,

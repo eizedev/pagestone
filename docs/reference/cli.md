@@ -5,8 +5,9 @@ description: The Pagestone command line - render a request to a PDF or validate 
 
 # Command line
 
-The command `pagestone` prints a render request to a PDF, checks a request without printing,
-installs the print browser, says what a code means, makes API tokens, and serves the MCP tools.
+The command `pagestone` prints a render request to a PDF, checks a request without printing
+and writes example files to start from. It also installs the print browser, says what a code means,
+makes API tokens, and serves the MCP tools.
 Use it from scripts and CI. This page lists its commands, options, exit codes and errors.
 
 It comes with the npm package `pagestone`. Printing needs the print browser, which the npm package
@@ -16,6 +17,7 @@ does not bring: `render` asks for it, or installs it with your consent
 ## Commands
 
 ```bash
+pagestone example
 pagestone render request.json --data services=services.csv --output report.pdf
 pagestone validate request.json --data services=services.csv
 pagestone render request.json --fail-on warning --output report.pdf
@@ -29,6 +31,7 @@ pagestone render --help
 
 | Command | What it does |
 | --- | --- |
+| `example [name]` | Writes the files of an [example](../getting-started/examples.md) into the current folder, says what each is and names the command that prints it. Without a name, it writes the showcase. It never replaces a file: if one of them is there, it writes none and fails with `file-exists`. |
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints no PDF: it lists the warnings and says that the request is valid ([errors](#errors)). It leaves diagrams, which it does not draw or measure, and the template's own run to `render`. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
@@ -53,12 +56,13 @@ a larger file is refused before it is read, and standard input once it passes th
 | `--fail-on <level>` | `render`, `validate` | `warning` fails on any warning, without a PDF; `critical` prints with warnings. It may only be stricter than the operator's `render.failOn` ([failing on warnings](problems.md#failing-on-warnings)). |
 | `--auto-install` | `render`, `mcp` | Installs a missing print browser without asking, as the setting `browser.autoInstall` does ([the print browser](#the-print-browser)). |
 | `--config <file>` | `render`, `validate`, `mcp`, `install-browser` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
+| `--list` | `example` | Names every example and what it prints; writes nothing. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once and shows the layers of its sandbox and the level `browser.sandbox` sets. |
 | `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
 | `--scope <scope>` | `token new` | A [scope](tokens.md#scopes) the token allows. Once per scope; at least one. |
 | `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
-| `--json` | all | Writes an error as one JSON object to standard error, and so do a render's warnings. `validate` writes its answer for a valid request, warnings included, as one JSON object to standard output ([errors](#errors)); `token new` and `explain` write their output as one JSON object too. |
+| `--json` | all | Writes an error as one JSON object to standard error, and so do a render's warnings. `validate` writes its answer for a valid request, warnings included, as one JSON object to standard output ([errors](#errors)); `token new`, `explain` and `example` write their output as one JSON object too. |
 | `-h`, `--help` | all | Shows the help of the command. |
 | `--version` | none | Shows the version, on a second line the print browser's build and whether it is installed, and on a third the sandbox level `browser.sandbox` sets. Given without a command. |
 

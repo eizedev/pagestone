@@ -7,6 +7,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Examples to start from. `pagestone example` writes the files of a showcase into the current
+  folder, a CSV file and a request with a report and a design, and names the command that prints
+  it. `pagestone example --list` names the others. The new page
+  [Examples](https://pagestone.dev/getting-started/examples/) offers every example's files and its
+  finished PDF ([#695](https://github.com/eizedev/pagestone/issues/695)).
+
 ### Changed
 
 - The footer of the documentation, on the website and under `/docs/` in the container image,

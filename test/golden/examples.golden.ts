@@ -1,11 +1,13 @@
 // The golden tests (#24): each example request in examples/ is printed by the real engine, each of
 // its pages drawn as an image and compared with its reference in test/golden/references/. A change
 // to Chromium, a template, the design tokens or the fonts that moves anything on a page fails here.
+// The finished PDF of each example, examples/<name>.pdf, is drawn too, so the one the docs offer
+// never shows an older page.
 // CI runs them with `npm run golden`; `npm test` does not, so the local checks stay fast.
 // `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` writes the references instead: test/golden/README.md
 // says when, and on which system. A failed page leaves its image and a diff in test-results/golden/.
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { after, before, suite, test } from "node:test";
 import type { Browser, Page } from "playwright-core";
 import { renderPdf, type ChromiumEngine } from "../../src/engine/index.ts";
@@ -15,6 +17,7 @@ import { drawPages, openDrawingPage, type DrawnPage } from "./draw.ts";
 import { testEngine } from "../engine/pdf/trap.ts";
 
 const REFERENCES = new URL("references/", import.meta.url);
+const EXAMPLES = new URL("../../examples/", import.meta.url);
 const RESULTS = new URL("../../test-results/golden/", import.meta.url);
 const UPDATE = process.env["PAGESTONE_UPDATE_GOLDEN"] === "1";
 
@@ -72,6 +75,19 @@ function failureOf(drawn: DrawnPage): string | undefined {
     : undefined;
 }
 
+/** The pages of the committed PDF of an example that differ from `references`, as problems. */
+async function stalePdf(example: string, references: readonly string[]): Promise<string[]> {
+  const file = new URL(`${example}.pdf`, EXAMPLES);
+  if (!existsSync(file)) return [`examples/${example}.pdf: missing`];
+  const options = { scale: SCALE, threshold: THRESHOLD };
+  const pages = await drawPages(page, readFileSync(file), references, options);
+  if (pages.length !== references.length) return [`examples/${example}.pdf: other pages`];
+  return pages.flatMap((drawn, index) => {
+    const why = failureOf(drawn);
+    return why === undefined ? [] : [`examples/${example}.pdf, page ${String(index + 1)}: ${why}`];
+  });
+}
+
 /** Leaves a failed page's image and diff where CI collects them. */
 function keepFailure(example: string, index: number, page: DrawnPage): void {
   mkdirSync(RESULTS, { recursive: true });
@@ -105,6 +121,7 @@ suite("the examples as images", () => {
       const pages = await drawPages(page, pdf, references, { scale: SCALE, threshold: THRESHOLD });
       if (UPDATE) {
         writeReferences(example, pages);
+        writeFileSync(new URL(`${example}.pdf`, EXAMPLES), pdf);
         return;
       }
       const failed = pages.flatMap((drawn, index) => {
@@ -116,7 +133,16 @@ suite("the examples as images", () => {
       const lost = referenceFiles(example)
         .slice(pages.length)
         .map((file) => `${file}: no page, delete it`);
-      assert.deepEqual([...failed, ...lost], [], `${example} differs from its references`);
+      const stale = await stalePdf(example, references);
+      if (failed.length + lost.length + stale.length > 0) {
+        mkdirSync(RESULTS, { recursive: true });
+        writeFileSync(new URL(`${example}.pdf`, RESULTS), pdf);
+      }
+      assert.deepEqual(
+        [...failed, ...lost, ...stale],
+        [],
+        `${example} differs from its references`,
+      );
     });
   }
 

@@ -1,4 +1,4 @@
-// The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
+// The command line `pagestone`: `example` writes the files of an example, `render` prints a render request to a PDF, `validate` checks one,
 // `install-browser` installs the print browser once, `explain` prints what a code means, `token
 // new` makes an API token for the REST server, and `mcp` serves the MCP tools over standard input
 // and output. The operator's branding comes from the settings (docs/reference/branding.md): its
@@ -16,6 +16,7 @@ import {
   type ExitCode,
   type Problem,
 } from "./problems.ts";
+import { exampleText } from "./example.ts";
 import { explainText } from "./explain.ts";
 import { jsonLine, textLines } from "./output.ts";
 import { ensureBrowser, installBrowser, levelLine, versionLine } from "./browser.ts";
@@ -76,6 +77,7 @@ const OPTIONS = {
     check: { type: "boolean" },
   },
   explain: COMMON,
+  example: { ...COMMON, list: { type: "boolean" } },
   token: {
     ...COMMON,
     name: { type: "string" },
@@ -243,6 +245,16 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
   if (command === "explain") {
     if (positionals.length !== 1) throw usageError("Give one code.", usage);
     io.stdout.write(explainText(positionals[0] ?? "", values.json === true, branding));
+    return EXIT_CODES.ok;
+  }
+  if (command === "example") {
+    const { list, json } = values as { list?: boolean; json?: boolean };
+    const text = await exampleText({
+      names: positionals,
+      list: list === true,
+      json: json === true,
+    });
+    io.stdout.write(text);
     return EXIT_CODES.ok;
   }
   if (command === "mcp") {
