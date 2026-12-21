@@ -13,6 +13,9 @@ All notable changes to Pagestone are listed here. The format follows
   [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide) when a number or a
   date may break across lines. The message says whether a landscape page would hold it. A render
   that fails on warnings fails on this one too.
+- The documentation says how to [go back after an update](https://pagestone.dev/upgrading/#way-back)
+  and how to [check `pagestone mcp` by hand](https://pagestone.dev/reference/mcp/#check), without
+  an AI client.
 
 ### Changed
 
@@ -23,6 +26,9 @@ All notable changes to Pagestone are listed here. The format follows
   a table's `limit`. The hint of `block-column-missing` points at the name to correct and at
   `render.namesInProblems`. The advice of `report-too-large`, `block-too-large` and the `text-`
   limits moved from the message to the hint.
+- [llms.txt](https://pagestone.dev/llms.txt) gives each page except the decision records a
+  summary of one line, lists those records as optional, and says that the container also runs on older hosts without user
+  namespaces and seccomp.
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 
@@ -38,6 +44,11 @@ All notable changes to Pagestone are listed here. The format follows
 - A stop during the automatic install of the print browser (`browser.autoInstall`) ends the command
   line. Before, it could go on and print.
 - The entry of `chart-option` says what leads to it: a page too narrow for the chart.
+- The [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a server with OpenID
+  Connect issuers shows an MCP client's configuration without a token: the client signs in through
+  the provider. If the server has static tokens too, a second configuration shows where the token
+  goes. On a phone the page no longer scrolls sideways
+  ([#685](https://github.com/eizedev/pagestone/issues/685)).
 
 ## [0.1.0] - 2026-12-20
 

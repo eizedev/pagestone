@@ -1,16 +1,49 @@
 // The start page at `/` (docs/reference/mcp.md#the-start-page): what the service is, its MCP
 // endpoint with a client's configuration, and links to the OpenAPI document and the docs, with the
-// docs' llms.txt, when the server serves them. It names the operator's name, never a version, so it
-// tells a visitor nothing about the installation they could not learn from the API. A fixed page
-// without a script, under a CSP that allows nothing; server.startPage off answers 404 instead.
+// docs' llms.txt, when the server serves them. It names the operator's name, never a version. Of the
+// installation it tells a visitor only which ways of sign-in it has, since they need the right
+// configuration: never an issuer or the name of a token. A fixed page without a script, under a CSP
+// that allows its own style alone; server.startPage off answers 404 instead.
+import { createHash } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { markup } from "../engine/index.ts";
+import { markup, type Html } from "../engine/index.ts";
 import { COMMON_HEADERS } from "./answer.ts";
 import { baseOf, MCP_PATH, publicPathOf } from "./auth/resource.ts";
 import type { Route, Routes } from "./routes.ts";
 
-/** The CSP of the page: it loads nothing, runs nothing and has no style but the browser's own. */
-const CSP = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+/** The page's one style over the browser's own: on a narrow window no name, address or line widens it. */
+const STYLE = markup`<style>body { overflow-wrap: anywhere } pre { overflow-x: auto }</style>`;
+
+/** The hash of what STYLE holds between its tags, which the CSP allows. */
+const STYLE_HASH = createHash("sha256")
+  .update(STYLE.text.replace(/<\/?style>/g, ""))
+  .digest("base64");
+
+/** The CSP of the page: it loads nothing, runs nothing and has no style but STYLE. */
+const CSP = `default-src 'none'; style-src 'sha256-${STYLE_HASH}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+
+/**
+ * The configuration of an MCP client for `endpoint`, once for each way its owner signs in: through
+ * the provider, which the client finds in the resource's metadata, and with a static token in the
+ * Authorization header. A server with both shows both.
+ */
+function clientConfigs(endpoint: string, { settings, signIn }: Routes): Html {
+  const config = (headers?: Readonly<Record<string, string>>) => {
+    const server = { type: "http", url: endpoint, ...(headers && { headers }) };
+    const file = { mcpServers: { [settings.branding.name]: server } };
+    return markup`<pre>${JSON.stringify(file, null, 2)}</pre>`;
+  };
+  if (signIn === undefined) return config();
+  const withToken = config({ Authorization: "Bearer <token>" });
+  if (signIn.issuers === undefined) return withToken;
+  const provider = markup`${config()}
+<p>Your MCP client signs you in with this service's sign-in provider, so you need no token.</p>
+<p>If your client reports that it cannot register with the provider, ask the people who run this service for a client ID and a port, and add them above the line of the <code>url</code>: <code>"oauth": { "clientId": "&lt;client ID&gt;", "callbackPort": &lt;port&gt; },</code></p>`;
+  if (signIn.keys.length === 0) return provider;
+  return markup`${provider}
+<p>If your client cannot sign in this way, ask the people who run this service for an API token and use this:</p>
+${withToken}`;
+}
 
 /** The page for a visitor of `routes`' server who reached it at `message`'s address. */
 function pageOf(message: IncomingMessage, routes: Routes): string {
@@ -19,14 +52,6 @@ function pageOf(message: IncomingMessage, routes: Routes): string {
   const endpoint = `${base}${MCP_PATH}`;
   // the links keep the visitor's scheme and host, under the path a proxy serves the server at
   const path = publicPathOf(routes.settings.server);
-  // with sign-in, the token goes into the Authorization header: the client asks its owner for it
-  const signIn =
-    routes.signIn === undefined ? {} : { headers: { Authorization: "Bearer <token>" } };
-  const config = JSON.stringify(
-    { mcpServers: { [name]: { type: "http", url: endpoint, ...signIn } } },
-    null,
-    2,
-  );
   const docs =
     routes.docs === undefined ? markup`` : markup`<li><a href="${path}/docs/">The docs</a></li>`;
   // the full address, as for the endpoint: an assistant is given it to read
@@ -36,12 +61,12 @@ function pageOf(message: IncomingMessage, routes: Routes): string {
       : markup`<p>Its docs for an assistant: <code>${base}/docs/llms.txt</code></p>`;
   return markup`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<meta name="color-scheme" content="light dark"><title>${name}</title></head>
+<meta name="color-scheme" content="light dark"><title>${name}</title>${STYLE}</head>
 <body><h1>${name}</h1>
 <p>This service renders reports to PDF from a render request: a report, its data and design tokens.</p>
 <h2>For an AI assistant</h2>
 <p>Its MCP endpoint is <code>${endpoint}</code>. A client's configuration, here as Claude Code reads it:</p>
-<pre>${config}</pre>${llms}
+${clientConfigs(endpoint, routes)}${llms}
 <h2>For a program</h2>
 <ul><li><a href="${path}/v1/openapi.json">The OpenAPI document</a> of its REST API</li>${docs}</ul>
 </body></html>

@@ -1,6 +1,6 @@
 ---
 title: MCP tools
-description: The Pagestone MCP server - over stdio from the command line, or over Streamable HTTP on the REST server; its tools, their results and errors, the link to the PDF, sign-in from an MCP client, and the start page.
+description: The Pagestone MCP server - over stdio from the command line, or over Streamable HTTP on the REST server; its tools, their results and errors, a check by hand without a client, the link to the PDF, sign-in from an MCP client, and the start page.
 ---
 
 # MCP tools
@@ -35,8 +35,10 @@ A client starts it like this, here in the JSON of clients such as Claude Code; o
 the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
 the client does not show. The minor version after `pagestone@` takes that line's latest release,
 with its fixes, and never a new minor version unless you change it;
-[check the package](../getting-started/quick-start.md#verify) it installs. Prefer an absolute path for the folder. Settings go into `env` as
-[`PAGESTONE_` variables](configuration.md):
+[check the package](../getting-started/quick-start.md#verify) it installs. Settings go into `env` as
+[`PAGESTONE_` variables](configuration.md). Give the folder as an absolute path and make it first,
+here with `mkdir -p /home/me/reports`: without it the server stops at its start, and a client may
+show only that it failed.
 
 ```json
 {
@@ -50,6 +52,37 @@ with its fixes, and never a new minor version unless you change it;
 }
 ```
 
+### Check it by hand { #check }
+
+The server answers JSON-RPC messages, one per line, so a shell can check it without an AI client.
+Without a global install, write `npx -y pagestone@0.1` in place of `pagestone`.
+This lists the tools:
+
+```bash
+mkdir -p reports
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | pagestone mcp --output ./reports
+```
+
+It prints one line with the tools `validate_report`, `render_report` and `get_schema`. If the start
+fails, the reason is on standard error, such as `--output is not a folder`. To print a PDF too, wrap
+a request such as
+[the repository's example](https://github.com/eizedev/pagestone/blob/main/examples/invoice.json) in
+a call, here with `jq`:
+
+```bash
+{
+  jq -c '{jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: {name: "render_report", arguments: {request: .}}}' invoice.json
+  sleep 20
+} | pagestone mcp --output ./reports
+```
+
+The answer names the new PDF in `reports`, or the [error](#results-and-errors). `sleep` keeps the
+input open while the render runs: the server ends with its input, and a render that still runs then
+gives no answer and no PDF, with exit code 0. If the command prints nothing, raise the 20 seconds.
+
+### What differs from HTTP
+
 Over stdio there are no jobs: a render runs while the call waits, within
 [`limits.jobTimeoutMs`](configuration.md), one at a time. The server's instructions say so, as a
 call of a job tool gets only the protocol's error `Tool start_job not found`. A request names its
@@ -57,10 +90,16 @@ data inline, since the tools read no file.
 
 ## Over HTTP
 
-The REST server serves the tools at `POST /mcp` (Streamable HTTP). A client is configured with the
-address and, with sign-in, a token in the `Authorization` header, here again in Claude Code's JSON.
-A [static token](tokens.md) needs a client that lets you set the header; a client that only
-signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
+The REST server serves the tools at `POST /mcp` (Streamable HTTP). A client needs its address, and
+what the server's [sign-in](tokens.md) asks for:
+
+- **[Static tokens](tokens.md#the-entries):** the token in the `Authorization` header, so the client must
+  let you set that header.
+- **[OpenID Connect issuers](tokens.md#openid-connect):** no header. The client
+  [signs its user in](#signing-in-from-an-mcp-client) at the provider.
+
+A server with both takes either. Here is a client with a static token, again in Claude Code's JSON;
+leave out `headers` for the provider or a server without sign-in:
 
 ```json
 {
@@ -198,10 +237,36 @@ With [OpenID Connect issuers](tokens.md#openid-connect), the MCP endpoint is an 
 resource (RFC 9728): `<base>/mcp`, where the base is `server.publicUrl`. Its metadata at
 `/.well-known/oauth-protected-resource/mcp` names the first issuer as the authorisation server,
 and every 401 and 403 points at it in `WWW-Authenticate` (`resource_metadata`). A client finds
-there where to sign in, and asks the issuer for a token for the resource. The client signs in as
-an OAuth client the issuer knows: register it there, unless the issuer registers clients itself.
+there where to sign in, and asks the issuer for a token for the resource.
 The metadata names no scopes: the server maps a claim of the token to its scopes
 ([the entries](tokens.md#openid-connect)).
+
+The issuer must know the client. A provider with dynamic client registration lets the client
+register itself. With any other, Claude Code stops with "does not support dynamic client
+registration" until you, as the operator, do this once:
+
+1. Register a public client, one without a secret, at the provider.
+2. Pick a free port and allow the redirect address `http://localhost:<port>/callback`.
+3. Give the client ID and the port to the people who use the server.
+
+They add both to the server's entry, in
+[Claude Code's `oauth` object](https://code.claude.com/docs/en/mcp#use-pre-configured-oauth-credentials):
+
+```json
+{
+  "mcpServers": {
+    "reports": {
+      "type": "http",
+      "url": "https://reports.example.com/mcp",
+      "oauth": { "clientId": "pagestone", "callbackPort": 8090 }
+    }
+  }
+}
+```
+
+If a person signs in but gets 403 `insufficient-scope`, the token may lack the claim the server
+maps. Name the provider's scope that carries it in the same object, such as
+`"scopes": "openid profile"` for `groups` in Authentik.
 
 A token whose `aud` names the resource signs in on REST too. So with `server.publicUrl` set, an
 issuer needs no `audience` of its own; set one, or a list, for a provider that puts its own value
@@ -210,10 +275,12 @@ into `aud` ([the entries](tokens.md#openid-connect)).
 ## The start page
 
 `GET /` shows a small page: what the service is, and the address of its MCP endpoint with a
-client's configuration, with the `Authorization` header where the server signs callers in. It
-links to the [OpenAPI document](rest-api.md#the-openapi-document). Where the server serves the
-[docs](rest-api.md#the-docs), it links to them and names the address of their `llms.txt` for an
+client's configuration for the server's [way of signing in](#over-http). A server with issuers and
+static tokens shows both, the one without a token first.
+
+The page links to the [OpenAPI document](rest-api.md#the-openapi-document). Where the server serves
+the [docs](rest-api.md#the-docs), it links to them and names the address of their `llms.txt` for an
 assistant. It shows the name the [branding](branding.md) sets and no version, runs no script, and
-its content security policy allows nothing (`default-src 'none'`).
+its content security policy allows nothing but its own style.
 `server.startPage` set to `off` makes `/` answer 404, and a browser that opens `/mcp` then gets
 405.
