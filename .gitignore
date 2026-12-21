@@ -5,6 +5,7 @@ coverage/
 .stryker-tmp/
 /reports/
 /site/
+.cache/
 .env
 .env.*
 # left behind by an interrupted run of test/engine/templates/containment.test.ts

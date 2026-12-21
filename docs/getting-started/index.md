@@ -27,9 +27,11 @@ Pick what you have, copy the lines, and see a PDF. The files go into a new folde
     a table and a design, printed by your server. The page also shows how to print your own. Ctrl+C
     stops the server.
 
-    The first file lets the print browser use its whole sandbox. If Docker answers "seccomp is not
-    enabled in your kernel", or the server stops with `browser-sandbox`, use the commands for an
-    [older host or NAS](#older-host-or-nas).
+    The first file lets the print browser use its whole sandbox. If the server stops with
+    `browser-sandbox`, [what the host needs](host.md) checks the host in one line and says what to
+    change. If Docker answers "seccomp is not enabled in your kernel", or that check finds no user
+    namespaces, use the commands for an [older host or NAS](#older-host-or-nas). They print with a
+    weaker sandbox.
 
 === "Older host or NAS"
 
