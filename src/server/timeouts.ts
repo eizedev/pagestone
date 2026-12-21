@@ -15,6 +15,7 @@ export const TIMEOUT_HINTS = {
     "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs. Or send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
   mcp: "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs. Or start it with start_job: a job renders without a waiting call, within jobs.timeoutMs.",
   job: "Render a smaller report, or ask the operator to raise jobs.timeoutMs.",
+  example: "Try it again, or ask the operator to raise limits.jobTimeoutMs.",
   check: "Check a smaller report, or ask the operator to raise limits.jobTimeoutMs.",
 } as const;
 

@@ -18,12 +18,13 @@ import {
   RETRY_AFTER_SCHEMA,
   type Operation,
   type Paths,
+  PDF_ANSWER,
 } from "./openapi-answers.ts";
 import { DOCS_PATHS } from "./docs.ts";
+import { EXAMPLE_PATHS } from "./examples.ts";
 import { PROBES } from "./readiness.ts";
 import { MCP_PATHS, openMcpPaths } from "./mcp/openapi.ts";
 import { schemaPaths } from "./schemas.ts";
-import { HEADER_ENTRIES } from "./warnings.ts";
 
 /** A status answer of a health route. */
 const STATUS = {
@@ -84,18 +85,6 @@ const BUSY = busyProblem(`${BUSY_REASON}.`);
 /** The answer of a render the server has no room or no time for, with the way to a job. */
 const BUSY_RENDER = busyProblem(`${BUSY_REASON}, and a hint to send it to /v1/jobs.`);
 
-/** The headers of a PDF that prints with warnings (src/server/warnings.ts). */
-const WARNING_HEADERS = {
-  "Report-Warnings": {
-    description: `When the report has warnings: an RFC 9651 List of the first ${String(HEADER_ENTRIES)} codes, each with its place as the parameter path.`,
-    schema: { type: "string" },
-  },
-  "Report-Warnings-Count": {
-    description: "When the report has warnings: how many, also past those Report-Warnings names.",
-    schema: { type: "string" },
-  },
-};
-
 /** The routes that take a render request, which refers to its schema at `schema`. */
 function postPaths(schema: string) {
   return {
@@ -105,11 +94,7 @@ function postPaths(schema: string) {
         summary: "Render a request to a PDF and wait for it.",
         requestBody: requestBody(schema),
         responses: {
-          "200": {
-            description: "The PDF, finished and checked.",
-            headers: WARNING_HEADERS,
-            content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
-          },
+          "200": PDF_ANSWER,
           ...BODY_PROBLEMS,
           "429": BUSY_RENDER,
           "503": problem("The print engine failed on its own; try again later."),
@@ -251,7 +236,7 @@ function withIssuers(responses: object): object {
 /**
  * The OpenAPI document for the operator's `branding`, with the token on the routes that need one
  * when the server has sign-in (`issuers` when OpenID Connect issuers sign in too), the routes of
- * the docs where they are served, the start page unless it is off, and the webhooks' keys and
+ * the docs where they are served, the start page unless it is off, its examples where they are offered, and the webhooks' keys and
  * message where webhooks are on. A path it does not list answers 404.
  */
 export function openApiDocument(
@@ -260,8 +245,9 @@ export function openApiDocument(
   {
     docs = false,
     startPage = false,
+    examples = false,
     webhooks = false,
-  }: { docs?: boolean; startPage?: boolean; webhooks?: boolean } = {},
+  }: { docs?: boolean; startPage?: boolean; examples?: boolean; webhooks?: boolean } = {},
 ): object {
   const schemas = buildSchemas(branding.schemaBaseUrl);
   const schema = schemas["request-1.json"].$id;
@@ -290,6 +276,7 @@ export function openApiDocument(
         ...schemaPaths(Object.keys(schemas)),
         ...(docs ? DOCS_PATHS : {}),
         ...openMcpPaths(signIn?.issuers === true, startPage),
+        ...(examples ? EXAMPLE_PATHS : {}),
         ...(webhooks ? WEBHOOK_KEY_PATHS : {}),
       },
       withCommonAnswers,

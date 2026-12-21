@@ -6,11 +6,12 @@
 // (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Scope } from "../engine/index.ts";
-import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
+import { answerProblem, json, pdf, REQUEST_ID } from "./answer.ts";
 import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
 import { guardHeaders } from "./guard.ts";
 import { answerDocs, type DocsSite } from "./docs.ts";
+import { EXAMPLES_PATH, examplesRoute, type Examples } from "./examples.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
 import {
@@ -37,7 +38,7 @@ import {
   type Said,
 } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
-import { warningCodes, warningHeaders } from "./warnings.ts";
+import { warningCodes } from "./warnings.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
 import { onClose } from "./closed.ts";
 import { TIMEOUT_HINTS, timedOut, viaJobs } from "./timeouts.ts";
@@ -53,6 +54,8 @@ export interface Routes extends Renderer {
   readonly schemas: ReadonlyMap<string, Served>;
   /** The docs served under /docs/, if the operator wants them and the installation has them. */
   readonly docs: DocsSite | undefined;
+  /** The examples of the start page; undefined without the page, and on a server with sign-in. */
+  readonly examples: Examples | undefined;
   readonly log: Log;
   readonly jobs: Jobs;
   /** The webhooks of the jobs; undefined while webhooks.enabled is off. */
@@ -135,17 +138,11 @@ const ROUTES: Readonly<Record<string, Route>> = {
     scope: "render",
     methods: {
       POST: async (message, response, routes, { said }) => {
-        const { pdf, warnings } = await inTurn(message, response, routes, said, render).catch(
+        const rendered = await inTurn(message, response, routes, said, render).catch(
           (error: unknown) => viaJobs(error, routes.settings.branding),
         );
-        said.warnings = warningCodes(warnings);
-        response.writeHead(200, {
-          ...COMMON_HEADERS,
-          ...warningHeaders(warnings),
-          "content-type": "application/pdf",
-          "content-length": pdf.byteLength,
-        });
-        response.end(pdf);
+        said.warnings = warningCodes(rendered.warnings);
+        pdf(response, rendered);
       },
     },
   },
@@ -271,6 +268,10 @@ function found(
   if (routes.docs !== undefined && (path === "/docs" || path.startsWith("/docs/"))) {
     // the route's name, never the page the caller asked for
     return { route: docsRoute(routes.docs), named: "/docs/{page}", id: path.slice("/docs".length) };
+  }
+  if (routes.examples !== undefined && path.startsWith(EXAMPLES_PATH)) {
+    const id = path.slice(EXAMPLES_PATH.length);
+    return { route: examplesRoute(routes.examples), named: `${EXAMPLES_PATH}{file}`, id };
   }
   for (const { pattern, path: named, route } of JOB_ROUTES) {
     const id = pattern.exec(path)?.[1];

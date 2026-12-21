@@ -1,4 +1,5 @@
-// The start page at `/` (docs/reference/mcp.md#the-start-page): what the service is, its MCP
+// The start page at `/` (docs/reference/mcp.md#the-start-page): what the service is, the examples
+// to print with a click where the server offers them (examples.ts), its MCP
 // endpoint with a client's configuration, and links to the OpenAPI document and the docs, with the
 // docs' llms.txt, when the server serves them. It names the operator's name, never a version. Of the
 // installation it tells a visitor only which ways of sign-in it has, since they need the right
@@ -6,9 +7,10 @@
 // that allows its own style alone; server.startPage off answers 404 instead.
 import { createHash } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { markup, type Html } from "../engine/index.ts";
+import { EXAMPLES, markup, type Html } from "../engine/index.ts";
 import { COMMON_HEADERS } from "./answer.ts";
 import { baseOf, MCP_PATH, publicPathOf } from "./auth/resource.ts";
+import { EXAMPLES_PATH } from "./examples.ts";
 import type { Route, Routes } from "./routes.ts";
 
 /** The page's one style over the browser's own: on a narrow window no name, address or line widens it. */
@@ -37,12 +39,31 @@ function clientConfigs(endpoint: string, { settings, signIn }: Routes): Html {
   const withToken = config({ Authorization: "Bearer <token>" });
   if (signIn.issuers === undefined) return withToken;
   const provider = markup`${config()}
-<p>Your MCP client signs you in with this service's sign-in provider, so you need no token.</p>
-<p>If your client reports that it cannot register with the provider, ask the people who run this service for a client ID and a port, and add them above the line of the <code>url</code>: <code>"oauth": { "clientId": "&lt;client ID&gt;", "callbackPort": &lt;port&gt; },</code></p>`;
+<p>Your MCP client signs you in with this service's sign-in provider, so you need no token. To start the sign-in in Claude Code, run <code>/mcp</code>.</p>
+<p>If your client reports that it cannot register with the provider, ask the people who run this service for a client ID and a port. Then add this line above the <code>"url"</code> line: <code>"oauth": { "clientId": "&lt;client ID&gt;", "callbackPort": &lt;port&gt; },</code></p>`;
   if (signIn.keys.length === 0) return provider;
   return markup`${provider}
 <p>If your client cannot sign in this way, ask the people who run this service for an API token and use this:</p>
 ${withToken}`;
+}
+
+/**
+ * The examples, each with a link that prints it and one to its request, and the way to print the
+ * first from a terminal. `path` goes before the links, `base` is the server's full address.
+ */
+function examplesPart(path: string, base: string): Html {
+  const files = `${path}${EXAMPLES_PATH}`;
+  const items = EXAMPLES.map(
+    ({ name, text }) =>
+      markup`<li><a href="${files}${name}.pdf">${name}.pdf</a>: ${text} (<a href="${files}${name}.json">its request</a>)</li>`,
+  );
+  const [{ name }] = EXAMPLES;
+  return markup`<h2>Try it</h2>
+<p>Open an example, and this server prints it. The first time takes a few seconds.</p>
+<ul>${items}</ul>
+<p>To print one of your own, save the request of an example, change it and send it:</p>
+<pre>curl -o ${name}.json ${base}${EXAMPLES_PATH}${name}.json
+curl -H "Content-Type: application/json" -d @${name}.json -o ${name}.pdf ${base}/v1/render</pre>`;
 }
 
 /** The page for a visitor of `routes`' server who reached it at `message`'s address. */
@@ -52,6 +73,7 @@ function pageOf(message: IncomingMessage, routes: Routes): string {
   const endpoint = `${base}${MCP_PATH}`;
   // the links keep the visitor's scheme and host, under the path a proxy serves the server at
   const path = publicPathOf(routes.settings.server);
+  const examples = routes.examples === undefined ? markup`` : examplesPart(path, base);
   const docs =
     routes.docs === undefined ? markup`` : markup`<li><a href="${path}/docs/">The docs</a></li>`;
   // the full address, as for the endpoint: an assistant is given it to read
@@ -64,6 +86,7 @@ function pageOf(message: IncomingMessage, routes: Routes): string {
 <meta name="color-scheme" content="light dark"><title>${name}</title>${STYLE}</head>
 <body><h1>${name}</h1>
 <p>This service renders reports to PDF from a render request: a report, its data and design tokens.</p>
+${examples}
 <h2>For an AI assistant</h2>
 <p>Its MCP endpoint is <code>${endpoint}</code>. A client's configuration, here as Claude Code reads it:</p>
 ${clientConfigs(endpoint, routes)}${llms}

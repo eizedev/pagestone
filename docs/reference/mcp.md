@@ -241,8 +241,8 @@ into `aud` ([the entries](tokens.md#openid-connect)).
 
 ## The start page
 
-`GET /` shows a small page: what the service is, and the address of its MCP endpoint with a
-client's configuration for the server's [way of signing in](#over-http). A server with issuers and
+`GET /` shows a small page: what the service is, [examples](#examples-on-the-start-page) to try, and
+the address of its MCP endpoint with a client's configuration for the server's [way of signing in](#over-http). A server with issuers and
 static tokens shows both, the one without a token first.
 
 The page links to the [OpenAPI document](rest-api.md#the-openapi-document). Where the server serves
@@ -251,3 +251,21 @@ assistant. It shows the name the [branding](branding.md) sets and no version, ru
 its content security policy allows nothing but its own style.
 `server.startPage` set to `off` makes `/` answer 404, and a browser that opens `/mcp` then gets
 405.
+
+### Examples on the start page
+
+On a server without sign-in, the page starts with the
+[examples](../getting-started/examples.md) that come with Pagestone. A click on one prints it on this
+server and shows the PDF. Beside it is its request, with its data inside, and the page shows the two
+commands that print a changed copy of it.
+
+- **Nothing to choose but the example.** `/examples/<name>.pdf` and `/examples/<name>.json` take no
+  data, no settings and no other name.
+- **One render each.** An example takes its turn and keeps to the limits like every render. The
+  server then keeps its PDF until it stops, so further clicks print nothing.
+- **Not for other websites.** A browser says when another site caused a request (`Sec-Fetch-Site`),
+  and the server refuses it with 403 `origin-refused`. Browsers say so only over `https` and to
+  loopback. Over plain `http` to another machine, another site can cause that one render per example,
+  but it cannot read the answer.
+
+With sign-in, or with `server.startPage` set to `off`, both addresses answer 404.

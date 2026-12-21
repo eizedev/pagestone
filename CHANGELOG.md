@@ -14,6 +14,9 @@ All notable changes to Pagestone are listed here. The format follows
   it. `pagestone example --list` names the others. The new page
   [Examples](https://pagestone.dev/getting-started/examples/) offers every example's files and its
   finished PDF ([#695](https://github.com/eizedev/pagestone/issues/695)).
+- The same examples on the [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a
+  server without sign-in: a click prints one and shows the PDF
+  ([#695](https://github.com/eizedev/pagestone/issues/695)).
 
 ### Changed
 
