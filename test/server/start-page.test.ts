@@ -1,14 +1,45 @@
 // The start page at `/`: the service, its MCP endpoint and its links, under the operator's name,
-// without a version or a script; a Host that is more than a name and a port names nothing;
-// server.startPage off answers 404, and a browser on /mcp gets what any GET gets there.
+// without a version or a script, and with the client's configuration for each way of sign-in; a
+// Host that is more than a name and a port names nothing; server.startPage off answers 404, and a
+// browser on /mcp gets what any GET gets there.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { request } from "node:http";
 import { dirname, join } from "node:path";
-import { test } from "node:test";
+import { after, before, suite, test } from "node:test";
 import { newToken, packageVersion, tokenHash } from "../../src/engine/index.ts";
 import { docsSite, started } from "./helpers.ts";
+import { startIssuer, type LocalIssuer } from "./auth/issuer.ts";
+
+/** The header of a static token as the page shows it, escaped. */
+const TOKEN_HEADER = "&quot;Authorization&quot;: &quot;Bearer &lt;token&gt;&quot;";
+
+/** The start page of a server whose configuration file holds `auth`, and its client configurations. */
+async function pageWith(auth: object): Promise<{ page: string; configs: string[] }> {
+  const config = join(mkdtempSync(join(tmpdir(), "pagestone-start-")), "auth.json");
+  writeFileSync(config, JSON.stringify({ auth }));
+  try {
+    const running = await started({ PAGESTONE_CONFIG: config });
+    try {
+      const page = await (await fetch(new URL("/", running.server.url))).text();
+      const configs = [...page.matchAll(/<pre>(.*?)<\/pre>/gs)].map(([, text = ""]) => text);
+      return { page, configs };
+    } finally {
+      await running.server.close();
+    }
+  } finally {
+    rmSync(dirname(config), { recursive: true, force: true });
+  }
+}
+
+/** A static token's entry. */
+const tokenEntry = () => ({
+  name: "x",
+  sha256: tokenHash(newToken()).toString("base64url"),
+  scopes: ["render"],
+});
 
 test("names the service, its MCP endpoint and its links, and nothing that runs", async () => {
   const site = docsSite();
@@ -32,21 +63,63 @@ test("names the service, its MCP endpoint and its links, and nothing that runs",
   }
 });
 
-test("shows where the token goes on a server with sign-in", async () => {
-  const config = join(mkdtempSync(join(tmpdir(), "pagestone-start-")), "tokens.json");
-  const entry = {
-    name: "x",
-    sha256: tokenHash(newToken()).toString("base64url"),
-    scopes: ["render"],
-  };
-  writeFileSync(config, JSON.stringify({ auth: { tokens: [entry] } }));
-  const running = await started({ PAGESTONE_CONFIG: config });
+test("shows where the token goes on a server with static tokens alone", async () => {
+  const { page, configs } = await pageWith({ tokens: [tokenEntry()] });
+  assert.equal(configs.length, 1);
+  assert.ok(configs[0]?.includes(TOKEN_HEADER), page);
+  assert.doesNotMatch(page, /sign-in provider/);
+});
+
+suite("on a server with an OpenID Connect issuer", () => {
+  let issuer: LocalIssuer;
+  before(async () => {
+    issuer = await startIssuer("start-page");
+  });
+  after(() => issuer.close());
+  /** The auth settings with the issuer, and `more`. */
+  const auth = (more: object = {}) => ({
+    issuers: [
+      { issuer: issuer.issuer, audience: "x", scopes: { claim: "groups", map: { a: ["render"] } } },
+    ],
+    allowInsecureIssuers: true,
+    ...more,
+  });
+
+  for (const [title, more] of [
+    ["asks for no token, and says that the client signs in through the provider", {}],
+    ["asks for no token either while its list of static tokens is empty", { tokens: [] }],
+  ] as const)
+    test(title, async () => {
+      const { page, configs } = await pageWith(auth(more));
+      assert.equal(configs.length, 1);
+      assert.match(page, /ask the people who run this service for a client ID/);
+      assert.ok(page.includes('"callbackPort"'), page);
+      assert.match(page, /signs you in with this service's sign-in provider/);
+      assert.doesNotMatch(page, /Authorization/);
+      assert.ok(!page.includes(issuer.issuer), "the page does not name the issuer");
+    });
+
+  test("shows the variant with a token second when it has static tokens too", async () => {
+    const { page, configs } = await pageWith(auth({ tokens: [tokenEntry()] }));
+    assert.equal(configs.length, 2);
+    assert.doesNotMatch(String(configs[0]), /Authorization/);
+    assert.ok(configs[1]?.includes(TOKEN_HEADER), page);
+    assert.match(page, /signs you in with this service's sign-in provider/);
+  });
+});
+
+test("keeps a long line of the configuration inside its box, by a style its policy allows", async () => {
+  const running = await started();
   try {
-    const page = await (await fetch(new URL("/", running.server.url))).text();
-    assert.match(page, /&quot;Authorization&quot;: &quot;Bearer &lt;token&gt;&quot;/);
+    const answer = await fetch(new URL("/", running.server.url));
+    const style = /<style>(.*?)<\/style>/s.exec(await answer.text())?.[1] ?? "";
+    assert.match(style, /pre \{ overflow-x: auto \}/);
+    assert.match(style, /body \{ overflow-wrap: anywhere \}/);
+    const hash = createHash("sha256").update(style).digest("base64");
+    const policy = String(answer.headers.get("content-security-policy"));
+    assert.ok(policy.includes(`style-src 'sha256-${hash}';`), policy);
   } finally {
     await running.server.close();
-    rmSync(dirname(config), { recursive: true, force: true });
   }
 });
 
