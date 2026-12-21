@@ -5,7 +5,7 @@
 // browser.autoInstall (decision 0007). In Pagestone's own folder, it then removes the builds no
 // installed Pagestone uses any more; a folder the operator named may hold other tools' browsers,
 // so there it removes nothing.
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -68,6 +68,28 @@ export function installerEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...Object.fromEntries(given), PLAYWRIGHT_BROWSERS_PATH: browsersFolder().path };
 }
 
+const STOPS = ["SIGTERM", "SIGINT"] as const;
+
+/**
+ * Lets a stop of Pagestone stop `child` too, also a SIGINT sent to Pagestone alone, until the
+ * returned function is called, once the child has ended. A listener takes the signal's default
+ * away, so that function then ends this process by the signal, unless a listener of its own, such
+ * as the server's, saw to it: a stopped install must not go on to print.
+ */
+function stopWith(child: ChildProcess): () => void {
+  let unhandled: NodeJS.Signals | undefined;
+  const stop = (signal: NodeJS.Signals) => {
+    if (process.listenerCount(signal) === 0) unhandled = signal;
+    child.kill(signal);
+  };
+  // first in line: once() has taken it off when it runs, so only the listeners of others count
+  for (const signal of STOPS) process.prependOnceListener(signal, stop);
+  return () => {
+    for (const signal of STOPS) process.off(signal, stop);
+    if (unhandled !== undefined) process.kill(process.pid, unhandled);
+  };
+}
+
 /**
  * Runs `playwright-core install <args> chromium-headless-shell` with `env` and the folder of this
  * process. Its output is kept for the message; with `pass`, its standard output also goes on there
@@ -106,19 +128,14 @@ function runInstaller(
   child.stderr.on("data", (text: string) => {
     if (stderr.length < KEPT_BYTES) stderr += text;
   });
-  // a stop of Pagestone stops the download too, also a SIGINT sent to Pagestone alone
-  const stop = (signal: NodeJS.Signals) => child.kill(signal);
-  process.once("SIGTERM", stop);
-  process.once("SIGINT", stop);
+  const settled = stopWith(child);
   return new Promise((done) => {
     child.on("error", (error: NodeJS.ErrnoException) => {
-      process.off("SIGTERM", stop);
-      process.off("SIGINT", stop);
+      settled();
       done({ code: null, signal: null, stdout, stderr: `Error: ${error.code ?? error.message}` });
     });
     child.on("close", (code, signal) => {
-      process.off("SIGTERM", stop);
-      process.off("SIGINT", stop);
+      settled();
       if (line !== "") show(line);
       done({ code, signal, stdout, stderr });
     });

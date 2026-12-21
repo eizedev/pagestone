@@ -88,6 +88,10 @@ suite("what attr() and the root's box cannot hide", () => {
     const sheet = "<style>rect { mask-image: ATTR(data-m type(*)) }</style>";
     assert.equal(reason(svg(sheet)), "attr() in CSS");
     assert.equal(reason(svg('<rect aria-label="see attr()" data-note="attr(x)"/>')), "accepted");
+    // a label that names a path or an address loads nothing, and no CSS can read it back
+    const labels = `aria-label="C:\\temp" name="A\\B" data-note="url(https://example.com/x)"`;
+    assert.equal(reason(svg(`<rect ${labels}/>`)), "accepted");
+    assert.equal(reason(svg(`<rect ${labels} fill="attr(data-note url)"/>`)), "attr() in CSS");
     // if() hides a list in its brackets: 200 shadow layers in it took 5.5 s
     const hidden =
       "<style>svg { box-shadow: if(media(width > 0): 0 0 1em red; else: none) }</style>";

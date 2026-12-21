@@ -2,7 +2,7 @@
 // the check that the file is what the block declares. Only PNG and JPEG are taken: the formats of
 // logos, charts and photos for print. A file whose first bytes do not match its declared type, or
 // whose header holds no size, is refused.
-import { BlockError } from "../limits.ts";
+import { BlockError, overBlock } from "../limits.ts";
 
 /** The media types an image block may declare. */
 export type RasterType = "image/png" | "image/jpeg";
@@ -83,11 +83,9 @@ export function rasterSize(bytes: Buffer, type: RasterType, pixels: number): Pix
   if (size === undefined) throw refuse("is not of the media type the block gives");
   if (size.width === 0 || size.height === 0) throw refuse("has no size");
   if (size.width * size.height > pixels) {
-    throw new BlockError(
-      "block-too-large",
-      `The image has more than ${String(pixels)} pixels.`,
-      "/content",
-    );
+    const message = `The image has more than ${String(pixels)} pixels.`;
+    const ways = ["Send an image with fewer pixels"];
+    throw overBlock(message, "imagePixels", pixels, ways, "/content");
   }
   return size;
 }

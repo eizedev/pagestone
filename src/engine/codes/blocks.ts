@@ -1,8 +1,6 @@
 // The codes of blocks, charts, text and diagrams (entry.ts). The limits behind the codes that end
 // in -too-large or -too-many are on docs/concepts/limits.md and the page of each block.
-import { ENGINE_ANSWERS, entry, inArea } from "./entry.ts";
-
-const TOO_LARGE = "Show less, or ask the operator to raise the limit the message names.";
+import { ENGINE_ANSWERS, entry, inArea, overLimit } from "./entry.ts";
 
 export const BLOCK_CODES = inArea(
   "blocks",
@@ -16,7 +14,8 @@ export const BLOCK_CODES = inArea(
     "block-column-missing": entry(
       "critical",
       "A block names a column its data set does not have, or a total names a column the table does not show. Names match exactly, case included; the message says when only the case differs.",
-      "Correct the column's name.",
+      "Correct the name, which `path` points at in the request. Where the operator sets `render.namesInProblems`, the message names the column too.",
+      { see: "reference/problems.md#names-in-problems" },
     ),
     "block-value": entry(
       "critical",
@@ -38,7 +37,8 @@ export const BLOCK_CODES = inArea(
     "block-too-large": entry(
       "critical",
       "A block shows more rows, columns or cells, makes more HTML, or holds a larger image or drawing than its own limit, or a pivot needs more than a limit of pivotkit's.",
-      TOO_LARGE,
+      "Show less, such as fewer rows with a table's `limit`, or ask the operator to raise that limit of the block.",
+      { see: "concepts/limits.md#the-limits-of-each-block" },
     ),
     "block-view": entry(
       "critical",
@@ -62,110 +62,110 @@ export const BLOCK_CODES = inArea(
       "Fix the value in the data set, or show it in a table. For an end, fix min or max in the block.",
       { see: "concepts/charts.md#limits" },
     ),
-    "chart-label-too-long": entry(
-      "critical",
+    "chart-label-too-long": overLimit(
       "A title, label, category or series name of a chart is over its limit.",
-      "Shorten the name, or ask the operator to raise limits.chart.labelLength.",
+      ["Shorten the name"],
+      "limits.chart.labelLength",
       { see: "concepts/charts.md#limits" },
     ),
-    "chart-too-many-series": entry(
-      "critical",
+    "chart-too-many-series": overLimit(
       "A chart has more series than its limit.",
-      "Show fewer series, or ask the operator to raise limits.chart.series.",
+      ["Show fewer series"],
+      "limits.chart.series",
       {
         see: "concepts/charts.md#limits",
       },
     ),
-    "chart-too-many-categories": entry(
-      "critical",
+    "chart-too-many-categories": overLimit(
       "A chart has more categories or slices than its limit.",
-      "Show fewer categories, such as weeks instead of days, or ask the operator to raise limits.chart.categories.",
+      ["Show fewer categories, such as weeks instead of days"],
+      "limits.chart.categories",
       { see: "concepts/charts.md#limits" },
     ),
-    "chart-too-many-values": entry(
-      "critical",
+    "chart-too-many-values": overLimit(
       "A chart has more values than its limit.",
-      "Show fewer series or categories, or ask the operator to raise limits.chart.values.",
+      ["Show fewer series or categories"],
+      "limits.chart.values",
       {
         see: "concepts/charts.md#limits",
       },
     ),
     "chart-option": entry(
       "critical",
-      "A chart drawn from code has a size outside its range or an id the SVG cannot use.",
-      "Correct the option the message names.",
+      "The chart's width or height is outside 36 to 1200 `pt`. A chart takes its width from the text width of the page, and its height from its width, so the design's page is too narrow for it or its margins are too wide. For a chart drawn from code, it can also be a limit or an id the SVG cannot use.",
+      "Make `page.width` larger or `page.margin.inside` and `page.margin.outside` smaller in the design, so that a line, bar or heatmap chart has at least 64 `pt` of width and a pie or gauge 36 `pt`.",
       { see: "concepts/charts.md#limits" },
     ),
     "chart-design": entry(
       "critical",
-      "A design token the chart cannot use: a colour with alpha, a font name that is not plain, or a length beyond 1000 `px`.",
-      "Give the token an opaque colour, a plain font name or a length up to 1000 `px`.",
+      "A design token the chart cannot use: a colour with alpha, a list of font names over 200 characters, or a length beyond 1000 `px`.",
+      "Give the token an opaque colour, fewer font names or a length up to 1000 `px`.",
       { see: "concepts/charts.md#design" },
     ),
-    "chart-output-too-large": entry(
-      "critical",
+    "chart-output-too-large": overLimit(
       "A chart's SVG is over its limit.",
-      "Show fewer values or shorter labels, or ask the operator to raise limits.chart.outputBytes.",
+      ["Show fewer values or shorter labels"],
+      "limits.chart.outputBytes",
       {
         see: "concepts/charts.md#limits",
       },
     ),
-    "text-source-too-large": entry(
-      "critical",
+    "text-source-too-large": overLimit(
       "A text block's source is over its limit.",
-      "Split the text into several blocks, or ask the operator to raise limits.text.sourceBytes.",
+      ["Split the text into several blocks"],
+      "limits.text.sourceBytes",
       { see: "concepts/text.md#limits" },
     ),
-    "text-output-too-large": entry(
-      "critical",
+    "text-output-too-large": overLimit(
       "A text block's HTML is over its limit.",
-      "Split the text, or use fewer link references, or ask the operator to raise limits.text.outputBytes.",
+      ["Split the text", "use fewer link references"],
+      "limits.text.outputBytes",
       {
         see: "concepts/text.md#limits",
       },
     ),
-    "text-table-too-large": entry(
-      "critical",
+    "text-table-too-large": overLimit(
       "A table in a text block is over its limit.",
-      "Show the table as a table block of a data set, or ask the operator to raise limits.text.tableCells.",
+      ["Show the table as a table block of a data set"],
+      "limits.text.tableCells",
       { see: "concepts/text.md#limits" },
     ),
-    "text-nesting-too-deep": entry(
-      "critical",
+    "text-nesting-too-deep": overLimit(
       "A text block nests its elements deeper than its limit.",
-      "Nest lists and quotes less deeply, or ask the operator to raise limits.text.nestingDepth.",
+      ["Nest lists and quotes less deeply"],
+      "limits.text.nestingDepth",
       { see: "concepts/text.md#limits" },
     ),
     "diagram-design": entry(
       "critical",
-      "A design token a diagram cannot use: a colour with alpha, a font name with other characters than letters, digits, spaces, `_` and `-`, or a length beyond 1000 `px`.",
-      "Give the token an opaque colour, a plain font name or a length up to 1000 `px`.",
+      "A design token a diagram cannot use: a colour with alpha, a list of font names over 200 characters, or a length beyond 1000 `px`.",
+      "Give the token an opaque colour, fewer font names or a length up to 1000 `px`.",
       { see: "concepts/diagrams.md#the-design" },
     ),
-    "diagram-source-too-large": entry(
-      "critical",
+    "diagram-source-too-large": overLimit(
       "A diagram's source is over its limit.",
-      "Split the diagram in two, or ask the operator to raise limits.diagram.sourceBytes.",
+      ["Split the diagram in two"],
+      "limits.diagram.sourceBytes",
       { see: "concepts/diagrams.md#limits" },
     ),
-    "diagram-too-many-edges": entry(
-      "critical",
+    "diagram-too-many-edges": overLimit(
       "A diagram has more edges than its limit.",
-      "Split the diagram in two, or ask the operator to raise limits.diagram.edges.",
+      ["Split the diagram in two"],
+      "limits.diagram.edges",
       { see: "concepts/diagrams.md#limits" },
     ),
-    "diagram-output-too-large": entry(
-      "critical",
+    "diagram-output-too-large": overLimit(
       "A diagram's SVG is over its limit.",
-      "Draw a smaller diagram, or ask the operator to raise limits.diagram.outputBytes.",
+      ["Draw a smaller diagram"],
+      "limits.diagram.outputBytes",
       {
         see: "concepts/diagrams.md#limits",
       },
     ),
-    "diagram-timeout": entry(
-      "critical",
+    "diagram-timeout": overLimit(
       "Drawing a diagram took longer than its limit.",
-      "Draw a smaller diagram or split it in two, or ask the operator to raise limits.diagram.timeMs.",
+      ["Draw a smaller diagram", "split it in two"],
+      "limits.diagram.timeMs",
       { see: "concepts/diagrams.md#limits" },
     ),
     "diagram-syntax": entry(

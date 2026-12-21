@@ -109,6 +109,7 @@ suite("describeError", () => {
         code: "report-too-large",
         message: undefined,
         path: "/report/sections/0/blocks/0",
+        hint: "Print less, such as fewer rows with a table's `limit`, split the report, or ask the operator to raise limits.budget.printedCells.",
         budget,
         docs: "https://pagestone.dev/reference/problems/#report-too-large",
       },

@@ -68,10 +68,10 @@ test("the data limits of the settings bound each data file and all of them, befo
     const result = await pagestone(args, { stdin, env, cwd: work.dir });
     assert.equal(result.code, EXIT_CODES.file, result.stderr);
     assert.equal(problem(result.stderr).code, "file-too-large");
-    // the hint names the setting that bound, which the message does not
+    // the hint names the setting that bound, which the message does not, and how to set it
     assert.equal(
       problem(result.stderr).hint,
-      `Send less, or ask the operator to raise ${setting}.`,
+      `Send less, or raise ${setting}: set ${variable}, or the key in the configuration file.`,
     );
   }
 });

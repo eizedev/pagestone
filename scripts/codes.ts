@@ -27,9 +27,14 @@ function link(see: string): string {
 /** A number of the table, or a dash where a code has none. */
 const shown = (value: number | undefined) => (value === undefined ? "-" : String(value));
 
+/** `text` with the names of settings in backticks, which a hint on a terminal leaves out. */
+const withKeys = (text: string) =>
+  text.replace(/(?<![\w`.])(?:limits|jobs|render|browser)\.[A-Za-z.]*[A-Za-z]/g, "`$&`");
+
 /** The table row of one code. */
 function row(code: string, entry: CodeEntry): string {
-  const what = entry.see === undefined ? entry.action : `${entry.action} ${link(entry.see)}`;
+  const action = withKeys(entry.action);
+  const what = entry.see === undefined ? action : `${action} ${link(entry.see)}`;
   const { level, exit, status, meaning } = entry;
   return `| <span id="${code}"></span>\`${code}\` | ${level} | ${shown(exit)} | ${shown(status)} | ${meaning} | ${what} |`;
 }

@@ -8,6 +8,7 @@
 // chunk into the next. Before the first chunk is made, the table's cells count against the report's
 // print budget (budget.ts), and each chunk's rows towards its pages.
 import { markup, type Html } from "../../html/html.ts";
+import { warning, type RenderWarning } from "../../warnings.ts";
 import type { BlockContext } from "../context.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
 import { DEFAULT_ROOM, type BlockRoom } from "../room.ts";
@@ -37,11 +38,14 @@ function chunkEnd(start: number, rowCount: number, endRows: number): number {
 /** The width of a column in figures (measure.ts), as its text needs, within these bounds. */
 const WIDTH = { least: 4, most: 30 };
 
-/** Whether a column that needs this much is as wide as a column gets: more text changes nothing. */
+/**
+ * Whether a column that needs this much is as wide as a column gets, so more plain text changes
+ * nothing. A number or a date is still measured: narrowColumns() warns by the longest.
+ */
 export const widest = (need: ColumnNeed): boolean => need.least >= WIDTH.most;
 
 /** `need` within the bounds of a column, its least no more than its most. */
-function bounded(need: ColumnNeed): ColumnNeed {
+function bounded(need: ColumnNeed): Pick<ColumnNeed, "least" | "most"> {
   const within = (figures: number) => Math.min(Math.max(figures, WIDTH.least), WIDTH.most);
   const most = within(need.most);
   return { least: Math.min(within(need.least), most), most };
@@ -93,12 +97,48 @@ function widthsIn(
   return { widths: bounds.map((b) => b.least + (b.most - b.least) * share), padding };
 }
 
-function head(needs: readonly ColumnNeed[], room: BlockRoom, header: readonly Html[]): Html {
+/** The share of the room each column prints at, its padding included: together they are 1. */
+function sharesIn(needs: readonly ColumnNeed[], room: BlockRoom): number[] {
   const { widths, padding } = widthsIn(needs, room);
-  const padded = widths.map((width) => width + padding);
-  const sum = padded.reduce((all, width) => all + width, 0);
-  const cols = padded.map(
-    (width) => markup`<col style="width: ${((width / sum) * 100).toFixed(2)}%">`,
+  const sum = widths.reduce((all, width) => all + width + padding, 0);
+  return widths.map((width) => (width + padding) / sum);
+}
+
+/** What a column may lack before its number counts as broken, in points: the rounding of a share. */
+const ROUNDING_PT = 0.1;
+
+/** How many columns print narrower than the longest number or date in them needs. */
+function narrowColumns(needs: readonly ColumnNeed[], room: BlockRoom): number {
+  const shares = sharesIn(needs, room);
+  return needs.filter(({ whole }, i) => {
+    const text = (shares[i] ?? 0) * room.width - 2 * room.cellPadding;
+    return whole * FIGURE_EM * room.textSize > text + ROUNDING_PT;
+  }).length;
+}
+
+/**
+ * The warning for a table whose numbers or dates may break in `room`, or undefined: also where the
+ * room is a guess.
+ */
+function narrowWarning(needs: readonly ColumnNeed[], room: BlockRoom): RenderWarning | undefined {
+  const narrow = room.guessed === true ? 0 : narrowColumns(needs, room);
+  if (narrow === 0) return undefined;
+  const { turned } = room;
+  const landscape = turned !== undefined && narrowColumns(needs, { ...room, width: turned }) === 0;
+  const columns =
+    narrow === 1
+      ? "1 column is narrower than its"
+      : `${String(narrow)} columns are narrower than their`;
+  return warning(
+    "table-too-wide",
+    `The table needs more width than it has: ${columns} longest number or date, which may break across lines` +
+      (landscape ? "; a landscape page would hold it." : "."),
+  );
+}
+
+function head(needs: readonly ColumnNeed[], room: BlockRoom, header: readonly Html[]): Html {
+  const cols = sharesIn(needs, room).map(
+    (share) => markup`<col style="width: ${(share * 100).toFixed(2)}%">`,
   );
   return markup`<colgroup>${cols}</colgroup><thead>${header}</thead>`;
 }
@@ -114,14 +154,17 @@ function printedCells(table: PrintedTable): number {
 
 /**
  * The table in chunks, its cells counted against the report's budget first, and its HTML checked
- * against the byte limit as the chunks are made.
+ * against the byte limit as the chunks are made. A table whose numbers or dates have less room than
+ * they need warns.
  */
 export function printTable(
   table: PrintedTable,
   limits: BlockLimits,
-  { budget, room = DEFAULT_ROOM }: Pick<BlockContext, "budget" | "room">,
+  { budget, room = DEFAULT_ROOM, warn }: Pick<BlockContext, "budget" | "room" | "warn">,
 ): Html {
   budget?.count("printedCells", printedCells(table));
+  const narrow = narrowWarning(table.widths, room);
+  if (narrow !== undefined) warn?.(narrow);
   const top = head(table.widths, room, table.header);
   const chunks: Html[] = [];
   let bytes = 0;

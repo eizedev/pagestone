@@ -114,8 +114,7 @@ suite("the message of a limit", () => {
       renderTextBlock({ type: "text", format, content }, { limits });
     } catch (error) {
       assert.ok(error instanceof TextLimitError);
-      assert.ok(error.message.endsWith(CODES[error.code].action), error.message);
-      return error.message.slice(0, -CODES[error.code].action.length - 1);
+      return error.message;
     }
     assert.fail("no limit was hit");
   }
