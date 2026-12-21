@@ -31,7 +31,7 @@ pagestone render --help
 
 | Command | What it does |
 | --- | --- |
-| `example [name]` | Writes the files of an [example](../getting-started/examples.md) into the current folder, says what each is and names the command that prints it. Without a name, it writes the showcase. It never replaces a file: if one of them is there, it writes none and fails with `file-exists`. |
+| `example [name]` | Writes the files of an [example](../getting-started/examples.md) into the current folder, says what each is and names the command that prints it. Without a name, it writes the showcase. It never replaces a file: if one of them is there, or the PDF that command writes, it writes none and fails with `file-exists`. |
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints no PDF: it lists the warnings and says that the request is valid ([errors](#errors)). It leaves diagrams, which it does not draw or measure, and the template's own run to `render`. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |

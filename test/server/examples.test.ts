@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { suite, test } from "node:test";
+import { mock, suite, test } from "node:test";
 import { EXAMPLES, JobTimeoutError, newToken, tokenHash } from "../../src/engine/index.ts";
 import {
   FAKE_PDF,
@@ -96,7 +96,7 @@ test("an example is printed once, also for callers that ask at the same time", a
   );
 });
 
-test("an example that failed is printed again for the next caller", async () => {
+test("a failed example answers for a minute, then prints again", async () => {
   const engine = fakeEngine();
   let prints = 0;
   engine.print = () => {
@@ -105,8 +105,18 @@ test("an example that failed is printed again for the next caller", async () => 
   };
   await onServer(
     async (running) => {
-      assert.equal((await get(running, "/examples/invoice.pdf")).status, 500);
-      assert.equal((await get(running, "/examples/invoice.pdf")).status, 200);
+      const ask = async () => (await get(running, "/examples/invoice.pdf")).status;
+      mock.timers.enable({ apis: ["Date"], now: Date.now() });
+      try {
+        assert.equal(await ask(), 500);
+        mock.timers.setTime(Date.now() + 59_000);
+        assert.equal(await ask(), 500);
+        assert.equal(prints, 1);
+        mock.timers.setTime(Date.now() + 1_000);
+        assert.equal(await ask(), 200);
+      } finally {
+        mock.timers.reset();
+      }
     },
     {},
     engine,
@@ -129,6 +139,33 @@ test("an example past the time limit says to open it again, not to make it small
   );
 });
 
+test("an example the server has no room for starts anew, and says when to open it again", async () => {
+  const engine = fakeEngine();
+  const printing = Promise.withResolvers<undefined>();
+  const finished = Promise.withResolvers<Uint8Array>();
+  engine.print = () => {
+    printing.resolve(undefined);
+    return finished.promise;
+  };
+  await onServer(
+    async (running) => {
+      const first = get(running, "/examples/invoice.pdf");
+      await printing.promise;
+      const busy = await get(running, "/examples/sla.pdf");
+      assert.equal(busy.status, 429);
+      assert.equal(
+        ((await busy.json()) as { hint: string }).hint,
+        "Open the example again in a few seconds.",
+      );
+      finished.resolve(FAKE_PDF);
+      assert.equal((await first).status, 200);
+      assert.equal((await get(running, "/examples/sla.pdf")).status, 200);
+    },
+    { PAGESTONE_LIMITS_CONCURRENCY_SLOTS: "1", PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "0" },
+    engine,
+  );
+});
+
 test("a page of another site gets nothing and starts no render", async () => {
   const { engine, count } = counting();
   await onServer(
@@ -139,10 +176,15 @@ test("a page of another site gets nothing and starts no render", async () => {
           assert.deepEqual(await problemOf(answer), [403, "origin-refused"], `${site} ${file}`);
         }
       }
+      // what a page of another site has a browser fetch ahead names no site
+      const ahead = { "sec-fetch-site": "none", "sec-purpose": "prefetch;prerender" };
+      const answer = await get(running, "/examples/showcase.pdf", ahead);
+      assert.deepEqual(await problemOf(answer), [403, "origin-refused"]);
       assert.equal(count.prints, 0);
       for (const site of ["same-origin", "none"]) {
         const answer = await get(running, "/examples/showcase.pdf", { "sec-fetch-site": site });
         assert.equal(answer.status, 200, site);
+        assert.equal(answer.headers.get("cross-origin-resource-policy"), "same-origin");
       }
     },
     {},
@@ -182,6 +224,8 @@ suite("a server that does not offer the examples answers 404 and links none", ()
       rmSync(dirname(config), { recursive: true, force: true });
     }
   });
+
+  test("with server.examples off", () => onServer(none, { PAGESTONE_SERVER_EXAMPLES: "off" }));
 
   test("without its start page", () => onServer(none, { PAGESTONE_SERVER_START_PAGE: "off" }));
 });

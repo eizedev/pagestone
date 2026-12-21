@@ -1,8 +1,8 @@
 // The golden tests (#24): each example request in examples/ is printed by the real engine, each of
 // its pages drawn as an image and compared with its reference in test/golden/references/. A change
 // to Chromium, a template, the design tokens or the fonts that moves anything on a page fails here.
-// The finished PDF of each example, examples/<name>.pdf, is drawn too, so the one the docs offer
-// never shows an older page.
+// The finished PDF of each example, examples/<name>.pdf, must be the one it prints now, so the docs
+// never offer an older one.
 // CI runs them with `npm run golden`; `npm test` does not, so the local checks stay fast.
 // `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` writes the references instead: test/golden/README.md
 // says when, and on which system. A failed page leaves its image and a diff in test-results/golden/.
@@ -75,18 +75,26 @@ function failureOf(drawn: DrawnPage): string | undefined {
     : undefined;
 }
 
-/** The pages of the committed PDF of an example that differ from `references`, as problems. */
-async function stalePdf(example: string, references: readonly string[]): Promise<string[]> {
+/** A PDF without the time of its print, the one thing two prints of the same example differ in. */
+const undated = (pdf: Uint8Array): string =>
+  Buffer.from(pdf)
+    .toString("latin1")
+    .replaceAll(/\(D:\d{14}Z\)/g, "()");
+
+/**
+ * Whether the committed PDF of an example is still the one it prints: byte for byte, so a link, a
+ * bookmark or the text behind a page counts as much as what the page shows.
+ */
+function isCurrent(example: string, pdf: Uint8Array): boolean {
   const file = new URL(`${example}.pdf`, EXAMPLES);
-  if (!existsSync(file)) return [`examples/${example}.pdf: missing`];
-  const options = { scale: SCALE, threshold: THRESHOLD };
-  const pages = await drawPages(page, readFileSync(file), references, options);
-  if (pages.length !== references.length) return [`examples/${example}.pdf: other pages`];
-  return pages.flatMap((drawn, index) => {
-    const why = failureOf(drawn);
-    return why === undefined ? [] : [`examples/${example}.pdf, page ${String(index + 1)}: ${why}`];
-  });
+  return existsSync(file) && undated(readFileSync(file)) === undated(pdf);
 }
+
+/** The PDFs in examples/ of no example. */
+const strayPdfs = (names: ReadonlySet<string>): string[] =>
+  readdirSync(EXAMPLES).filter(
+    (file) => file.endsWith(".pdf") && !names.has(file.slice(0, -".pdf".length)),
+  );
 
 /** Leaves a failed page's image and diff where CI collects them. */
 function keepFailure(example: string, index: number, page: DrawnPage): void {
@@ -95,6 +103,26 @@ function keepFailure(example: string, index: number, page: DrawnPage): void {
   writeFileSync(new URL(`${name}-actual.png`, RESULTS), page.png, "base64");
   if (page.diff !== undefined)
     writeFileSync(new URL(`${name}-diff.png`, RESULTS), page.diff, "base64");
+}
+
+/** What differs between an example's print and its references and PDF; keeps what CI collects. */
+function differences(example: string, pdf: Uint8Array, pages: readonly DrawnPage[]): string[] {
+  const failed = pages.flatMap((drawn, index) => {
+    const why = failureOf(drawn);
+    if (why !== undefined) keepFailure(example, index, drawn);
+    return why === undefined ? [] : [`page ${String(index + 1)}: ${why}`];
+  });
+  // pages it no longer prints, such as after a section moved: their references go
+  const lost = referenceFiles(example)
+    .slice(pages.length)
+    .map((file) => `${file}: no page, delete it`);
+  const stale = isCurrent(example, pdf) ? [] : [`examples/${example}.pdf: not what it prints now`];
+  const all = [...failed, ...lost, ...stale];
+  if (all.length > 0) {
+    mkdirSync(RESULTS, { recursive: true });
+    writeFileSync(new URL(`${example}.pdf`, RESULTS), pdf);
+  }
+  return all;
 }
 
 let engine: ChromiumEngine;
@@ -121,37 +149,24 @@ suite("the examples as images", () => {
       const pages = await drawPages(page, pdf, references, { scale: SCALE, threshold: THRESHOLD });
       if (UPDATE) {
         writeReferences(example, pages);
-        writeFileSync(new URL(`${example}.pdf`, EXAMPLES), pdf);
+        // a new date alone is no change
+        if (!isCurrent(example, pdf)) writeFileSync(new URL(`${example}.pdf`, EXAMPLES), pdf);
         return;
       }
-      const failed = pages.flatMap((drawn, index) => {
-        const why = failureOf(drawn);
-        if (why !== undefined) keepFailure(example, index, drawn);
-        return why === undefined ? [] : [`page ${String(index + 1)}: ${why}`];
-      });
-      // pages it no longer prints, such as after a section moved: their references go
-      const lost = referenceFiles(example)
-        .slice(pages.length)
-        .map((file) => `${file}: no page, delete it`);
-      const stale = await stalePdf(example, references);
-      if (failed.length + lost.length + stale.length > 0) {
-        mkdirSync(RESULTS, { recursive: true });
-        writeFileSync(new URL(`${example}.pdf`, RESULTS), pdf);
-      }
-      assert.deepEqual(
-        [...failed, ...lost, ...stale],
-        [],
-        `${example} differs from its references`,
-      );
+      const found = differences(example, pdf, pages);
+      assert.deepEqual(found, [], `${example} differs from its references`);
     });
   }
 
-  test("every reference belongs to an example", () => {
+  test("every reference and PDF belongs to an example", () => {
     const names = new Set(all.keys());
     for (const name of names) assert.doesNotMatch(name, /-\d+$/u, `${name} ends in -<digits>`);
     const stray = strayReferences(names);
-    if (UPDATE) for (const file of stray) rmSync(new URL(file, REFERENCES));
-    else assert.deepEqual(stray, [], "references of no example: delete them");
+    const pdfs = strayPdfs(names);
+    if (UPDATE) {
+      for (const file of stray) rmSync(new URL(file, REFERENCES));
+      for (const file of pdfs) rmSync(new URL(file, EXAMPLES));
+    } else assert.deepEqual([...stray, ...pdfs], [], "files of no example: delete them");
     for (const name of names) {
       const pages = referenceFiles(name).map((file) => ownerOf(file)?.page);
       assert.deepEqual(

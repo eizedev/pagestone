@@ -61,9 +61,10 @@ function examplesPart(path: string, base: string): Html {
   return markup`<h2>Try it</h2>
 <p>Open an example, and this server prints it. The first time takes a few seconds.</p>
 <ul>${items}</ul>
-<p>To print one of your own, save the request of an example, change it and send it:</p>
-<pre>curl -o ${name}.json ${base}${EXAMPLES_PATH}${name}.json
-curl -H "Content-Type: application/json" -d @${name}.json -o ${name}.pdf ${base}/v1/render</pre>`;
+<p>To print one of your own, save the request of an example:</p>
+<pre>curl -o ${name}.json ${base}${EXAMPLES_PATH}${name}.json</pre>
+<p>Change it, then send it:</p>
+<pre>curl --fail-with-body -H "Content-Type: application/json" -d @${name}.json -o ${name}.pdf ${base}/v1/render</pre>`;
 }
 
 /** The page for a visitor of `routes`' server who reached it at `message`'s address. */

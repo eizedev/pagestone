@@ -289,16 +289,18 @@ its content security policy allows nothing but its own style.
 
 On a server without sign-in, the page starts with the
 [examples](../getting-started/examples.md) that come with Pagestone. A click on one prints it on this
-server and shows the PDF. Beside it is its request, with its data inside, and the page shows the two
-commands that print a changed copy of it.
+server and shows the PDF. Beside it is its request, with its data inside, and for the first one the
+page shows the two commands that print a changed copy.
 
 - **Nothing to choose but the example.** `/examples/<name>.pdf` and `/examples/<name>.json` take no
   data, no settings and no other name.
 - **One render each.** An example takes its turn and keeps to the limits like every render. The
-  server then keeps its PDF until it stops, so further clicks print nothing.
+  server then keeps its PDF until it stops, so further clicks print nothing. When a print fails, the
+  server gives the same answer for a minute, or until it is started again, and then tries again.
 - **Not for other websites.** A browser says when another site caused a request (`Sec-Fetch-Site`),
-  and the server refuses it with 403 `origin-refused`. Browsers say so only over `https` and to
-  loopback. Over plain `http` to another machine, another site can cause that one render per example,
-  but it cannot read the answer.
+  and the server refuses it with 403 `origin-refused`, as it does what a browser fetches ahead of a
+  click (`Sec-Purpose`). Browsers say so only over `https` and to loopback. Over plain `http` to
+  another machine, another site can cause those renders, but it cannot read the answer.
 
-With sign-in, or with `server.startPage` set to `off`, both addresses answer 404.
+`server.examples` set to `off` takes the examples away and leaves the page. Both addresses then answer 404, as
+they do with sign-in and with `server.startPage` set to `off`.

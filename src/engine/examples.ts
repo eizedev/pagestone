@@ -4,11 +4,12 @@
 // files. examples/ lies beside src/ in a checkout and beside dist/ in the package, so one address
 // finds it in both. The finished PDFs in it are for the docs and stay out of the package.
 import { readFileSync } from "node:fs";
+import { DEFAULT_SCHEMA_BASE } from "./branding.ts";
 import type { RenderRequest } from "./schema/types.ts";
 
 const FOLDER = new URL("../../examples/", import.meta.url);
 
-/** An example: a request that prints as it is, with its data files. */
+/** An example: a request with its data files, which prints without a change. */
 export interface Example {
   readonly name: string;
   /** One line: what it prints. */
@@ -45,12 +46,22 @@ export const EXAMPLES: readonly [Example, ...Example[]] = [
   single("documentation", "a guide in numbered chapters"),
 ];
 
-/** The bytes of an example's file, as EXAMPLES names it. */
-export const readExampleFile = (file: string): Uint8Array => readFileSync(new URL(file, FOLDER));
+/**
+ * The bytes of an example's file, as EXAMPLES names it. A request names its schema under
+ * `schemaBase`, the installation's (`branding.schemaBaseUrl`), where an editor finds it.
+ */
+export function readExampleFile(file: string, schemaBase = DEFAULT_SCHEMA_BASE): Uint8Array {
+  const bytes = readFileSync(new URL(file, FOLDER));
+  if (schemaBase === DEFAULT_SCHEMA_BASE || !file.endsWith(".json")) return bytes;
+  return Buffer.from(bytes.toString("utf8").replace(DEFAULT_SCHEMA_BASE, () => schemaBase));
+}
 
-/** The request of an example, each data file as the inline content of its data set. */
-export function exampleRequest({ name, data }: Example): RenderRequest {
-  const text = (file: string) => Buffer.from(readExampleFile(file)).toString("utf8");
+/**
+ * The request of an example, each data file as the inline content of its data set; its schema
+ * under `schemaBase`, as readExampleFile names it.
+ */
+export function exampleRequest({ name, data }: Example, schemaBase?: string): RenderRequest {
+  const text = (file: string) => Buffer.from(readExampleFile(file, schemaBase)).toString("utf8");
   const request = JSON.parse(text(`${name}.json`)) as RenderRequest;
   for (const set of request.data ?? []) {
     const file = data[set.name];

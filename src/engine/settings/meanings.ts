@@ -83,6 +83,8 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
   "server.allowedHosts":
     "More host names a request's Host may name, such as a Compose or Kubernetes service name, beside loopback, the listening address and server.publicUrl's host.",
   "server.startPage": "Whether / shows the start page, or answers 404.",
+  "server.examples":
+    "Whether the start page of a server without sign-in offers the examples: whoever reaches it can then have each printed.",
   "server.headersTimeoutMs":
     "How long a caller may take to send a request's headers, in milliseconds, before the server answers 408.",
   "server.requestTimeoutMs":

@@ -274,7 +274,8 @@ function routesOf(
   };
   const startPage = settings.server.startPage === "on";
   // whoever opens the page may print them, so only where whoever reaches the server may render
-  const examples = startPage && signIn === undefined ? new Examples(renderer) : undefined;
+  const offered = startPage && settings.server.examples === "on" && signIn === undefined;
+  const examples = offered ? new Examples(renderer) : undefined;
   const jobs = new Jobs({ store, settings: settings.jobs, renderer, onFinished, onRemoved });
   return {
     ...renderer,

@@ -5,8 +5,8 @@ description: The examples that come with Pagestone, each with its files and its 
 
 # Examples
 
-Pagestone brings an example for each kind of document. Each prints as it is, with invented data. Take one, print it, then
-put your own data and words in its place.
+Pagestone brings an example for each kind of document. Take one, print it, then put your own data
+and words in its place. All names and figures in them are invented.
 
 With the [package installed](quick-start.md#install), two commands give you a PDF. Run them in an
 empty folder:
@@ -17,7 +17,8 @@ pagestone render showcase.json --data energy=showcase.csv --output showcase.pdf
 ```
 
 The first writes the files of the showcase and names the second. `pagestone example <name>` writes
-another example, and `pagestone example --list` names them all. No file is ever replaced.
+another example, and `pagestone example --list` names them all. It replaces no file, and writes
+nothing where a file of the example or its PDF is there already.
 
 ## All examples
 
@@ -44,7 +45,8 @@ Two files become this PDF. Select a page to see it in full size, or open the
 ### The data
 
 [`showcase.csv`](../assets/examples/showcase.csv) holds one row per month. Both charts and the table
-read it:
+read it. The key figures and the texts do not: they stand in the request, so change them there when
+your figures change.
 
 ```text
 --8<-- "examples/showcase.csv"
@@ -60,7 +62,8 @@ order:
    `--data energy=showcase.csv` gives it the file.
 3. `report` holds two sections of [blocks](../reference/blocks.md): key figures, text, a bar chart,
    a line chart and a table with a total.
-4. `tokens` is the design: colours and two font sizes in place of the default ones. Every other
+4. `tokens` is the design: the colours of the charts, the text and the lines, and two font sizes, in
+   place of the default ones. Every other
    [design token](../concepts/design-tokens.md) keeps its value. Without `tokens`, the same report
    prints in the default design.
 

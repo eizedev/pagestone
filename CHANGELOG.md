@@ -15,7 +15,9 @@ All notable changes to Pagestone are listed here. The format follows
   [Examples](https://pagestone.dev/getting-started/examples/) offers every example's files and its
   finished PDF ([#695](https://github.com/eizedev/pagestone/issues/695)).
 - The same examples on the [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a
-  server without sign-in: a click prints one and shows the PDF
+  server without sign-in: a click prints one and shows the PDF. So whoever reaches such a server can
+  open `/examples/` and have it print each of them once. The new setting `server.examples` set to
+  `off` takes them away; `server.startPage` set to `off` does too
   ([#695](https://github.com/eizedev/pagestone/issues/695)).
 - A table, a pivot or a list of line items that is too wide for its page warns with the new code
   [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide) when a number or a

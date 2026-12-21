@@ -425,6 +425,12 @@
           "enum": ["on", "off"],
           "default": "on"
         },
+        "examples": {
+          "type": "string",
+          "description": "Whether the start page of a server without sign-in offers the examples: whoever reaches it can then have each printed. The environment variable PAGESTONE_SERVER_EXAMPLES wins over this file.",
+          "enum": ["on", "off"],
+          "default": "on"
+        },
         "headersTimeoutMs": {
           "type": "integer",
           "description": "How long a caller may take to send a request's headers, in milliseconds, before the server answers 408. The environment variable PAGESTONE_SERVER_HEADERS_TIMEOUT_MS wins over this file.",
