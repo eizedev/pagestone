@@ -210,10 +210,18 @@ into `aud` ([the entries](tokens.md#openid-connect)).
 ## The start page
 
 `GET /` shows a small page: what the service is, and the address of its MCP endpoint with a
-client's configuration, with the `Authorization` header where the server signs callers in. It
-links to the [OpenAPI document](rest-api.md#the-openapi-document). Where the server serves the
-[docs](rest-api.md#the-docs), it links to them and names the address of their `llms.txt` for an
+client's configuration. How the server signs callers in decides what the configuration holds:
+
+| Sign-in | The configuration |
+| --- | --- |
+| none | the address alone |
+| [static tokens](tokens.md) | the address and an `Authorization` header for the token |
+| [OpenID Connect issuers](tokens.md#openid-connect) | the address alone: the client [signs in through the provider](#signing-in-from-an-mcp-client) |
+| both | both, the one without the header first |
+
+The page links to the [OpenAPI document](rest-api.md#the-openapi-document). Where the server serves
+the [docs](rest-api.md#the-docs), it links to them and names the address of their `llms.txt` for an
 assistant. It shows the name the [branding](branding.md) sets and no version, runs no script, and
-its content security policy allows nothing (`default-src 'none'`).
+its content security policy allows nothing but its own style.
 `server.startPage` set to `off` makes `/` answer 404, and a browser that opens `/mcp` then gets
 405.
