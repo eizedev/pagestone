@@ -21,6 +21,10 @@ const EXAMPLES = new URL("../../examples/", import.meta.url);
 const RESULTS = new URL("../../test-results/golden/", import.meta.url);
 const UPDATE = process.env["PAGESTONE_UPDATE_GOLDEN"] === "1";
 
+/** What a failure tells its reader: how to accept the new pages. */
+const REDRAW =
+  "When the change is intended, PAGESTONE_UPDATE_GOLDEN=1 npm run golden on Linux redraws all of them; without Linux, take them from the run's artifact golden-pages (test/golden/README.md).";
+
 /**
  * One pixel per PDF point: an A4 page is 595 by 842 pixels. A line of text that moves by a
  * point, a changed digit or a changed colour still differs, and a reference stays at about
@@ -154,7 +158,7 @@ suite("the examples as images", () => {
         return;
       }
       const found = differences(example, pdf, pages);
-      assert.deepEqual(found, [], `${example} differs from its references`);
+      assert.deepEqual(found, [], `${example} differs from its references. ${REDRAW}`);
     });
   }
 
@@ -166,7 +170,7 @@ suite("the examples as images", () => {
     if (UPDATE) {
       for (const file of stray) rmSync(new URL(file, REFERENCES));
       for (const file of pdfs) rmSync(new URL(file, EXAMPLES));
-    } else assert.deepEqual([...stray, ...pdfs], [], "files of no example: delete them");
+    } else assert.deepEqual([...stray, ...pdfs], [], `files of no example. ${REDRAW}`);
     for (const name of names) {
       const pages = referenceFiles(name).map((file) => ownerOf(file)?.page);
       assert.deepEqual(

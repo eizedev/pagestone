@@ -48,6 +48,16 @@ test("the npm package is published with provenance through trusted publishing, w
   assert.doesNotMatch(publish, /secrets\.|NPM_TOKEN|NODE_AUTH_TOKEN/);
 });
 
+test("the image's index carries the labels as annotations, which GHCR shows the description from", () => {
+  const publish = job("image-publish.yml", "publish");
+  assert.match(publish, /echo "org\.opencontainers\.image\.description=\$\(node -p/);
+  assert.match(
+    publish,
+    /echo "annotations<<END"\n\s*while [^\n]*echo "index:\$label"[^\n]*"\$labels"\n/,
+  );
+  assert.match(publish, /^\s*annotations: \$\{\{ steps\.meta\.outputs\.annotations \}\}\s*$/m);
+});
+
 test("the image is pushed with a provenance and an SBOM attestation, and its digest is signed with cosign", () => {
   const publish = read("workflows/image-publish.yml");
   assert.match(publish, /^\s*outputs: type=image,[^\n]*,push=true\s*$/m);

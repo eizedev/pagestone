@@ -128,13 +128,15 @@ A token in the address is refused first, on every route. Then a path that does n
 404 and a wrong method 405, with or without a token; 401 and 403 come only on a route that exists
 and takes the method. An expired token gets the same answer as an unknown one, so the answer does
 not tell whether a guessed token once existed. Neither the answer nor the server's log ever holds
-the token or its hash. The line of each request names a static token's `name` in its field
+the token or its hash. The line of a signed-in request names a static token's `name` in its field
 `token`, or an access token's `issuer` and `subject` ([operations and logs](operations.md)).
 
 ### Why a request got 401 { #auth-reason }
 
 The line of a 401 says why in `authReason`, so you can find a wrong setting without the caller
 learning which check failed. The line of an expired static token also names it in `token`.
+`issuer` names the configured issuer the access token was checked against; a token that names no
+configured issuer has none.
 
 | `authReason` | What happened | What to check |
 | --- | --- | --- |

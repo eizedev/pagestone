@@ -7,11 +7,8 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CARRIED } from "../../scripts/build.ts";
-import {
-  bundledPackages,
-  MERMAID_LICENCES,
-  mermaidLicences,
-} from "../../scripts/mermaid-licences.ts";
+import { MERMAID_LICENCES, mermaidLicences } from "../../scripts/mermaid-licences.ts";
+import { bundledPackages } from "../../scripts/mermaid-packages.ts";
 
 const nodeModules = fileURLToPath(new URL("../../node_modules/", import.meta.url));
 
@@ -22,15 +19,10 @@ function escape(text: string): string {
 test("the package carries a licence for each package inside Mermaid's build, in its version", () => {
   assert.ok(CARRIED.includes(MERMAID_LICENCES));
   const bundled = bundledPackages(nodeModules);
-  const names = bundled.map((p) => p.name);
-  // packages only the build holds, which no dependency walk of node_modules finds
-  for (const name of ["js-yaml", "fastdom", "langium", "vscode-uri", "path-browserify"]) {
-    assert.ok(names.includes(name), name);
-  }
   const text = mermaidLicences(nodeModules);
   for (const p of bundled) {
-    const version = p.version || "(version not named in the build)";
-    assert.match(text, new RegExp(`^${escape(`${p.name} ${version}`)}, `, "m"), p.name);
+    assert.match(p.version, /^\d/, p.name);
+    assert.match(text, new RegExp(`^${escape(`${p.name} ${p.version}`)}, `, "m"), p.name);
   }
   // every package and version the map names by its pnpm path, read here apart from the writer
   const map = (
@@ -66,6 +58,8 @@ test("the package carries a licence for each package inside Mermaid's build, in 
   );
   assert.match(text, /Eclipse Public License - v 2\.0/);
   assert.match(text, /^dompurify \S+, \(MPL-2\.0 OR Apache-2\.0\), used under Apache-2\.0\b/m);
+  // its manifest names no licence, its licence file does
+  assert.match(text, /^khroma \S+, MIT, source: /m);
   // the code DOMPurify's and cytoscape's builds hold, with its licence comments and text
   assert.match(
     text,
@@ -73,6 +67,15 @@ test("the package carries a licence for each package inside Mermaid's build, in 
   );
   // licence files only: no script whose name starts with "license"
   assert.doesNotMatch(text, /^--- \S+\.m?js ---$/m);
+});
+
+test("the list holds the packages only Mermaid's build holds, and those roughjs's build hides", () => {
+  const names = bundledPackages(nodeModules).map((p) => p.name);
+  // no dependency walk of node_modules finds these
+  const onlyBuilt = ["js-yaml", "fastdom", "langium", "vscode-uri", "path-browserify"];
+  // and no map names these
+  const inRough = ["hachure-fill", "path-data-parser", "points-on-curve", "points-on-path"];
+  for (const name of [...onlyBuilt, ...inRough]) assert.ok(names.includes(name), name);
 });
 
 /** A node_modules with a Mermaid whose map names `sources`, and the packages in `files`. */
@@ -169,6 +172,48 @@ test("a scoped package and two versions of one package each get their entry", (t
     { name: "b", version: "1.0.0" },
     { name: "b", version: "2.0.0" },
   ]);
+});
+
+test("a package without a version stops the build", (t) => {
+  const dir = fixture(t, ["../../../node_modules/a/index.js"], {});
+  assert.throws(() => bundledPackages(dir), /names no version of a:/);
+});
+
+test("other sources of vscode-uri than those its licence text was read for stop the build", (t) => {
+  const chunk = "@mermaid-js/parser/dist/chunks/mermaid-parser.core/info-AAAAAAAA.mjs";
+  const dir = fixture(t, ["../../parser/dist/chunks/mermaid-parser.core/info-BBBBBBBB.mjs"], {
+    "@mermaid-js/parser/package.json": manifest("@mermaid-js/parser", "1.0.0", "MIT"),
+    [chunk]: "",
+    [`${chunk}.map`]: JSON.stringify({
+      sources: ["webpack://LIB/webpack/bootstrap", "webpack://LIB/src/uri.ts"],
+      sourcesContent: ["", "changed"],
+    }),
+  });
+  assert.throws(() => bundledPackages(dir), /holds sources of vscode-uri with the SHA-256/);
+});
+
+test("roughjs brings the packages its build holds, in the versions installed with it", (t) => {
+  const rough = { name: "roughjs", version: "1.0.0", dependencies: { a: "^0.1.0" } };
+  const files = {
+    "roughjs/package.json": JSON.stringify(rough),
+    "a/package.json": manifest("a", "0.1.3", "MIT"),
+  };
+  assert.deepEqual(bundledPackages(fixture(t, [store("roughjs", "1.0.0")], files)), [
+    { name: "a", version: "0.1.3" },
+    { name: "roughjs", version: "1.0.0" },
+  ]);
+  const other = fixture(t, [store("roughjs", "1.0.1")], files);
+  assert.throws(() => bundledPackages(other), /holds roughjs 1\.0\.1, installed is 1\.0\.0/);
+});
+
+test("a copy nested below roughjs is the one its build holds", (t) => {
+  const rough = { name: "roughjs", version: "1.0.0", dependencies: { a: "^0.1.0" } };
+  const dir = fixture(t, [store("roughjs", "1.0.0")], {
+    "roughjs/package.json": JSON.stringify(rough),
+    "roughjs/node_modules/a/package.json": manifest("a", "0.1.3", "MIT"),
+    "a/package.json": manifest("a", "2.0.0", "MIT"),
+  });
+  assert.deepEqual(bundledPackages(dir)[0], { name: "a", version: "0.1.3" });
 });
 
 test("a package only the build holds takes its stored licence text", (t) => {

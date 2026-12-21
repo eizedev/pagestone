@@ -5,3 +5,5 @@
 overrides/
 # Vale's style, quoted as Vale's documentation quotes its rules
 styles/
+# Pages and search index a local docs build leaves
+.cache/

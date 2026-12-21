@@ -67,6 +67,8 @@ tables = {}
 toc.permalink = true
 pymdownx.highlight = {}
 pymdownx.superfences = {}
+# the ways to try Pagestone on the start of "Getting started"; the slugs make each tab a link's target
+pymdownx.tabbed = { alternate_style = true, slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } } }
 pymdownx.inlinehilite = {}
 # the reference pages include the example requests from examples/, which the tests render
 pymdownx.snippets = { base_path = ["."], check_paths = true }
@@ -85,7 +87,8 @@ charts, diagrams, pictures and key figures), its data and design tokens. It come
 `pagestone` with the command line `pagestone`, a REST service and an MCP server, and as a container
 image. The container also runs on older hosts whose kernel lacks user namespaces and seccomp, such
 as a NAS with Linux 4.4, at the sandbox level `setuid`, with fewer layers of the browser's sandbox;
-its server then needs sign-in. Read [What the host needs](getting-started/host/index.md). The
+its server then needs sign-in. Read [Getting started](getting-started/index.md) for a first PDF there,
+and [What the host needs](getting-started/host/index.md) for the server. The
 request's JSON Schemas are on the page "Schemas"; the MCP tools on "MCP tools".
 llms-full.txt holds every page listed here in one file.
 """
@@ -93,7 +96,7 @@ llms-full.txt holds every page listed here in one file.
 [project.plugins.llmstxt.sections]
 "Start" = [
   { "index.md" = "what Pagestone is, and where to begin" },
-  { "getting-started/index.md" = "ways to install it, how it reports problems, what it takes on disk" },
+  { "getting-started/index.md" = "try it with Docker, on an older host or NAS, with Docker Compose or npm; how it reports problems, what it takes on disk" },
   { "getting-started/quick-start.md" = "install the npm package and print a first PDF by command line, REST or MCP" },
   { "getting-started/examples.md" = "the example files that come with Pagestone and their PDFs, from the data to the printed pages" },
   { "getting-started/container.md" = "run the published image: server, command line, tags, signature, Compose settings" },
