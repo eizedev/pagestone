@@ -1,6 +1,6 @@
 ---
 title: The npm server as a service
-description: Running the Pagestone REST server from npm as a systemd service on Linux - its own user, the print browser in that user's folder, the configuration file with the tokens, the jobs' folder, a unit with the stop grace period, the check, and updates.
+description: Running the Pagestone REST server from npm as a systemd service on Linux - its own user, the print browser in that user's folder, the configuration file with the tokens, the jobs' folder, a unit with the stop grace period, the check, updates and the way back.
 ---
 
 # The npm server as a service
@@ -119,6 +119,10 @@ WantedBy=multi-user.target
 - **The sandbox.** The browser's sandbox works with `NoNewPrivileges`, as in the container image.
   systemd settings that limit namespaces, such as `RestrictNamespaces=` or `PrivateUsers=`, keep
   it from setting up its sandbox, and the server then does not start.
+- **Other hardening is untested.** No other setting of systemd was tried with this unit, not
+  `ProtectSystem=strict` or `PrivateTmp=` either. After adding one, [check the unit](#check) again
+  with a render. The server must still read its home, where the browser is, and write to `jobs.dir`
+  and the system's temporary folder.
 
 ## Check it { #check }
 
@@ -149,4 +153,5 @@ sudo -u pagestone -H /opt/pagestone/node_modules/.bin/pagestone install-browser
 sudo systemctl restart pagestone
 ```
 
-The stop cancels the server's jobs and removes their PDFs, so their callers get 404.
+The stop cancels the server's jobs and removes their PDFs, so their callers get 404. After a bad
+update, [go back](../upgrading.md#way-back) to the version before.
