@@ -21,3 +21,8 @@ Grype
 Syft
 Authentik
 Tesseract
+Gotenberg
+Typst
+Carbone
+jsreport
+PDFShift

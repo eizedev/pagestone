@@ -24,6 +24,7 @@ hide:
 <div class="cards" markdown>
 
 - [**Getting started**](getting-started/index.md)<br>Try it: a first PDF with Docker, on an older host or NAS, with Docker Compose or with npm.
+- [**Compared with other tools**](compare.md)<br>Headless browsers, HTML-to-PDF services, typesetting and report servers, and when one of them is the better choice.
 - [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render, the three interfaces, and Pagestone in a chain of other tools.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
 - [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and the ones it never makes.
