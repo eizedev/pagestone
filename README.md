@@ -48,7 +48,7 @@ table and a design, printed by your server. The page also shows how to print you
 
 Other ways to a first PDF:
 
-- [An older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas), where Docker answers "seccomp is not enabled in your kernel" or the server stops with `browser-sandbox`
+- [An older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas), where Docker answers "seccomp is not enabled in your kernel" or the kernel has no user namespaces: it prints with a weaker sandbox. If the server stops with `browser-sandbox` on another host, [the host](https://pagestone.dev/getting-started/host/) needs a change
 - [Docker Compose](https://pagestone.dev/getting-started/#docker-compose), hardened as for real use
 - [npm](https://pagestone.dev/getting-started/#npm), with Node.js 24 from 24.15, or Node.js 26 or later: `npm install --global pagestone`, then `pagestone example`
 - [Kubernetes](https://pagestone.dev/getting-started/kubernetes/), an untested example
