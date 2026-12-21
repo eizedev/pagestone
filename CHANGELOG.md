@@ -19,6 +19,14 @@ All notable changes to Pagestone are listed here. The format follows
 - The licence list of Mermaid's browser build names every package with its version, and the four
   packages inside `roughjs` with their licences.
 
+### Fixed
+
+- The [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a server with OpenID
+  Connect issuers shows an MCP client's configuration without a token: the client signs in through
+  the provider. If the server has static tokens too, a second configuration shows where the token
+  goes. On a phone the page no longer scrolls sideways
+  ([#685](https://github.com/eizedev/pagestone/issues/685)).
+
 ## [0.1.0] - 2026-12-20
 
 The first release. Pagestone turns prepared content into a branded multi-page PDF: you send the
