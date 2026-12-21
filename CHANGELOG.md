@@ -18,9 +18,6 @@ All notable changes to Pagestone are listed here. The format follows
 
 - The licence list of Mermaid's browser build names every package with its version, and the four
   packages inside `roughjs` with their licences.
-
-### Fixed
-
 - The [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a server with OpenID
   Connect issuers shows an MCP client's configuration without a token: the client signs in through
   the provider. If the server has static tokens too, a second configuration shows where the token
