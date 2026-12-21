@@ -141,6 +141,7 @@ suite("a block's error in the request", () => {
         code: "text-nesting-too-deep",
         message: (error as Error).message,
         path: "/report/sections/0/blocks/1/content",
+        hint: "Nest lists and quotes less deeply, or ask the operator to raise limits.text.nestingDepth.",
         docs: "https://pagestone.dev/reference/problems/#text-nesting-too-deep",
       });
       return true;
@@ -172,6 +173,7 @@ suite("describeError", () => {
       code: "job-timeout",
       message: timeout.message,
       step: "print",
+      hint: "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs.",
       docs: "https://pagestone.dev/reference/problems/#job-timeout",
     });
     assert.match(timeout.message, /printing/);

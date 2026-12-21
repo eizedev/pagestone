@@ -34,7 +34,7 @@ type Verdict =
   | { readonly kind: "not-loaded"; readonly issuer: string; readonly retryAfterSec: number }
   /**
    * Not a token of a configured issuer, or one that fails a check: only the log learns which, with
-   * the `issuer` whose settings refused it, as the configuration writes it.
+   * the `issuer` it was checked against, as the configuration writes it.
    */
   | {
       readonly kind: "refused";

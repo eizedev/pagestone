@@ -3,11 +3,14 @@
 // of Pagestone's own variables. The builds here are fakes that look complete, and the download
 // host is a closed port, so the installer finds nothing to download and nothing leaves the host.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, test } from "node:test";
+import { after, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { installerEnv } from "../../../src/engine/pdf/chromium/install.ts";
 
@@ -84,6 +87,50 @@ test("in a folder PLAYWRIGHT_BROWSERS_PATH names, an install removes nothing", (
   assert.deepEqual(removed, []);
   assert.ok(left.includes("chromium_headless_shell-1000"), left.join());
   assert.ok(left.includes("ffmpeg-1000"), left.join());
+});
+
+/**
+ * How a process ends that installs a missing print browser and gets SIGTERM during the download,
+ * from a server that never answers: its signal or exit code, and what it wrote. `before` is code it
+ * runs first.
+ */
+async function stopped(name: string, before = "") {
+  const server = createServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address() as AddressInfo;
+  const code = `${before}
+    const engine = await import(${JSON.stringify(ENGINE)});
+    await engine.installPrintBrowser(process.env).catch(() => undefined);
+    process.stdout.write("went on");`;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", code], {
+    env: {
+      ...process.env,
+      PLAYWRIGHT_BROWSERS_PATH: join(temp, name),
+      PLAYWRIGHT_DOWNLOAD_HOST: `http://127.0.0.1:${String(port)}`,
+    },
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  let output = "";
+  child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
+  await once(server, "request");
+  child.kill("SIGTERM");
+  const [exit, signal] = (await once(child, "close")) as [number | null, string | null];
+  server.closeAllConnections();
+  server.close();
+  return { exit, signal, output };
+}
+
+// Windows ends a process on a signal without asking it
+suite("a stop during an install", { skip: process.platform === "win32" }, () => {
+  test("ends the process by the signal, so nothing goes on to print", async () => {
+    assert.deepEqual(await stopped("stop"), { exit: null, signal: "SIGTERM", output: "" });
+  });
+
+  test("leaves the end to a listener of the process's own, such as the server's", async () => {
+    const own = 'process.once("SIGTERM", () => process.stdout.write("closing, "));';
+    const told = { exit: 0, signal: null, output: "closing, went on" };
+    assert.deepEqual(await stopped("own", own), told);
+  });
 });
 
 test("the installer gets none of Pagestone's own variables, and Pagestone's folder", () => {

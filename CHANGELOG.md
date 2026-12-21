@@ -9,12 +9,23 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A table, a pivot or a list of line items that is too wide for its page warns with the new code
+  [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide) when a number or a
+  date may break across lines. The message says whether a landscape page would hold it. A render
+  that fails on warnings fails on this one too.
 - The documentation says how to [go back after an update](https://pagestone.dev/upgrading/#way-back)
   and how to [check `pagestone mcp` by hand](https://pagestone.dev/reference/mcp/#check), without
   an AI client.
 
 ### Changed
 
+- The hint of a problem about a limit helps its reader. On the command line, it names the
+  environment variable to set. For a setting at its
+  [ceiling](https://pagestone.dev/reference/configuration/#ceilings), it says that raising is not
+  possible. The limits of data, charts and blocks have a hint too. For `report-too-large`, it names
+  a table's `limit`. The hint of `block-column-missing` points at the name to correct and at
+  `render.namesInProblems`. The advice of `report-too-large`, `block-too-large` and the `text-`
+  limits moved from the message to the hint.
 - [llms.txt](https://pagestone.dev/llms.txt) gives each page except the decision records a
   summary of one line, lists those records as optional, and says that the container also runs on older hosts without user
   namespaces and seccomp.
@@ -23,11 +34,15 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- The [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a server with OpenID
-  Connect issuers shows an MCP client's configuration without a token: the client signs in through
-  the provider. If the server has static tokens too, a second configuration shows where the token
-  goes. On a phone the page no longer scrolls sideways
-  ([#685](https://github.com/eizedev/pagestone/issues/685)).
+- A link in a text whose address the PDF cannot hold, such as an invalid one or a `mailto` link
+  with a field like `attach`, lost its address without a word. The warning `text-content-dropped`
+  now counts it. A render that fails on warnings fails on this one too.
+- Charts and diagrams take every font name the design tokens take, such as `Univers Next Pro 2.0`
+  or a name in Japanese. Before, such a design failed with `chart-design` or `diagram-design`.
+- A drawing or a diagram with a backslash or `url(` in a label, an id or a class, such as
+  `aria-label="C:\temp"`, is no longer refused.
+- A stop during the automatic install of the print browser (`browser.autoInstall`) ends the command
+  line. Before, it could go on and print.
 - The [log](https://pagestone.dev/reference/operations/#lines) names the configured `issuer` an
   access token was checked against also on a 401, and on a 503 while its keys are not read, so you
   see which issuer's settings to check. These lines have no `subject`: to count the
@@ -36,6 +51,12 @@ All notable changes to Pagestone are listed here. The format follows
 - The log has a new line, `job_not_removed`, when the server could not remove the PDF of an MCP
   client that left before it got the link
   ([#353](https://github.com/eizedev/pagestone/issues/353)).
+- The entry of `chart-option` says what leads to it: a page too narrow for the chart.
+- The [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a server with OpenID
+  Connect issuers shows an MCP client's configuration without a token: the client signs in through
+  the provider. If the server has static tokens too, a second configuration shows where the token
+  goes. On a phone the page no longer scrolls sideways
+  ([#685](https://github.com/eizedev/pagestone/issues/685)).
 
 ## [0.1.0] - 2026-12-20
 

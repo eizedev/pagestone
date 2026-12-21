@@ -294,7 +294,7 @@ async function sectionsOf(
     : undefined;
   const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));
   const charts = chartPlacement(input.tokens);
-  const room = blockRoom(input.tokens, template.page ?? "portrait");
+  const room = blockRoom(input.tokens, template.page);
   const sections = await job.step("blocks", (signal) =>
     renderSections(input.report, { ...context, limits, budget, diagram, charts, room }, signal),
   );

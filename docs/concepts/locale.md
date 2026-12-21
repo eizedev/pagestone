@@ -27,6 +27,10 @@ request:
 "locale": { "tag": "de-CH", "language": "en-GB", "timeZone": "Europe/Zurich" }
 ```
 
+The report is laid out from left to right in every language. A layout from right to left, as Arabic
+and Hebrew need it, is not supported yet: paragraphs, tables and lists keep their left-to-right
+places.
+
 The operator sets defaults for the same fields in the [configuration](../reference/configuration.md#the-locale):
 `locale.tag`, `locale.language`, `locale.numbers`, `locale.dates` and `locale.timeZone`, or their
 variables, such as `PAGESTONE_LOCALE_TAG=de-CH`. They apply to every render on the command line,

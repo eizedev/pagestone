@@ -5,6 +5,7 @@
 // inline in the request as base64: the server reads no path and fetches no address.
 import type { IncomingMessage } from "node:http";
 import {
+  limitHint,
   namesSuffix,
   parseRequest,
   validateOptionsOf,
@@ -26,7 +27,7 @@ function tooLarge(limit: number): HttpProblem {
   return new HttpProblem({
     code: "request-too-large",
     detail: `The body has more than ${String(limit)} bytes, the limit.`,
-    hint: "Send less data, or ask the operator to raise limits.requestBytes.",
+    hint: limitHint({ ways: ["Send less data"], setting: "limits.requestBytes" }, limit),
   });
 }
 
