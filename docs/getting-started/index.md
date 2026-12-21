@@ -88,8 +88,8 @@ Pick what you have, copy the lines, and open the PDF.
     pagestone render sla.json -o sla.pdf
     ```
 
-    The first render asks whether to download the print browser, about 210 MiB on disk. Then open
-    `sla.pdf`: a report with a cover, key figures, a chart and tables.
+    The first render asks whether to download the print browser ([its size](#what-it-takes-on-disk)).
+    Then open `sla.pdf`: a report with a cover, key figures, a chart and tables.
 
 Started with Docker or Docker Compose as above, the server has no sign-in. Programs and containers on
 the same host can reach it, and before Docker 28 also
@@ -130,14 +130,16 @@ request cannot print as sent. The
 
 ## What it takes on disk
 
-Measured on the package installed with `npm install --omit=dev` on macOS arm64. They differ a
-little on other systems.
+Measured on the package installed with `npm install --omit=dev` on macOS arm64. The
+package differs a little on other systems. The browser differs more: on Linux amd64 the headless
+shell takes about 291 MiB and FFmpeg 5 MiB.
 
 | Part | About |
 | --- | --- |
 | the npm package, packed | 2.3 MiB |
 | the package installed with its dependencies | 117 MiB, in 58 packages |
 | Chromium's headless shell, installed in its folder ([the print browser](../reference/cli.md#the-print-browser)) | 210 MiB on disk |
+| FFmpeg, which `pagestone install-browser` downloads too | 3 MiB on disk |
 | the [container image](container.md), its files counted inside it | 579 MiB on amd64, 599 MiB on arm64 |
 
 The package carries its own builds of Mermaid and ECharts, so it does not install either as a
