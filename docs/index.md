@@ -14,7 +14,7 @@ hide:
 
 <p class="hero-lead"><strong>Data in. Branded PDF out.</strong></p>
 
-<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. Pagestone works offline and connects only where its operator tells it to. The service and its PDFs carry your name and design, not Pagestone's.</p>
+<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. It runs as an npm package or a container. The container also runs on <a href="getting-started/#older-host-or-nas">older hosts such as a NAS with Linux 4.4</a>. Pagestone works offline and connects only where its operator tells it to. The service and its PDFs carry your name and design, not Pagestone's.</p>
 
 [Getting started](getting-started/index.md){ .md-button .md-button--primary }
 [Source on GitHub](https://github.com/eizedev/pagestone){ .md-button }
@@ -23,7 +23,7 @@ hide:
 
 <div class="cards" markdown>
 
-- [**Getting started**](getting-started/index.md)<br>A first PDF from the command line, the REST service or an MCP client.
+- [**Getting started**](getting-started/index.md)<br>Try it: a first PDF with Docker, on an older host or NAS, with Docker Compose or with npm.
 - [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render, the three interfaces, and Pagestone in a chain of other tools.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
 - [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and the ones it never makes.

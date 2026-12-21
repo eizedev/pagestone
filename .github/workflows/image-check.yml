@@ -208,6 +208,12 @@ jobs:
         run: |
           docker compose --file docker/compose.yaml logs
           docker compose --file docker/compose.yaml down
+      - name: Each way to try the image in the docs prints
+        # as a reader copies it, with Docker, with Compose and, under the profile made above, on a
+        # host without user namespaces; a release from before the script, which image.yml rebuilds,
+        # has no such section
+        if: hashFiles('docker/try-it-check.sh') != ''
+        run: docker/try-it-check.sh "$RUNNER_TEMP/no-userns.json"
       # Pagestone needs no network (#39): a container with loopback only prints the example of each
       # built-in template, and the server in it serves its schemas and renders
       - name: Without a network, every example prints and the server serves its schemas and docs

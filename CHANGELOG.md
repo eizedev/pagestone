@@ -29,6 +29,17 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The README and [Getting started](https://pagestone.dev/getting-started/#try-it) open with the
+  quickest way to a first PDF: with Docker, on an
+  [older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas) without user
+  namespaces and seccomp, with Docker Compose or with npm
+  ([#681](https://github.com/eizedev/pagestone/issues/681),
+  [#686](https://github.com/eizedev/pagestone/issues/686)).
+- The docs say who can reach a server without sign-in on `127.0.0.1`: before Docker 28 also other
+  machines on the same network segment.
+- The quick start shows how to change the server's port and how to send a job, and the
+  [design tokens](https://pagestone.dev/concepts/design-tokens/#the-format) page how a hex colour
+  becomes components ([#636](https://github.com/eizedev/pagestone/issues/636)).
 - The hint of a problem about a limit helps its reader. On the command line, it names the
   environment variable to set. For a setting at its
   [ceiling](https://pagestone.dev/reference/configuration/#ceilings), it says that raising is not
@@ -37,8 +48,10 @@ All notable changes to Pagestone are listed here. The format follows
   `render.namesInProblems`. The advice of `report-too-large`, `block-too-large` and the `text-`
   limits moved from the message to the hint.
 - [llms.txt](https://pagestone.dev/llms.txt) gives each page except the decision records a
-  summary of one line, lists those records as optional, and says that the container also runs on older hosts without user
-  namespaces and seccomp.
+  summary of one line, lists those records as optional, and says that the container also runs on
+  older hosts without user namespaces and seccomp.
+- The npm package has keywords for npm's search, and the package page of the container image on
+  GitHub shows its description.
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 
@@ -51,8 +64,18 @@ All notable changes to Pagestone are listed here. The format follows
   or a name in Japanese. Before, such a design failed with `chart-design` or `diagram-design`.
 - A drawing or a diagram with a backslash or `url(` in a label, an id or a class, such as
   `aria-label="C:\temp"`, is no longer refused.
+- The licence list of Mermaid's browser build names every package with its version, and the four
+  packages inside `roughjs` with their licences.
 - A stop during the automatic install of the print browser (`browser.autoInstall`) ends the command
   line. Before, it could go on and print.
+- The [log](https://pagestone.dev/reference/operations/#lines) names the configured `issuer` an
+  access token was checked against also on a 401, and on a 503 while its keys are not read, so you
+  see which issuer's settings to check. These lines have no `subject`: to count the
+  requests that signed in with an access token, look for `subject`, not `issuer`
+  ([#620](https://github.com/eizedev/pagestone/issues/620)).
+- The log has a new line, `job_not_removed`, when the server could not remove the PDF of an MCP
+  client that left before it got the link
+  ([#353](https://github.com/eizedev/pagestone/issues/353)).
 - The entry of `chart-option` says what leads to it: a page too narrow for the chart.
 - The [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a server with OpenID
   Connect issuers shows an MCP client's configuration without a token: the client signs in through

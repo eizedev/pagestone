@@ -22,7 +22,7 @@ import {
 } from "../../mcp/index.ts";
 import type { JobRecord } from "../jobs/store.ts";
 import { statusOf } from "../jobs/routes.ts";
-import { HttpProblem, problemOfError } from "../problem.ts";
+import { HttpProblem, problemOfError, systemErrorOf } from "../problem.ts";
 import { timeoutHint } from "../timeouts.ts";
 import { check, render } from "../render.ts";
 import type { Routes } from "../routes.ts";
@@ -107,6 +107,26 @@ function sentOf(request: unknown, settings: Settings) {
 }
 
 /**
+ * Removes the kept job `id` of a caller that left before its link: nobody gets the link, so the job
+ * holds no room until it expires. A removal that fails may leave the PDF in the jobs' folder, which
+ * no limit counts and nothing removes before the stop: only the log can say so, by the system's
+ * error alone, as its code would be internal-error each time. A job that is gone already left nothing.
+ */
+async function removeKept(routes: Routes, at: McpCaller, id: string): Promise<void> {
+  try {
+    await routes.jobs.cancel(at.owner, id);
+  } catch (error) {
+    if (error instanceof HttpProblem && error.problem.code === "job-not-found") return;
+    routes.log.write(
+      "warn",
+      "job_not_removed",
+      `The PDF of a caller that left could not be removed: ${id}.pdf may stay in the jobs' folder until the server stops.`,
+      { jobId: id, outcome: "error", error: systemErrorOf(error) },
+    );
+  }
+}
+
+/**
  * Renders `request` for `at` as a job that runs while it waits (Jobs.keep): the link to its PDF
  * with the job's id. A caller gone before the link gets no job left behind.
  */
@@ -123,8 +143,7 @@ async function renderKept(
   );
   at.reached(record.id);
   if (gone.aborted) {
-    // nobody gets its link: it holds no room until it expires
-    await routes.jobs.cancel(at.owner, record.id).catch(() => undefined);
+    await removeKept(routes, at, record.id);
     throw gone.reason;
   }
   // a kept job always has its PDF (Jobs.keep)

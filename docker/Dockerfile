@@ -26,7 +26,7 @@ WORKDIR /src
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY tsconfig.json tsconfig.build.json README.md LICENSE ./
-COPY scripts/build.ts scripts/mermaid-licences.ts scripts/
+COPY scripts/build.ts scripts/mermaid-*.ts scripts/
 COPY scripts/mermaid-licences/ scripts/mermaid-licences/
 COPY src/ src/
 # the examples' files, which the package holds for the command `example`

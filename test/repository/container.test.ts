@@ -205,6 +205,65 @@ test("the Compose file for a host without user namespaces lowers only what the h
   }
 });
 
+/** The commands of one tab of "Try it" on docs/getting-started/index.md, a string per block. */
+function tryIt(tab: string): string[] {
+  const page = read("docs/getting-started/index.md");
+  const text = page.split(`=== "${tab}"\n`)[1]?.split(/^\S/m)[0] ?? "";
+  return [...text.matchAll(/^ {4}```bash\n([\s\S]*?)^ {4}```$/gm)].map(([, block]) =>
+    (block ?? "").replace(/^ {4}/gm, ""),
+  );
+}
+
+/** The `docker run` command of a tab, without the commands before it. */
+const dockerRun = (tab: string) => /^docker run [\s\S]*/m.exec(tryIt(tab)[0] ?? "")?.[0] ?? "";
+
+/** The values a command gives an option, in their order. */
+const given = (command: string, option: string) =>
+  [...command.matchAll(new RegExp(`(?<=\\s)${option}[ =](\\S+)`, "g"))].map(([, value]) => value);
+
+test("the first try with Docker keeps the whole sandbox and publishes on loopback only", () => {
+  const start = dockerRun("Docker");
+  assert.deepEqual(given(start, "-p"), ["127.0.0.1:8080:8080"]);
+  assert.deepEqual(given(start, "--cap-drop"), ["ALL"]);
+  assert.deepEqual(given(start, "--security-opt"), ["no-new-privileges", "seccomp=seccomp.json"]);
+  assert.deepEqual(given(start, "-e"), ["PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true"]);
+  assert.doesNotMatch(start, /--cap-add|--privileged|--network/);
+});
+
+test("the first try on an older host has no server, no network and only the helper's capabilities", () => {
+  // at the level setuid a layer of the sandbox is missing, so nobody else may reach the browser
+  const command = dockerRun("Older host or NAS");
+  assert.deepEqual(given(command, "--cap-drop"), ["ALL"]);
+  assert.deepEqual(given(command, "--cap-add"), ["SYS_ADMIN", "SYS_CHROOT"]);
+  assert.deepEqual(given(command, "-e"), ["PAGESTONE_BROWSER_SANDBOX=setuid"]);
+  assert.deepEqual(given(command, "--network"), ["none"]);
+  assert.deepEqual(given(command, "--entrypoint"), ["pagestone"]);
+  assert.doesNotMatch(
+    command,
+    /\s(-[pPv]|--(security-opt|privileged|publish|volume|mount|device|pid|ipc|userns))\b/,
+  );
+});
+
+test("each first try writes its files into a folder of its own", () => {
+  // curl -O writes over a file of the same name, and compose.yaml is a usual one
+  for (const tab of ["Docker", "Older host or NAS", "Docker Compose", "npm"]) {
+    const blocks = tryIt(tab).filter((block) => block.includes("curl -fsSLO"));
+    assert.ok(blocks.length > 0, tab);
+    for (const block of blocks) {
+      const folder = block.indexOf("mkdir -p pagestone-try && cd pagestone-try\n");
+      assert.ok(folder >= 0 && folder < block.indexOf("curl -fsSLO"), tab);
+    }
+  }
+});
+
+test("the README tries it with the same commands as the docs", () => {
+  const blocks = [...read("README.md").matchAll(/^```bash\n([\s\S]*?)^```$/gm)];
+  assert.deepEqual(
+    blocks.map(([, block]) => block),
+    tryIt("Docker"),
+  );
+});
+
 /** The library packages of a shell command: the words that start with `lib`, sorted. */
 const libraries = (command: string) =>
   command

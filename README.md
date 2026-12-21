@@ -17,13 +17,54 @@
 
 Pagestone is a self-hosted report engine. You send your content (data, text and pictures), a
 description of the report and, if you like, your design, and you get back a branded multi-page PDF.
-You call it by REST, the command line or MCP. It works offline and
+You call it by REST, the command line or MCP. It runs as an npm package or a container. The
+container also runs on
+[older hosts such as a NAS with Linux 4.4](https://pagestone.dev/getting-started/#older-host-or-nas),
+without user namespaces and seccomp. Pagestone works offline and
 [connects only where its operator tells it to](https://pagestone.dev/network-requests/), and the PDFs
 carry your name and design, not Pagestone's. Use it for reports, SLA reports, invoices and any other
 document that starts as data. Pivot tables use [pivotkit](https://pivotkit.eize.dev/), the pivot
 report builder. Pagestone includes its engine, so there is nothing more to install: a
 [pivot block](https://pagestone.dev/reference/blocks/#pivot) takes a view saved in pivotkit and
 prints the table pivotkit shows.
+
+## Try it
+
+Start the server with Docker:
+
+```bash
+mkdir -p pagestone-try && cd pagestone-try
+curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
+docker run --rm -p 127.0.0.1:8080:8080 \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --security-opt seccomp=seccomp.json \
+  -e PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
+  ghcr.io/eizedev/pagestone:0.1
+```
+
+Once it says `ready`, print an example in a second terminal:
+
+```bash
+mkdir -p pagestone-try && cd pagestone-try
+curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
+curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
+  http://127.0.0.1:8080/v1/render -o sla.pdf
+```
+
+Open `pagestone-try/sla.pdf`: a report with a cover, key figures, a chart and tables. This server has no sign-in:
+[who can reach it](https://pagestone.dev/getting-started/#try-it).
+
+Other ways to a first PDF:
+
+- [An older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas), where Docker answers "seccomp is not enabled in your kernel" or the server stops with `browser-sandbox`
+- [Docker Compose](https://pagestone.dev/getting-started/#docker-compose), hardened as for real use
+- [npm](https://pagestone.dev/getting-started/#npm), with Node.js 24 from 24.15, or Node.js 26 or later: `npm install --global pagestone`
+- [Kubernetes](https://pagestone.dev/getting-started/kubernetes/), an untested example
+
+Then write [a request of your own](https://pagestone.dev/getting-started/quick-start/), for the command line, the
+REST service or an MCP client, or [run it for real](https://pagestone.dev/getting-started/container/).
+
+## How it works
 
 How a report is made:
 
@@ -42,20 +83,6 @@ Where each part of a page comes from: the content is the [blocks](https://pagest
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/page-dark.svg">
   <img src="docs/images/page-light.svg" alt="A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.">
 </picture>
-
-## Quick start
-
-With Node.js 24 from 24.15, or Node.js 26 or later:
-
-```bash
-npm install --global pagestone
-```
-
-The npm package brings no print browser: the first `render` in a terminal offers to download it
-([the print browser](https://pagestone.dev/reference/cli/#the-print-browser)). The
-[container image](https://pagestone.dev/getting-started/container/) brings it and needs no Node.js.
-The [quick start](https://pagestone.dev/getting-started/quick-start/) prints a first report with the
-command line, the REST service and an MCP client.
 
 ## Status
 
