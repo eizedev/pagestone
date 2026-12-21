@@ -236,6 +236,7 @@ test("the first try on an older host has no server, no network and only the help
   assert.deepEqual(given(command, "--cap-drop"), ["ALL"]);
   assert.deepEqual(given(command, "--cap-add"), ["SYS_ADMIN", "SYS_CHROOT"]);
   assert.deepEqual(given(command, "-e"), ["PAGESTONE_BROWSER_SANDBOX=setuid"]);
+  assert.doesNotMatch(command, /\s--env/, "another variable, or a file of them");
   assert.deepEqual(given(command, "--network"), ["none"]);
   assert.deepEqual(given(command, "--entrypoint"), ["pagestone"]);
   assert.doesNotMatch(
@@ -245,13 +246,15 @@ test("the first try on an older host has no server, no network and only the help
 });
 
 test("each first try writes its files into a folder of its own", () => {
-  // curl -O writes over a file of the same name, and compose.yaml is a usual one
+  // curl -O writes over a file of the same name, and compose.yaml is a usual one; pagestone example
+  // refuses to
   for (const tab of ["Docker", "Older host or NAS", "Docker Compose", "npm"]) {
-    const blocks = tryIt(tab).filter((block) => block.includes("curl -fsSLO"));
+    const writes = /^(curl -fsSLO|pagestone example)/m;
+    const blocks = tryIt(tab).filter((block) => writes.test(block));
     assert.ok(blocks.length > 0, tab);
     for (const block of blocks) {
       const folder = block.indexOf("mkdir -p pagestone-try && cd pagestone-try\n");
-      assert.ok(folder >= 0 && folder < block.indexOf("curl -fsSLO"), tab);
+      assert.ok(folder >= 0 && folder < block.search(writes), tab);
     }
   }
 });

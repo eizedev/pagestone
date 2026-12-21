@@ -104,9 +104,8 @@ EOF
 
 It has one data set from CSV, and a section with a key figure, a sentence of Markdown, a bar chart
 and a table of the same rows with a total. The [blocks](../reference/blocks.md) page has every
-block, and the repository's
-[`examples/`](https://github.com/eizedev/pagestone/tree/main/examples) folder a longer request for
-each built-in template.
+block, and the [examples](examples.md), which `pagestone example` writes, are longer requests to
+start from.
 
 ## Command line { #command-line }
 
