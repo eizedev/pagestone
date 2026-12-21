@@ -167,7 +167,10 @@ suite("what the log says of a token a server with an issuer refused", () => {
     ] as const;
     for (const [token, status, reason, issuer] of cases) {
       const response = await post(running, "/v1/validate", bearer(token));
-      assert.ok(!(await response.text()).includes(up.issuer), "the answer names no issuer");
+      const answer = await response.text();
+      for (const { issuer: name } of [up, down]) {
+        assert.ok(!answer.includes(name), "the answer names no issuer");
+      }
       const line = await lineOf(running, response);
       assert.deepEqual(
         [line.status, line.authReason, line.issuer, line.subject],

@@ -106,20 +106,20 @@ function sentOf(request: unknown, settings: Settings) {
 
 /**
  * Removes the kept job `id` of a caller that left before its link: nobody gets the link, so the job
- * holds no room until it expires. A removal that fails may leave the PDF in the jobs' folder, and
- * only the log can say so. A job that is gone already left nothing.
+ * holds no room until it expires. A removal that fails may leave the PDF in the jobs' folder, which
+ * no limit counts and nothing removes before the stop: only the log can say so, by the system's
+ * error alone, as its code would be internal-error each time. A job that is gone already left nothing.
  */
 async function removeKept(routes: Routes, at: McpCaller, id: string): Promise<void> {
   try {
     await routes.jobs.cancel(at.owner, id);
   } catch (error) {
-    const { code } = problemOfError(error, routes.settings.branding);
-    if (code === "job-not-found") return;
+    if (error instanceof HttpProblem && error.problem.code === "job-not-found") return;
     routes.log.write(
       "warn",
       "job_not_removed",
-      "The PDF of a caller that left could not be removed; it may stay until the server stops.",
-      { jobId: id, outcome: "error", code, error: systemErrorOf(error) },
+      `The PDF of a caller that left could not be removed: ${id}.pdf may stay in the jobs' folder until the server stops.`,
+      { jobId: id, outcome: "error", error: systemErrorOf(error) },
     );
   }
 }

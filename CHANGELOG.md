@@ -19,8 +19,10 @@ All notable changes to Pagestone are listed here. The format follows
   the provider. If the server has static tokens too, a second configuration shows where the token
   goes. On a phone the page no longer scrolls sideways
   ([#685](https://github.com/eizedev/pagestone/issues/685)).
-- The [log](https://pagestone.dev/reference/operations/#lines) names the configured `issuer` whose
-  settings refused an access token, so on a server with several issuers you see which one to check
+- The [log](https://pagestone.dev/reference/operations/#lines) names the configured `issuer` an
+  access token was checked against also on a 401, and on a 503 while its keys are not read, so you
+  see which issuer's settings to check. These lines have no `subject`: to count the
+  requests that signed in with an access token, look for `subject`, not `issuer`
   ([#620](https://github.com/eizedev/pagestone/issues/620)).
 - The log has a new line, `job_not_removed`, when the server could not remove the PDF of an MCP
   client that left before it got the link

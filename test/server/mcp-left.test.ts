@@ -73,9 +73,10 @@ test(
           code,
           error,
         ]),
-        [["warn", jobId, "error", "internal-error", "EACCES"]],
+        [["warn", jobId, "error", undefined, "EACCES"]],
       );
       assert.deepEqual(readdirSync(dir), [`${jobId}.pdf`], "the PDF is still there");
+      assert.ok(String(lines[0]?.["msg"]).includes(`${jobId}.pdf`), "the line names the file");
       assert.equal(running.stderr.includes(parent), false, "no line names the folder");
     } finally {
       // writable again first, so that the stop can remove what the server wrote there

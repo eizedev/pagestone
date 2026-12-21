@@ -74,8 +74,10 @@ describe("the checks of an issuer's token", () => {
   it("refuses a token that fails a check", async () => {
     const [own] = local.keys;
     assert.ok(own);
+    const [, payload] = (await local.sign()).split(".");
     const forged = await issuerKey();
-    // each with the reason the log line names
+    // each with the reason the log line names; the two that name no configured issuer have none
+    const nameless = ["an issuer not configured", "not a JWT"];
     const cases: Record<string, [Promise<string> | string, string]> = {
       "a wrong signature": [local.sign({}, { ...forged, kid: own.kid }), "signature"],
       "alg none": [
@@ -95,12 +97,10 @@ describe("the checks of an issuer's token", () => {
         "unknown_key",
       ],
       "not a JWT": ["a.b.c", "malformed"],
+      "a header that does not parse": [`a.${String(payload)}.c`, "malformed"],
     };
     for (const [name, [token, reason]] of Object.entries(cases)) {
-      // a token of no configured issuer has none: its own text never comes back
-      const expected = ["unknown_issuer", "malformed"].includes(reason)
-        ? { kind: "refused", reason }
-        : refusedBy(reason);
+      const expected = nameless.includes(name) ? { kind: "refused", reason } : refusedBy(reason);
       assert.deepEqual(await issuers.verify(await token), expected, name);
     }
   });
