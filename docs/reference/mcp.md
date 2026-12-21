@@ -247,7 +247,10 @@ registration" until you, as the operator, do this once:
 
 1. Register a public client, one without a secret, at the provider.
 2. Pick a free port and allow the redirect address `http://localhost:<port>/callback`.
-3. Give the client ID and the port to the people who use the server.
+3. If the provider puts the client ID, not the server's resource, into the token's `aud`, add it to
+   the issuer's `audience` ([the entries](tokens.md#openid-connect)) and restart the server.
+   Otherwise the server answers 401.
+4. Give the client ID and the port to the people who use the server.
 
 They add both to the server's entry, in
 [Claude Code's `oauth` object](https://code.claude.com/docs/en/mcp#use-pre-configured-oauth-credentials):
@@ -265,12 +268,11 @@ They add both to the server's entry, in
 ```
 
 If a person signs in but gets 403 `insufficient-scope`, the token may lack the claim the server
-maps. Name the provider's scope that carries it in the same object, such as
+maps. Name the provider's scope that carries it in an `oauth` object of the entry, such as
 `"scopes": "openid profile"` for `groups` in Authentik.
 
 A token whose `aud` names the resource signs in on REST too. So with `server.publicUrl` set, an
-issuer needs no `audience` of its own; set one, or a list, for a provider that puts its own value
-into `aud` ([the entries](tokens.md#openid-connect)).
+issuer whose tokens name it needs no `audience` of its own.
 
 ## The start page
 

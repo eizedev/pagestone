@@ -95,7 +95,10 @@ export interface Outcome {
   readonly caller?: string | undefined;
   /** Why it did not sign in, on a 401: a reason of a fixed list, never a value of the token. */
   readonly authReason?: AuthReason | undefined;
-  /** The issuer and the subject of the issuer's access token it signed in with. */
+  /**
+   * The issuer and the subject of the issuer's access token it signed in with. A token that did not
+   * sign in has the configured issuer it was checked against, never a subject.
+   */
   readonly issuer?: string | undefined;
   readonly subject?: string | undefined;
   /**

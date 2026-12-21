@@ -58,6 +58,14 @@ All notable changes to Pagestone are listed here. The format follows
   packages inside `roughjs` with their licences.
 - A stop during the automatic install of the print browser (`browser.autoInstall`) ends the command
   line. Before, it could go on and print.
+- The [log](https://pagestone.dev/reference/operations/#lines) names the configured `issuer` an
+  access token was checked against also on a 401, and on a 503 while its keys are not read, so you
+  see which issuer's settings to check. These lines have no `subject`: to count the
+  requests that signed in with an access token, look for `subject`, not `issuer`
+  ([#620](https://github.com/eizedev/pagestone/issues/620)).
+- The log has a new line, `job_not_removed`, when the server could not remove the PDF of an MCP
+  client that left before it got the link
+  ([#353](https://github.com/eizedev/pagestone/issues/353)).
 - The entry of `chart-option` says what leads to it: a page too narrow for the chart.
 - The [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a server with OpenID
   Connect issuers shows an MCP client's configuration without a token: the client signs in through
