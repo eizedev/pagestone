@@ -56,7 +56,7 @@ jobs:
           ref: ${{ inputs.ref }}
           # every tag, to tell whether this one is the highest release
           fetch-depth: 0
-      - name: Tags and labels
+      - name: Tags, labels and annotations
         id: meta
         env:
           TAG: ${{ inputs.ref }}
@@ -80,15 +80,7 @@ jobs:
           base="$(sed -n 's/^FROM \([^@ ]*\)@\(sha256:[0-9a-f]*\).*/\1 \2/p' docker/Dockerfile | head -n 1)"
           read -r base_name base_digest <<< "$base"
           test -n "$base_digest" || { echo "::error::No pinned base image in docker/Dockerfile"; exit 1; }
-          {
-            echo "version=$version"
-            if [ "$RELEASE" = "true" ]; then echo "pinned=$version"; else echo "pinned=$version-r$REVISION"; fi
-            # the tags that move follow once the pushed image passed its check and is signed
-            echo "moving<<END"
-            echo "$IMAGE:$minor"
-            if [ "$TAG" = "$highest" ]; then echo "$IMAGE:latest"; fi
-            echo "END"
-            echo "labels<<END"
+          labels="$(
             echo "org.opencontainers.image.title=Pagestone"
             echo "org.opencontainers.image.description=$(node -p "require('./package.json').description")"
             echo "org.opencontainers.image.source=$REPOSITORY_URL"
@@ -99,6 +91,22 @@ jobs:
             echo "org.opencontainers.image.created=$(date --utc +%Y-%m-%dT%H:%M:%SZ)"
             echo "org.opencontainers.image.base.name=docker.io/library/$base_name"
             echo "org.opencontainers.image.base.digest=$base_digest"
+          )"
+          {
+            echo "version=$version"
+            if [ "$RELEASE" = "true" ]; then echo "pinned=$version"; else echo "pinned=$version-r$REVISION"; fi
+            # the tags that move follow once the pushed image passed its check and is signed
+            echo "moving<<END"
+            echo "$IMAGE:$minor"
+            if [ "$TAG" = "$highest" ]; then echo "$IMAGE:latest"; fi
+            echo "END"
+            echo "labels<<END"
+            echo "$labels"
+            echo "END"
+            # the same on the index of the two platforms: GHCR shows a multi-platform image's
+            # description from there and reads no label for it
+            echo "annotations<<END"
+            while read -r label; do echo "index:$label"; done <<< "$labels"
             echo "END"
           } >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -134,6 +142,7 @@ jobs:
           # by its digest alone: the tags follow once this image passed its check
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
           provenance: mode=max
           sbom: true
       - name: The pushed image runs on both platforms

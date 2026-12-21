@@ -38,8 +38,10 @@ All notable changes to Pagestone are listed here. The format follows
   `render.namesInProblems`. The advice of `report-too-large`, `block-too-large` and the `text-`
   limits moved from the message to the hint.
 - [llms.txt](https://pagestone.dev/llms.txt) gives each page except the decision records a
-  summary of one line, lists those records as optional, and says that the container also runs on older hosts without user
-  namespaces and seccomp.
+  summary of one line, lists those records as optional, and says that the container also runs on
+  older hosts without user namespaces and seccomp.
+- The npm package has keywords for npm's search, and the package page of the container image on
+  GitHub shows its description.
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 
@@ -52,6 +54,8 @@ All notable changes to Pagestone are listed here. The format follows
   or a name in Japanese. Before, such a design failed with `chart-design` or `diagram-design`.
 - A drawing or a diagram with a backslash or `url(` in a label, an id or a class, such as
   `aria-label="C:\temp"`, is no longer refused.
+- The licence list of Mermaid's browser build names every package with its version, and the four
+  packages inside `roughjs` with their licences.
 - A stop during the automatic install of the print browser (`browser.autoInstall`) ends the command
   line. Before, it could go on and print.
 - The entry of `chart-option` says what leads to it: a page too narrow for the chart.
