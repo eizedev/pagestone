@@ -14,6 +14,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a server with OpenID
+  Connect issuers shows an MCP client's configuration without a token: the client signs in through
+  the provider. If the server has static tokens too, a second configuration shows where the token
+  goes. On a phone the page no longer scrolls sideways
+  ([#685](https://github.com/eizedev/pagestone/issues/685)).
 - The [log](https://pagestone.dev/reference/operations/#lines) names the configured `issuer` whose
   settings refused an access token, so on a server with several issuers you see which one to check
   ([#620](https://github.com/eizedev/pagestone/issues/620)).
