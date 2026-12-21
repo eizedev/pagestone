@@ -8,7 +8,7 @@ import { checkChart } from "../check.ts";
 import type { DateFormatSpec, NumberFormatSpec } from "../../locale/format.ts";
 import type { ResolvedLocale } from "../../locale/resolve.ts";
 import { chartFormats } from "../formats.ts";
-import { CHART_LIMITS, CHART_SIZE_PT, ChartError, type ChartLimits } from "../limits.ts";
+import { CHART_LIMITS, CHART_SIZE_PT, ChartError, overChart, type ChartLimits } from "../limits.ts";
 import type { Renderer } from "../renderer.ts";
 import { chartValues, type ChartSpec } from "../spec.ts";
 import type { BudgetCounter } from "../../budget.ts";
@@ -24,6 +24,7 @@ import { fitsChart } from "./fit.ts";
 import { gaugeOption } from "./gauge.ts";
 import { withNothing, type Context, type EChartsOption } from "./options.ts";
 import { checkPercentPie, pieOption } from "./pie.ts";
+import { atLimit } from "../../settings/raise.ts";
 import { limitsWith } from "../../util/limits.ts";
 
 /** How a chart is drawn: its size, its ids, its locale and formats, and the design. */
@@ -99,7 +100,8 @@ function draw(option: EChartsOption, width: number, height: number): string {
 
 /**
  * The default limits with those of the options, checked as renderPdf checks them (limitsWith), but
- * refused as a ChartError `chart-option`, the error of a chart drawn from code.
+ * refused as a ChartError `chart-option`: only a chart drawn from code gets here with a wrong one.
+ * A request reaches `chart-option` through a page too narrow for the chart (size()).
  */
 function chartLimits(replace: Partial<ChartLimits> = {}): ChartLimits {
   try {
@@ -147,7 +149,9 @@ function checkedSvg(svg: string, id: string): string {
     return sanitiseSvg(svg, id);
   } catch (error) {
     if (!(error instanceof SvgRefusal)) throw error;
-    throw new ChartError("chart-output-too-large", "The chart draws more than an SVG may hold.");
+    // fixed (svg/check.ts), so no setting raises it
+    const message = "The chart draws more than an SVG may hold.";
+    throw atLimit(new ChartError("chart-output-too-large", message), {});
   }
 }
 
@@ -173,9 +177,12 @@ export function renderChart(input: ChartSpec, options: ChartRenderOptions): stri
   const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
   const svg = checkedSvg(drawChart({ theme, formats, width, height, warn }, chart), options.id);
   if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {
-    throw new ChartError(
-      "chart-output-too-large",
-      `The chart is larger than ${String(limits.outputBytes)} bytes.`,
+    throw overChart(
+      new ChartError(
+        "chart-output-too-large",
+        `The chart is larger than ${String(limits.outputBytes)} bytes.`,
+      ),
+      limits.outputBytes,
     );
   }
   return svg;

@@ -4,6 +4,7 @@
 // block, set so that one block cannot print more than the budget allows by default. renderPdf
 // takes them in its options, filled from the operator's settings (settings/settings.ts).
 // DATA_LIMITS (data/limits.ts) bound what is read; these bound what is printed.
+import { atLimit, type LimitMet } from "../settings/raise.ts";
 
 export interface BlockLimits {
   /**
@@ -78,13 +79,23 @@ export function checkBlockLimits(given: Partial<BlockLimits> = {}): Partial<Bloc
 /** The base64 characters of `bytes` bytes, padded: what a file of that size takes in JSON. */
 export const base64Length = (bytes: number) => Math.ceil(bytes / 3) * 4;
 
+/** The error of a block over its limit `name`, at `path` in it, with the ways to need less. */
+export function overBlock(
+  message: string,
+  name: keyof BlockLimits,
+  limit: number,
+  ways: readonly string[],
+  path = "",
+): BlockError {
+  const error = new BlockError("block-too-large", message, path);
+  return atLimit(error, { setting: `limits.block.${name}`, limit, ways });
+}
+
 /** Fails a block whose HTML, so far, is over the byte limit. */
 export function checkOutput(bytes: number, limits: BlockLimits): void {
   if (bytes > limits.outputBytes) {
-    throw new BlockError(
-      "block-too-large",
-      `Makes more than ${String(limits.outputBytes)} bytes of HTML.`,
-    );
+    const message = `Makes more than ${String(limits.outputBytes)} bytes of HTML.`;
+    throw overBlock(message, "outputBytes", limits.outputBytes, ["Show less in the block"]);
   }
 }
 
@@ -117,6 +128,8 @@ export type BlockErrorCode =
 export class BlockError extends Error {
   readonly code: BlockErrorCode;
   path: string;
+  /** For a code of a limit: which one, for the problem's hint. */
+  met?: LimitMet;
 
   constructor(code: BlockErrorCode, message: string, path = "") {
     super(message);

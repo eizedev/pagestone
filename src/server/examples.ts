@@ -11,7 +11,7 @@ import { busyProblem, PDF_ANSWER, problem } from "./openapi-answers.ts";
 import { HttpProblem } from "./problem.ts";
 import { render, type Rendered, type Renderer } from "./render.ts";
 import type { Route } from "./routes.ts";
-import { TIMEOUT_HINTS, timedOut } from "./timeouts.ts";
+import { timedOut } from "./timeouts.ts";
 import { warningCodes } from "./warnings.ts";
 
 /** The path the examples are served under. */
@@ -82,7 +82,7 @@ export const examplesRoute = (examples: Examples): Route => ({
       }
       const caller = routes.callerOf(message.socket.remoteAddress, said);
       const rendered = await examples.print(name, request, caller).catch((error: unknown) => {
-        throw timedOut(error, routes.settings.branding, TIMEOUT_HINTS.example);
+        throw timedOut(error, routes.settings.branding, "example");
       });
       said.warnings = warningCodes(rendered.warnings);
       pdf(response, rendered, { "content-disposition": `inline; filename="${id}"` });

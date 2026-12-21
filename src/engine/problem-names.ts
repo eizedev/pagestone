@@ -36,6 +36,10 @@ export function nameColumns<T>(error: T, ...columns: readonly string[]): T {
   return error;
 }
 
+/** Whether `error` is about columns its message does not name: render.namesInProblems is off. */
+export const namesWithheld = (error: object): boolean =>
+  (NAMES.get(error)?.columns.length ?? 0) > 0;
+
 /** Records that `error` is about a data set the request names nowhere, such as an upload's. */
 export function nameDataSet<T extends object>(error: T, dataSet: string): T {
   NAMES.set(error, { columns: NAMES.get(error)?.columns ?? [], dataSet });

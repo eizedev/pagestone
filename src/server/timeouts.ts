@@ -2,31 +2,42 @@
 // and the way to render it anyway, a job, which renders without a waiting connection (decision
 // on #313). A render on a route or an MCP call stops at limits.jobTimeoutMs, its wait included; a
 // job at its own jobs.timeoutMs. A check has no job to go to.
-import { JobTimeoutError, type Branding } from "../engine/index.ts";
+import { JobTimeoutError, limitHint, type Branding, type LimitAdvice } from "../engine/index.ts";
 import { HttpProblem, problemOfError, type Problem } from "./problem.ts";
 
 /** The hint of a render on a route the server has no room for. */
 const BUSY_HINT =
   "Send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.";
 
-/** The hints, by where the work ran past its time limit. */
-export const TIMEOUT_HINTS = {
+/** What to do about a render or a check past its time limit, by where it ran. */
+const TIMEOUTS = {
+  route: { ways: ["Render a smaller report"], setting: "limits.jobTimeoutMs" },
+  mcp: { ways: ["Render a smaller report"], setting: "limits.jobTimeoutMs" },
+  job: { ways: ["Render a smaller report"], setting: "jobs.timeoutMs" },
+  example: { ways: ["Open the example again"], setting: "limits.jobTimeoutMs" },
+  check: { ways: ["Check a smaller report"], setting: "limits.jobTimeoutMs" },
+} as const satisfies Record<string, LimitAdvice>;
+
+/** The way to render it anyway, where a job can. */
+const AS_JOB: Partial<Record<keyof typeof TIMEOUTS, string>> = {
   route:
-    "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs. Or send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
-  mcp: "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs. Or start it with start_job: a job renders without a waiting call, within jobs.timeoutMs.",
-  job: "Render a smaller report, or ask the operator to raise jobs.timeoutMs.",
-  example: "Try it again, or ask the operator to raise limits.jobTimeoutMs.",
-  check: "Check a smaller report, or ask the operator to raise limits.jobTimeoutMs.",
-} as const;
+    " Or send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
+  mcp: " Or start it with start_job: a job renders without a waiting call, within jobs.timeoutMs.",
+};
+
+/** The hint of work that ran past `limit` ms at `place`; without a limit, one still to be raised. */
+export const timeoutHint = (place: keyof typeof TIMEOUTS, limit?: number): string =>
+  limitHint(TIMEOUTS[place], limit) + (AS_JOB[place] ?? "");
 
 /** `problem` with `hint`, the way to render the request anyway or the setting that stopped it. */
 const withHint = (problem: Problem, hint: string, headers?: Readonly<Record<string, string>>) =>
   // every field of the problem, its type, title and status the same again
   new HttpProblem({ ...problem, hint }, headers);
 
-/** `error`; past its time limit, as the problem with `hint`. */
-export function timedOut(error: unknown, branding: Branding, hint: string): unknown {
-  return error instanceof JobTimeoutError ? withHint(problemOfError(error, branding), hint) : error;
+/** `error`; past its time limit, as the problem with the hint of `place`. */
+export function timedOut(error: unknown, branding: Branding, place: keyof typeof TIMEOUTS) {
+  if (!(error instanceof JobTimeoutError)) return error;
+  return withHint(problemOfError(error, branding), timeoutHint(place, error.limit));
 }
 
 /**
@@ -34,7 +45,7 @@ export function timedOut(error: unknown, branding: Branding, hint: string): unkn
  * the way to render it anyway.
  */
 export function viaJobs(error: unknown, branding: Branding): never {
-  if (error instanceof JobTimeoutError) throw timedOut(error, branding, TIMEOUT_HINTS.route);
+  if (error instanceof JobTimeoutError) throw timedOut(error, branding, "route");
   if (error instanceof HttpProblem && error.problem.code === "server-busy") {
     throw withHint(error.problem, BUSY_HINT, error.headers);
   }

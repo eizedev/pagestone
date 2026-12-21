@@ -8,6 +8,7 @@ import { carryNames, nameColumns, nameDataSet } from "../problem-names.ts";
 import type { DataSet } from "../schema/types.ts";
 import type { Warn } from "../warnings.ts";
 import { createCsvReader, delimiterWarning, type CsvOptions } from "./csv.ts";
+import { atLimit } from "../settings/raise.ts";
 import { DataError } from "./errors.ts";
 import { createJsonReader } from "./json.ts";
 import { dataLimitsWith, limitsOf, type DataLimits } from "./limits.ts";
@@ -155,7 +156,8 @@ function checkTotalBytes(contents: readonly (Uint8Array | string)[], total: Requ
   );
   if (bytes > total.bytes) {
     const message = `The data sets have ${String(bytes)} bytes together; the limit is ${String(total.bytes)}. Nothing was read.`;
-    throw new DataError("data-too-large", message, {}, "/data");
+    const met = { setting: "limits.data.totalBytes", limit: total.bytes } as const;
+    throw atLimit(new DataError("data-too-large", message, {}, "/data"), met);
   }
 }
 
@@ -197,6 +199,7 @@ export function readDataSets(
       if (!(error instanceof DataError)) throw error;
       const placed = new DataError(error.code, error.message, error.place, path);
       carryNames(error, placed);
+      if (error.met !== undefined) atLimit(placed, error.met);
       throw placed;
     }
     checkDeclared(set, table, path);
@@ -205,7 +208,8 @@ export function readDataSets(
     cells += table.rows.length * table.columns.length;
     if (cells > total.cells) {
       const message = `The data sets hold more than ${String(total.cells)} cells together, the limit.`;
-      throw new DataError("data-too-many-cells", message, {}, "/data");
+      const met = { setting: "limits.data.totalCells", limit: total.cells } as const;
+      throw atLimit(new DataError("data-too-many-cells", message, {}, "/data"), met);
     }
     tables.set(set.name, table);
   });

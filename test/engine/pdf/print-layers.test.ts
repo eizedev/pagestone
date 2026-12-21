@@ -8,6 +8,7 @@ import {
   loadDocument,
   withPolicy,
 } from "../../../src/engine/pdf/chromium/print-page.ts";
+import { printedTarget } from "../../../src/engine/pdf/mailto.ts";
 import { LARGE, rejectsWith, startTrap, trappedBrowser, type Trap } from "./trap.ts";
 
 let trap: Trap;
@@ -84,6 +85,58 @@ test("the link filter also clears targets in SVG and MathML, and keeps data: ima
     ),
   );
   assert.deepEqual(left, ["mi https://example.invalid/", "image data:image/png;base64,AA=="]);
+  await plain.close();
+});
+
+test("the link filter keeps the same targets as printedTarget, which warns of the others", async () => {
+  // the filter's copy runs in the page and the sanitiser's in Node.js: they must not drift apart
+  const targets = {
+    kept: [
+      "#totals",
+      "https://example.invalid/a?b=c#d",
+      " \u0001https://example.invalid/",
+      "ht\ntps://example.invalid/",
+      "HTTPS://EXAMPLE.INVALID/",
+      "https://b\u00fccher.example/\u00fc",
+      "mailto:a@example.invalid",
+      "mailto:a@example.invalid?subject=x&BODY=y&cc=b@example.invalid",
+    ],
+    dropped: [
+      "",
+      "totals.html",
+      "//example.invalid/",
+      "https://",
+      "https://[::1/",
+      "http://example.invalid/",
+      "javascript:alert(1)",
+      "java\tscript:alert(1)",
+      "file:///etc/hosts",
+      "data:text/html,x",
+      "mailto:a@example.invalid?attach=x",
+      "mailto:a@example.invalid?subject=x;attach=y",
+      "mailto:a@example.invalid%3Fattach=x",
+      "mailto:a@example.invalid?%zz=x",
+    ],
+  };
+  const all = [...targets.kept, ...targets.dropped];
+  assert.deepEqual(all.filter(printedTarget), targets.kept);
+  const plain = await browser.newPage();
+  await plain.setContent("<p></p>");
+  await plain.evaluate((hrefs) => {
+    for (const href of hrefs) {
+      const link = document.createElement("a");
+      link.setAttribute("href", href);
+      document.body.append(link);
+    }
+  }, all);
+  await limitLinks(plain);
+  const left = await plain.evaluate(() =>
+    [...document.querySelectorAll("a")].map((link) => link.getAttribute("href")),
+  );
+  assert.deepEqual(
+    left.filter((href) => href !== null),
+    targets.kept,
+  );
   await plain.close();
 });
 

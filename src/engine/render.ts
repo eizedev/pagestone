@@ -148,8 +148,8 @@ async function naming<T>(request: RenderRequest, options: CheckOptions, work: ()
  * blocks' before any data is read: each a whole number of at least 1.
  */
 function stepLimits(options: CheckOptions & Pick<RenderOptions, "diagramLimits">) {
-  checkBlockLimits(options.blockLimits);
   return {
+    block: checkBlockLimits(options.blockLimits),
     data: limitsWith(DATA_LIMITS, options.dataLimits, { option: "dataLimits" }),
     dataTotal: limitsWith(REQUEST_DATA_LIMITS, options.requestDataLimits, {
       option: "requestDataLimits",
@@ -182,7 +182,7 @@ async function contextOf(
   return {
     locale,
     data: (name: string) => data.get(name),
-    limits: checkBlockLimits(options.blockLimits),
+    limits: limits.block,
     textLimits: limits.text,
     chartLimits: limits.chart,
     warn,

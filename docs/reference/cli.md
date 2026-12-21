@@ -93,7 +93,7 @@ command reads such a file only when it lies under the root folder:
 - A data file is at most 10 MiB, and all of them together at most 32 MiB, by default. These are the
   settings `limits.data.bytes` and `limits.data.totalBytes` of the
   [data limits](../concepts/data.md#limits). A file over its own limit is refused before it is
-  read, and a file that takes them over the total once it is read; the hint names the setting.
+  read, and a file that takes them over the total once it is read; the hint names the setting and its variable.
 
 A `--data` for a name the request does not have fails, and so does a data set with content both
 inline and from a file. The command line reads no other file, and it makes no network connection

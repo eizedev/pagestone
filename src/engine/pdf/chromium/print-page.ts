@@ -156,7 +156,8 @@ export async function limitLinks(page: Page): Promise<void> {
         }
       });
     };
-    // the URL parser drops tabs and line breaks anywhere and controls and spaces at the start;
+    // the copy of printedTarget in ../mailto.ts, for more elements. The URL parser drops tabs and
+    // line breaks anywhere and controls and spaces at the start;
     // an element that is not a link may also keep a data: target: an SVG image or pattern loads it
     const allowed = (element: Element, value: string) => {
       // eslint-disable-next-line no-control-regex -- the URL parser's leading characters

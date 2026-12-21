@@ -5,7 +5,13 @@
 // the data; the column's name only with render.namesInProblems (problem-names.ts).
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { chartFits, renderChart } from "../charts/echarts/renderer.ts";
-import { CHART_LIMITS, CHART_SIZE_PT, ChartError, type ChartLimits } from "../charts/limits.ts";
+import {
+  CHART_LIMITS,
+  CHART_SIZE_PT,
+  ChartError,
+  overChart,
+  type ChartLimits,
+} from "../charts/limits.ts";
 import type { Category, ChartSpec, Series } from "../charts/spec.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import type { Cell, Table, WallTime } from "../data/table.ts";
@@ -118,9 +124,12 @@ function category(cell: Cell, path: string, row: number): Category {
  */
 function checkRows(table: Table, { categories }: ChartLimits): void {
   if (table.rows.length > categories) {
-    throw new ChartError(
-      "chart-too-many-categories",
-      `The chart has more than ${String(categories)} categories.`,
+    throw overChart(
+      new ChartError(
+        "chart-too-many-categories",
+        `The chart has more than ${String(categories)} categories.`,
+      ),
+      categories,
     );
   }
 }
@@ -175,15 +184,18 @@ function distinct(categories: readonly Category[]) {
  */
 function checkGrid(columns: number, rows: number, { categories, values }: ChartLimits): void {
   if (columns > categories || rows > categories) {
-    throw new ChartError(
-      "chart-too-many-categories",
-      `The heatmap has more than ${String(categories)} columns or rows.`,
+    throw overChart(
+      new ChartError(
+        "chart-too-many-categories",
+        `The heatmap has more than ${String(categories)} columns or rows.`,
+      ),
+      categories,
     );
   }
   if (columns * rows > values) {
-    throw new ChartError(
-      "chart-too-many-values",
-      `The heatmap has more than ${String(values)} cells.`,
+    throw overChart(
+      new ChartError("chart-too-many-values", `The heatmap has more than ${String(values)} cells.`),
+      values,
     );
   }
 }

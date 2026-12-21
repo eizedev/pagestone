@@ -41,7 +41,7 @@ import { answerServed, type Served } from "./schemas.ts";
 import { warningCodes } from "./warnings.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
 import { onClose } from "./closed.ts";
-import { TIMEOUT_HINTS, timedOut, viaJobs } from "./timeouts.ts";
+import { timedOut, viaJobs } from "./timeouts.ts";
 
 /**
  * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the schemas,
@@ -152,7 +152,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
       POST: async (message, response, routes, { said }) => {
         const warnings = await inTurn(message, response, routes, said, check).catch(
           (error: unknown) => {
-            throw timedOut(error, routes.settings.branding, TIMEOUT_HINTS.check);
+            throw timedOut(error, routes.settings.branding, "check");
           },
         );
         said.warnings = warningCodes(warnings);

@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { suite, test } from "node:test";
-import { EXAMPLES, newToken, tokenHash } from "../../src/engine/index.ts";
+import { EXAMPLES, JobTimeoutError, newToken, tokenHash } from "../../src/engine/index.ts";
 import {
   FAKE_PDF,
   fakeEngine,
@@ -107,6 +107,22 @@ test("an example that failed is printed again for the next caller", async () => 
     async (running) => {
       assert.equal((await get(running, "/examples/invoice.pdf")).status, 500);
       assert.equal((await get(running, "/examples/invoice.pdf")).status, 200);
+    },
+    {},
+    engine,
+  );
+});
+
+test("an example past the time limit says to open it again, not to make it smaller", async () => {
+  const engine = fakeEngine();
+  engine.print = () => Promise.reject(new JobTimeoutError("print", 1000));
+  await onServer(
+    async (running) => {
+      const answer = await get(running, "/examples/sla.pdf");
+      const { code, hint } = (await answer.json()) as { code: string; hint: string };
+      assert.equal(code, "job-timeout");
+      assert.match(hint, /^Open the example again/);
+      assert.match(hint, /limits\.jobTimeoutMs/);
     },
     {},
     engine,
