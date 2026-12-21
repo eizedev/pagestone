@@ -4,9 +4,8 @@
 // copies nothing. dist/ starts empty: tsc leaves the output of deleted sources behind. The files of
 // a dependency the package carries itself (VENDORED) are copied into dist/vendor/; ECharts' build
 // gets plainNames on the way (src/engine/charts/echarts/plain-names.ts), and Mermaid's build the
-// licences and the manifests of the packages it holds (scripts/mermaid-licences.ts,
-// scripts/mermaid-manifests.ts). scripts/stage-package.ts and the growth guard's package budget
-// build through here.
+// licences of the packages it holds (scripts/mermaid-licences.ts). scripts/stage-package.ts and the
+// growth guard's package budget build through here.
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,11 +13,9 @@ import { fileURLToPath } from "node:url";
 import { plainNames } from "../src/engine/charts/echarts/plain-names.ts";
 import { BUNDLED_LIBRARIES } from "../src/engine/version.ts";
 import { MERMAID_LICENCES, mermaidLicences } from "./mermaid-licences.ts";
-import { bundledManifestPaths, bundledManifests } from "./mermaid-manifests.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const src = fileURLToPath(new URL("../src/", import.meta.url));
-const nodeModules = join(root, "node_modules");
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 
 /**
@@ -68,16 +65,11 @@ export const VENDORED: readonly {
   { from: "zrender/LICENSE", to: "dist/vendor/echarts/zrender-LICENSE" },
 ];
 
-function writeManifest(path: string, manifest: object): void {
-  mkdirSync(dirname(join(root, path)), { recursive: true });
-  writeFileSync(join(root, path), `${JSON.stringify(manifest, null, 2)}\n`);
-}
-
 /**
  * The manifest of each carried library beside its files: its name, version and licence, from the
  * installed devDependency. The server's started line reads the version (engine/version.ts), and
  * SBOM tools and scanners such as Syft and Grype find the library by it, which they cannot in a
- * minified file. The packages inside Mermaid's build get theirs for the same reason.
+ * minified file.
  */
 function writeManifests(): void {
   for (const name of BUNDLED_LIBRARIES) {
@@ -90,20 +82,22 @@ function writeManifests(): void {
       throw new Error(`${installed} names no version or no licence as text`);
     }
     const description = `The build of ${name} that Pagestone carries; no package of its own.`;
-    writeManifest(`dist/vendor/${name}/package.json`, { name, version, license, description });
+    const manifest = { name, version, license, description };
+    writeFileSync(
+      join(dist, "vendor", name, "package.json"),
+      `${JSON.stringify(manifest, null, 2)}\n`,
+    );
   }
-  for (const [path, manifest] of bundledManifests(nodeModules)) writeManifest(path, manifest);
 }
 
 /**
- * Every file the package carries from dependencies: the copied files, the manifests, and the
- * licences and manifests of the packages inside Mermaid's build.
+ * Every file the package carries from dependencies: the copied files, the manifests and the
+ * licences of the packages inside Mermaid's build.
  */
 export const CARRIED: readonly string[] = [
   ...VENDORED.map(({ to }) => to),
   ...BUNDLED_LIBRARIES.map((name) => `dist/vendor/${name}/package.json`),
   MERMAID_LICENCES,
-  ...bundledManifestPaths(nodeModules),
 ];
 
 export function buildPackage(): void {
@@ -121,7 +115,7 @@ export function buildPackage(): void {
     else writeFileSync(join(root, to), patch(readFileSync(source, "utf8")));
   }
   writeManifests();
-  writeFileSync(join(root, MERMAID_LICENCES), mermaidLicences(nodeModules));
+  writeFileSync(join(root, MERMAID_LICENCES), mermaidLicences(join(root, "node_modules")));
 }
 
 if (import.meta.main) buildPackage();

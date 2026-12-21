@@ -1,5 +1,5 @@
-// The packages inside Mermaid's browser build, mermaid.min.js, with their versions: the licences
-// (mermaid-licences.ts) and the manifests (mermaid-manifests.ts) the build writes beside it list them.
+// The packages inside Mermaid's browser build, mermaid.min.js, with their versions.
+// The licences the build writes beside it list them (mermaid-licences.ts).
 //
 // The source map of that file (mermaid.min.js.map) names every source it was built from by its path
 // in Mermaid's pnpm store, such as node_modules/.pnpm/elkjs@0.12.0/node_modules/elkjs/... For the

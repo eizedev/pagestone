@@ -7,11 +7,6 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- The SBOM of the container image lists the packages inside Mermaid's browser build, so scanners
-  see them too. The npm package carries a manifest for each of them.
-
 ### Changed
 
 - The footer of the documentation, on the website and under `/docs/` in the container image,

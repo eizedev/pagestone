@@ -57,8 +57,7 @@ interface Installed {
 }
 
 /** What the file lists for one package: its line, a statement its licence asks for, its text. */
-interface Entry extends Bundled {
-  licence: string;
+interface Entry {
   line: string;
   statement?: string;
   text: string;
@@ -137,7 +136,7 @@ function describe(p: Bundled, licence: string, source: string, note: string): Om
   const used = chosen ? `, used under ${chosen.licence}` : "";
   const line = `${p.name} ${p.version}, ${licence || "licence: see its text below"}${used}${note}, source: ${source}`;
   const statement = chosen?.statement?.(p);
-  return { ...p, licence, line, ...(statement && { statement }) };
+  return statement ? { line, statement } : { line };
 }
 
 /** The release line of a version: its major, or major and minor below 1.0. */
@@ -203,30 +202,22 @@ function keptComments(nodeModules: string): string {
 }
 
 /**
- * The entry of each package in the Mermaid installed in `nodeModules`. A package without a licence
- * text stops the build: the package would carry its code without its licence.
+ * The text of MERMAID_LICENCES for the Mermaid installed in `nodeModules`. A package without a
+ * licence text stops the build: the package would carry its code without its licence.
  */
-export function mermaidEntries(nodeModules: string): Entry[] {
+export function mermaidLicences(nodeModules: string): string {
+  const { version } = readJson(join(nodeModules, "mermaid/package.json")) as Bundled;
   const copies = installedCopies(nodeModules);
-  return bundledPackages(nodeModules).map((p) => {
+  const texts = new Map<string, Entry[]>();
+  for (const p of bundledPackages(nodeModules)) {
     const entry = fromInstalled(p, copies.get(p.name) ?? []) ?? fromStored(p);
     if (!entry)
       throw new Error(
         `Mermaid's build holds ${p.name} ${p.version}, and no copy of that release line is ` +
           `installed: store its licence text in scripts/mermaid-licences/ ${HEADER}.`,
       );
-    return entry;
-  });
-}
-
-/**
- * The text of MERMAID_LICENCES for the Mermaid installed in `nodeModules`.
- */
-export function mermaidLicences(nodeModules: string): string {
-  const { version } = readJson(join(nodeModules, "mermaid/package.json")) as Bundled;
-  const texts = new Map<string, Entry[]>();
-  for (const entry of mermaidEntries(nodeModules))
     texts.set(entry.text, [...(texts.get(entry.text) ?? []), entry]);
+  }
   const parts = [
     "Licences of the packages in Mermaid's browser build",
     "",
