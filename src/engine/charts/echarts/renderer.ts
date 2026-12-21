@@ -99,7 +99,8 @@ function draw(option: EChartsOption, width: number, height: number): string {
 
 /**
  * The default limits with those of the options, checked as renderPdf checks them (limitsWith), but
- * refused as a ChartError `chart-option`, the error of a chart drawn from code.
+ * refused as a ChartError `chart-option`: only a chart drawn from code gets here with a wrong one.
+ * A request reaches `chart-option` through a page too narrow for the chart (size()).
  */
 function chartLimits(replace: Partial<ChartLimits> = {}): ChartLimits {
   try {

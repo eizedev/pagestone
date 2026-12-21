@@ -2,6 +2,8 @@
 // The REST routes' hints are tested beside their wait in concurrency.test.ts and jobs.test.ts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { CEILINGS } from "../../src/engine/settings/ceilings.ts";
+import { timeoutHint } from "../../src/server/timeouts.ts";
 import { call, httpClient } from "../mcp/client.ts";
 import { invoice, postJson, started, TYPICAL_RENDER_MS } from "./helpers.ts";
 import { holdPrints } from "./jobs-helpers.ts";
@@ -32,4 +34,11 @@ test("a call past limits.jobTimeoutMs names it, and a render the way to start_jo
     await client.close();
     await running.server.close();
   }
+});
+
+test("at the ceiling, a hint names no setting to raise, and still the way to a job", () => {
+  assert.match(timeoutHint("job", 1000), /raise jobs\.timeoutMs\.$/);
+  assert.match(timeoutHint("job", CEILINGS["jobs.timeoutMs"].max), /cannot be raised\.$/);
+  const route = timeoutHint("route", CEILINGS["limits.jobTimeoutMs"].max);
+  assert.match(route, /cannot be raised\. Or send the request to \/v1\/jobs/);
 });

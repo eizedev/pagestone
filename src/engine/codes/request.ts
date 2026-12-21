@@ -1,5 +1,5 @@
 // The codes of a report's warnings, of the request as a whole and of its data sets (entry.ts).
-import { ENGINE_ANSWERS, entry, inArea } from "./entry.ts";
+import { ENGINE_ANSWERS, entry, inArea, overLimit } from "./entry.ts";
 
 export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   "chart-labels-ambiguous": entry(
@@ -75,9 +75,18 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie.",
     "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
   ),
+  "table-too-wide": entry(
+    "warning",
+    "A table, a pivot or a list of line items has more columns than its width holds, so every column is narrower than its longest word, number or date. A number or a date may break across lines, where a reader can take its parts for two values. The message says how many columns are too narrow, and whether a landscape page would hold them.",
+    "Show fewer columns, or a shorter number or date format, such as fewer digits; or print on a landscape page, such as with the template `report-landscape`.",
+    {
+      example: "Ten columns of amounts such as £1,450,000.50 on an A4 page.",
+      see: "reference/blocks.md#rows-and-columns",
+    },
+  ),
   "text-content-dropped": entry(
     "warning",
-    "Sanitising left out of a text block what a report does not print. It may be a link address other than `https`, `mailto` or `#`, whose link text prints. It may be an image, whose alternative text prints in Markdown, an element such as a form, or an attribute such as `style`. The message counts each kind and names nothing of the text.",
+    "Sanitising left out of a text block what a report does not print. It may be a link address, whose link text prints: one other than `https`, `mailto` or `#`, one that is no valid address, or a `mailto` one with a field other than `subject`, `body`, `cc` and `bcc`. It may be an image, whose alternative text prints in Markdown, an element such as a form, or an attribute such as `style`. The message counts each kind and names nothing of the text.",
     "Link to `https` addresses, send pictures as `image` or `svg` blocks, and leave the look to the design; or leave out of the text what does not print.",
     {
       example:
@@ -126,10 +135,10 @@ export const REQUEST_CODES = inArea(
       "The request, or the arguments of an MCP tool, do not match the schemas. `errors` lists every error with its path, its code and a hint.",
       "Fix each error at its path.",
     ),
-    "request-too-large": entry(
-      "critical",
+    "request-too-large": overLimit(
       "The request is over `limits.requestBytes`.",
-      "Send less data, or ask the operator to raise `limits.requestBytes`.",
+      ["Send less data"],
+      "limits.requestBytes",
       { see: "concepts/limits.md#the-size-of-a-request", status: 413 },
     ),
     "request-media-type": entry(
@@ -150,13 +159,13 @@ export const REQUEST_CODES = inArea(
     "report-too-large": entry(
       "critical",
       "The report is over a limit of its print budget, such as its pages or the cells it prints. `budget` names the setting, its limit and what was counted.",
-      "Print less, such as fewer rows, or ask the operator to raise the setting `budget` names.",
+      "Print less, such as fewer rows with a table's `limit`, split the report, or ask the operator to raise the setting `budget` names.",
       { see: "concepts/limits.md#a-report-over-its-budget" },
     ),
-    "job-timeout": entry(
-      "critical",
+    "job-timeout": overLimit(
       "The render took longer than its time limit. The message names the step that was running.",
-      "Render a smaller report, or ask the operator to raise limits.jobTimeoutMs.",
+      ["Render a smaller report"],
+      "limits.jobTimeoutMs",
       { see: "concepts/index.md#the-time-limit-of-a-render" },
     ),
     "locale-invalid": entry(
@@ -197,16 +206,16 @@ export const DATA_CODES = inArea(
       "Send less data or aggregate it before, or ask the operator to raise limits.data.bytes, or limits.data.totalBytes for all data sets of a request.",
       { see: "concepts/data.md#limits" },
     ),
-    "data-too-many-rows": entry(
-      "critical",
+    "data-too-many-rows": overLimit(
       "A data set has more rows than its limit.",
-      "Send fewer rows or aggregate them before, or ask the operator to raise limits.data.rows.",
+      ["Send fewer rows", "aggregate them before"],
+      "limits.data.rows",
       { see: "concepts/data.md#limits" },
     ),
-    "data-too-many-columns": entry(
-      "critical",
+    "data-too-many-columns": overLimit(
       "A data set has more columns than its limit.",
-      "Send only the columns the report shows, or ask the operator to raise limits.data.columns.",
+      ["Send only the columns the report shows"],
+      "limits.data.columns",
       { see: "concepts/data.md#limits" },
     ),
     "data-too-many-cells": entry(

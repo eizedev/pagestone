@@ -44,9 +44,12 @@ const CONFIG = Object.freeze({
 const ECHARTS_ID = /^zr\d+-([A-Za-z0-9-]+)$/;
 const REFERENCE = /^url\(#zr\d+-([A-Za-z0-9-]+)\)$/;
 const COLOUR = /^(?:none|#[0-9a-f]{3,8}|rgba?\(\s*[\d.]+%?(?:\s*,\s*[\d.]+%?){2,3}\s*\))$/i;
-/** The font declarations ECharts writes into `style`, and nothing else. */
+/**
+ * The font declarations ECharts writes into `style`, and nothing else. A font name has the
+ * characters of FONT_NAME_PATTERN (tokens/values.ts).
+ */
 const DECLARATION =
-  /^(?:font-size:\d+(?:\.\d+)?px|font-family:[A-Za-z0-9 ,'_-]+|font-weight:(?:normal|bold|\d{1,4})|font-style:(?:normal|italic))$/;
+  /^(?:font-size:\d+(?:\.\d+)?px|font-family:[\p{L}\p{M}\p{N} ,'_.-]+|font-weight:(?:normal|bold|\d{1,4})|font-style:(?:normal|italic))$/u;
 /**
  * Numbers, path commands and transforms: no quotes, colons, semicolons, angle brackets or `#`, so
  * no reference to anything; `url(` only where `checked` rewrites it.

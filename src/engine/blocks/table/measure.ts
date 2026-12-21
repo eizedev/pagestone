@@ -39,7 +39,12 @@ function figures(text: string, style: CellStyle): number {
 export interface ColumnNeed {
   readonly least: number;
   readonly most: number;
+  /** What its longest text that may not wrap needs, a number or a date; 0 in a column of text. */
+  readonly whole: number;
 }
+
+/** What a column without any text needs. */
+export const NO_NEED: ColumnNeed = Object.freeze({ least: 0, most: 0, whole: 0 });
 
 /** A text of a column, how it prints, and whether it may wrap between its words. */
 export interface MeasuredText extends CellStyle {
@@ -55,20 +60,20 @@ export interface MeasuredText extends CellStyle {
 /** What one text needs: on one line, and its longest piece when it may wrap. */
 export function textNeed({ text, wraps, ...style }: MeasuredText): ColumnNeed {
   const most = figures(text, style);
-  if (!wraps) return { least: most, most };
+  if (!wraps) return { least: most, most, whole: most };
   // a loop, not a spread into Math.max: a cell may hold more words than a call takes arguments
   let least = 0;
   for (const word of text.split(/\s+|(?<=-)/u)) least = Math.max(least, figures(word, style));
-  return { least, most };
+  return { least, most, whole: 0 };
 }
 
 /** What a column needs for all of these: the most of each. */
 export const widestNeed = (needs: Iterable<ColumnNeed>): ColumnNeed => {
-  let least = 0;
-  let most = 0;
+  let { least, most, whole } = NO_NEED;
   for (const need of needs) {
     least = Math.max(least, need.least);
     most = Math.max(most, need.most);
+    whole = Math.max(whole, need.whole);
   }
-  return { least, most };
+  return { least, most, whole };
 };

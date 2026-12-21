@@ -36,21 +36,21 @@ function columnsOf(
     for (const row of shown.rows) {
       const cell = row[index] ?? null;
       if (cell !== null && typeof cell !== "number") numeric = false;
-      // measured as the cell prints, formatted, until the column is as wide as a column gets
-      if (!widest(width)) width = widestNeed([width, cellNeed(cell, format)]);
+      // measured as the cell prints, formatted; text only until the column is as wide as a column gets
+      if (!isText(cell) || !widest(width)) width = widestNeed([width, cellNeed(cell, format)]);
     }
     return { label, format, numeric, width };
   });
 }
 
-/**
- * What a cell needs as it prints: a number in tabular figures, and a number, a date or a boolean
- * on one line. Text may wrap between its words.
- */
+/** Whether a cell is plain text, `true` and `false` included: it may wrap between its words. */
+const isText = (cell: Cell) => typeof cell === "string" || typeof cell === "boolean";
+
+/** What a cell needs as it prints: a number in tabular figures, and a number or a date on one line. */
 function cellNeed(cell: Cell, format: ColumnFormat): ColumnNeed {
   const text = format.cell(cell);
   const tabular = typeof cell === "number";
-  return textNeed({ text, bold: false, tabular, wraps: typeof cell === "string" });
+  return textNeed({ text, bold: false, tabular, wraps: isText(cell) });
 }
 
 /** The header row, the same in every chunk. */

@@ -250,6 +250,8 @@ export { bundledVersions, packageVersion, type BundledVersions } from "./version
 // HTML with every value escaped, for the pages the server writes itself
 export { markup, type Html } from "./html/html.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
+// what to do about a limit, in one wording on every interface, for whoever reads it
+export { limitHint, type HintReader, type LimitAdvice } from "./settings/raise.ts";
 // every code with its level, meaning and what to do: the reference page, explain and the links
 export {
   CODE_AREAS,

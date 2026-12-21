@@ -6,7 +6,7 @@
 import { formatter, type Formatter, type Grid, type GridCell } from "pivotkit-core";
 import { markup, type Html } from "../../html/html.ts";
 import type { ResolvedLocale } from "../../locale/resolve.ts";
-import { textNeed, widestNeed, type ColumnNeed } from "../table/measure.ts";
+import { NO_NEED, textNeed, widestNeed, type ColumnNeed } from "../table/measure.ts";
 import { widest, type PrintedTable } from "../table/print.ts";
 
 const DATE_FORMATS: readonly string[] = ["date", "datetime", "time"];
@@ -136,13 +136,10 @@ function rowHtml(row: Row, first: boolean): Html {
  * headers' figures.
  */
 function widths(grid: Grid, rows: readonly Row[]): ColumnNeed[] {
-  const needs: ColumnNeed[] = Array.from({ length: grid.columnCount }, () => ({
-    least: 0,
-    most: 0,
-  }));
+  const needs: ColumnNeed[] = Array.from({ length: grid.columnCount }, () => NO_NEED);
   const measure = (c: number, text: string, bold: boolean, numeric: boolean) => {
-    const before = needs[c] ?? { least: 0, most: 0 };
-    if (widest(before)) return;
+    const before = needs[c] ?? NO_NEED;
+    if (!numeric && widest(before)) return;
     const need = textNeed({ text, bold, tabular: numeric, wraps: !numeric });
     needs[c] = widestNeed([before, need]);
   };

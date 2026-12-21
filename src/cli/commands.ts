@@ -7,17 +7,19 @@ import {
   checkRender,
   chromiumOptionsOf,
   createChromiumEngine,
+  type FailOn,
   failOnOf,
-  renderPdf,
+  type LimitAdvice,
+  limitHint,
   parseRequest,
+  type Picture,
   readBrandingLogo,
   renderOptionsOf,
-  validateOptionsOf,
-  type FailOn,
-  type Picture,
+  renderPdf,
   type RenderRequest,
   type RenderWarning,
   type Settings,
+  validateOptionsOf,
 } from "../engine/index.ts";
 import {
   openRoot,
@@ -45,16 +47,21 @@ export interface Io {
 /** "Standard input" for "-", else the path as it was given: how messages name the request. */
 const shownAs = (request: string) => (request === "-" ? "Standard input" : request);
 
-/** What to do about a file over the limit of `setting`: the hint of its file-too-large. */
-const raise = (setting: string) => `Send less, or ask the operator to raise ${setting}.`;
+/** What to do about a file over `limit`, the value of `setting`: the hint of its file-too-large. */
+const raise = (setting: LimitAdvice["setting"], limit: number) =>
+  limitHint({ ways: ["Send less"], setting }, limit, "operator");
 
-/** The bytes `read` gives, or its file-too-large with the setting to raise as its hint. */
-async function within<T>(read: Promise<T>, setting: string): Promise<T> {
+/** The bytes `read` gives within `limit`, or its file-too-large with the setting as its hint. */
+async function within<T>(
+  read: Promise<T>,
+  setting: LimitAdvice["setting"],
+  limit: number,
+): Promise<T> {
   try {
     return await read;
   } catch (error) {
     if (!(error instanceof CliError) || error.problem.code !== "file-too-large") throw error;
-    throw fileError("file-too-large", error.problem.message, raise(setting));
+    throw fileError("file-too-large", error.problem.message, raise(setting, limit));
   }
 }
 
@@ -66,6 +73,7 @@ async function readRequest(request: string, io: Io, settings: Settings): Promise
       ? readLimited(io.stdin, limit, shownAs(request))
       : readGivenFile(request, limit),
     "limits.requestBytes",
+    limit,
   );
   const parsed = parseRequest(bytes, validateOptionsOf(settings));
   if ("request" in parsed) return parsed.request;
@@ -143,13 +151,14 @@ async function readData(
   const { dataLimits, requestDataLimits } = settings;
   let total = 0;
   for (const [set, file] of files) {
-    const content = await within(readUnderRoot(root, file, dataLimits.bytes), "limits.data.bytes");
+    const { bytes } = dataLimits;
+    const content = await within(readUnderRoot(root, file, bytes), "limits.data.bytes", bytes);
     total += content.byteLength;
     if (total > requestDataLimits.bytes) {
       throw fileError(
         "file-too-large",
         `The data files have more than ${String(requestDataLimits.bytes)} bytes together, the limit.`,
-        raise("limits.data.totalBytes"),
+        raise("limits.data.totalBytes", requestDataLimits.bytes),
       );
     }
     contents.set(set, content);

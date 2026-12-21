@@ -72,6 +72,8 @@ makes. Any other address is dropped:
 
 - In HTML, and in Markdown for `http` or a relative path, the link keeps its text and loses its
   address. The block warns that it left a link address out.
+- The same goes for an address that is not valid, and for a `mailto` link with a field other than
+  `subject`, `body`, `cc` and `bcc`: some mail programs attach a file for `attach`.
 - In Markdown, a link to `javascript:`, `vbscript:`, `file:` or `data:` is no link at all: its source
   is printed as written.
 

@@ -4,11 +4,12 @@
 // loads nothing but `data:` URLs, whatever this lets through.
 //
 // DOMPurify runs on a jsdom window (../purifier.ts). It is used string in,
-// string out, with one frozen configuration and one hook (the engine's ids), and no IN_PLACE,
+// string out, with one frozen configuration and one hook (the engine's ids and link targets), and no IN_PLACE,
 // RETURN_DOM or custom elements.
 import type { Config } from "dompurify";
 import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
+import { printedTarget } from "../pdf/mailto.ts";
 import { createPurifier } from "../purifier.ts";
 import { droppedOf, type Dropped } from "./dropped.ts";
 import { TextLimitError, utf8Bytes, type TextLimits } from "./limits.ts";
@@ -59,8 +60,10 @@ const CONFIG: Readonly<Config> = Object.freeze({
 // one instance for every call
 const purifier = createPurifier();
 purifier.addHook("uponSanitizeAttribute", (_node, event) => {
-  if (event.attrName === "id" && event.attrValue.startsWith(ENGINE_ID_PREFIX))
-    event.keepAttr = false;
+  const { attrName, attrValue } = event;
+  if (attrName === "id" && attrValue.startsWith(ENGINE_ID_PREFIX)) event.keepAttr = false;
+  // a target the print page would drop goes here, where the warning text-content-dropped counts it
+  if (attrName === "href" && !printedTarget(attrValue)) event.keepAttr = false;
 });
 
 /** The limits the sanitiser checks. */

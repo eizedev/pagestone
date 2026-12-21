@@ -14,7 +14,7 @@ import { randomBytes } from "node:crypto";
 import { JobTimeoutError, type Branding, type JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
 import { HttpProblem, problemOfError, type Problem } from "../problem.ts";
-import { TIMEOUT_HINTS } from "../timeouts.ts";
+import { timeoutHint } from "../timeouts.ts";
 import {
   JobCancelled,
   notFound,
@@ -387,5 +387,6 @@ export class Jobs {
 /** The problem of a failed job; one past its time limit names the job's own, jobs.timeoutMs. */
 function failure(error: unknown, branding: Branding): Problem {
   const problem = problemOfError(error, branding);
-  return error instanceof JobTimeoutError ? { ...problem, hint: TIMEOUT_HINTS.job } : problem;
+  if (!(error instanceof JobTimeoutError)) return problem;
+  return { ...problem, hint: timeoutHint("job", error.limit) };
 }
