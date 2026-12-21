@@ -7,7 +7,7 @@ description: Try Pagestone and get a first PDF - with Docker, on an older host s
 
 ## Try it { #try-it }
 
-Pick what you have, copy the lines, and open the PDF. The files go into a new folder, `pagestone-try`.
+Pick what you have, copy the lines, and see a PDF. The files go into a new folder, `pagestone-try`.
 
 === "Docker"
 
@@ -23,16 +23,9 @@ Pick what you have, copy the lines, and open the PDF. The files go into a new fo
       ghcr.io/eizedev/pagestone:0.1
     ```
 
-    Once it says `ready`, print an example in a second terminal:
-
-    ```bash
-    mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
-    curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
-      http://127.0.0.1:8080/v1/render -o sla.pdf
-    ```
-
-    Open `sla.pdf`: a report with a cover, key figures, a chart and tables. Ctrl+C stops the server.
+    Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts,
+    a table and a design, printed by your server. The page also shows how to print your own. Ctrl+C
+    stops the server.
 
     The first file lets the print browser use its whole sandbox. If Docker answers "seccomp is not
     enabled in your kernel", or the server stops with `browser-sandbox`, use the commands for an
@@ -67,20 +60,13 @@ Pick what you have, copy the lines, and open the PDF. The files go into a new fo
     mkdir -p pagestone-try && cd pagestone-try
     curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/compose.yaml
     curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
     export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1 PAGESTONE_REPORTS=.
     docker compose pull
     docker compose up --detach --wait --wait-timeout 120
     ```
 
-    Print the example:
-
-    ```bash
-    curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
-      http://127.0.0.1:8080/v1/render -o sla.pdf
-    ```
-
-    Open `sla.pdf`: a report with a cover, key figures, a chart and tables. `docker compose down`
+    Then open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts, a table and a
+    design, printed by your server. The page also shows how to print your own. `docker compose down`
     stops the server.
 
 === "npm"
@@ -90,12 +76,13 @@ Pick what you have, copy the lines, and open the PDF. The files go into a new fo
     ```bash
     npm install --global pagestone
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
-    pagestone render sla.json -o sla.pdf
+    pagestone example
+    pagestone render showcase.json --data energy=showcase.csv --output showcase.pdf
     ```
 
     The first render asks whether to download the print browser ([its size](#what-it-takes-on-disk)).
-    Then open `sla.pdf`: a report with a cover, key figures, a chart and tables.
+    Then open `showcase.pdf`: key figures, charts, a table and a design. The
+    [examples](examples.md#showcase) page says how to put your own data and words in its two files.
 
     If it stops with `browser-sandbox`, as on Ubuntu 23.10 and later, or with `browser-launch`, as
     where Linux lacks a library, [the quick start](quick-start.md#install) says what to do.
