@@ -54,6 +54,11 @@ test("every page of the site is in exactly one llms.txt section", () => {
       `${page} matches ${hits.join(", ") || "no section"} in zensical.toml`,
     );
   }
+  for (const { pattern, re } of patterns)
+    assert.ok(
+      all.some((page) => re.test(page)),
+      `${pattern} in zensical.toml matches no page`,
+    );
 });
 
 test("every page has a summary in llms.txt, and the decision records are its optional part", () => {

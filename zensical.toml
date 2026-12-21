@@ -72,9 +72,11 @@ pymdownx.inlinehilite = {}
 pymdownx.snippets = { base_path = ["."], check_paths = true }
 
 # llms.txt and llms-full.txt, so agents can read the docs: built from the pages on every build, with a
-# Markdown file next to each page. Every page belongs to exactly one section below, else it is missing
-# from both files, with a summary of one line (test/repository/docs-site.test.ts). The container image builds them too, with
-# relative links (docker/Dockerfile).
+# Markdown file next to each page. A page that no section below names is missing from both files, so
+# every page belongs to exactly one section (test/repository/docs-site.test.ts). Each page except the
+# decision records has a summary of one line there, shorter than the description in its front matter,
+# which the plugin does not read. The container image builds the files too, with relative links
+# (docker/Dockerfile).
 [project.plugins.llmstxt]
 full_output = "llms-full.txt"
 markdown_description = """

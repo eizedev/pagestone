@@ -55,6 +55,7 @@ show only that it failed.
 ### Check it by hand { #check }
 
 The server answers JSON-RPC messages, one per line, so a shell can check it without an AI client.
+Without a global install, write `npx -y pagestone@0.1` in place of `pagestone`.
 This lists the tools:
 
 ```bash
@@ -77,7 +78,8 @@ a call, here with `jq`:
 ```
 
 The answer names the new PDF in `reports`, or the [error](#results-and-errors). `sleep` keeps the
-input open while the render runs, since the server ends when its input does.
+input open while the render runs: the server ends with its input, and a render that still runs then
+gives no answer and no PDF, with exit code 0. If the command prints nothing, raise the 20 seconds.
 
 ### What differs from HTTP
 

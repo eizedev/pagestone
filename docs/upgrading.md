@@ -28,8 +28,9 @@ each release.
 Install the version you had before. Nothing needs converting back: the server keeps only its jobs,
 and [their files](reference/rest-api.md#jobs) end with every restart, also with this one.
 
-1. Take settings out of the configuration that only the newer version has. The older one refuses a
-   setting it does not know with `settings-invalid`, names it, and does not start.
+1. Take out what only the newer version knows. The older one does not start on a setting it does not
+   know: it fails with `settings-invalid` and names it. It also refuses requests and templates that
+   use newer blocks or fields.
 2. Install the older version, here `0.1.0`:
 
     - **npm, installed globally.** The second command downloads the older version's print browser
@@ -42,26 +43,52 @@ and [their files](reference/rest-api.md#jobs) end with every restart, also with 
 
     - **npm as a service:** the commands of [its update](getting-started/service.md#update), with
       `pagestone@0.1.0` in place of `pagestone@latest`.
-    - **The container image:** in the clone the [container page](getting-started/container.md)
-      makes, take the release's files, name the image by its version, and start it with the
-      settings and Compose files you use. It brings its own browser. The page also says how to
-      check the image's signature:
+    - **MCP through `npx`:** write `pagestone@0.1.0` in place of `pagestone@0.1` in the
+      [client's configuration](reference/mcp.md#over-stdio), and install that version's browser:
 
         ```bash
-        git fetch --depth 1 origin tag v0.1.0
-        git checkout v0.1.0
-        export PAGESTONE_REPORTS=../examples
-        export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1.0
-        docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
+        npx -y pagestone@0.1.0 install-browser
         ```
 
-        A tag with a full version never moves. To go back to a weekly rebuild instead, name it as
-        `<version>-r<n>`, or by its digest: `docker image ls --digests` lists the images still on
-        the host.
+    - **The container image:** [below](#container-way-back).
 
-3. Keep that version until the fault is fixed: `latest` and the tag of the minor version, `0.1`,
-   name the newer one again. Then report the fault as an
-   [issue](https://github.com/eizedev/pagestone/issues).
+3. Restart what still runs the newer version: the server, and the AI client that started
+   `pagestone mcp`.
+4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.1`, name the
+   newer one again. Then report the fault as an [issue](https://github.com/eizedev/pagestone/issues).
+
+### The container image { #container-way-back }
+
+Each image brings its own browser. Choose the image by what the update was:
+
+| The update was | Go back to |
+| --- | --- |
+| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.1.0-r2` after a bad `0.1.0-r3`; before `r1`, the release itself, `0.1.0` |
+| a new release | the last rebuild of the version before; `<version>` alone is the image as first released, without Debian's later fixes |
+
+These tags never move. The [package page](https://github.com/eizedev/pagestone/pkgs/container/pagestone)
+lists them, and `docker image ls --digests` the images still on the host. In the clone the
+[container page](getting-started/container.md) makes, name the image and start it. After a new
+release, first take the files of the version before:
+
+```bash
+git fetch --depth 1 origin tag v0.1.0
+git checkout v0.1.0
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1.0-r2
+docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
+```
+
+Give every Compose file you started the server with, in the same order, and the same variables.
+Without your own file, the server loses what it sets, such as sign-in. A host
+[without user namespaces](getting-started/host.md#a-host-without-user-namespaces) needs its second
+file:
+
+```bash
+docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach --wait --wait-timeout 120
+```
+
+To check the signature first, use the container page's commands with the older tag, such as
+`0.1.0-r2`, in place of `0.1`.
 
 ## Releases
 
