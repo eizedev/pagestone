@@ -1,5 +1,5 @@
 // The packages inside Mermaid's browser build, mermaid.min.js, with their versions: the licences
-// (mermaid-licences.ts) and the SBOM (mermaid-sbom.ts) the build writes beside it list them.
+// (mermaid-licences.ts) and the manifests (mermaid-manifests.ts) the build writes beside it list them.
 //
 // The source map of that file (mermaid.min.js.map) names every source it was built from by its path
 // in Mermaid's pnpm store, such as node_modules/.pnpm/elkjs@0.12.0/node_modules/elkjs/... For the
@@ -103,22 +103,23 @@ function uriPackages(map: string, { sources, sourcesContent = [] }: SourceMap): 
   });
 }
 
-/** The packages roughjs's build holds: its dependencies, as npm installed them beside it. */
+/** The packages roughjs's build holds: its dependencies, as npm installed them for it. */
 function roughPackages(nodeModules: string, version: string): Bundled[] {
-  const manifest = (name: string) =>
-    readJson(join(nodeModules, name, "package.json")) as Bundled & {
-      dependencies?: Record<string, string>;
-    };
-  const rough = manifest("roughjs");
+  const manifest = (dir: string) =>
+    readJson(join(dir, "package.json")) as Bundled & { dependencies?: Record<string, string> };
+  const dir = join(nodeModules, "roughjs");
+  const rough = manifest(dir);
   if (rough.version !== version)
     throw new Error(
       `Mermaid's build holds roughjs ${version}, installed is ${rough.version}: install the ` +
         `release Mermaid was built with, whose dependencies its build holds ${HEADER}.`,
     );
-  return Object.keys(rough.dependencies ?? {}).map((name) => ({
-    name,
-    version: manifest(name).version,
-  }));
+  return Object.keys(rough.dependencies ?? {}).map((name) => {
+    // npm nests a copy below roughjs where another package needs a different version
+    const nested = join(dir, "node_modules", name);
+    const { version } = manifest(existsSync(nested) ? nested : join(nodeModules, name));
+    return { name, version };
+  });
 }
 
 /** The kinds of parser chunks, each file name without its hash (info-5BNCTR6C.mjs is info). */

@@ -8,8 +8,8 @@ import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CARRIED } from "../../scripts/build.ts";
 import { MERMAID_LICENCES, mermaidLicences } from "../../scripts/mermaid-licences.ts";
+import { bundledManifests } from "../../scripts/mermaid-manifests.ts";
 import { bundledPackages } from "../../scripts/mermaid-packages.ts";
-import { MERMAID_SBOM, mermaidSbom } from "../../scripts/mermaid-sbom.ts";
 
 const nodeModules = fileURLToPath(new URL("../../node_modules/", import.meta.url));
 
@@ -205,17 +205,27 @@ test("roughjs brings the packages its build holds, in the versions installed wit
   assert.throws(() => bundledPackages(other), /holds roughjs 1\.0\.1, installed is 1\.0\.0/);
 });
 
-test("the package carries an SBOM of every package inside Mermaid's build", () => {
-  assert.ok(CARRIED.includes(MERMAID_SBOM));
-  const sbom = JSON.parse(mermaidSbom(nodeModules)) as {
-    components: { name: string; version: string; purl: string }[];
-  };
+test("the package carries a manifest of every package inside Mermaid's build, each version apart", () => {
+  const manifests = bundledManifests(nodeModules);
   assert.deepEqual(
-    sbom.components.map(({ name, version }) => ({ name, version })),
+    [...manifests.values()].map((m) => {
+      const { name, version, license } = m as { name: string; version: string; license: string };
+      assert.ok(license, `${name} names its licence`);
+      return { name, version };
+    }),
     bundledPackages(nodeModules),
   );
-  const scoped = sbom.components.find(({ name }) => name === "@braintree/sanitize-url");
-  assert.match(scoped?.purl ?? "", /^pkg:npm\/%40braintree\/sanitize-url@\d/);
+  for (const path of manifests.keys()) assert.ok(CARRIED.includes(path), path);
+});
+
+test("a copy nested below roughjs is the one its build holds", (t) => {
+  const rough = { name: "roughjs", version: "1.0.0", dependencies: { a: "^0.1.0" } };
+  const dir = fixture(t, [store("roughjs", "1.0.0")], {
+    "roughjs/package.json": JSON.stringify(rough),
+    "roughjs/node_modules/a/package.json": manifest("a", "0.1.3", "MIT"),
+    "a/package.json": manifest("a", "2.0.0", "MIT"),
+  });
+  assert.deepEqual(bundledPackages(dir)[0], { name: "a", version: "0.1.3" });
 });
 
 test("a package only the build holds takes its stored licence text", (t) => {

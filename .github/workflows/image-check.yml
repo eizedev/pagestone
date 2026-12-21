@@ -330,10 +330,10 @@ jobs:
       - name: Image size
         run: node scripts/growth.ts image
       - name: The scan sees the libraries the package carries
-        # Grype finds packages with Syft's catalogers; a minified build is found only by the manifest
-        # the build writes beside it (scripts/build.ts), so Syft must list each at its version. The
-        # packages inside Mermaid's build are found by the SBOM beside it (scripts/mermaid-sbom.ts),
-        # which Syft's default catalogers read, as BuildKit's SBOM and Grype do
+        # Grype finds packages with Syft's catalogers; a minified build is found only by the manifests
+        # the build writes beside it, its own (scripts/build.ts) and one for each package inside
+        # Mermaid's (scripts/mermaid-manifests.ts), so Syft must list each at its version. It runs
+        # with its default settings, as Grype does
         env:
           SYFT_VERSION: 1.58.0
           SYFT_SHA256_AMD64: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
@@ -360,13 +360,15 @@ jobs:
             test "$found" -ge 1 || { echo "::error::The SBOM lacks $library $version in dist/vendor"; exit 1; }
             echo "The SBOM lists $library $version"
           done
-          # the weekly rebuild checks the latest release, which may be older than this SBOM
-          test -e scripts/mermaid-sbom.ts || exit 0
-          docker run --rm --pull never --network none --entrypoint cat pagestone \
-            /opt/pagestone/dist/vendor/mermaid/bundled.cdx.json > "$RUNNER_TEMP/bundled.cdx.json"
-          jq --raw-output '.components[] | "\(.name) \(.version)"' "$RUNNER_TEMP/bundled.cdx.json" | sort > "$RUNNER_TEMP/bundled.txt"
-          jq --raw-output '.artifacts[] | "\(.name) \(.version)"' "$RUNNER_TEMP/sbom.json" | sort --unique > "$RUNNER_TEMP/listed.txt"
+          # the weekly rebuild checks the latest release, which may be older than these manifests
+          test -e scripts/mermaid-manifests.ts || exit 0
+          node --input-type=module -e '
+            import { bundledPackages } from "./scripts/mermaid-packages.ts";
+            for (const { name, version } of bundledPackages("node_modules")) console.log(name, version);
+          ' | sort > "$RUNNER_TEMP/bundled.txt"
           test -s "$RUNNER_TEMP/bundled.txt"
+          jq --raw-output '.artifacts[] | select(any(.locations[]; .path | contains("/dist/vendor/mermaid/bundled/")))
+            | "\(.name) \(.version)"' "$RUNNER_TEMP/sbom.json" | sort --unique > "$RUNNER_TEMP/listed.txt"
           missing="$(comm -23 "$RUNNER_TEMP/bundled.txt" "$RUNNER_TEMP/listed.txt")"
           test -z "$missing" || { echo "::error::The SBOM lacks packages inside Mermaid's build: $missing"; exit 1; }
           echo "The SBOM lists the $(wc -l < "$RUNNER_TEMP/bundled.txt") packages inside Mermaid's build"

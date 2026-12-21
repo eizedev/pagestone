@@ -57,7 +57,8 @@ interface Installed {
 }
 
 /** What the file lists for one package: its line, a statement its licence asks for, its text. */
-interface Entry {
+interface Entry extends Bundled {
+  licence: string;
   line: string;
   statement?: string;
   text: string;
@@ -136,7 +137,7 @@ function describe(p: Bundled, licence: string, source: string, note: string): Om
   const used = chosen ? `, used under ${chosen.licence}` : "";
   const line = `${p.name} ${p.version}, ${licence || "licence: see its text below"}${used}${note}, source: ${source}`;
   const statement = chosen?.statement?.(p);
-  return statement ? { line, statement } : { line };
+  return { ...p, licence, line, ...(statement && { statement }) };
 }
 
 /** The release line of a version: its major, or major and minor below 1.0. */
@@ -164,7 +165,9 @@ function fromInstalled(p: Bundled, copies: Installed[]): Entry | undefined {
     .map((file) => `--- ${file} ---\n\n${readFileSync(join(copy.dir, file), "utf8").trim()}`)
     .join("\n\n");
   const note = copy.version === p.version ? "" : ` (licence text of ${copy.version})`;
-  return { ...describe(p, copy.licence, copy.source, note), text };
+  // khroma's manifest names no licence, its licence file does
+  const licence = copy.licence || (text.includes("The MIT License (MIT)") ? "MIT" : "");
+  return { ...describe(p, licence, copy.source, note), text };
 }
 
 /**
@@ -200,32 +203,42 @@ function keptComments(nodeModules: string): string {
 }
 
 /**
- * The text of MERMAID_LICENCES for the Mermaid installed in `nodeModules`. A package without a
- * licence text stops the build: the package would carry its code without its licence.
+ * The entry of each package in the Mermaid installed in `nodeModules`. A package without a licence
+ * text stops the build: the package would carry its code without its licence.
  */
-export function mermaidLicences(nodeModules: string): string {
-  const { version } = readJson(join(nodeModules, "mermaid/package.json")) as Bundled;
+export function mermaidEntries(nodeModules: string): Entry[] {
   const copies = installedCopies(nodeModules);
-  const texts = new Map<string, Entry[]>();
-  for (const p of bundledPackages(nodeModules)) {
+  return bundledPackages(nodeModules).map((p) => {
     const entry = fromInstalled(p, copies.get(p.name) ?? []) ?? fromStored(p);
     if (!entry)
       throw new Error(
         `Mermaid's build holds ${p.name} ${p.version}, and no copy of that release line is ` +
           `installed: store its licence text in scripts/mermaid-licences/ ${HEADER}.`,
       );
+    return entry;
+  });
+}
+
+/**
+ * The text of MERMAID_LICENCES for the Mermaid installed in `nodeModules`.
+ */
+export function mermaidLicences(nodeModules: string): string {
+  const { version } = readJson(join(nodeModules, "mermaid/package.json")) as Bundled;
+  const texts = new Map<string, Entry[]>();
+  for (const entry of mermaidEntries(nodeModules))
     texts.set(entry.text, [...(texts.get(entry.text) ?? []), entry]);
-  }
   const parts = [
     "Licences of the packages in Mermaid's browser build",
     "",
     `mermaid.min.js beside this file is the browser build of Mermaid ${version}. It holds code of`,
-    "the packages below and of the libraries named in the licence comments at the end. Mermaid's own licence and notices are LICENSE and",
-    "THIRD_PARTY_NOTICES beside this file. Each package below names its licence and the address of",
-    "its source; where it offers a choice, the licence Pagestone uses. Where an entry names another",
-    "version for its licence text, the text comes from that version of the same release line. The",
-    "versions of the packages inside Mermaid's parser are those of the installed parser release that",
-    "Mermaid requires, whose chunks match those the build names.",
+    "the packages below and of the libraries named in the licence comments at the end. Mermaid's own",
+    "licence and notices are LICENSE and THIRD_PARTY_NOTICES beside this file. Each package below",
+    "names its licence and the address of its source; where it offers a choice, the licence Pagestone",
+    "uses. Where an entry names another version for its licence text, the text comes from that version",
+    "of the same release line. The versions of the packages inside Mermaid's parser are those of the",
+    "installed parser release that Mermaid requires, whose chunks match those the build names. The",
+    "build of roughjs names no version of its dependencies: theirs are those npm installs for the",
+    "ranges roughjs names.",
     "",
   ];
   for (const [text, entries] of texts) {

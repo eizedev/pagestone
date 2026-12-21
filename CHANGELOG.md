@@ -10,15 +10,14 @@ All notable changes to Pagestone are listed here. The format follows
 ### Added
 
 - The SBOM of the container image lists the packages inside Mermaid's browser build, so scanners
-  see them too. The npm package carries the same list as
-  `dist/vendor/mermaid/bundled.cdx.json`, in the CycloneDX format.
+  see them too. The npm package carries a manifest for each of them.
 
 ### Changed
 
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
-- The npm package has keywords for npm's search, and the container image describes itself and links
-  its source and documentation on its package page on GitHub.
+- The npm package has keywords for npm's search, and the container image its description on its
+  package page on GitHub.
 
 ### Fixed
 
