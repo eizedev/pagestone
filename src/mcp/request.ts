@@ -2,6 +2,7 @@
 // limits.requestBytes as JSON in UTF-8, then the schemas. Its codes are those REST answers with
 // (request-too-large, request-invalid), so a model sees the same problem whichever way it came.
 import {
+  limitHint,
   validateOptionsOf,
   validateRequest,
   type RenderRequest,
@@ -21,7 +22,7 @@ export function checkRequest(request: unknown, settings: Settings): Outcome<Rend
       problem: {
         code: "request-too-large",
         detail: `The request has more than ${String(limit)} bytes as JSON, the limit.`,
-        hint: "Send less data, or ask the operator to raise limits.requestBytes.",
+        hint: limitHint({ ways: ["Send less data"], setting: "limits.requestBytes" }, limit),
       },
     };
   }

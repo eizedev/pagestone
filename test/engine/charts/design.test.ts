@@ -138,6 +138,22 @@ suite("chart contrast", () => {
   });
 });
 
+suite("chart fonts", () => {
+  test("takes every font name the design tokens take", async () => {
+    const [chart] = charts();
+    for (const name of [
+      "Univers Next Pro 2.0",
+      "\u00dcberschrift",
+      "\u30d2\u30e9\u30ae\u30ce\u89d2\u30b4",
+    ]) {
+      const design = { ...tokens, font: { ...tokens.font, family: { body: `"${name}", serif` } } };
+      const svg = await render(chart, { design });
+      // the SVG's profile keeps the name too: a refused style attribute would be missing
+      assert.ok(svg.includes(`font-family:'${name}', serif`), name);
+    }
+  });
+});
+
 suite("chart lengths", () => {
   test("reads every length a dimension token takes: rem, and a number with every digit", async () => {
     // a rem, and the kind of number a script computes; both were refused before

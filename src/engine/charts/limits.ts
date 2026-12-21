@@ -3,6 +3,7 @@
 // these limits are checked before ECharts sees anything. These are the defaults; the operator sets
 // them (limits.chart.*, settings/settings.ts), never a caller, and docs/concepts/charts.md says
 // what raising them costs. The range a value may have (check.ts) is no setting.
+import { atLimit, type LimitMet } from "../settings/raise.ts";
 import { tokenPath } from "../tokens/drawing.ts";
 
 /** The limits one chart is checked against. */
@@ -93,12 +94,29 @@ export class ChartError extends Error {
    * chart block puts the field and the row in front (blocks/chart-errors.ts). "" otherwise.
    */
   fault = "";
+  /** For a code of a limit: which one, for the problem's hint. */
+  met?: LimitMet;
 
   constructor(code: ChartErrorCode, message: string) {
     super(message);
     this.name = "ChartError";
     this.code = code;
   }
+}
+
+/** The limit each code of a limit stands for. */
+const LIMIT_OF: Readonly<Partial<Record<ChartErrorCode, keyof ChartLimits>>> = {
+  "chart-label-too-long": "labelLength",
+  "chart-too-many-series": "series",
+  "chart-too-many-categories": "categories",
+  "chart-too-many-values": "values",
+  "chart-output-too-large": "outputBytes",
+};
+
+/** `error` with the limit its code stands for, whose value is `limit`; any other error as it is. */
+export function overChart(error: ChartError, limit: number): ChartError {
+  const name = LIMIT_OF[error.code];
+  return name === undefined ? error : atLimit(error, { setting: `limits.chart.${name}`, limit });
 }
 
 /**

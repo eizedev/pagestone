@@ -66,8 +66,8 @@ and notes of a sequence diagram take the body size too. Some kinds of diagram ke
 sizes for parts of their text, such as the title of a quadrant chart. Parts the table does not name,
 such as the notes of a sequence diagram, keep Mermaid's own colours.
 
-A diagram refuses the same values as a chart: a colour with alpha, a font name with other
-characters than letters, digits, spaces, `_` and `-`, and a length beyond 1000 `px`
+A diagram refuses the same values as a chart: a colour with alpha, a list of font names over 200
+characters, and a length beyond 1000 `px`
 ([charts](charts.md#design)). One fails the request with `diagram-design` at the token, where a
 chart fails with `chart-design`. A check fails it as well, without drawing.
 

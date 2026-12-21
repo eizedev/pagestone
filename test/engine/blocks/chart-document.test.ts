@@ -219,6 +219,28 @@ suite("the print budget of charts", () => {
   });
 });
 
+suite("the page of a chart", () => {
+  const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
+
+  test("a page too narrow for a chart fails at the chart, and one just wide enough does not", async () => {
+    const mm = (value: number) => ({
+      $type: "dimension" as const,
+      $value: { value, unit: "mm" as const },
+    });
+    const page = (width: number) => ({
+      schemaVersion: 1 as const,
+      tokens: { page: { width: mm(width), margin: { inside: mm(20), outside: mm(20) } } },
+    });
+    // the text is 20 mm wide, 57 pt; a bar chart needs 64 pt for its height of 36 pt
+    await assert.rejects(renderDocument({ report: report([bar()]), tokens: page(60) }, context), {
+      code: "chart-option",
+      path: "/sections/0/blocks/0",
+    });
+    const html = await renderDocument({ report: report([bar()]), tokens: page(63) }, context);
+    assert.match(html, /<div class="ps-chart">/);
+  });
+});
+
 suite("the chart values of the print budget", () => {
   const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
 

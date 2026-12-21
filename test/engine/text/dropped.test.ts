@@ -79,6 +79,28 @@ suite("a text block that loses something", () => {
   });
 });
 
+suite("a link the print page would drop", () => {
+  test("counts as a dropped address, and one it prints does not", () => {
+    const html = (href: string) => messages("html", `<a href="${href}">x</a>`);
+    const lost = [
+      "mailto:a@example.com?attach=report.pdf",
+      "mailto:a@example.com?subject=x;attach=y",
+      "https://exa mple.com",
+      "https://[example",
+    ];
+    for (const href of lost) assert.deepEqual(html(href), dropped("1 link address"), href);
+    const printed = [
+      "mailto:a@example.com?subject=Report&amp;cc=b@example.com",
+      "https://b\u00fccher.example/\u00fc",
+      " https://example.com",
+      "#t\u00f6p",
+    ];
+    for (const href of printed) assert.deepEqual(html(href), [], href);
+    const source = "[a](mailto:a@example.com?attach=x) [b](https://example.com)";
+    assert.deepEqual(messages("markdown", source), dropped("1 link address"));
+  });
+});
+
 // what DOMPurify records as removed, and how each counts: text/dropped.ts relies on it
 suite("what counts as one", () => {
   const shapes: readonly (readonly [string, string])[] = [
