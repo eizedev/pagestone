@@ -1,6 +1,6 @@
 ---
 title: MCP tools
-description: The Pagestone MCP server - over stdio from the command line, or over Streamable HTTP on the REST server; its tools, their results and errors, the link to the PDF, sign-in from an MCP client, and the start page.
+description: The Pagestone MCP server - over stdio from the command line, or over Streamable HTTP on the REST server; its tools, their results and errors, a check by hand without a client, the link to the PDF, sign-in from an MCP client, and the start page.
 ---
 
 # MCP tools
@@ -35,8 +35,10 @@ A client starts it like this, here in the JSON of clients such as Claude Code; o
 the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
 the client does not show. The minor version after `pagestone@` takes that line's latest release,
 with its fixes, and never a new minor version unless you change it;
-[check the package](../getting-started/quick-start.md#verify) it installs. Prefer an absolute path for the folder. Settings go into `env` as
-[`PAGESTONE_` variables](configuration.md):
+[check the package](../getting-started/quick-start.md#verify) it installs. Settings go into `env` as
+[`PAGESTONE_` variables](configuration.md). Give the folder as an absolute path and make it first,
+here with `mkdir -p /home/me/reports`: without it the server stops at its start, and a client may
+show only that it failed.
 
 ```json
 {
@@ -49,6 +51,35 @@ with its fixes, and never a new minor version unless you change it;
   }
 }
 ```
+
+### Check it by hand { #check }
+
+The server answers JSON-RPC messages, one per line, so a shell can check it without an AI client.
+This lists the tools:
+
+```bash
+mkdir -p reports
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | pagestone mcp --output ./reports
+```
+
+It prints one line with the tools `validate_report`, `render_report` and `get_schema`. If the start
+fails, the reason is on standard error, such as `--output is not a folder`. To print a PDF too, wrap
+a request such as
+[the repository's example](https://github.com/eizedev/pagestone/blob/main/examples/invoice.json) in
+a call, here with `jq`:
+
+```bash
+{
+  jq -c '{jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: {name: "render_report", arguments: {request: .}}}' invoice.json
+  sleep 20
+} | pagestone mcp --output ./reports
+```
+
+The answer names the new PDF in `reports`, or the [error](#results-and-errors). `sleep` keeps the
+input open while the render runs, since the server ends when its input does.
+
+### What differs from HTTP
 
 Over stdio there are no jobs: a render runs while the call waits, within
 [`limits.jobTimeoutMs`](configuration.md), one at a time. The server's instructions say so, as a
