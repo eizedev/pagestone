@@ -33,8 +33,10 @@ prints the table pivotkit shows.
 Start the server with Docker:
 
 ```bash
+mkdir -p pagestone-try && cd pagestone-try
 curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
 docker run --rm -p 127.0.0.1:8080:8080 \
+  --cap-drop ALL --security-opt no-new-privileges \
   --security-opt seccomp=seccomp.json \
   -e PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
   ghcr.io/eizedev/pagestone:0.1
@@ -43,17 +45,18 @@ docker run --rm -p 127.0.0.1:8080:8080 \
 Once it says `ready`, print an example in a second terminal:
 
 ```bash
+mkdir -p pagestone-try && cd pagestone-try
 curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
 curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
   http://127.0.0.1:8080/v1/render -o sla.pdf
 ```
 
-Open `sla.pdf`: a report with a cover, key figures, a chart and tables. This server has no sign-in:
+Open `pagestone-try/sla.pdf`: a report with a cover, key figures, a chart and tables. This server has no sign-in:
 [who can reach it](https://pagestone.dev/getting-started/#try-it).
 
 Other ways to a first PDF:
 
-- [An older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas), where Docker answers "seccomp is not enabled in your kernel"
+- [An older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas), where Docker answers "seccomp is not enabled in your kernel" or the server stops with `browser-sandbox`
 - [Docker Compose](https://pagestone.dev/getting-started/#docker-compose), hardened as for real use
 - [npm](https://pagestone.dev/getting-started/#npm), with Node.js 24 from 24.15, or Node.js 26 or later: `npm install --global pagestone`
 - [Kubernetes](https://pagestone.dev/getting-started/kubernetes/), an untested example

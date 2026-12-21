@@ -89,7 +89,7 @@ docker compose --file docker/compose.yaml up --no-build --detach --wait --wait-t
 ```
 
 A host [without user namespaces](getting-started/host.md#a-host-without-user-namespaces) needs its
-second file. The last command there is:
+second file. There, the last command is:
 
 ```bash
 docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --no-build --detach --wait --wait-timeout 120

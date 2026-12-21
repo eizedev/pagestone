@@ -19,7 +19,7 @@ stop() {
   local id
   id=$(docker ps --quiet --filter ancestor=pagestone --filter publish=8080)
   test -z "$id" || docker stop "$id" > /dev/null
-  test ! -f compose.yaml || docker compose down
+  test ! -f pagestone-try/compose.yaml || docker compose --file pagestone-try/compose.yaml down
 }
 trap 'stop; rm -rf "$work"' EXIT
 
@@ -43,11 +43,10 @@ for block in docker-1 docker-2 docker-compose-1 docker-compose-2 older-host-or-n
   test -s "$block.sh" || fail "the block $block is missing"
 done
 
-# Runs a block that writes the PDF.
+# Runs a block that writes the PDF. Every way works in the folder pagestone-try, removed after it.
 print() {
-  rm -f ./*.pdf
   bash -euo pipefail "$1.sh" || fail "$1 failed"
-  head -c 5 ./*.pdf | grep -q '%PDF-' || fail "$1 wrote no PDF"
+  head -c 5 pagestone-try/sla.pdf | grep -q '%PDF-' || fail "$1 wrote no PDF"
 }
 
 echo "== Docker"
@@ -61,14 +60,14 @@ grep '"event":"ready"' server.log | grep -F '"sandbox":"namespaces+seccomp"' \
   || fail "the browser has not its whole sandbox"
 stop
 wait
+rm -r pagestone-try
 
 echo "== Docker Compose"
-# the image is the one built here, so there is nothing to pull
-sed '/^docker compose pull$/d' docker-compose-1.sh > compose-up.sh
-bash -euo pipefail compose-up.sh || fail "docker-compose-1 failed"
-print docker-compose-2
+# in one terminal, as a reader does; the image is the one built here, so there is nothing to pull
+sed '/^docker compose pull$/d' docker-compose-1.sh docker-compose-2.sh > compose.sh
+print compose
 stop
-rm compose.yaml
+rm -r pagestone-try
 
 # At the level full this profile gives browser-sandbox (image-check.yml), so a PDF shows the setuid
 # helper at work. A kernel without seccomp is measured, not tested.

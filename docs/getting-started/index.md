@@ -7,15 +7,17 @@ description: Try Pagestone and get a first PDF - with Docker, on an older host s
 
 ## Try it { #try-it }
 
-Pick what you have, copy the lines, and open the PDF.
+Pick what you have, copy the lines, and open the PDF. The files go into a new folder, `pagestone-try`.
 
 === "Docker"
 
-    With Docker, start the server:
+    **Docker.** Start the server:
 
     ```bash
+    mkdir -p pagestone-try && cd pagestone-try
     curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
     docker run --rm -p 127.0.0.1:8080:8080 \
+      --cap-drop ALL --security-opt no-new-privileges \
       --security-opt seccomp=seccomp.json \
       -e PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
       ghcr.io/eizedev/pagestone:0.1
@@ -24,6 +26,7 @@ Pick what you have, copy the lines, and open the PDF.
     Once it says `ready`, print an example in a second terminal:
 
     ```bash
+    mkdir -p pagestone-try && cd pagestone-try
     curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
     curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
       http://127.0.0.1:8080/v1/render -o sla.pdf
@@ -32,15 +35,16 @@ Pick what you have, copy the lines, and open the PDF.
     Open `sla.pdf`: a report with a cover, key figures, a chart and tables. Ctrl+C stops the server.
 
     The first file lets the print browser use its whole sandbox. If Docker answers "seccomp is not
-    enabled in your kernel", or the server stops with `browser-sandbox`, take the tab
-    [Older host or NAS](#older-host-or-nas).
+    enabled in your kernel", or the server stops with `browser-sandbox`, use the commands for an
+    [older host or NAS](#older-host-or-nas).
 
 === "Older host or NAS"
 
-    On an older host whose kernel has no user namespaces and no seccomp, such as a NAS with Linux
-    4.4, print an example with Docker, without a server and without a network:
+    **Older host or NAS.** Where the kernel has no user namespaces and no seccomp, such as on a NAS
+    with Linux 4.4, print an example with Docker, without a server and without a network:
 
     ```bash
+    mkdir -p pagestone-try && cd pagestone-try
     curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
     docker run --rm -i --network none \
       --cap-drop ALL --cap-add SYS_ADMIN --cap-add SYS_CHROOT \
@@ -57,9 +61,10 @@ Pick what you have, copy the lines, and open the PDF.
 
 === "Docker Compose"
 
-    With Docker Compose, start the server, hardened as for real use:
+    **Docker Compose.** Start the server, hardened as for real use:
 
     ```bash
+    mkdir -p pagestone-try && cd pagestone-try
     curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/compose.yaml
     curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
     curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
@@ -80,16 +85,20 @@ Pick what you have, copy the lines, and open the PDF.
 
 === "npm"
 
-    With npm and Node.js 24 from 24.15, or Node.js 26 or later, print without a server:
+    **npm.** With Node.js 24 from 24.15, or Node.js 26 or later, print without a server:
 
     ```bash
     npm install --global pagestone
+    mkdir -p pagestone-try && cd pagestone-try
     curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
     pagestone render sla.json -o sla.pdf
     ```
 
     The first render asks whether to download the print browser ([its size](#what-it-takes-on-disk)).
     Then open `sla.pdf`: a report with a cover, key figures, a chart and tables.
+
+    If it stops with `browser-sandbox`, as on Ubuntu 23.10 and later, or with `browser-launch`, as
+    where Linux lacks a library, [the quick start](quick-start.md#install) says what to do.
 
 Started with Docker or Docker Compose as above, the server has no sign-in. Programs and containers on
 the same host can reach it, and before Docker 28 also
