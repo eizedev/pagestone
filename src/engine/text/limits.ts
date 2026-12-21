@@ -2,7 +2,6 @@
 // block from taking the time or memory of the whole job. These are the defaults; the operator sets
 // them (limits.text.*, settings/settings.ts), never a caller, and docs/concepts/text.md says what
 // raising them costs.
-import { CODES } from "../codes/index.ts";
 
 /** The limits one text block is checked against. */
 export interface TextLimits {
@@ -86,9 +85,8 @@ const SAYS: Readonly<Record<TextLimitCode, (limit: number, counted?: number) => 
 
 /**
  * A text block over one of its limits. The job fails with it; nothing of the block is printed.
- * Its message says what was over which limit, in KiB for a size, and what to do: the action of
- * its code (codes/), which names the setting. The problem it becomes carries no hint of its own,
- * as a ReportTooLargeError's does not, so the action is part of the message. `path` points into
+ * Its message says what was over which limit, in KiB for a size; what to do is the hint of the
+ * problem it becomes (errors.ts). `path` points into
  * the block at its content, as a BlockError's does; renderDocument puts the block's place in the
  * report in front of it.
  */
@@ -99,7 +97,7 @@ export class TextLimitError extends Error {
 
   /** `counted` is what the check counted, where it knows it, such as the source's bytes. */
   constructor(code: TextLimitCode, limit: number, counted?: number) {
-    super(`${SAYS[code](limit, counted)} ${CODES[code].action}`);
+    super(SAYS[code](limit, counted));
     this.name = "TextLimitError";
     this.code = code;
     this.limit = limit;

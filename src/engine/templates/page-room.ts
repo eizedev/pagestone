@@ -41,7 +41,16 @@ export function pageRoom(tokens: TokenDocument | undefined, page: TemplatePage):
   return { height, row: (line + 2 * length("space.2")) * ROUNDING };
 }
 
-/** The width the blocks of a template's page print in, with the request's design (blocks/room.ts). */
-export function blockRoom(tokens: TokenDocument | undefined, page: TemplatePage): BlockRoom {
-  return roomOf(tokenValues(tokens).length, page);
+/**
+ * The width the blocks of a template's page print in, with the request's design (blocks/room.ts). A
+ * template that names no page may print on any: its room is a portrait page's, as a guess.
+ */
+export function blockRoom(
+  tokens: TokenDocument | undefined,
+  page: TemplatePage | undefined,
+): BlockRoom {
+  const { length } = tokenValues(tokens);
+  return page === undefined
+    ? { ...roomOf(length, "portrait"), guessed: true }
+    : roomOf(length, page);
 }

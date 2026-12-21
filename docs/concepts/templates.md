@@ -121,7 +121,9 @@ A template whose CSS prints each row of a table at least as high as the design's
 names its `page`: `portrait` for the design's page, `landscape` for the design's page turned. The
 rows of its tables then count towards the report's pages before printing
 ([limits](limits.md#the-print-budget)). Every built-in template names it. A template whose
-CSS makes rows lower must leave it out; its pages are then counted only while printing.
+CSS makes rows lower must leave it out; its pages are then counted only while printing. Without
+`page`, Pagestone does not know how wide the page is, so a table too wide for it does not warn with
+[`table-too-wide`](../reference/problems.md#table-too-wide).
 
 ## Your own templates
 

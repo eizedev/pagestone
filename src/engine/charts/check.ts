@@ -10,6 +10,7 @@ import {
   CHART_VALUE_MAX,
   CHART_VALUE_MIN,
   ChartError,
+  overChart,
   type ChartErrorCode,
   type ChartLimits,
 } from "./limits.ts";
@@ -68,7 +69,7 @@ function list(
 ): readonly unknown[] {
   if (!Array.isArray(value)) return shape(`${what} must be a list.`);
   if (value.length > most) {
-    throw partError(code, at, what, `has more than ${String(most)} entries.`);
+    throw overChart(partError(code, at, what, `has more than ${String(most)} entries.`), most);
   }
   return Array.from(value as unknown[]);
 }
@@ -96,11 +97,14 @@ const CONTROL = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g;
 function text(value: unknown, what: string, at: string, limits: ChartLimits): string {
   if (typeof value !== "string") return shape(`${what} must be text.`);
   const tooLong = () =>
-    partError(
-      "chart-label-too-long",
-      at,
-      what,
-      `is longer than ${String(limits.labelLength)} characters.`,
+    overChart(
+      partError(
+        "chart-label-too-long",
+        at,
+        what,
+        `is longer than ${String(limits.labelLength)} characters.`,
+      ),
+      limits.labelLength,
     );
   // a character is one or two UTF-16 units: a longer string is over the limit without a look at it
   if (value.length > 2 * limits.labelLength) throw tooLong();
@@ -134,9 +138,12 @@ function values(value: unknown, what: string, at: string, length: number): (numb
 
 function countValues(count: number, limits: ChartLimits): void {
   if (count > limits.values) {
-    throw new ChartError(
-      "chart-too-many-values",
-      `The chart has more than ${String(limits.values)} values.`,
+    throw overChart(
+      new ChartError(
+        "chart-too-many-values",
+        `The chart has more than ${String(limits.values)} values.`,
+      ),
+      limits.values,
     );
   }
 }

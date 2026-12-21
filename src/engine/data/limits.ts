@@ -4,8 +4,9 @@
 // The defaults suit a printed report: 100,000 rows are about 2,000 pages of a plain table, and a
 // caller sends prepared data, not raw data to summarise (PRODUCT.md, principle 5). The operator
 // sets them (limits.data.*, settings/settings.ts); docs/concepts/data.md says what they cost.
+import { atLimit } from "../settings/raise.ts";
 import { limitsWith } from "../util/limits.ts";
-import { dataError } from "./errors.ts";
+import { dataError, type DataErrorCode, type DataErrorPlace } from "./errors.ts";
 
 export interface DataLimits {
   /** Bytes of the input, before it is decoded; a string counts its UTF-8 bytes. */
@@ -47,10 +48,24 @@ export function limitsOf(given: Partial<DataLimits> = {}): DataLimits {
   return dataLimitsWith(DATA_LIMITS, given, "limits");
 }
 
+/** The error of data over its limit `name`. */
+function over(
+  name: keyof DataLimits,
+  limits: DataLimits,
+  code: DataErrorCode,
+  text: string,
+  place?: DataErrorPlace,
+) {
+  const met = { setting: `limits.data.${name}`, limit: limits[name] } as const;
+  return atLimit(dataError(code, text, place), met);
+}
+
 /** Refuses input over the byte limit, before it is decoded. */
 export function checkBytes(size: number, limits: DataLimits): void {
   if (size > limits.bytes) {
-    throw dataError(
+    throw over(
+      "bytes",
+      limits,
       "data-too-large",
       `The data has ${String(size)} bytes; the limit is ${String(limits.bytes)}. Nothing was read.`,
     );
@@ -61,7 +76,9 @@ export function checkBytes(size: number, limits: DataLimits): void {
 export function checkColumns(count: number, limits: DataLimits, line?: number): void {
   if (count > limits.columns) {
     const place = line === undefined ? {} : { line };
-    throw dataError(
+    throw over(
+      "columns",
+      limits,
       "data-too-many-columns",
       `The data has more than ${String(limits.columns)} columns, the limit. Nothing was read.`,
       place,
@@ -72,13 +89,17 @@ export function checkColumns(count: number, limits: DataLimits, line?: number): 
 /** Refuses a table whose row count, or row count times columns, is over its limit. */
 export function checkRows(rows: number, columns: number, limits: DataLimits): void {
   if (rows > limits.rows) {
-    throw dataError(
+    throw over(
+      "rows",
+      limits,
       "data-too-many-rows",
       `The data has more than ${String(limits.rows)} rows, the limit. Nothing was read.`,
     );
   }
   if (rows * columns > limits.cells) {
-    throw dataError(
+    throw over(
+      "cells",
+      limits,
       "data-too-many-cells",
       `The data has more than ${String(limits.cells)} cells (rows times columns), the limit. Nothing was read.`,
     );

@@ -158,8 +158,7 @@ export class ReportTooLargeError extends Error {
   constructor(setting: BudgetSetting, limit: number, counted: number, path = "") {
     super(
       `The report has at least ${String(counted)} ${COUNTS[setting]}, more than its limit of ` +
-        `${String(limit)}. Print less of the data, split the report, or ask the operator to raise ` +
-        `the setting limits.budget.${setting}.`,
+        `${String(limit)} (limits.budget.${setting}).`,
     );
     this.name = "ReportTooLargeError";
     this.setting = setting;

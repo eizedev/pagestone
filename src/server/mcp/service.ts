@@ -23,7 +23,7 @@ import {
 import type { JobRecord } from "../jobs/store.ts";
 import { statusOf } from "../jobs/routes.ts";
 import { HttpProblem, problemOfError } from "../problem.ts";
-import { TIMEOUT_HINTS } from "../timeouts.ts";
+import { timeoutHint } from "../timeouts.ts";
 import { check, render } from "../render.ts";
 import type { Routes } from "../routes.ts";
 
@@ -52,8 +52,10 @@ export interface McpCaller {
 function toolProblem(error: unknown, routes: Routes, rendering = false): ToolProblem {
   const problem = problemOfError(error, routes.settings.branding);
   const retry = error instanceof HttpProblem ? error.headers["retry-after"] : undefined;
-  const timeout = rendering ? TIMEOUT_HINTS.mcp : TIMEOUT_HINTS.check;
-  const hint = error instanceof JobTimeoutError ? timeout : problem.hint;
+  const hint =
+    error instanceof JobTimeoutError
+      ? timeoutHint(rendering ? "mcp" : "check", error.limit)
+      : problem.hint;
   return {
     ...problem,
     ...(hint === undefined ? {} : { hint }),

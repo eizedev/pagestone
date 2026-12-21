@@ -12,7 +12,7 @@ import { warning, type RenderWarning } from "../warnings.ts";
 
 /** What sanitising left out of a fragment, by kind. Counts only, never a value or a name. */
 export interface Dropped {
-  /** Link addresses outside `https`, `mailto` and `#`; the link's text stays. */
+  /** Link addresses a PDF does not hold (pdf/mailto.ts); the link's text stays. */
   readonly links: number;
   /** Images and drawings: `img`, `svg`, and the images of a Markdown text. */
   readonly images: number;

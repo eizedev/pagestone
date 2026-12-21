@@ -58,6 +58,8 @@ test("the package carries a licence for each package inside Mermaid's build, in 
   );
   assert.match(text, /Eclipse Public License - v 2\.0/);
   assert.match(text, /^dompurify \S+, \(MPL-2\.0 OR Apache-2\.0\), used under Apache-2\.0\b/m);
+  // its manifest names no licence, its licence file does
+  assert.match(text, /^khroma \S+, MIT, source: /m);
   // the code DOMPurify's and cytoscape's builds hold, with its licence comments and text
   assert.match(
     text,

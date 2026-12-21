@@ -62,8 +62,9 @@ function hiddenValue(css: string): string | undefined {
   return name === undefined ? undefined : `${name.toLowerCase()}() in CSS`;
 }
 /**
- * Attributes whose text is no CSS: a label, an id or a class may say "attr()" or "if(", and
- * Mermaid writes a participant's name into `name`.
+ * Attributes whose text is no CSS and loads nothing: a label, an id or a class may say "attr()" or
+ * hold a backslash, and Mermaid writes a participant's name into `name`. CSS cannot read one back
+ * into a property, since `attr()` is refused wherever CSS stands.
  */
 const TEXT_ATTRIBUTE = /^(?:aria-.*|data-.*|id|class|name)$/;
 
@@ -74,9 +75,10 @@ function attributeRefusal(attribute: Attr): string | undefined {
   if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
   // a base address would make even a reference to "#id" one to another document
   if (name === "base" && attribute.namespaceURI === XML_NAMESPACE) return "a link";
-  if (LOADS.test(attribute.value)) return "an attribute that loads something";
+  const text = TEXT_ATTRIBUTE.test(name);
+  if (!text && LOADS.test(attribute.value)) return "an attribute that loads something";
   if (SHAPE_ATTRIBUTES.has(name) && CSS_PATH.test(attribute.value)) return "a path in CSS";
-  const hidden = TEXT_ATTRIBUTE.test(name) ? undefined : hiddenValue(attribute.value);
+  const hidden = text ? undefined : hiddenValue(attribute.value);
   return hidden ?? listRefusal(attribute.value, name);
 }
 

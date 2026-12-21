@@ -49,6 +49,9 @@ const CHOSEN: Partial<Record<string, { licence: string; statement?: (p: Bundled)
   dompurify: { licence: "Apache-2.0" },
 };
 
+/** The licence of a package whose manifest names none, as read in its licence file. */
+const READ_LICENCES: Partial<Record<string, string>> = { khroma: "MIT" };
+
 interface Installed {
   version: string;
   dir: string;
@@ -164,8 +167,7 @@ function fromInstalled(p: Bundled, copies: Installed[]): Entry | undefined {
     .map((file) => `--- ${file} ---\n\n${readFileSync(join(copy.dir, file), "utf8").trim()}`)
     .join("\n\n");
   const note = copy.version === p.version ? "" : ` (licence text of ${copy.version})`;
-  // khroma's manifest names no licence, its licence file does
-  const licence = copy.licence || (text.includes("The MIT License (MIT)") ? "MIT" : "");
+  const licence = copy.licence || (READ_LICENCES[p.name] ?? "");
   return { ...describe(p, licence, copy.source, note), text };
 }
 

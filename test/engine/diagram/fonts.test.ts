@@ -80,6 +80,15 @@ suite("a drawn diagram", () => {
     }
   });
 
+  test("takes every font name the design tokens take", async () => {
+    const names = ["Univers Next Pro 2.0", "\u30d2\u30e9\u30ae\u30ce\u89d2\u30b4"];
+    const theme = diagramTheme({
+      font: { family: { body: { $type: "fontFamily", $value: names } } },
+    });
+    const svg = svgInImage(await draw("flowchart LR\n  A --> B", { theme }));
+    for (const name of names) assert.ok(svg.includes(name), name);
+  });
+
   test("prints a sequence diagram's actors and messages in the body size", async () => {
     const svg = await svgOf("sequenceDiagram\n  Alice->>Bob: Hello");
     // the body text's size, where Mermaid's own is 16px

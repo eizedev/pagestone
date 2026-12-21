@@ -17,13 +17,18 @@ import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TextLimitError } from "./text/limits.ts";
 import { RenderWarningsError, type RenderWarning } from "./warnings.ts";
-import { withCodeDocs, type Code } from "./codes/index.ts";
+import { CODES, withCodeDocs, type Code } from "./codes/index.ts";
+import { namesWithheld } from "./problem-names.ts";
+import { variableOf } from "./settings/define.ts";
+import { limitHint, metHint, type HintReader } from "./settings/raise.ts";
 
 /** An engine error as a caller sees it. */
 export interface EngineProblem {
   /** The error's code, as the engine's error classes and the docs pages name it. */
   readonly code: Code;
   readonly message: string;
+  /** What to do, for a limit and for a column no data set has, in words for the reader. */
+  readonly hint?: string;
   /** Where in the request, as a JSON Pointer (RFC 6901), when the error knows it. */
   readonly path?: string;
   /** For `report-too-large`: the limit of the print budget the report is over (budget.ts). */
@@ -78,13 +83,48 @@ const inReport = (path: string) => (path === "" ? "" : `/report${path}`);
  * the data set, a design token, or the place of a block in the report, prefixed with `/report`.
  * Undefined for any other error. Every problem links a docs page under `branding`'s docs base: the
  * page of the fix for a problem of the PDF engine that has one, else its code's entry (codes/).
+ * A hint is written for `reader`: only an operator is told how to set a setting.
  */
 export function describeError(
   error: unknown,
   branding: Branding = DEFAULT_BRANDING,
+  reader: HintReader = "caller",
 ): EngineProblem | undefined {
   const described = describeCoded(error, branding);
-  return described && withCodeDocs(described, branding);
+  if (described === undefined) return undefined;
+  const hint = hintOf(error, reader);
+  return withCodeDocs(hint === undefined ? described : { ...described, hint }, branding);
+}
+
+/** What the reader can do about an error that knows its limit, or about a column no data set has. */
+function hintOf(error: unknown, reader: HintReader): string | undefined {
+  if (error instanceof ReportTooLargeError) {
+    const ways = ["Print less, such as fewer rows with a table's `limit`", "split the report"];
+    return limitHint({ ways, setting: `limits.budget.${error.setting}` }, error.limit, reader);
+  }
+  if (
+    error instanceof TextLimitError ||
+    error instanceof DiagramError ||
+    error instanceof JobTimeoutError
+  ) {
+    const { advice } = CODES[error.code];
+    return advice && limitHint(advice, error.limit, reader);
+  }
+  if (
+    (error instanceof DataError || error instanceof ChartError || error instanceof BlockError) &&
+    error.met !== undefined
+  ) {
+    return metHint(error.met, CODES[error.code].advice?.ways, reader);
+  }
+  if (error instanceof BlockError && error.code === "block-column-missing") {
+    const correct = "Correct the name, which `path` points at in the request.";
+    if (!namesWithheld(error)) return correct;
+    const setting = "render.namesInProblems";
+    return reader === "operator"
+      ? `${correct} Set ${variableOf(setting)}=true to let the message name the column.`
+      : `${correct} The operator's setting ${setting} lets the message name the column.`;
+  }
+  return undefined;
 }
 
 /** The problem of an engine error, as describeError says, without the link to its code's entry. */
