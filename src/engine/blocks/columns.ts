@@ -83,13 +83,21 @@ export interface ColumnLayout {
  */
 export function columnLayout(block: ColumnsBlock, context: BlockContext): ColumnLayout {
   const room = context.room ?? DEFAULT_ROOM;
-  const widths = columnWidths(room, columnShares(block));
+  const shares = columnShares(block);
+  const widths = columnWidths(room, shares);
   const narrow = tooWide(block, widths, context);
   if (narrow !== undefined) context.warn?.(stackedWarning(block, narrow, room, context));
-  const contexts = widths.map((width) => ({
-    ...context,
-    room: { ...room, width: narrow === undefined ? width : room.width },
-  }));
+  // a stacked block does not know the room it has on a turned page, where its columns may fit
+  const { turned, ...stacked } = room;
+  const wide = turned === undefined ? [] : columnWidths({ ...room, width: turned }, shares);
+  const contexts = widths.map((width, i) => {
+    if (narrow !== undefined) return { ...context, room: stacked };
+    const across = wide[i];
+    return {
+      ...context,
+      room: { ...stacked, width, ...(across === undefined ? {} : { turned: across }) },
+    };
+  });
   return { contexts, stacked: narrow !== undefined };
 }
 

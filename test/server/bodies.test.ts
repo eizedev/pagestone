@@ -2,9 +2,12 @@
 // parts, and the status and code of each body it cannot read, also on the MCP endpoint. The print
 // engine is a fake; the bounds of a multipart body are in multipart.test.ts.
 import assert from "node:assert/strict";
-import { request as httpRequest } from "node:http";
-import { connect } from "node:net";
+import { IncomingMessage, request as httpRequest } from "node:http";
+import { connect, Socket } from "node:net";
 import { after, before, suite, test } from "node:test";
+import { CEILINGS } from "../../src/engine/settings/ceilings.ts";
+import { readBody } from "../../src/server/body.ts";
+import { HttpProblem } from "../../src/server/problem.ts";
 import { FAKE_PDF, postJson, problemOf, started, type Started } from "./helpers.ts";
 
 /** Posts `count` chunks of `size` bytes without a Content-Length; the status and code answered. */
@@ -61,6 +64,19 @@ suite("the problems of a body", () => {
     // a body sent in chunks has no Content-Length: it is counted as it arrives
     const streamed = await postInChunks(new URL("/v1/render", running.server.url), 2000, 1000);
     assert.deepEqual(streamed, [413, "request-too-large"]);
+  });
+});
+
+test("a body over the ceiling of limits.requestBytes is told to send less, not to raise it", async () => {
+  const { max } = CEILINGS["limits.requestBytes"];
+  // refused by its declared length, unread
+  const message = new IncomingMessage(new Socket());
+  message.headers["content-length"] = String(max + 1);
+  await assert.rejects(readBody(message, max), (error) => {
+    assert.ok(error instanceof HttpProblem);
+    assert.equal(error.problem.code, "request-too-large");
+    assert.match(error.problem.hint ?? "", /^Send less data: .* cannot be raised\.$/);
+    return true;
   });
 });
 

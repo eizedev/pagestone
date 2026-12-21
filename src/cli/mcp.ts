@@ -34,9 +34,9 @@ import { warnTo } from "./browser.ts";
 import { readLogo, type Io } from "./commands.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode } from "./problems.ts";
 
-/** The problem of a failed render as a tool result shows it. */
+/** The problem of a failed render as a tool result shows it, with hints for the model's user. */
 function toolProblem(error: unknown, branding: Branding): ToolProblem {
-  const { message, ...problem } = problemOf(error, branding).problem;
+  const { message, ...problem } = problemOf(error, branding, "caller").problem;
   return { ...problem, detail: message };
 }
 

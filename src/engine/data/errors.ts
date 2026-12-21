@@ -2,6 +2,7 @@
 // line and column number and by counts. It never holds a value from the data, and a column name or
 // the data set's name only with render.namesInProblems, which renderPdf adds (problem-names.ts):
 // both can be customer data, and messages reach logs and answers.
+import type { LimitMet } from "../settings/raise.ts";
 
 /** What a data reader refused. Each code becomes a Problem Details type in the REST API later. */
 export type DataErrorCode =
@@ -46,6 +47,8 @@ export class DataError extends Error {
   readonly code: DataErrorCode;
   readonly place: DataErrorPlace;
   readonly path: string;
+  /** For a code of a limit: which one, for the problem's hint. */
+  met?: LimitMet;
 
   constructor(code: DataErrorCode, message: string, place: DataErrorPlace = {}, path = "") {
     super(message);

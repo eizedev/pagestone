@@ -6,7 +6,7 @@
 import { formatter, type Formatter, type Grid, type GridCell } from "pivotkit-core";
 import { markup, type Html } from "../../html/html.ts";
 import type { ResolvedLocale } from "../../locale/resolve.ts";
-import { textNeed, widestNeed, type ColumnNeed } from "../table/measure.ts";
+import { NO_NEED, textNeed, widestNeed, type ColumnNeed } from "../table/measure.ts";
 import { widest, type PrintedTable } from "../table/print.ts";
 
 const DATE_FORMATS: readonly string[] = ["date", "datetime", "time"];
@@ -16,6 +16,8 @@ interface Printed {
   readonly text: string;
   readonly span: number;
   readonly numeric: boolean;
+  /** A value that is a date: it may wrap, and a warning tells when it has too little room. */
+  readonly date?: boolean;
   /** A subtotal or total in a row that is none, such as the grand total column. */
   readonly total: boolean;
   /** For a cell under a row label: the label, printed at the top of a chunk. */
@@ -57,6 +59,7 @@ function printed(cell: GridCell, formats: readonly Formatter[], totalRow: boolea
       cell.kind === "value"
         ? cell.valueType === "number"
         : cell.kind === "colHeader" && span(cell.colSpan) === 1,
+    date: cell.kind === "value" && cell.valueType === "date",
     total: !totalRow && cell.total > 0,
   };
 }
@@ -136,15 +139,12 @@ function rowHtml(row: Row, first: boolean): Html {
  * headers' figures.
  */
 function widths(grid: Grid, rows: readonly Row[]): ColumnNeed[] {
-  const needs: ColumnNeed[] = Array.from({ length: grid.columnCount }, () => ({
-    least: 0,
-    most: 0,
-  }));
-  const measure = (c: number, text: string, bold: boolean, numeric: boolean) => {
-    const before = needs[c] ?? { least: 0, most: 0 };
-    if (widest(before)) return;
+  const needs: ColumnNeed[] = Array.from({ length: grid.columnCount }, () => NO_NEED);
+  const measure = (c: number, text: string, bold: boolean, numeric: boolean, date = false) => {
+    const before = needs[c] ?? NO_NEED;
+    if (!numeric && !date && widest(before)) return;
     const need = textNeed({ text, bold, tabular: numeric, wraps: !numeric });
-    needs[c] = widestNeed([before, need]);
+    needs[c] = widestNeed([before, date ? { ...need, whole: need.most } : need]);
   };
   for (const cells of grid.rows.slice(0, grid.headerRows)) {
     cells.forEach((cell, c) => {
@@ -155,14 +155,17 @@ function widths(grid: Grid, rows: readonly Row[]): ColumnNeed[] {
     let c = 0;
     for (const cell of row.cells) {
       const bold = row.total > 0 || cell.total;
-      if (cell.span === 1) measure(c, cell.text, bold, cell.numeric);
+      if (cell.span === 1) measure(c, cell.text, bold, cell.numeric, cell.date);
       c += cell.span;
     }
   }
   return evenValueColumns(grid, needs);
 }
 
-/** The needs with the columns of each value, its totals apart, as wide as the widest of them. */
+/**
+ * The needs with the columns of each value, its totals apart, as wide as the widest of them. Each
+ * keeps its own `whole`: only the column of a long number is too narrow for it.
+ */
 function evenValueColumns(grid: Grid, needs: readonly ColumnNeed[]): ColumnNeed[] {
   const widest = new Map<number, ColumnNeed>();
   const valueOf = (c: number) => {
@@ -175,7 +178,8 @@ function evenValueColumns(grid: Grid, needs: readonly ColumnNeed[]): ColumnNeed[
   });
   return needs.map((need, c) => {
     const value = valueOf(c);
-    return value === undefined ? need : (widest.get(value) ?? need);
+    const shared = value === undefined ? undefined : widest.get(value);
+    return shared === undefined ? need : { ...shared, whole: need.whole };
   });
 }
 

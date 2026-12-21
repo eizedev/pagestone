@@ -11,16 +11,18 @@ import { checkDrawing, svgAddress, type CheckedSvg } from "../../svg/check.ts";
 import { SvgRefusal } from "../../svg/refusal.ts";
 import { utf8Bytes } from "../../text/limits.ts";
 import type { BlockContext } from "../context.ts";
-import { BLOCK_LIMITS, BlockError, base64Length, type BlockLimits } from "../limits.ts";
+import { BLOCK_LIMITS, BlockError, base64Length, overBlock, type BlockLimits } from "../limits.ts";
 import { rasterSize } from "./raster.ts";
 
 /** Base64 as JSON carries it: the standard alphabet, padded, with no line breaks. */
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
-const tooLarge = (what: string, limit: number) =>
-  new BlockError(
-    "block-too-large",
+const tooLarge = (what: "image" | "drawing", limit: number) =>
+  overBlock(
     `The ${what} is larger than ${String(limit)} bytes.`,
+    what === "image" ? "imageBytes" : "svgBytes",
+    limit,
+    [`Send a smaller ${what}`],
     "/content",
   );
 

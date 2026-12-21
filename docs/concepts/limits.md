@@ -122,7 +122,8 @@ printing. A report over a limit fails with
 ```json
 {
   "code": "report-too-large",
-  "message": "The report has at least 20008 printed cells, more than its limit of 20000. Print less of the data, split the report, or ask the operator to raise the setting limits.budget.printedCells.",
+  "message": "The report has at least 20008 printed cells, more than its limit of 20000 (limits.budget.printedCells).",
+  "hint": "Print less, such as fewer rows with a table's `limit`, split the report, or ask the operator to raise limits.budget.printedCells.",
   "path": "/report/sections/1/blocks/3",
   "budget": { "setting": "printedCells", "limit": 20000, "counted": 20008 }
 }
@@ -135,7 +136,9 @@ printing. A report over a limit fails with
 | `budget.counted` | what was counted when the count went over: at least this many, since counting stops at the first block or page over the limit |
 | `path` | the block that took the report over the limit; none for pages counted while printing |
 
-Print less of the data, such as with a table's `limit`, or split the report into several.
+Print less of the data, such as with a table's `limit`, or split the report into several. The hint
+names the setting to raise, and says so when the setting is [at its ceiling](../reference/problems.md#a-limit-and-who-raises-it)
+and cannot be raised.
 
 ## The limits of each block
 

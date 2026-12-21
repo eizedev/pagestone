@@ -19,7 +19,8 @@ import {
 import type { Html } from "../../html/html.ts";
 import type { PivotBlock } from "../../schema/types.ts";
 import { dataOf, type BlockContext } from "../context.ts";
-import { BLOCK_LIMITS, BlockError, type BlockLimits } from "../limits.ts";
+import { BLOCK_LIMITS, BlockError, overBlock, type BlockLimits } from "../limits.ts";
+import { atLimit } from "../../settings/raise.ts";
 import { printTable } from "../table/print.ts";
 import { encodeTable } from "./data.ts";
 import { printedGrid } from "./grid.ts";
@@ -115,9 +116,12 @@ function blockErrorOf(
   const printed = bounds.byCells.includes(limit);
   if (printed && bounds.byBudget) context.budget?.over("printedCells");
   const message = printed
-    ? `Has more than ${String(limits.pivotCells)} cells, the most a pivot prints. Show fewer fields or filter the rows.`
-    : `Needs more than pivotkit's limit ${limit} allows. Show fewer fields or filter the rows.`;
-  return new BlockError("block-too-large", message, "/view");
+    ? `Has more than ${String(limits.pivotCells)} cells, the most a pivot prints.`
+    : `Needs more than pivotkit's limit ${limit} allows.`;
+  const ways = ["Show fewer fields", "filter the rows"];
+  if (printed) return overBlock(message, "pivotCells", limits.pivotCells, ways, "/view");
+  // pivotkit's own limit is fixed, so no setting raises it
+  return atLimit(new BlockError("block-too-large", message, "/view"), { ways });
 }
 
 function gridOf(
@@ -152,14 +156,16 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
     throw blockErrorOf(error, limits, { byBudget, byCells }, context);
   }
   if (grid.bodyRows.length > limits.pivotRows) {
-    const message = `Has more than ${String(limits.pivotRows)} rows, the most a pivot prints. Filter the rows or show fewer fields on the rows.`;
-    throw new BlockError("block-too-large", message, "/view");
+    const message = `Has more than ${String(limits.pivotRows)} rows, the most a pivot prints.`;
+    const ways = ["Filter the rows", "show fewer fields on the rows"];
+    throw overBlock(message, "pivotRows", limits.pivotRows, ways, "/view");
   }
   // the columns of items count, not the subtotal and grand total columns beside them
   const itemColumns = grid.dataColumns.filter((column) => column.total === 0).length;
   if (itemColumns > limits.pivotValueColumns) {
-    const message = `Has more than ${String(limits.pivotValueColumns)} columns of values, the most a pivot prints. Put a field on the rows instead of the columns, or show fewer values.`;
-    throw new BlockError("block-too-large", message, "/view");
+    const message = `Has more than ${String(limits.pivotValueColumns)} columns of values, the most a pivot prints.`;
+    const ways = ["Put a field on the rows instead of the columns", "show fewer values"];
+    throw overBlock(message, "pivotValueColumns", limits.pivotValueColumns, ways, "/view");
   }
   return printTable(printedGrid(grid, context.locale), limits, context);
 }

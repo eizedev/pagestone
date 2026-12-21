@@ -13,6 +13,7 @@ import {
   type Code,
   type Branding,
   type BudgetProblem,
+  type HintReader,
   type JobStep,
   type RenderWarning,
   type SchemaError,
@@ -99,18 +100,24 @@ export function fileError(code: Code, message: string, hint?: string): CliError 
  * The exit code and the problem of any error, with `branding`'s docs links and support line. A
  * logo that branding.logo names and that cannot be used is wrong usage, one that cannot be read a
  * file problem. An error that is neither the command line's nor the engine's is internal: its message
- * may hold anything, so only its kind is shown, never its stack.
+ * may hold anything, so only its kind is shown, never its stack. Its hints are for the `operator`,
+ * who runs the command line, unless `reader` says otherwise.
  */
 export function problemOf(
   error: unknown,
   branding: Branding = DEFAULT_BRANDING,
+  reader: HintReader = "operator",
 ): { exit: ExitCode; problem: Problem } {
-  const { exit, problem } = problemOfAny(error, branding);
+  const { exit, problem } = problemOfAny(error, branding, reader);
   return { exit, problem: withCodeDocs(problem, branding) };
 }
 
 /** The exit code and the problem of any error, as problemOf says, without the link to its entry. */
-function problemOfAny(error: unknown, branding: Branding): { exit: ExitCode; problem: Problem } {
+function problemOfAny(
+  error: unknown,
+  branding: Branding,
+  reader: HintReader,
+): { exit: ExitCode; problem: Problem } {
   if (error instanceof CliError) return { exit: error.exit, problem: error.problem };
   if (error instanceof BrandingError) {
     const variable = BRANDING_VARIABLES[error.setting];
@@ -120,7 +127,7 @@ function problemOfAny(error: unknown, branding: Branding): { exit: ExitCode; pro
       problem: { code: error.code, message: error.message, hint },
     };
   }
-  const problem = describeError(error, branding);
+  const problem = describeError(error, branding, reader);
   if (problem !== undefined) return { exit: exitOf(problem.code), problem };
   const kind = error instanceof Error ? error.name : typeof error;
   return {

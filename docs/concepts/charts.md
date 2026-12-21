@@ -144,7 +144,9 @@ so -4 and 4 look equally strong. In black and white print the two sides look ali
 
 Titles, categories, series names and slice labels are printed as written. Markup, a link, or a
 `{name}` in a label shows as those characters and is never read as HTML or as an ECharts template.
-Control characters are dropped, a tab too; a line break starts a new line.
+Control characters (Unicode's C0 and C1) are dropped, a tab too; a line break starts a new line.
+Formatting characters stay, such as a zero-width space or a right-to-left override, which changes
+the order its label prints in.
 
 Every category, every row and column of a heatmap, and every series in the legend prints:
 
@@ -200,7 +202,7 @@ line's outline is a wider line beneath it, with its dash. A value printed on a f
 
 A colour token with an `alpha` below 1 fails with `chart-design` at the token, such as
 `/tokens/tokens/color/chart/1`: the contrast above cannot be judged on a fill the page shows
-through. So does a font family that is not plain names, and a length beyond 1000 `px`: 750 `pt`,
+through. So does a list of font names over 200 characters, and a length beyond 1000 `px`: 750 `pt`,
 about 264.6 `mm` or 62.5 `rem`. Below that, a chart reads a length in every unit and with every
 digit the [design tokens](design-tokens.md) take.
 
