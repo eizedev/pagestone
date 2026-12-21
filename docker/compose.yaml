@@ -55,7 +55,7 @@ services:
       # the name other containers on this network call it by, which the Host check lets through
       # (docs/reference/rest-api.md#host-and-origin)
       PAGESTONE_SERVER_ALLOWED_HOSTS: pagestone
-      # the folder of the volume above (docs/getting-started/container.md#the-jobs-folder)
+      # the folder of the volume above (docs/getting-started/host.md#the-jobs-folder)
       PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs
 
 volumes:

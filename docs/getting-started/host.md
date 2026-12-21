@@ -1,6 +1,6 @@
 ---
 title: What the host needs
-description: What a host needs for Pagestone's container image - Docker with BuildKit, user namespaces and seccomp for the print browser's sandbox, a one-line check, the seccomp profile of the Compose file - and how a host without user namespaces and seccomp prints with a lowered sandbox level.
+description: What a host needs for Pagestone's container image - Docker, and user namespaces and seccomp for the print browser's whole sandbox, with a one-line check and the seccomp profile - and how it also runs on an older host without them, such as a NAS with Linux 4.4, with a lowered sandbox level.
 ---
 
 # What the host needs
@@ -17,9 +17,10 @@ ls /proc/self/ns/user && grep Seccomp: /proc/self/status
 
 Building the image needs [BuildKit](#docker) as well.
 
-On a kernel without them, such as Linux 4.4 on some NAS appliances, `docker compose up` stops:
-"seccomp is not enabled in your kernel". Such a host prints with fewer layers of the sandbox, as
-[below](#a-host-without-user-namespaces) says.
+**The container also runs on a kernel without them**, such as Linux 4.4 on some NAS appliances, with
+fewer layers of the sandbox. There, `docker compose up` stops: "seccomp is not enabled in your
+kernel". [One command](container.md#older-host) tries it out, and
+[a host without user namespaces](#a-host-without-user-namespaces) runs it with sign-in.
 
 Ubuntu 23.10 and later keep programs on the host out of user namespaces
 ([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
@@ -66,6 +67,42 @@ from version 23 bring the plugin; a distribution's own Docker package may lack i
 install `docker-buildx-plugin` from Docker's repository, or build or read the digest on another
 host.
 
+## The jobs' folder
+
+The PDFs of [jobs](../reference/rest-api.md#jobs), and the requests of the jobs that wait, are
+files in `jobs.dir`. Without it, they would take room in `/tmp`, which is memory. The image creates
+`/var/lib/pagestone/jobs` for the user 10001 with mode 0700, and the Compose file and the server's
+[`docker run` example](container.md#the-server-in-the-image) set `PAGESTONE_JOBS_DIR` to it. The server refuses to start on a folder others
+may enter, so keep the mode 0700; its user 10001 must own the folder to write there. How much room
+the folder needs follows from the jobs' limits ([storage](../reference/rest-api.md#jobs)).
+
+Where the folder lives is your choice:
+
+- **A named volume**, the Compose default. An empty volume takes the owner and mode of the image's
+  folder.
+- **A folder on the host.** Create it for the user 10001, and mount it in place of the `jobs:` line
+  of the volumes:
+
+    ```bash
+    sudo install --directory --owner 10001 --group 10001 --mode 0700 /srv/pagestone/jobs
+    ```
+
+    ```yaml
+        volumes:
+          - /srv/pagestone/jobs:/var/lib/pagestone/jobs
+    ```
+
+    The volume `jobs` at the end of the Compose file can then go. The owner 10001 is right when
+    Docker runs as root. With rootless Docker or Podman, the user 10001 of the container is another
+    user on the host; on a host with SELinux, the mount needs `:z`.
+
+- **A volume on Kubernetes**, an `emptyDir` or a PersistentVolumeClaim, with `jobs.dir` a
+  subfolder the server creates itself ([Kubernetes](kubernetes.md#writable)).
+
+The server removes the job files it finds there when it starts, so the folder holds nothing worth a
+backup. Remote storage such as S3 is not supported yet
+([#54](https://github.com/eizedev/pagestone/issues/54)).
+
 ## A host without user namespaces { #a-host-without-user-namespaces }
 
 On a kernel without user namespaces, Chromium sandboxes its pages with its `setuid` helper
@@ -107,6 +144,10 @@ docker run --rm --user 10001:10001 --read-only \
   --volume "$PWD/docker/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json \
   --env PAGESTONE_BROWSER_SANDBOX=setuid --publish 127.0.0.1:8080:8080 "${PAGESTONE_IMAGE:-pagestone}"
 ```
+
+Such a kernel often has no PIDs cgroup either. Docker then drops `--pids-limit` and warns "Your
+kernel does not support PIDs limit capabilities". The container starts without that limit, and the
+memory limit still applies.
 
 For the check, run the same line with `--entrypoint pagestone` in place of `--publish ...` and
 `install-browser --check` after the image.

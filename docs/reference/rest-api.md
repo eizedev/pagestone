@@ -443,7 +443,7 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   leaves it behind, with its PDFs and the requests of the jobs that waited. The next server without
   `jobs.dir` on this host removes the folders of servers that no longer run when it starts.
   Containers that share a temporary folder need distinct host names. In a container, give
-  `jobs.dir` a volume of its own ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
+  `jobs.dir` a volume of its own ([the jobs' folder](../getting-started/host.md#the-jobs-folder)).
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
   [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is

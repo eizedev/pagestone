@@ -17,7 +17,9 @@
 
 Pagestone is a self-hosted report engine. You send your content (data, text and pictures), a
 description of the report and, if you like, your design, and you get back a branded multi-page PDF.
-You call it by REST, the command line or MCP. It works offline and
+You call it by REST, the command line or MCP. It runs as a container or an npm package, also on
+[older hosts such as a NAS with Linux 4.4](https://pagestone.dev/getting-started/container/#older-host),
+without user namespaces and seccomp. It works offline and
 [connects only where its operator tells it to](https://pagestone.dev/network-requests/), and the PDFs
 carry your name and design, not Pagestone's. Use it for reports, SLA reports, invoices and any other
 document that starts as data. Pivot tables use [pivotkit](https://pivotkit.eize.dev/), the pivot
@@ -52,8 +54,10 @@ npm install --global pagestone
 ```
 
 The npm package brings no print browser: the first `render` in a terminal offers to download it
-([the print browser](https://pagestone.dev/reference/cli/#the-print-browser)). The
-[container image](https://pagestone.dev/getting-started/container/) brings it and needs no Node.js.
+([the print browser](https://pagestone.dev/reference/cli/#the-print-browser)). The container image
+brings it and needs no Node.js: [two commands](https://pagestone.dev/getting-started/container/#try-it)
+start it, and [one](https://pagestone.dev/getting-started/container/#older-host) on an older host,
+where the browser's sandbox has one layer less.
 The [quick start](https://pagestone.dev/getting-started/quick-start/) prints a first report with the
 command line, the REST service and an MCP client.
 

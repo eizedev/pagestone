@@ -205,6 +205,27 @@ test("the Compose file for a host without user namespaces lowers only what the h
   }
 });
 
+test("the first run on the container page has no sign-in, so it publishes on loopback only", () => {
+  const page = read("docs/getting-started/container.md");
+  const section = /## Try it \{ #try-it \}([\s\S]*?)\n## /.exec(page)?.[1] ?? "";
+  const starts = [...section.matchAll(/^docker run (?:.*\\\n)*.*$/gm)].map(([command]) => command);
+  const [usual, older] = starts;
+  assert.ok(
+    usual && older && starts.length === 2,
+    "one command for a usual and one for an older host",
+  );
+  for (const command of starts) {
+    assert.match(command, /--publish 127\.0\.0\.1:8080:8080 /);
+    assert.match(command, /--cap-drop ALL /);
+    assert.doesNotMatch(command, /privileged|unconfined/);
+  }
+  // only the older host's command gives up a layer of the browser's sandbox
+  assert.match(usual, /--security-opt no-new-privileges /);
+  assert.match(usual, /--security-opt seccomp=pagestone-seccomp\.json /);
+  assert.doesNotMatch(usual, /cap-add|SANDBOX/);
+  assert.match(older, /PAGESTONE_BROWSER_SANDBOX=setuid /);
+});
+
 /** The library packages of a shell command: the words that start with `lib`, sorted. */
 const libraries = (command: string) =>
   command

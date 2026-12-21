@@ -158,7 +158,7 @@ RUN apt-get update \
     --shell /usr/sbin/nologin pagestone \
   # the folder for jobs.dir: the server refuses it with access for others, and writes there only as
   # its owner; an empty volume mounted there takes the mode 0700 and the owner
-  # (docs/getting-started/container.md#the-jobs-folder)
+  # (docs/getting-started/host.md#the-jobs-folder)
   && install --directory --owner 10001 --group 10001 --mode 0700 /var/lib/pagestone/jobs
 COPY --from=build /opt/pagestone /opt/pagestone
 COPY --from=docs /src/site /opt/pagestone/site

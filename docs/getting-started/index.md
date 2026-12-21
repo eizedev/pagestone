@@ -6,14 +6,16 @@ description: How to install Pagestone and print a first PDF, how it reports prob
 # Getting started
 
 Pagestone comes as the npm package `pagestone`, for Node.js 24 from 24.15, or Node.js 26 or later,
-and as a container image that brings everything it needs.
+and as a container image that brings everything it needs. The image also runs on older hosts, such
+as a NAS with Linux 4.4 ([how](container.md#older-host)).
 
 Each of these guides ends with a first PDF:
 
 - the [quick start](quick-start.md): the [command line](quick-start.md#command-line) for scripts
   and CI, the [REST service](quick-start.md#rest) for applications, and
   [MCP](quick-start.md#mcp) for AI clients
-- the [container image](container.md), for operators, and an untested [Kubernetes](kubernetes.md)
+- the [container image](container.md), tried with [two commands](container.md#try-it), for
+  operators, and an untested [Kubernetes](kubernetes.md)
   example
 - the [npm server as a service](service.md), for operators who run it on a host without a
   container

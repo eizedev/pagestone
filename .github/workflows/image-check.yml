@@ -208,6 +208,11 @@ jobs:
         run: |
           docker compose --file docker/compose.yaml logs
           docker compose --file docker/compose.yaml down
+      - name: The container page's first run starts the server and prints
+        # as a reader copies it, on a usual and on an older host; a release from before the script,
+        # which image.yml rebuilds, has no such section
+        if: hashFiles('docker/first-run-check.sh') != ''
+        run: docker/first-run-check.sh
       # Pagestone needs no network (#39): a container with loopback only prints the example of each
       # built-in template, and the server in it serves its schemas and renders
       - name: Without a network, every example prints and the server serves its schemas and docs

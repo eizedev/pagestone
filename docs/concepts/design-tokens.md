@@ -44,6 +44,9 @@ Pagestone understands these types:
 | `fontWeight` | a number from 1 to 1000 |
 | `number` | a number from -1000 to 1000, such as a line height ([limits](../reference/schemas.md#limits)) |
 
+To turn a hex colour or values from 0 to 255 into `components`, divide each channel by 255:
+`#ff6600` is 255, 102, 0, so `[1, 0.4, 0]`.
+
 The token schema checks each value of a design against its type, so text such as `</style>` never
 reaches a stylesheet. Token names use letters, digits, `_` and `-`, so each is a valid part of a CSS
 name, and no name a JavaScript object already has, such as `constructor`.

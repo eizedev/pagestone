@@ -212,7 +212,7 @@ test("the Kubernetes manifest runs the image by the digest that was checked", ()
   const images = [...example.matchAll(/^\s*image: (\S+)/gm)].map(([, image]) => image);
   assert.deepEqual(images, ["ghcr.io/eizedev/pagestone@sha256:<digest>"]);
   const page = readFileSync(new URL("docs/getting-started/kubernetes.md", root), "utf8");
-  const check = page.indexOf("(container.md#container-image)");
+  const check = page.indexOf("(container.md#run-it-for-real)");
   assert.ok(check > 0, "the page checks the image on the container page");
   assert.ok(
     check < page.indexOf("kubectl apply"),
@@ -241,6 +241,17 @@ test("the container page runs the release's files and the image of its minor lin
   assert.ok(
     page.includes(`git clone --depth 1 --branch v${version} `),
     `the page clones v${version}`,
+  );
+  // the first run fetches its two files from the same release
+  const files = [
+    ...page.matchAll(/raw\.githubusercontent\.com\/eizedev\/pagestone\/([^/]+)\/(\S+)/g),
+  ];
+  assert.deepEqual(
+    files.map(([, tag, file]) => [tag, file]),
+    [
+      [`v${version}`, "docker/seccomp.json"],
+      [`v${version}`, "examples/sla.json"],
+    ],
   );
 });
 

@@ -31,7 +31,7 @@ Check each on your cluster before the first report ([check it](#check)).
 
 1. Put the seccomp profile on every node the pod may run on ([seccomp](#seccomp)).
 2. Check the image's signature: run the commands of the
-   [container image](container.md#container-image) section from `digest=` to `cosign verify`, in
+   [run it for real](container.md#run-it-for-real) section from `digest=` to `cosign verify`, in
    the shell you go on in. The tag in the first of them is the release's minor line. Go on only if
    `cosign` reports the signature as verified. `PAGESTONE_IMAGE` then names the image by the digest
    that was checked. The pod runs that digest, not a tag, so a node that pulls again gets the same
