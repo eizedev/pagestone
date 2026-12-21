@@ -3,8 +3,8 @@
 // every other file of src/, such as the generated token stylesheet, is copied beside it, since tsc
 // copies nothing. dist/ starts empty: tsc leaves the output of deleted sources behind. The files of a dependency the package carries itself (VENDORED) are
 // copied into dist/vendor/; ECharts' build gets plainNames on the way
-// (src/engine/charts/echarts/plain-names.ts), and Mermaid's build the licences of the packages it
-// holds (scripts/mermaid-licences.ts). scripts/stage-package.ts and the growth guard's
+// (src/engine/charts/echarts/plain-names.ts), and Mermaid's build the licences and the
+// SBOM of the packages it holds (scripts/mermaid-licences.ts, scripts/mermaid-sbom.ts). scripts/stage-package.ts and the growth guard's
 // package budget build through here.
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { plainNames } from "../src/engine/charts/echarts/plain-names.ts";
 import { BUNDLED_LIBRARIES } from "../src/engine/version.ts";
 import { MERMAID_LICENCES, mermaidLicences } from "./mermaid-licences.ts";
+import { MERMAID_SBOM, mermaidSbom } from "./mermaid-sbom.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const src = fileURLToPath(new URL("../src/", import.meta.url));
@@ -91,13 +92,14 @@ function writeManifests(): void {
 }
 
 /**
- * Every file the package carries from dependencies: the copied files, the manifests and the
- * licences of the packages inside Mermaid's build.
+ * Every file the package carries from dependencies: the copied files, the manifests, and the
+ * licences and the SBOM of the packages inside Mermaid's build.
  */
 export const CARRIED: readonly string[] = [
   ...VENDORED.map(({ to }) => to),
   ...BUNDLED_LIBRARIES.map((name) => `dist/vendor/${name}/package.json`),
   MERMAID_LICENCES,
+  MERMAID_SBOM,
 ];
 
 export function buildPackage(): void {
@@ -116,6 +118,7 @@ export function buildPackage(): void {
   }
   writeManifests();
   writeFileSync(join(root, MERMAID_LICENCES), mermaidLicences(join(root, "node_modules")));
+  writeFileSync(join(root, MERMAID_SBOM), mermaidSbom(join(root, "node_modules")));
 }
 
 if (import.meta.main) buildPackage();

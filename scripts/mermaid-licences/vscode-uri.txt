@@ -2,6 +2,7 @@ Package: vscode-uri
 Version: 3.1.0
 Licence: MIT
 Source: https://github.com/microsoft/vscode-uri
+Sources-SHA256: 08389fbbe64357e9b3a5c25e478063fd5a7efe8626652c854926f2af0b3d298f
 
 The MIT License (MIT)
 

@@ -331,7 +331,9 @@ jobs:
         run: node scripts/growth.ts image
       - name: The scan sees the libraries the package carries
         # Grype finds packages with Syft's catalogers; a minified build is found only by the manifest
-        # the build writes beside it (scripts/build.ts), so Syft must list each at its version
+        # the build writes beside it (scripts/build.ts), so Syft must list each at its version. The
+        # packages inside Mermaid's build are found by the SBOM beside it (scripts/mermaid-sbom.ts),
+        # which Syft's default catalogers read, as BuildKit's SBOM and Grype do
         env:
           SYFT_VERSION: 1.58.0
           SYFT_SHA256_AMD64: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
@@ -349,7 +351,7 @@ jobs:
           echo "$sha256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
           mkdir -p "$RUNNER_TEMP/syft"
           tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP/syft" syft
-          "$RUNNER_TEMP/syft/syft" docker:pagestone --quiet --select-catalogers javascript --output "json=$RUNNER_TEMP/sbom.json"
+          "$RUNNER_TEMP/syft/syft" docker:pagestone --quiet --output "json=$RUNNER_TEMP/sbom.json"
           for library in echarts mermaid; do
             version=$(node -p "require('./node_modules/$library/package.json').version")
             found=$(jq --arg name "$library" --arg version "$version" '[.artifacts[]
@@ -358,6 +360,16 @@ jobs:
             test "$found" -ge 1 || { echo "::error::The SBOM lacks $library $version in dist/vendor"; exit 1; }
             echo "The SBOM lists $library $version"
           done
+          # the weekly rebuild checks the latest release, which may be older than this SBOM
+          test -e scripts/mermaid-sbom.ts || exit 0
+          docker run --rm --pull never --network none --entrypoint cat pagestone \
+            /opt/pagestone/dist/vendor/mermaid/bundled.cdx.json > "$RUNNER_TEMP/bundled.cdx.json"
+          jq --raw-output '.components[] | "\(.name) \(.version)"' "$RUNNER_TEMP/bundled.cdx.json" | sort > "$RUNNER_TEMP/bundled.txt"
+          jq --raw-output '.artifacts[] | "\(.name) \(.version)"' "$RUNNER_TEMP/sbom.json" | sort --unique > "$RUNNER_TEMP/listed.txt"
+          test -s "$RUNNER_TEMP/bundled.txt"
+          missing="$(comm -23 "$RUNNER_TEMP/bundled.txt" "$RUNNER_TEMP/listed.txt")"
+          test -z "$missing" || { echo "::error::The SBOM lacks packages inside Mermaid's build: $missing"; exit 1; }
+          echo "The SBOM lists the $(wc -l < "$RUNNER_TEMP/bundled.txt") packages inside Mermaid's build"
       - name: Vulnerability scan
         uses: ./.github/actions/scan-image
         with:
