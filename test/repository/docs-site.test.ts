@@ -16,17 +16,21 @@ const pages = () =>
     .filter((name) => name.endsWith(".md"))
     .map((name) => name.split("\\").join("/"));
 
-/** The patterns of the llmstxt sections, in the order they are written. */
-function sectionPatterns(): string[] {
+/** The entries of the llmstxt sections: a page or a pattern, with its summary if it has one. */
+function sectionEntries(): { section: string; pattern: string; summary: string | undefined }[] {
   const start = config.indexOf("[project.plugins.llmstxt.sections]");
   assert.ok(start >= 0, "zensical.toml has no [project.plugins.llmstxt.sections]");
   const rest = config.slice(start).split("\n").slice(1);
   const end = rest.findIndex((line) => line.startsWith("["));
-  return (end < 0 ? rest : rest.slice(0, end)).flatMap((line) => {
-    const list = /=\s*\[(.*)\]\s*$/.exec(line)?.[1];
-    return list === undefined
-      ? []
-      : [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? "");
+  const sections = (end < 0 ? rest : rest.slice(0, end)).join("\n").split(/^(?="[^"]+" = \[)/m);
+  return sections.flatMap((text) => {
+    const section = /^"([^"]+)"/.exec(text)?.[1] ?? "";
+    const entries = text.matchAll(/^\s+(?:\{ "([^"]+)" = "([^"]+)" \}|"([^"]+)"),$/gm);
+    return [...entries].map(([, page, summary, alone]) => ({
+      section,
+      pattern: page ?? alone ?? "",
+      summary,
+    }));
   });
 }
 
@@ -35,7 +39,7 @@ const matcher = (pattern: string) =>
   new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
 
 test("every page of the site is in exactly one llms.txt section", () => {
-  const patterns = sectionPatterns().map((pattern) => ({ pattern, re: matcher(pattern) }));
+  const patterns = sectionEntries().map(({ pattern }) => ({ pattern, re: matcher(pattern) }));
   assert.ok(patterns.length > 0, "no section patterns found");
   const all = pages();
   assert.ok(
@@ -50,6 +54,21 @@ test("every page of the site is in exactly one llms.txt section", () => {
       `${page} matches ${hits.join(", ") || "no section"} in zensical.toml`,
     );
   }
+  for (const { pattern, re } of patterns)
+    assert.ok(
+      all.some((page) => re.test(page)),
+      `${pattern} in zensical.toml matches no page`,
+    );
+});
+
+test("every page has a summary in llms.txt, and the decision records are its optional part", () => {
+  const entries = sectionEntries();
+  assert.deepEqual(
+    entries.filter(({ summary }) => summary === undefined).map(({ pattern }) => pattern),
+    ["decisions/0*.md"],
+  );
+  for (const { section, pattern } of entries)
+    assert.equal(section === "Optional", pattern.startsWith("decisions/"), pattern);
 });
 
 test("robots.txt names the sitemap at the site's address", () => {

@@ -7,8 +7,17 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The documentation says how to [go back after an update](https://pagestone.dev/upgrading/#way-back)
+  and how to [check `pagestone mcp` by hand](https://pagestone.dev/reference/mcp/#check), without
+  an AI client.
+
 ### Changed
 
+- [llms.txt](https://pagestone.dev/llms.txt) gives each page except the decision records a
+  summary of one line, lists those records as optional, and says that the container also runs on older hosts without user
+  namespaces and seccomp.
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 - The npm package has keywords for npm's search, and the container image its description on its
