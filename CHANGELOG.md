@@ -11,12 +11,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
-- The container page starts with a [first run](https://pagestone.dev/getting-started/container/#try-it):
-  two commands start the published image. An
-  [older host](https://pagestone.dev/getting-started/container/#older-host) without user namespaces
-  and seccomp, such as a NAS with Linux 4.4, has a command of its own that prints without a server
+- The README and [Getting started](https://pagestone.dev/getting-started/#try-it) open with the
+  quickest way to a first PDF: with Docker, on an
+  [older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas) without user
+  namespaces and seccomp, with Docker Compose or with npm
   ([#681](https://github.com/eizedev/pagestone/issues/681),
   [#686](https://github.com/eizedev/pagestone/issues/686)).
+- The docs say who can reach a server without sign-in on `127.0.0.1`: before Docker 28 also other
+  machines on the same network segment.
 - The quick start shows how to change the server's port and how to send a job, and the
   [design tokens](https://pagestone.dev/concepts/design-tokens/#the-format) page how a hex colour
   becomes components ([#636](https://github.com/eizedev/pagestone/issues/636)).

@@ -186,7 +186,7 @@ Its results set the [ceilings](configuration.md#ceilings).
 - **`jobs.maxStoredBytes`**, 256 MiB: room for one PDF at the limit of the PDF check, and for
   hundreds at the budget's defaults. In a container, the PDFs and the waiting requests are kept
   in memory unless `jobs.dir` is a volume, as the Compose file sets it
-  ([the jobs' folder](../getting-started/host.md#the-jobs-folder)).
+  ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
 
 A server whose print budget is raised by any other limit needs fewer slots than its memory
 suggests: set `limits.concurrency.slots`.

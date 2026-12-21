@@ -6,12 +6,9 @@ description: Install Pagestone and print a first PDF three ways - with the comma
 # Quick start
 
 There are three short paths to a first PDF: the command line for scripts and CI, the REST service
-for applications, and MCP for AI clients. This page uses the npm package ([install](#install)).
-
-With Docker, the [container image](container.md#try-it) starts with two commands: it brings the
-print browser and needs no Node.js. It also runs on an older host without user namespaces and
-seccomp, such as a NAS with Linux 4.4, with [a command of its own](container.md#older-host) and one layer
-less in the browser's sandbox.
+for applications, and MCP for AI clients. This page uses the npm package and writes a request of
+your own. For the quickest first PDF, also with Docker or on an older host such as a NAS with Linux
+4.4, [try it](index.md#try-it) with an example first.
 
 ## Install { #install }
 

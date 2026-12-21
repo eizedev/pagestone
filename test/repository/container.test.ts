@@ -205,47 +205,44 @@ test("the Compose file for a host without user namespaces lowers only what the h
   }
 });
 
-test("the first run on the container page gives up only what an older host needs", () => {
-  const page = read("docs/getting-started/container.md");
-  const section = /## Try it \{ #try-it \}([\s\S]*?)\n## /.exec(page)?.[1] ?? "";
-  const runs = [...section.matchAll(/^docker run (?:.*\\\n)*.*$/gm)].map(([command]) => {
-    const values = (option: string) =>
-      [...command.matchAll(new RegExp(`--${option} (\\S+)`, "g"))].map(([, value]) => value);
-    return {
-      dropped: values("cap-drop"),
-      added: values("cap-add"),
-      security: values("security-opt"),
-      published: values("publish"),
-      network: values("network"),
-      sandbox: /PAGESTONE_BROWSER_SANDBOX=(\w+)/.exec(command)?.[1],
-      open: command.includes("ALLOW_UNAUTHENTICATED"),
-      privileged: command.includes("--privileged"),
-    };
-  });
-  assert.deepEqual(runs, [
-    {
-      dropped: ["ALL"],
-      added: [],
-      security: ["no-new-privileges", "seccomp=pagestone-seccomp.json"],
-      published: ["127.0.0.1:8080:8080"],
-      network: [],
-      sandbox: undefined,
-      open: true,
-      privileged: false,
-    },
-    // an older host's kernel loads no profile, and its helper needs two capabilities; without a
-    // server, nobody else reaches the browser at this level
-    {
-      dropped: ["ALL"],
-      added: ["SYS_ADMIN", "SYS_CHROOT"],
-      security: [],
-      published: [],
-      network: ["none"],
-      sandbox: "setuid",
-      open: false,
-      privileged: false,
-    },
-  ]);
+/** The commands of one tab of "Try it" on docs/getting-started/index.md, a string per block. */
+function tryIt(tab: string): string[] {
+  const page = read("docs/getting-started/index.md");
+  const text = page.split(`=== "${tab}"\n`)[1]?.split(/^\S/m)[0] ?? "";
+  return [...text.matchAll(/^ {4}```bash\n([\s\S]*?)^ {4}```$/gm)].map(([, block]) =>
+    (block ?? "").replace(/^ {4}/gm, ""),
+  );
+}
+
+/** The values a command gives an option, in their order. */
+const given = (command: string, option: string) =>
+  [...command.matchAll(new RegExp(`(?<=\\s)${option} (\\S+)`, "g"))].map(([, value]) => value);
+
+test("the first try with Docker keeps the whole sandbox and publishes on loopback only", () => {
+  const [start = ""] = tryIt("Docker");
+  assert.deepEqual(given(start, "-p"), ["127.0.0.1:8080:8080"]);
+  assert.deepEqual(given(start, "--security-opt"), ["seccomp=seccomp.json"]);
+  assert.deepEqual(given(start, "-e"), ["PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true"]);
+  assert.doesNotMatch(start, /--cap-add|--privileged|--network/);
+});
+
+test("the first try on an older host has no server, no network and only the helper's capabilities", () => {
+  // at the level setuid a layer of the sandbox is missing, so nobody else may reach the browser
+  const commands = tryIt("Older host or NAS").join("");
+  assert.deepEqual(given(commands, "--cap-drop"), ["ALL"]);
+  assert.deepEqual(given(commands, "--cap-add"), ["SYS_ADMIN", "SYS_CHROOT"]);
+  assert.deepEqual(given(commands, "-e"), ["PAGESTONE_BROWSER_SANDBOX=setuid"]);
+  assert.deepEqual(given(commands, "--network"), ["none"]);
+  assert.deepEqual(given(commands, "--entrypoint"), ["pagestone"]);
+  assert.doesNotMatch(commands, /--security-opt|--privileged| -p |--publish/);
+});
+
+test("the README tries it with the same commands as the docs", () => {
+  const blocks = [...read("README.md").matchAll(/^```bash\n([\s\S]*?)^```$/gm)];
+  assert.deepEqual(
+    blocks.map(([, block]) => block),
+    tryIt("Docker"),
+  );
 });
 
 /** The library packages of a shell command: the words that start with `lib`, sorted. */

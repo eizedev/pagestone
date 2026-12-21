@@ -67,6 +67,8 @@ tables = {}
 toc.permalink = true
 pymdownx.highlight = {}
 pymdownx.superfences = {}
+# the ways to try Pagestone on the start of "Getting started"; the slugs make each tab a link's target
+pymdownx.tabbed = { alternate_style = true, slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } } }
 pymdownx.inlinehilite = {}
 # the reference pages include the example requests from examples/, which the tests render
 pymdownx.snippets = { base_path = ["."], check_paths = true }

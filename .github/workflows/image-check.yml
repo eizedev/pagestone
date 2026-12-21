@@ -92,8 +92,8 @@ jobs:
             echo "$libraries" | grep -q "libgbm.so.1 => /" || { echo "libgbm.so.1 is not linked"; exit 1; }
             if echo "$libraries" | grep "not found"; then exit 1; fi
           ' || { echo "::error::The browser lacks a library it links"; exit 1; }
-      - name: The image holds the licences the docs name
-        # docs/getting-started/image.md#the-licences says where they are
+      - name: The image holds the licences the container page names
+        # docs/getting-started/container.md#the-licences says where they are
         run: |
           docker run --rm --pull never --network none --entrypoint sh pagestone -c '
             set -e
@@ -106,7 +106,7 @@ jobs:
               test -s "$file" || { echo "$file is missing"; exit 1; }
             done
             ls /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/LICENSE.headless_shell
-          ' || { echo "::error::The image lacks a licence file the docs name"; exit 1; }
+          ' || { echo "::error::The image lacks a licence file the container page names"; exit 1; }
       - name: The browser starts with its sandbox under the Compose file
         run: docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone install-browser --check
       - name: The sandbox helper is the image's one setuid file
@@ -208,11 +208,12 @@ jobs:
         run: |
           docker compose --file docker/compose.yaml logs
           docker compose --file docker/compose.yaml down
-      - name: The container page's first run starts the server and prints
-        # as a reader copies it, on a usual host and, under the profile made above, on one without
-        # user namespaces; a release from before the script, which image.yml rebuilds, has no such section
-        if: hashFiles('docker/first-run-check.sh') != ''
-        run: docker/first-run-check.sh "$RUNNER_TEMP/no-userns.json"
+      - name: Each way to try the image in the docs prints
+        # as a reader copies it, with Docker, with Compose and, under the profile made above, on a
+        # host without user namespaces; a release from before the script, which image.yml rebuilds,
+        # has no such section
+        if: hashFiles('docker/try-it-check.sh') != ''
+        run: docker/try-it-check.sh "$RUNNER_TEMP/no-userns.json"
       # Pagestone needs no network (#39): a container with loopback only prints the example of each
       # built-in template, and the server in it serves its schemas and renders
       - name: Without a network, every example prints and the server serves its schemas and docs

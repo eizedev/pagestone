@@ -3,7 +3,7 @@
 // section in the changelog. The build, the pack and the install in a clean folder are
 // scripts/stage-package.ts, which CI runs as the job "package".
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CARRIED, releaseTsc, VENDORED } from "../../scripts/build.ts";
@@ -212,7 +212,7 @@ test("the Kubernetes manifest runs the image by the digest that was checked", ()
   const images = [...example.matchAll(/^\s*image: (\S+)/gm)].map(([, image]) => image);
   assert.deepEqual(images, ["ghcr.io/eizedev/pagestone@sha256:<digest>"]);
   const page = readFileSync(new URL("docs/getting-started/kubernetes.md", root), "utf8");
-  const check = page.indexOf("(container.md#run-it-for-real)");
+  const check = page.indexOf("(container.md#container-image)");
   assert.ok(check > 0, "the page checks the image on the container page");
   assert.ok(
     check < page.indexOf("kubectl apply"),
@@ -242,18 +242,24 @@ test("the container page runs the release's files and the image of its minor lin
     page.includes(`git clone --depth 1 --branch v${version} `),
     `the page clones v${version}`,
   );
-  // the first run fetches its files from the same release
-  const files = [
-    ...page.matchAll(/raw\.githubusercontent\.com\/eizedev\/pagestone\/([^/]+)\/(\S+)/g),
-  ];
-  assert.deepEqual(
-    files.map(([, tag, file]) => [tag, file]),
-    [
-      [`v${version}`, "docker/seccomp.json"],
-      [`v${version}`, "examples/sla.json"],
-      [`v${version}`, "examples/sla.json"],
-    ],
-  );
+});
+
+test("the first try runs the image and the files of the release", () => {
+  const version = manifest.version === "0.0.0" ? "0.1.0" : manifest.version;
+  const line = version.replace(/\.\d+$/, "");
+  for (const path of ["README.md", "docs/getting-started/index.md"]) {
+    const page = readFileSync(new URL(path, root), "utf8");
+    const images = [...page.matchAll(/ghcr\.io\/eizedev\/pagestone:(\S+)/g)];
+    const files = [
+      ...page.matchAll(/raw\.githubusercontent\.com\/eizedev\/pagestone\/([^/]+)\/(\S+)/g),
+    ];
+    assert.ok(images.length > 0 && files.length > 0, path);
+    for (const [, tag] of images) assert.equal(tag, line, path);
+    for (const [, tag, file] of files) {
+      assert.equal(tag, `v${version}`, path);
+      assert.ok(existsSync(new URL(file ?? "", root)), `${path}: ${file ?? ""}`);
+    }
+  }
 });
 
 test("the MCP and service pages take the package of the release's minor line", () => {

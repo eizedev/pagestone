@@ -1,24 +1,111 @@
 ---
 title: Getting started
-description: How to install Pagestone and print a first PDF, how it reports problems, and what it takes on disk.
+description: Try Pagestone and get a first PDF - with Docker, on an older host such as a NAS, with Docker Compose or with npm - then run it for real, how it reports problems, and what it takes on disk.
 ---
 
 # Getting started
 
-Pagestone comes as the npm package `pagestone`, for Node.js 24 from 24.15, or Node.js 26 or later,
-and as a container image that brings everything it needs. The image also runs on older hosts, such
-as a NAS with Linux 4.4 ([how](container.md#older-host)).
+## Try it { #try-it }
 
-Each of these guides ends with a first PDF:
+Pick what you have, copy the lines, and open the PDF.
 
-- the [quick start](quick-start.md): the [command line](quick-start.md#command-line) for scripts
-  and CI, the [REST service](quick-start.md#rest) for applications, and
-  [MCP](quick-start.md#mcp) for AI clients
-- the [container image](container.md), tried with [two commands](container.md#try-it), for
-  operators, and an untested [Kubernetes](kubernetes.md)
-  example
-- the [npm server as a service](service.md), for operators who run it on a host without a
-  container
+=== "Docker"
+
+    With Docker, start the server:
+
+    ```bash
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
+    docker run --rm -p 127.0.0.1:8080:8080 \
+      --security-opt seccomp=seccomp.json \
+      -e PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
+      ghcr.io/eizedev/pagestone:0.1
+    ```
+
+    Once it says `ready`, print an example in a second terminal:
+
+    ```bash
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
+    curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
+      http://127.0.0.1:8080/v1/render -o sla.pdf
+    ```
+
+    Open `sla.pdf`: a report with a cover, key figures, a chart and tables. Ctrl+C stops the server.
+
+    The first file lets the print browser use its whole sandbox. If Docker answers "seccomp is not
+    enabled in your kernel", or the server stops with `browser-sandbox`, take the tab
+    [Older host or NAS](#older-host-or-nas).
+
+=== "Older host or NAS"
+
+    On an older host whose kernel has no user namespaces and no seccomp, such as a NAS with Linux
+    4.4, print an example with Docker, without a server and without a network:
+
+    ```bash
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
+    docker run --rm -i --network none \
+      --cap-drop ALL --cap-add SYS_ADMIN --cap-add SYS_CHROOT \
+      -e PAGESTONE_BROWSER_SANDBOX=setuid \
+      --entrypoint pagestone ghcr.io/eizedev/pagestone:0.1 render - < sla.json > sla.pdf
+    ```
+
+    Open `sla.pdf`: a report with a cover, key figures, a chart and tables.
+
+    It prints with a warning, as one layer of the browser's sandbox is missing: nothing filters its
+    system calls. So print only content you trust this way. The server runs on such a host too, with
+    sign-in: [a host without user namespaces](host.md#a-host-without-user-namespaces) sets it up and
+    says what this level costs.
+
+=== "Docker Compose"
+
+    With Docker Compose, start the server, hardened as for real use:
+
+    ```bash
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/compose.yaml
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
+    export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1 PAGESTONE_REPORTS=.
+    docker compose pull
+    docker compose up --detach --wait --wait-timeout 120
+    ```
+
+    Print the example:
+
+    ```bash
+    curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
+      http://127.0.0.1:8080/v1/render -o sla.pdf
+    ```
+
+    Open `sla.pdf`: a report with a cover, key figures, a chart and tables. `docker compose down`
+    stops the server.
+
+=== "npm"
+
+    With npm and Node.js 24 from 24.15, or Node.js 26 or later, print without a server:
+
+    ```bash
+    npm install --global pagestone
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
+    pagestone render sla.json -o sla.pdf
+    ```
+
+    The first render asks whether to download the print browser, about 210 MiB on disk. Then open
+    `sla.pdf`: a report with a cover, key figures, a chart and tables.
+
+Started with Docker or Docker Compose as above, the server has no sign-in. Programs and containers on
+the same host can reach it, and before Docker 28 also
+[machines on the same network segment](https://docs.docker.com/engine/network/port-publishing/).
+A first try also skips the check of the image's signature, which [running it for real](#next) has.
+
+## Next { #next }
+
+- **A request of your own:** the [quick start](quick-start.md#a-first-request) writes one, and sends
+  it by [command line](quick-start.md#command-line), [REST](quick-start.md#rest) and
+  [MCP](quick-start.md#mcp) from an AI client.
+- **Your design:** your colours and fonts are [design tokens](../concepts/design-tokens.md), and the
+  [built-in templates](../reference/templates.md) are ready to use.
+- **Run it for real:** the [container image](container.md), its signature checked, hardened and with
+  sign-in; the [npm server as a service](service.md); or an untested [Kubernetes](kubernetes.md)
+  example.
 
 [Pagestone in a chain](../concepts/chain.md) follows one document from another tool to your own
 PDF, with an AI client or a script.

@@ -1,6 +1,6 @@
 ---
 title: What the host needs
-description: What a host needs for Pagestone's container image - Docker, and user namespaces and seccomp for the print browser's whole sandbox, with a one-line check and the seccomp profile - and how it also runs on an older host without them, such as a NAS with Linux 4.4, with a lowered sandbox level. Also where the jobs' folder lives.
+description: What a host needs for Pagestone's container image - Docker, and user namespaces and seccomp for the print browser's whole sandbox, with a one-line check and the seccomp profile - and how it also runs on an older host without them, such as a NAS with Linux 4.4, with a lowered sandbox level.
 ---
 
 # What the host needs
@@ -19,8 +19,8 @@ Building the image needs [BuildKit](#docker) as well.
 
 **The container also runs on a kernel without them**, such as Linux 4.4 on some NAS appliances, with
 fewer layers of the sandbox. There, `docker compose up` stops: "seccomp is not enabled in your
-kernel". [A first test](container.md#older-host) prints there without a server, and
-[a host without user namespaces](#a-host-without-user-namespaces) runs it with sign-in.
+kernel". [Try it](index.md#older-host-or-nas) prints a first PDF there without a server, and
+[a host without user namespaces](#a-host-without-user-namespaces) runs the server with sign-in.
 
 Ubuntu 23.10 and later keep programs on the host out of user namespaces
 ([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
@@ -70,7 +70,7 @@ host.
 ## A host without user namespaces { #a-host-without-user-namespaces }
 
 On a kernel without user namespaces, Chromium sandboxes its pages with its `setuid` helper
-`chrome-sandbox`, which the [container image](image.md) brings next to the browser. The helper starts as root for a
+`chrome-sandbox`, which the [container image](container.md#what-the-image-holds) brings next to the browser. The helper starts as root for a
 moment, moves each page into new PID and network namespaces with an empty root, and gives up root
 again. On a kernel without seccomp, the pages then run without Chromium's filter of system calls.
 Pagestone prints with these layers only when the operator sets the
@@ -149,39 +149,3 @@ The messages of the failing variants say which setting is missing. With `no-new-
 "The `setuid` sandbox is not running as root". Without `SYS_ADMIN`: "Failed to move to new
 namespace". Without `SYS_CHROOT`: `Cannot chroot into /proc/ directory`. Each is the code `browser-sandbox`.
 On a host with user namespaces, Chromium uses them and not the helper, under either Compose file.
-
-## The jobs' folder
-
-The PDFs of [jobs](../reference/rest-api.md#jobs), and the requests of the jobs that wait, are
-files in `jobs.dir`. Without it, they would take room in `/tmp`, which is memory. The image creates
-`/var/lib/pagestone/jobs` for the user 10001 with mode 0700, and the Compose file and the server's
-[`docker run` example](container.md#the-server-in-the-image) set `PAGESTONE_JOBS_DIR` to it. The server refuses to start on a folder others
-may enter, so keep the mode 0700; its user 10001 must own the folder to write there. How much room
-the folder needs follows from the jobs' limits ([storage](../reference/rest-api.md#jobs)).
-
-Where the folder lives is your choice:
-
-- **A named volume**, the Compose default. An empty volume takes the owner and mode of the image's
-  folder.
-- **A folder on the host.** Create it for the user 10001, and mount it in place of the `jobs:` line
-  of the volumes:
-
-    ```bash
-    sudo install --directory --owner 10001 --group 10001 --mode 0700 /srv/pagestone/jobs
-    ```
-
-    ```yaml
-        volumes:
-          - /srv/pagestone/jobs:/var/lib/pagestone/jobs
-    ```
-
-    The volume `jobs` at the end of the Compose file can then go. The owner 10001 is right when
-    Docker runs as root. With rootless Docker or Podman, the user 10001 of the container is another
-    user on the host; on a host with SELinux, the mount needs `:z`.
-
-- **A volume on Kubernetes**, an `emptyDir` or a PersistentVolumeClaim, with `jobs.dir` a
-  subfolder the server creates itself ([Kubernetes](kubernetes.md#writable)).
-
-The server removes the job files it finds there when it starts, so the folder holds nothing worth a
-backup. Remote storage such as S3 is not supported yet
-([#54](https://github.com/eizedev/pagestone/issues/54)).
