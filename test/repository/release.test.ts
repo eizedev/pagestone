@@ -242,7 +242,7 @@ test("the container page runs the release's files and the image of its minor lin
     page.includes(`git clone --depth 1 --branch v${version} `),
     `the page clones v${version}`,
   );
-  // the first run fetches its two files from the same release
+  // the first run fetches its files from the same release
   const files = [
     ...page.matchAll(/raw\.githubusercontent\.com\/eizedev\/pagestone\/([^/]+)\/(\S+)/g),
   ];
@@ -250,6 +250,7 @@ test("the container page runs the release's files and the image of its minor lin
     files.map(([, tag, file]) => [tag, file]),
     [
       [`v${version}`, "docker/seccomp.json"],
+      [`v${version}`, "examples/sla.json"],
       [`v${version}`, "examples/sla.json"],
     ],
   );

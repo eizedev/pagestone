@@ -10,7 +10,7 @@ for applications, and MCP for AI clients. This page uses the npm package ([insta
 
 With Docker, the [container image](container.md#try-it) starts with two commands: it brings the
 print browser and needs no Node.js. It also runs on an older host without user namespaces and
-seccomp, such as a NAS with Linux 4.4, with [one command](container.md#older-host) and one layer
+seccomp, such as a NAS with Linux 4.4, with [a command of its own](container.md#older-host) and one layer
 less in the browser's sandbox.
 
 ## Install { #install }
@@ -144,13 +144,19 @@ start it with `PAGESTONE_SERVER_PORT=9000 pagestone-server`.
 Outside a container with a memory limit, it renders one request at a time, its one slot, and lets
 two more from the same caller wait ([capacity](../reference/operations.md#capacity)). A program that
 sends more at once gets 429 `server-busy` for the rest. Send those as
-[jobs](../reference/rest-api.md#jobs), which wait their turn: the first line answers with the job's
-`id`, the second with its `state`, and once that is `succeeded`, the third fetches the PDF.
+[jobs](../reference/rest-api.md#jobs), which wait their turn. The first command keeps the `id` from
+the answer, the second shows the job's `state`:
 
 ```bash
-curl --fail-with-body --json @report.json http://127.0.0.1:8080/v1/jobs
-curl --fail-with-body http://127.0.0.1:8080/v1/jobs/<id>
-curl --fail-with-body http://127.0.0.1:8080/v1/jobs/<id>/result --output report.pdf
+job=$(curl --fail-with-body --json @report.json http://127.0.0.1:8080/v1/jobs |
+  node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).id')
+curl --fail-with-body "http://127.0.0.1:8080/v1/jobs/$job"
+```
+
+Once the state is `succeeded`, fetch the PDF:
+
+```bash
+curl --fail-with-body "http://127.0.0.1:8080/v1/jobs/$job/result" --output report.pdf
 ```
 
 The [REST API](../reference/rest-api.md) page has every route,

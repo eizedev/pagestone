@@ -46,8 +46,9 @@ services:
     # the memory runs out; it does not act on "unhealthy" (docs/getting-started/container.md)
     restart: unless-stopped
     environment:
-      # the server has no sign-in here: the port listens on the host's 127.0.0.1 only, so only the
-      # programs on the host and this Compose network reach it; set auth.tokens before you publish
+      # the server has no sign-in here: the port listens on the host's 127.0.0.1 only, so the
+      # programs on the host and this Compose network reach it, and before Docker 28 also machines on
+      # the same network segment; set auth.tokens before you publish
       # it further (docs/getting-started/container.md#the-server-in-the-image). Webhooks on such a server
       # need the receivers' hosts in PAGESTONE_WEBHOOKS_ALLOWED_HOSTS, or it does not start
       # (docs/reference/webhooks.md#settings)

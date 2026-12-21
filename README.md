@@ -57,8 +57,8 @@ npm install --global pagestone
 The npm package brings no print browser: the first `render` in a terminal offers to download it
 ([the print browser](https://pagestone.dev/reference/cli/#the-print-browser)). The container image
 brings it and needs no Node.js: [two commands](https://pagestone.dev/getting-started/container/#try-it)
-start it, and [one](https://pagestone.dev/getting-started/container/#older-host) on an older host,
-where the browser's sandbox has one layer less.
+start it. An older host has [a command of its own](https://pagestone.dev/getting-started/container/#older-host),
+and one layer less in the browser's sandbox.
 The [quick start](https://pagestone.dev/getting-started/quick-start/) prints a first report with the
 command line, the REST service and an MCP client.
 

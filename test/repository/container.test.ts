@@ -205,25 +205,47 @@ test("the Compose file for a host without user namespaces lowers only what the h
   }
 });
 
-test("the first run on the container page has no sign-in, so it publishes on loopback only", () => {
+test("the first run on the container page gives up only what an older host needs", () => {
   const page = read("docs/getting-started/container.md");
   const section = /## Try it \{ #try-it \}([\s\S]*?)\n## /.exec(page)?.[1] ?? "";
-  const starts = [...section.matchAll(/^docker run (?:.*\\\n)*.*$/gm)].map(([command]) => command);
-  const [usual, older] = starts;
-  assert.ok(
-    usual && older && starts.length === 2,
-    "one command for a usual and one for an older host",
-  );
-  for (const command of starts) {
-    assert.match(command, /--publish 127\.0\.0\.1:8080:8080 /);
-    assert.match(command, /--cap-drop ALL /);
-    assert.doesNotMatch(command, /privileged|unconfined/);
-  }
-  // only the older host's command gives up a layer of the browser's sandbox
-  assert.match(usual, /--security-opt no-new-privileges /);
-  assert.match(usual, /--security-opt seccomp=pagestone-seccomp\.json /);
-  assert.doesNotMatch(usual, /cap-add|SANDBOX/);
-  assert.match(older, /PAGESTONE_BROWSER_SANDBOX=setuid /);
+  const runs = [...section.matchAll(/^docker run (?:.*\\\n)*.*$/gm)].map(([command]) => {
+    const values = (option: string) =>
+      [...command.matchAll(new RegExp(`--${option} (\\S+)`, "g"))].map(([, value]) => value);
+    return {
+      dropped: values("cap-drop"),
+      added: values("cap-add"),
+      security: values("security-opt"),
+      published: values("publish"),
+      network: values("network"),
+      sandbox: /PAGESTONE_BROWSER_SANDBOX=(\w+)/.exec(command)?.[1],
+      open: command.includes("ALLOW_UNAUTHENTICATED"),
+      privileged: command.includes("--privileged"),
+    };
+  });
+  assert.deepEqual(runs, [
+    {
+      dropped: ["ALL"],
+      added: [],
+      security: ["no-new-privileges", "seccomp=pagestone-seccomp.json"],
+      published: ["127.0.0.1:8080:8080"],
+      network: [],
+      sandbox: undefined,
+      open: true,
+      privileged: false,
+    },
+    // an older host's kernel loads no profile, and its helper needs two capabilities; without a
+    // server, nobody else reaches the browser at this level
+    {
+      dropped: ["ALL"],
+      added: ["SYS_ADMIN", "SYS_CHROOT"],
+      security: [],
+      published: [],
+      network: ["none"],
+      sandbox: "setuid",
+      open: false,
+      privileged: false,
+    },
+  ]);
 });
 
 /** The library packages of a shell command: the words that start with `lib`, sorted. */

@@ -10,14 +10,15 @@ slim, the npm package `pagestone` with the dependencies of its lock file, and th
 Chrome Headless Shell. It downloads nothing when it runs. It runs the
 [REST server](../reference/rest-api.md), `pagestone-server`; the
 [command line](../reference/cli.md) runs in it with `--entrypoint pagestone`.
+[What the image holds](image.md) lists its parts and their licences.
 
 It runs with Docker on amd64 and arm64, also on older hosts whose kernel has no user namespaces and
 no seccomp, such as a NAS with Linux 4.4. They take [another command](#older-host).
 
 ## Try it { #try-it }
 
-Two commands start the published image: the first fetches the seccomp profile that lets the print
-browser set up its whole sandbox, the second runs the server.
+The quickest first test, on a usual host. Fetch the seccomp profile that lets the print browser set
+up its whole sandbox, and start the server:
 
 ```bash
 curl --fail --silent --show-error --location --output pagestone-seccomp.json \
@@ -28,11 +29,7 @@ docker run --rm --cap-drop ALL --security-opt no-new-privileges \
   --publish 127.0.0.1:8080:8080 ghcr.io/eizedev/pagestone:0.1
 ```
 
-If Docker answers "seccomp is not enabled in your kernel", take the command for an
-[older host](#older-host).
-
-The server is ready once its log says `ready`. Then, in a second terminal, fetch an example request
-and print it:
+Once its log says `ready`, fetch an example request in a second terminal and print it:
 
 ```bash
 curl --fail --silent --show-error --location --output sla.json \
@@ -41,32 +38,40 @@ curl --fail --header 'Content-Type: application/json' --data-binary @sla.json \
   http://127.0.0.1:8080/v1/render --output sla.pdf
 ```
 
-`sla.pdf` is your first PDF. The docs are at `http://127.0.0.1:8080/docs/`, and the
-[quick start](quick-start.md#a-first-request) shows how to write a request of your own. Ctrl+C
-stops the server and removes the container. It has no sign-in here, so its port is published on
-`127.0.0.1`: only programs on this host reach it. For more than a try,
-[run it for real](#run-it-for-real).
+`sla.pdf` is your first PDF. Ctrl+C stops the server and removes the container. Next, write
+[a request of your own](quick-start.md#a-first-request).
+
+The server has no sign-in here: programs and other containers on this host can reach it, and before
+Docker 28 also [other machines on the same network segment](https://docs.docker.com/engine/network/port-publishing/).
+The test also skips the signature check and most of the hardening, which
+[run it for real](#run-it-for-real) has.
+
+If Docker answers "seccomp is not enabled in your kernel", or the log names the code
+`browser-sandbox`, go on with the older host.
 
 ### On an older host, such as a NAS { #older-host }
 
 A kernel without user namespaces and seccomp, such as Linux 4.4 on some NAS appliances, runs the
-same image at the [sandbox level](../concepts/printing.md#the-sandbox-level) `setuid`. This one
-command takes the place of the two above. Then print the example as above.
+same image at the [sandbox level](../concepts/printing.md#the-sandbox-level) `setuid`. Fetch the
+example and print it with the command line, without a server and without a network:
 
 ```bash
-docker run --rm --cap-drop ALL --cap-add SYS_ADMIN --cap-add SYS_CHROOT \
+curl --fail --silent --show-error --location --output sla.json \
+  https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
+docker run --rm --interactive --network none \
+  --cap-drop ALL --cap-add SYS_ADMIN --cap-add SYS_CHROOT \
   --env PAGESTONE_BROWSER_SANDBOX=setuid \
-  --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
-  --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID=true \
-  --publish 127.0.0.1:8080:8080 ghcr.io/eizedev/pagestone:0.1
+  --entrypoint pagestone ghcr.io/eizedev/pagestone:0.1 render - < sla.json > sla.pdf
 ```
 
-This level costs security. The browser keeps each page away from other processes, the network and
-the files, but without seccomp nothing filters the system calls a page makes, and the container may
-use two more capabilities. So print only content you trust this way, and keep the port on
-`127.0.0.1`. To run such a host for real, sign callers in:
-[a host without user namespaces](host.md#a-host-without-user-namespaces) has that setup and says
-what the level costs in full.
+`sla.pdf` is your first PDF. It comes with a warning, as this level costs security: without seccomp,
+nothing filters the system calls a page of the browser makes, and an old kernel has more known bugs.
+The browser still keeps the page away from other processes, the network and the files. So print only
+content you trust this way.
+
+The server runs on such a host too, with sign-in:
+[a host without user namespaces](host.md#a-host-without-user-namespaces) sets it up and says what
+the level costs in full.
 
 ## Run it for real { #run-it-for-real }
 
@@ -122,9 +127,9 @@ The server listens on port 8080 of every address of the container (`PAGESTONE_SE
 unless `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
 ([running without sign-in](../reference/rest-api.md#running-without-sign-in) says what that opens). The Compose file sets it, so the
 example runs without a token, and publishes the port only on the host's loopback,
-`127.0.0.1:8080`. That keeps other machines and web pages out, but not the programs on the host or
-other containers on the same Compose network. Those call it by its service name,
-`http://pagestone:8080`, which the Compose file lists in `PAGESTONE_SERVER_ALLOWED_HOSTS`
+`127.0.0.1:8080`. That keeps web pages out, and from Docker 28 on other machines too
+([who can reach it](#try-it)), but not the programs on the host or other containers on the same
+Compose network. Those call it by its service name, `http://pagestone:8080`, which the Compose file lists in `PAGESTONE_SERVER_ALLOWED_HOSTS`
 ([Host and Origin](../reference/rest-api.md#host-and-origin)).
 
 Before you publish it further, sign callers in with [tokens](../reference/tokens.md). Make one:
@@ -225,45 +230,6 @@ digest with cosign, without a key ([checked above](#run-it-for-real)). Read the 
 docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json .SBOM }}'
 ```
 
-## What the image holds
-
-- **The base: Node.js on Debian 13 slim.** Debian 13 has regular security support. The slim image
-  keeps its shell and package tools. The container runs without root on a read-only root, so
-  nothing can install packages with them. Scanners recognise the image's packages from the records
-  of its package tool, `dpkg`. An image without a shell and package tools ("distroless") would have to copy Chromium's
-  libraries by hand, and they change with Chromium's versions.
-- **Only what printing reads.** The image leaves out Mesa and LLVM, which Chromium's headless shell
-  never loads, and FFmpeg. It also leaves out the browser's interface texts in languages other
-  than English: a report's language does not depend on them. In the dependencies, it leaves out
-  optional packages, source maps, type declarations and documentation files.
-- **No fonts but the bundled ones.** A Chinese character prints as a missing-glyph sign
-  ([fonts](../concepts/templates.md#fonts)).
-- **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
-  order, and reaps the processes of a Chromium that crashed.
-- **Chromium's `setuid` sandbox helper** next to the browser, root-owned with mode 4755: the
-  image's only file with a `setuid` or `setgid` bit, inert under the Compose file
-  ([a host without user namespaces](host.md#a-host-without-user-namespaces)).
-- **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it
-  depends on. An image built `FROM` this one, which installs packages as root with `apt-get`, is
-  stopped by that missing dependency. `apt-get --fix-broken install` brings Mesa and LLVM back.
-
-### The licences
-
-The image keeps the licence of each part it holds:
-
-- Pagestone: `/opt/pagestone/LICENSE`.
-- The npm packages, the three font packages among them: their licence files in
-  `/opt/pagestone/node_modules/`.
-- ECharts and Mermaid, which the package carries, with the licences of the libraries their builds
-  hold: `/opt/pagestone/dist/vendor/`. Mermaid's are in `mermaid/THIRD_PARTY_LICENSES.txt` there.
-- Node.js, with what it bundles: `/usr/local/LICENSE`.
-- The print browser: `LICENSE.headless_shell` in its folder in `/opt/pagestone/browsers/`.
-- Debian's packages: `/usr/share/doc/<package>/copyright`.
-- The docs site the server serves under `/docs/`: its theme's third-party licences in
-  `/opt/pagestone/site/assets/javascripts/LICENSE`.
-
-The [SBOM](#published-images) of a published image lists the Debian and npm packages.
-
 ## What the Compose file sets
 
 [`docker/compose.yaml`](https://github.com/eizedev/pagestone/blob/main/docker/compose.yaml) runs the
@@ -279,7 +245,7 @@ image hardened. Keep these settings when you write your own:
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it: 2 at the defaults, at most one per CPU. `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` sets another number ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
 | `volumes` | `PAGESTONE_REPORTS` as `/reports`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The report files; the [jobs' folder](host.md#the-jobs-folder). |
-| `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |
+| `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only ([who can reach it](#try-it)). |
 | `stop_grace_period` | `70s` | A stop lets the renders that run finish. |
 | `restart` | `unless-stopped` | Docker starts the server again after it exits, unless you stopped it. |
 | `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"`; `PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs` | Lets the server start without sign-in ([above](#the-server-in-the-image)); `jobs.dir`, the [jobs' folder](host.md#the-jobs-folder). |
@@ -294,7 +260,13 @@ What you set:
   [logo in a container](../reference/branding.md#the-logo-in-a-container).
 - Your own [templates](../concepts/templates.md#your-own-templates), if any, as a read-only volume.
 
-Without Compose, the command line runs with the server's
-[`docker run` line](#the-server-in-the-image). Put `--volume "$PWD/examples:/reports:ro"
---entrypoint pagestone` in place of its volume, `--env` and `--publish` options, and
-`render /reports/report.json > report.pdf` after the image.
+Without Compose, the command line takes the same settings:
+
+```bash
+docker run --rm --user 10001:10001 --read-only \
+  --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
+  --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
+  --memory 2g --memory-swap 2g --pids-limit 512 \
+  --volume "$PWD/examples:/reports:ro" \
+  --entrypoint pagestone "${PAGESTONE_IMAGE:-pagestone}" render /reports/report.json > report.pdf
+```

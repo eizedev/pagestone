@@ -12,9 +12,9 @@ All notable changes to Pagestone are listed here. The format follows
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 - The container page starts with a [first run](https://pagestone.dev/getting-started/container/#try-it):
-  two commands start the published image. One command does on an
+  two commands start the published image. An
   [older host](https://pagestone.dev/getting-started/container/#older-host) without user namespaces
-  and seccomp, such as a NAS with Linux 4.4
+  and seccomp, such as a NAS with Linux 4.4, has a command of its own that prints without a server
   ([#681](https://github.com/eizedev/pagestone/issues/681),
   [#686](https://github.com/eizedev/pagestone/issues/686)).
 - The quick start shows how to change the server's port and how to send a job, and the
