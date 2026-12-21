@@ -134,7 +134,9 @@ the token or its hash. The line of each request names a static token's `name` in
 ### Why a request got 401 { #auth-reason }
 
 The line of a 401 says why in `authReason`, so you can find a wrong setting without the caller
-learning which check failed. The line of an expired static token also names it in `token`.
+learning which check failed. The line of an expired static token also names it in `token`. With
+several issuers, `issuer` names the one whose settings refused an access token; a token
+that names no configured issuer has none.
 
 | `authReason` | What happened | What to check |
 | --- | --- | --- |

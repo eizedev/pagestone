@@ -32,8 +32,15 @@ type Verdict =
     }
   /** Its issuer is configured, but its keys have not been read yet. */
   | { readonly kind: "not-loaded"; readonly issuer: string; readonly retryAfterSec: number }
-  /** Not a token of a configured issuer, or one that fails a check: only the log learns which. */
-  | { readonly kind: "refused"; readonly reason: AuthReason };
+  /**
+   * Not a token of a configured issuer, or one that fails a check: only the log learns which, with
+   * the `issuer` whose settings refused it, as the configuration writes it.
+   */
+  | {
+      readonly kind: "refused";
+      readonly reason: AuthReason;
+      readonly issuer?: string;
+    };
 
 /** The issuers the server accepts tokens of. */
 export interface Issuers {
@@ -199,10 +206,14 @@ async function verdictOf(token: string, issuers: ReadonlyMap<string, Issuer>): P
   if (issuer.keys === undefined) {
     return { kind: "not-loaded", issuer: entry.issuer, retryAfterSec: ISSUER_RULES.retryMs / 1000 };
   }
+  const refused = (reason: AuthReason): Verdict => ({
+    kind: "refused",
+    reason,
+    issuer: entry.issuer,
+  });
   const claims = await issuer.claimsOf(token);
-  if (typeof claims === "string") return { kind: "refused", reason: claims };
-  if (typeof claims.sub !== "string" || claims.sub === "")
-    return { kind: "refused", reason: "claims" };
+  if (typeof claims === "string") return refused(claims);
+  if (typeof claims.sub !== "string" || claims.sub === "") return refused("claims");
   const { claim, map } = entry.scopes;
   return {
     kind: "signed-in",

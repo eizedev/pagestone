@@ -13,7 +13,7 @@ import { startServer } from "../../../src/server/index.ts";
 import { conformsTo, type Document } from "../contract-helpers.ts";
 import { waitFor } from "../../wait.ts";
 import { freePort, invoice, lineOf, problemOf, started, type Started } from "../helpers.ts";
-import { startIssuer, type LocalIssuer } from "./issuer.ts";
+import { issuerKey, startIssuer, type LocalIssuer } from "./issuer.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-oidc-"));
 after(() => {
@@ -141,15 +141,42 @@ suite("what a server with an issuer keeps and tells", () => {
     assert.equal(line.subject, "carol");
     assert.ok(!running.stderr.includes(token));
   });
+});
 
+suite("what the log says of a token a server with an issuer refused", () => {
   test("logs why it refused a token, such as its audience, and never the token", async () => {
     const token = await up.sign({ groups: ["report-writers"], aud: "another" });
     const response = await post(running, "/v1/validate", bearer(token));
     assert.deepEqual(await problemOf(response), [401, "sign-in-required"]);
     const line = await lineOf(running, response);
     assert.equal(line.authReason, "audience");
-    assert.equal(line.issuer, undefined);
     assert.ok(!running.stderr.includes(token));
+  });
+
+  test("names the configured issuer that refused a token, and nothing the token says", async () => {
+    const forged = await issuerKey();
+    const kid = String(up.keys[0]?.kid);
+    const told = { sub: "mallory", groups: ["secret-group"] };
+    const elsewhere = "https://elsewhere.example/";
+    // each token with the status, the reason and the issuer of its line
+    const cases = [
+      [await up.sign({ ...told, aud: "another" }), 401, "audience", up.issuer],
+      [await up.sign(told, { ...forged, kid }), 401, "signature", up.issuer],
+      [await up.sign({ ...told, iss: elsewhere }), 401, "unknown_issuer", undefined],
+      [await down.sign(told), 503, undefined, down.issuer],
+    ] as const;
+    for (const [token, status, reason, issuer] of cases) {
+      const response = await post(running, "/v1/validate", bearer(token));
+      assert.ok(!(await response.text()).includes(up.issuer), "the answer names no issuer");
+      const line = await lineOf(running, response);
+      assert.deepEqual(
+        [line.status, line.authReason, line.issuer, line.subject],
+        [status, reason, issuer, undefined],
+      );
+    }
+    for (const text of ["mallory", "secret-group", elsewhere]) {
+      assert.ok(!running.stderr.includes(text), text);
+    }
   });
 });
 

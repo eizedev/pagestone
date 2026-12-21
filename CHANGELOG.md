@@ -12,6 +12,15 @@ All notable changes to Pagestone are listed here. The format follows
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 
+### Fixed
+
+- The [log](https://pagestone.dev/reference/operations/#lines) names the configured `issuer` whose
+  settings refused an access token, so on a server with several issuers you see which one to check
+  ([#620](https://github.com/eizedev/pagestone/issues/620)).
+- The log has a new line, `job_not_removed`, when the server could not remove the PDF of an MCP
+  client that left before it got the link
+  ([#353](https://github.com/eizedev/pagestone/issues/353)).
+
 ## [0.1.0] - 2026-12-20
 
 The first release. Pagestone turns prepared content into a branded multi-page PDF: you send the
