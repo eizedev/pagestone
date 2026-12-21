@@ -45,7 +45,8 @@ start keeps restarting rather than exiting, so without the time limit the comman
 ever. `curl` sends it a request from the host, and the last command prints with the command line.
 `docker compose --file docker/compose.yaml down` stops it. The tag of the minor version, which the
 commands use, gets rebuilds and patch releases. To take a newer image, run both blocks again from `digest=`; for a patch release, first
-take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`.
+take its files with `git fetch --depth 1 origin tag <tag>` and `git checkout <tag>`. After a bad
+update, [go back](../upgrading.md#container-way-back) to the image before.
 
 To build the image from a full clone instead, such as for `main`, run `unset PAGESTONE_IMAGE` and
 `docker compose --file docker/compose.yaml build` in place of the digest, `cosign` and `pull`. The

@@ -67,28 +67,36 @@ Each image brings its own browser. Choose the image by what the update was:
 | a new release | the last rebuild of the version before; `<version>` alone is the image as first released, without Debian's later fixes |
 
 These tags never move. The [package page](https://github.com/eizedev/pagestone/pkgs/container/pagestone)
-lists them, and `docker image ls --digests` the images still on the host. In the clone the
-[container page](getting-started/container.md) makes, name the image and start it. After a new
-release, first take the files of the version before:
+lists them, and `docker image ls --digests` the images still on the host.
+
+Before you start the older image:
+
+- Name every Compose file you started the server with, in the same order, and set the same variables.
+  Without your own file, the server loses what it sets, such as sign-in.
+- To check the signature first, use the [container page](getting-started/container.md)'s commands from
+  `digest=` with the older tag, such as `0.1.0-r2`, in place of `0.1`. They set `PAGESTONE_IMAGE`, so
+  leave out its line below.
+
+In the clone the container page makes, name the image and start it. After a new release, first take
+the files of the version before. `--no-build` makes a wrong tag fail, instead of building the clone
+under its name:
 
 ```bash
 git fetch --depth 1 origin tag v0.1.0
 git checkout v0.1.0
 export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1.0-r2
-docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
+docker compose --file docker/compose.yaml up --no-build --detach --wait --wait-timeout 120
 ```
 
-Give every Compose file you started the server with, in the same order, and the same variables.
-Without your own file, the server loses what it sets, such as sign-in. A host
-[without user namespaces](getting-started/host.md#a-host-without-user-namespaces) needs its second
-file:
+A host [without user namespaces](getting-started/host.md#a-host-without-user-namespaces) needs its
+second file. The last command there is:
 
 ```bash
-docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach --wait --wait-timeout 120
+docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --no-build --detach --wait --wait-timeout 120
 ```
 
-To check the signature first, use the container page's commands with the older tag, such as
-`0.1.0-r2`, in place of `0.1`.
+If such a host runs the `docker run` line instead, set `PAGESTONE_IMAGE` to the older tag as above, stop
+the container and run the line again.
 
 ## Releases
 

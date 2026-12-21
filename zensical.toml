@@ -87,7 +87,8 @@ charts, diagrams, pictures and key figures), its data and design tokens. It come
 `pagestone` with the command line `pagestone`, a REST service and an MCP server, and as a container
 image. The container also runs on older hosts whose kernel lacks user namespaces and seccomp, such
 as a NAS with Linux 4.4, at the sandbox level `setuid`, with fewer layers of the browser's sandbox;
-its server then needs sign-in. Read [What the host needs](getting-started/host/index.md). The
+its server then needs sign-in. Read [Getting started](getting-started/index.md) for a first PDF there,
+and [What the host needs](getting-started/host/index.md) for the server. The
 request's JSON Schemas are on the page "Schemas"; the MCP tools on "MCP tools".
 llms-full.txt holds every page listed here in one file.
 """
@@ -95,7 +96,7 @@ llms-full.txt holds every page listed here in one file.
 [project.plugins.llmstxt.sections]
 "Start" = [
   { "index.md" = "what Pagestone is, and where to begin" },
-  { "getting-started/index.md" = "ways to install it, how it reports problems, what it takes on disk" },
+  { "getting-started/index.md" = "try it with Docker, on an older host or NAS, with Docker Compose or npm; how it reports problems, what it takes on disk" },
   { "getting-started/quick-start.md" = "install the npm package and print a first PDF by command line, REST or MCP" },
   { "getting-started/container.md" = "run the published image: server, command line, tags, signature, Compose settings" },
   { "getting-started/host.md" = "kernel features the container needs, and how older hosts without them print, such as a NAS with Linux 4.4" },

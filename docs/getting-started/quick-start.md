@@ -176,7 +176,8 @@ JSON of clients such as Claude Code, with the folder's absolute path:
 }
 ```
 
-Then ask the client for a report, for example:
+To check the server without an AI client,
+[send it one line by hand](../reference/mcp.md#check). Then ask the client for a report, for example:
 
 ```text
 Make a one-page PDF report "Uptime in May" with a line chart of these daily figures:
