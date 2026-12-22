@@ -34,9 +34,13 @@ const withHint = (problem: Problem, hint: string, headers?: Readonly<Record<stri
   // every field of the problem, its type, title and status the same again
   new HttpProblem({ ...problem, hint }, headers);
 
-/** Whether `error` says that the server had no room, so nothing rendered. */
-export const isBusy = (error: unknown): error is HttpProblem =>
+/** Whether `error` says that the server had no room. */
+const isBusy = (error: unknown): error is HttpProblem =>
   error instanceof HttpProblem && error.problem.code === "server-busy";
+
+/** Whether a render that failed with `error` never began: no room, or no turn within its limit. */
+export const neverBegan = (error: unknown): boolean =>
+  isBusy(error) || (error instanceof JobTimeoutError && error.step === "queue");
 
 /** `error`; past its time limit, as the problem with the hint of `place`. */
 export function timedOut(error: unknown, branding: Branding, place: keyof typeof TIMEOUTS) {

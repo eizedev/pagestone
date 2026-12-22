@@ -128,7 +128,7 @@ sandbox missing, on a kernel that may have known bugs. Webhooks on such a server
 
 Set `server.allowUnauthenticated`, and `server.allowUnauthenticatedSetuid` with it, only behind a proxy that signs callers in, or on a network only
 trusted callers reach. Even on loopback, every program on the same machine can send the server
-requests and make it render. A web page open in a browser there can neither make it render nor
+requests and make it render. A web page open in a current browser there can neither make it render nor
 read an answer ([Host and Origin](#host-and-origin)). Whoever
 opens the start page can have it print the [examples](mcp.md#examples-on-the-start-page);
 `server.examples` set to `off` takes them away.

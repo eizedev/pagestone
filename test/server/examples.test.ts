@@ -6,7 +6,13 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { mock, suite, test } from "node:test";
-import { EXAMPLES, JobTimeoutError, newToken, tokenHash } from "../../src/engine/index.ts";
+import {
+  EXAMPLES,
+  exampleRequest,
+  JobTimeoutError,
+  newToken,
+  tokenHash,
+} from "../../src/engine/index.ts";
 import {
   FAKE_PDF,
   fakeEngine,
@@ -162,6 +168,38 @@ test("an example the server has no room for starts anew, and says when to open i
       assert.equal((await get(running, "/examples/sla.pdf")).status, 200);
     },
     { PAGESTONE_LIMITS_CONCURRENCY_SLOTS: "1", PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "0" },
+    engine,
+  );
+});
+
+test("an example that got no turn in time prints for the next caller", async () => {
+  const { engine, count } = counting();
+  const print = engine.print.bind(engine);
+  const printing = Promise.withResolvers<undefined>();
+  const finished = Promise.withResolvers<undefined>();
+  engine.print = async (...given) => {
+    const pdf = await print(...given);
+    printing.resolve(undefined);
+    await finished.promise;
+    return pdf;
+  };
+  await onServer(
+    async (running) => {
+      // a job holds the one slot: its own time limit is longer
+      const job = await postJson(
+        running.server,
+        "/v1/jobs",
+        JSON.stringify(exampleRequest(EXAMPLES[0])),
+      );
+      assert.equal(job.status, 202);
+      await printing.promise;
+      const late = await get(running, "/examples/sla.pdf");
+      assert.deepEqual(await problemOf(late), [422, "job-timeout"]);
+      finished.resolve(undefined);
+      assert.equal((await get(running, "/examples/sla.pdf")).status, 200);
+      assert.equal(count.prints, 2);
+    },
+    { PAGESTONE_LIMITS_CONCURRENCY_SLOTS: "1", PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "3000" },
     engine,
   );
 });

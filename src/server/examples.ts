@@ -12,7 +12,7 @@ import { busyProblem, PDF_ANSWER, problem } from "./openapi-answers.ts";
 import { HttpProblem } from "./problem.ts";
 import { render, type Rendered, type Renderer } from "./render.ts";
 import type { Route } from "./routes.ts";
-import { exampleProblem, isBusy } from "./timeouts.ts";
+import { exampleProblem, neverBegan } from "./timeouts.ts";
 import { warningCodes } from "./warnings.ts";
 
 /** The path the examples are served under. */
@@ -48,8 +48,8 @@ export class Examples {
   /**
    * The PDF of `request`, the example `name`: printed in the turn of the first `caller`, and the
    * same one for all who ask from then on. A failure is kept for a minute, so an example this
-   * server's limits do not let through cannot keep it busy. One the server had no room for did not
-   * render, so the next caller starts a new one.
+   * server's limits do not let through cannot keep it busy. One that never began, for want of
+   * room or of a turn in time, says nothing of the example, so the next caller starts a new one.
    */
   print(name: string, request: RenderRequest, caller: string): Promise<Rendered> {
     const known = this.#printed.get(name);
@@ -60,7 +60,7 @@ export class Examples {
     const printing: Printing = { result, againFrom: Infinity };
     this.#printed.set(name, printing);
     result.catch((error: unknown) => {
-      printing.againFrom = Date.now() + (isBusy(error) ? 0 : FAILURE_KEPT_MS);
+      printing.againFrom = Date.now() + (neverBegan(error) ? 0 : FAILURE_KEPT_MS);
     });
     return result;
   }
