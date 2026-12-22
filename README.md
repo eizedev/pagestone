@@ -34,7 +34,7 @@ Start the server with Docker:
 
 ```bash
 mkdir -p pagestone-try && cd pagestone-try
-curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
+curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/docker/seccomp.json
 docker run --rm -p 127.0.0.1:8080:8080 \
   --cap-drop ALL --security-opt no-new-privileges \
   --security-opt seccomp=seccomp.json \

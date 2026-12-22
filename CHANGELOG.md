@@ -7,6 +7,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
+If your renders fail on warnings, with `render.failOn` set to `warning` or with
+`--fail-on warning`, a report that printed with 0.1.0 may fail now. Two warnings are the reason:
+[`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide) is new, and
+[`text-content-dropped`](https://pagestone.dev/reference/problems/#text-content-dropped) also counts
+links that lose their address. Both show a page that was already poor before.
+
 ### Added
 
 - Examples to start from. `pagestone example` writes the files of a showcase into the current

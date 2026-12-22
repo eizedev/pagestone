@@ -19,7 +19,7 @@ seccomp profile beside it, so fetch both with the release's tag. Then check the 
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), by the digest the tag names now:
 
 ```bash
-git clone --depth 1 --branch v0.1.0 https://github.com/eizedev/pagestone.git
+git clone --depth 1 --branch v0.1.1 https://github.com/eizedev/pagestone.git
 cd pagestone
 digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ .Manifest.Digest }}')
 export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone@$digest

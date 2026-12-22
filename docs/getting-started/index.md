@@ -15,7 +15,7 @@ Pick what you have, copy the lines, and see a PDF. The files go into a new folde
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/docker/seccomp.json
     docker run --rm -p 127.0.0.1:8080:8080 \
       --cap-drop ALL --security-opt no-new-privileges \
       --security-opt seccomp=seccomp.json \
@@ -40,7 +40,7 @@ Pick what you have, copy the lines, and see a PDF. The files go into a new folde
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/examples/sla.json
     docker run --rm -i --network none \
       --cap-drop ALL --cap-add SYS_ADMIN --cap-add SYS_CHROOT \
       -e PAGESTONE_BROWSER_SANDBOX=setuid \
@@ -60,8 +60,8 @@ Pick what you have, copy the lines, and see a PDF. The files go into a new folde
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/compose.yaml
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/docker/compose.yaml
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/docker/seccomp.json
     export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1 PAGESTONE_REPORTS=.
     docker compose pull
     docker compose up --detach --wait --wait-timeout 120
