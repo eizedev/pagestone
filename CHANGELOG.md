@@ -28,7 +28,7 @@ now checked first ([#714](https://github.com/eizedev/pagestone/pull/714)).
   350 MiB of memory.
 
 An unusual Markdown text that printed with 0.1.0 can be refused now, with `text-table-too-large`.
-It starts with a table like the one above, even a short one. Right below it, without a blank line,
+It has a table like the one above, even a short one. Right below it, without a blank line,
 come about 20,000 lines of something else, such as a quote or a heading with its text. An indented
 code block that starts like such a table counts the same way. A blank line after the table, or
 after the start of the code block, avoids it. So does a higher
