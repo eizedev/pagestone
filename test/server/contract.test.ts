@@ -181,6 +181,28 @@ const CASES: Record<string, () => Promise<[string, string, Response]>> = {
     "/docs/{page}",
     await fetch(new URL("/docs/nothing/", running.server.url)),
   ],
+  "a printed example": async () => [
+    "get",
+    "/examples/{file}",
+    await fetch(new URL("/examples/invoice.pdf", running.server.url)),
+  ],
+  "the request of an example": async () => [
+    "get",
+    "/examples/{file}",
+    await fetch(new URL("/examples/invoice.json", running.server.url)),
+  ],
+  "an example there is not": async () => [
+    "get",
+    "/examples/{file}",
+    await fetch(new URL("/examples/nothing.pdf", running.server.url)),
+  ],
+  "an example for a page of another site": async () => [
+    "get",
+    "/examples/{file}",
+    await fetch(new URL("/examples/invoice.pdf", running.server.url), {
+      headers: { "sec-fetch-site": "cross-site" },
+    }),
+  ],
   liveness: async () => ["get", "/healthz", await fetch(new URL("/healthz", running.server.url))],
   readiness: async () => ["get", "/readyz", await fetch(new URL("/readyz", running.server.url))],
 };

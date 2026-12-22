@@ -25,7 +25,7 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   ),
   "origin-refused": entry(
     "critical",
-    "A request carries an `Origin` header, as a web page's request does. Every route but the health probes refuses it.",
+    "A request carries an `Origin` header, as a web page's request does. Every route but the health probes refuses it. An example of the start page also refuses a browser that another site sends.",
     "Call the server from a program or an MCP client, not from a web page.",
     { see: "reference/rest-api.md#host-and-origin", status: 403 },
   ),

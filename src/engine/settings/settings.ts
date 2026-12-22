@@ -180,6 +180,12 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     SERVER_DEFAULTS.startPage,
     "reference/mcp.md#the-start-page",
   ),
+  choice(
+    "server.examples",
+    ["on", "off"],
+    SERVER_DEFAULTS.examples,
+    "reference/mcp.md#examples-on-the-start-page",
+  ),
   ...(["headersTimeoutMs", "requestTimeoutMs"] as const).map((name) =>
     setting(`server.${name}`, SERVER_DEFAULTS[name], 1, CONNECTIONS_DOCS),
   ),

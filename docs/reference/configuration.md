@@ -161,6 +161,7 @@ capacity workflow's `ceilings` set. Ceilings that grow with the container's memo
 How the REST server listens, how long it waits for a request and how many connections it holds.
 Without sign-in, it refuses to start on an address beyond loopback unless
 `server.allowUnauthenticated` is `true` ([running without sign-in](rest-api.md#running-without-sign-in)).
+The examples are on the start page, so `server.startPage` set to `off` takes them away too.
 
 <!-- The server's table below is written by npm run settings. Do not edit it by hand. -->
 
@@ -173,6 +174,7 @@ Without sign-in, it refuses to start on an address beyond loopback unless
 | `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an `http:` or `https:` address without a query | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowedHosts` | `PAGESTONE_SERVER_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/rest-api.md#host-and-origin) |
 | `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/mcp.md#the-start-page) |
+| `server.examples` | `PAGESTONE_SERVER_EXAMPLES` | `on` | `on`, `off` | [why](../reference/mcp.md#examples-on-the-start-page) |
 | `server.headersTimeoutMs` | `PAGESTONE_SERVER_HEADERS_TIMEOUT_MS` | 15000 | 1 or more | [why](../reference/rest-api.md#connections) |
 | `server.requestTimeoutMs` | `PAGESTONE_SERVER_REQUEST_TIMEOUT_MS` | 120000 | 1 or more | [why](../reference/rest-api.md#connections) |
 | `server.maxConnections` | `PAGESTONE_SERVER_MAX_CONNECTIONS` | 1024 | 1 or more | [why](../reference/rest-api.md#connections) |

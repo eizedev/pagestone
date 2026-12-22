@@ -128,7 +128,10 @@ sandbox missing, on a kernel that may have known bugs. Webhooks on such a server
 
 Set `server.allowUnauthenticated`, and `server.allowUnauthenticatedSetuid` with it, only behind a proxy that signs callers in, or on a network only
 trusted callers reach. Even on loopback, every program on the same machine can send the server
-requests and make it render. A web page open in a browser there cannot ([Host and Origin](#host-and-origin)).
+requests and make it render. A web page open in a current browser there can neither make it render nor
+read an answer ([Host and Origin](#host-and-origin)). Whoever
+opens the start page can have it print the [examples](mcp.md#examples-on-the-start-page);
+`server.examples` set to `off` takes them away.
 
 Without sign-in, the server knows callers only by their address, and a job only by its id:
 
@@ -155,7 +158,7 @@ of an OpenID Connect access token. The table shows what that changes:
 | [MCP over HTTP](mcp.md#over-http), cancelling included | Anyone; a cancel stops any client's call with the same id from the same address | A token with `render`; a cancel stops only the owner's calls from the same address |
 | `jobs.maxPerOwner`, `jobs.maxLinkedPerOwner`, turns in the wait list | All callers count as one; turns per address | Per owner |
 | [Scopes](tokens.md) | None checked | `render`, the only scope; an issuer's token gets it from its claims |
-| [Open routes](#routes), where served: `/`, `/docs/`, `/healthz`, `/readyz`, `/v1/openapi.json`, `/v1/schemas/`, `/v1/webhook-keys`, `/v1/downloads/{key}` | Open | Open; with issuers, the resource's metadata too |
+| [Open routes](#routes), where served: `/`, `/examples/` (never with sign-in), `/docs/`, `/healthz`, `/readyz`, `/v1/openapi.json`, `/v1/schemas/`, `/v1/webhook-keys`, `/v1/downloads/{key}` | Open | Open; with issuers, the resource's metadata too |
 | [Host and Origin](#host-and-origin), on every route but `/healthz` and `/readyz` | Checked | Checked |
 | The caller in a request's [line](operations.md#lines) | `address` only | `address`, and `token` (the token's name) or `issuer` and `subject` |
 
@@ -177,6 +180,9 @@ method a route does not take, is answered first, with 404 or 405. So a web page'
 refused before it renders, and a page whose own name resolves to the server's address cannot read
 the answers. The checks keep browsers out, not programs: a program sets the `Host` it likes, and
 only [sign-in](tokens.md) tells callers apart.
+
+A link needs no `Origin`, so the [examples](mcp.md#examples-on-the-start-page), which print on a
+link, also refuse a browser that comes from another site or fetches ahead of a click.
 
 **`server.allowedHosts`** lists more host names callers may use (up to 256; in
 `PAGESTONE_SERVER_ALLOWED_HOSTS` separated by commas). A caller needs it when it names the server
@@ -236,6 +242,7 @@ proxy in front should close its own idle connections to the server sooner.
 | `GET /v1/webhook-keys` | open | The public keys that [verify a webhook](webhooks.md#verifying-a-webhook), where webhooks are on: `{ "keys": ["whpk_..."] }`. |
 | `GET /docs/` | open | The [docs](#the-docs) that come with the container image, where the server serves them. |
 | `GET /` | open | The [start page](mcp.md#the-start-page), unless `server.startPage` is `off`. |
+| `GET /examples/<name>.pdf`, `GET /examples/<name>.json` | open | Without sign-in, unless `server.examples` or `server.startPage` is `off`: an [example of the start page](mcp.md#examples-on-the-start-page), printed, or its request. |
 | `GET /.well-known/oauth-protected-resource/mcp` | open | With issuers, the [resource's metadata](mcp.md#signing-in-from-an-mcp-client) (RFC 9728). |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
 | `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, with `issuersNotLoaded`, the number of issuers whose keys are not read yet, if any. It answers 503 with the code `not-ready` while the browser has not started or has work that ran past its time limit. It also does so while no issuer's keys are read on a server without static tokens, and once the server shuts down. `detail` names which, in fixed words. |
