@@ -28,9 +28,8 @@ report builder. Pagestone includes its engine, so there is nothing more to insta
 [pivot block](https://pagestone.dev/reference/blocks/#pivot) takes a view saved in pivotkit and
 prints the table pivotkit shows.
 
-Pagestone lays out data that is ready to show. It prints no web pages from an address, and it is no
-BI tool and no visual report designer. [Compared with other tools](https://pagestone.dev/compare/)
-says when another tool is the better choice.
+[Compared with other tools](https://pagestone.dev/compare/) says when Pagestone fits and when another
+tool is the better choice.
 
 ## Try it
 

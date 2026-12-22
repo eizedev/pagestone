@@ -1,12 +1,12 @@
 ---
 title: Compared with other tools
-description: How Pagestone compares with Puppeteer and Playwright, Gotenberg, WeasyPrint and Prince, Typst and LaTeX, JasperReports, Carbone and jsreport, and hosted PDF APIs - what you send to each, what you maintain, where it runs, and when another tool is the better choice.
+description: How Pagestone compares with Puppeteer and Playwright, Gotenberg, WeasyPrint and Prince, Typst and LaTeX, pdfmake and pdfme, JasperReports, Carbone and jsreport, and hosted PDF APIs - what you give each, where it runs, its licence, and when another tool is the better choice.
 ---
 
 # Compared with other tools
 
 Many tools make PDFs. They differ in what you give them. Pagestone takes **data and a description of
-the report** and does the layout itself. Most others take a page or a template that you write.
+the report** and does the layout itself. Most others take a page, a template or code that you write.
 
 ## The short answer
 
@@ -27,8 +27,15 @@ branded report without writing HTML. Tables, charts, diagrams, key figures and l
   [Typst](https://typst.app/docs/reference/pdf/),
   [Prince](https://www.princexml.com/doc/prince-output/) or
   [WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/api_reference.html), whose
-  documentation asks you to check the result yourself. Pagestone's PDFs are neither. They also have
-  [no tags for screen readers and no bookmarks](https://github.com/eizedev/pagestone/blob/main/src/engine/pdf/chromium/pdf-stream.ts).
+  documentation asks you to check the result yourself. For PDF/A also
+  [JasperReports](https://github.com/Jaspersoft/jasperreports/blob/master/demo/samples/pdfa/README.md).
+  Pagestone's PDFs are neither.
+- **The PDF needs tags for screen readers, or bookmarks:**
+  [Gotenberg](https://gotenberg.dev/docs/chromium/convert-html) writes both when you ask for them.
+  Pagestone's PDFs [have neither](concepts/printing.md#tags-and-bookmarks).
+- **You build the PDF in your own JavaScript code, without a browser to print it:**
+  [pdfmake](https://github.com/bpampuch/pdfmake#readme), where you describe each element, or
+  [pdfme](https://pdfme.com/docs/getting-started), where a template gives each field its position.
 - **You write a book, a paper or formulas:** [Typst](https://github.com/typst/typst#readme) or
   [LaTeX](https://www.latex-project.org/about/).
 - **People without code design the template:**
@@ -36,24 +43,25 @@ branded report without writing HTML. Tables, charts, diagrams, key figures and l
   and [JasperReports](https://github.com/Jaspersoft/jasperreports#readme) has a report designer.
 - **You need Excel or Word files as output:** Carbone, JasperReports or
   [jsreport](https://github.com/jsreport/jsreport#readme). Pagestone writes only PDF.
-- **You want to run no server at all:** a [hosted API](#kinds-of-tools), if your documents may go to
+- **You want to install and run nothing yourself:** a [hosted API](#kinds-of-tools), if your documents may go to
   its provider.
 
 ## Kinds of tools
 
-I checked the other tools on 2026-12-22, in the documentation or repository each row links.
+Checked on 2026-12-22 against the linked pages.
 
 | Tool | You give it | It runs | Licence |
 | --- | --- | --- | --- |
-| **Pagestone** | data, text and pictures, with a description of the report in JSON; for your own look, design tokens and an operator's [Liquid template](concepts/templates.md#your-own-templates) | on your server: container or npm package | MIT |
-| **Headless browser**: [Puppeteer](https://pptr.dev/guides/pdf-generation), [Playwright](https://playwright.dev/docs/api/class-page#page-pdf) | a web page, and the program that opens and prints it | in your own code | Apache 2.0 |
-| **HTML-to-PDF service**: [Gotenberg](https://gotenberg.dev/docs) | HTML with its files, a web address, Markdown or an office file | on your server: container | MIT |
-| **CSS print engine**: [WeasyPrint](https://github.com/Kozea/WeasyPrint#readme), [Prince](https://www.princexml.com/) | HTML with print CSS | on your server: Python library (WeasyPrint), program (Prince) | BSD (WeasyPrint); [paid for commercial use](https://www.princexml.com/purchase/) (Prince) |
+| **Pagestone** | data, text and pictures, with a description of the report in JSON; for your own look, design tokens and an operator's [Liquid template](concepts/templates.md#your-own-templates) | as a command, a REST server or an MCP server: npm package or container | [MIT](https://github.com/eizedev/pagestone/blob/main/LICENSE) |
+| **Headless browser**: [Puppeteer](https://pptr.dev/guides/pdf-generation), [Playwright](https://playwright.dev/docs/api/class-page#page-pdf) | a web page, and the program that opens and prints it | in your own code | Apache 2.0 ([Puppeteer](https://github.com/puppeteer/puppeteer/blob/main/LICENSE), [Playwright](https://github.com/microsoft/playwright/blob/main/LICENSE)) |
+| **PDF library**: [pdfmake](https://github.com/bpampuch/pdfmake#readme), [pdfme](https://github.com/pdfme/pdfme#readme) | a document definition (pdfmake), or a JSON template and its data (pdfme) | in your own code, in Node.js or a web page | MIT ([pdfmake](https://github.com/bpampuch/pdfmake/blob/master/LICENSE), [pdfme](https://github.com/pdfme/pdfme/blob/main/LICENSE.md)) |
+| **HTML-to-PDF service**: [Gotenberg](https://gotenberg.dev/docs) | HTML with its files, a web address, Markdown or an office file | as a server: container | [MIT](https://github.com/gotenberg/gotenberg/blob/main/LICENSE) |
+| **CSS print engine**: [WeasyPrint](https://github.com/Kozea/WeasyPrint#readme), [Prince](https://www.princexml.com/) | HTML with print CSS | as a [command](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html) or Python library (WeasyPrint); as a program (Prince) | BSD (WeasyPrint); [paid for commercial use](https://www.princexml.com/purchase/) (Prince) |
 | **Typesetting**: [Typst](https://github.com/typst/typst#readme), [LaTeX](https://www.latex-project.org/about/) | a document in its own markup; Typst also [reads JSON and CSV](https://typst.app/docs/reference/data-loading/) | as a program on your machine | Apache 2.0 (Typst); LPPL (LaTeX) |
-| **Report designer**: [JasperReports](https://github.com/Jaspersoft/jasperreports#readme) | data, and an XML template from its designer | in your Java application | LGPL 3.0 |
-| **Office template**: [Carbone](https://github.com/carboneio/carbone#readme) | JSON data, and a Word or LibreOffice template | on your server: container or Node.js | [its own licences](https://github.com/carboneio/carbone/blob/master/LICENSE.md), not open source |
-| **Report server**: [jsreport](https://github.com/jsreport/jsreport#readme) | data, and a template in a language such as Handlebars | on your server: container or Node.js | [paid for commercial use](https://github.com/jsreport/jsreport#licensing) above 5 stored templates |
-| **Hosted API**: [DocRaptor](https://docraptor.com/documentation/api), [PDFShift](https://docs.pdfshift.io/) | HTML or a web address | at the provider | commercial services with a free way to test |
+| **Report designer**: [JasperReports](https://github.com/Jaspersoft/jasperreports#readme) | data, and an XML template from its designer | in your Java application | [LGPL 3.0](https://github.com/Jaspersoft/jasperreports/blob/master/LICENSE) |
+| **Office template**: [Carbone](https://github.com/carboneio/carbone#readme) | JSON data, and a Word or LibreOffice template | as a Node.js library; as a server in a container, which is the closed Enterprise Edition | [its own licences](https://github.com/carboneio/carbone/blob/master/LICENSE.md), not open source |
+| **Report server**: [jsreport](https://github.com/jsreport/jsreport#readme) | data, and a template in a language such as Handlebars | as a server: container or Node.js | [paid for commercial use](https://github.com/jsreport/jsreport#licensing) above 5 stored templates |
+| **Hosted API**: [DocRaptor](https://docraptor.com/), [PDFShift](https://pdfshift.io/) | HTML or a web address | at the provider | commercial services with a free way to test |
 
 Pagestone also prints with Chromium. What it adds to a headless browser is the part before the
 print: the layout, the charts, the checks of the input, and [warnings](reference/problems.md) when
@@ -68,12 +76,9 @@ something prints but looks poor.
 - **A visual designer.** The design is files: tokens, Liquid and CSS.
 - **An e-invoice generator.** An [invoice](reference/templates.md#invoice) is a designed PDF without
   ZUGFeRD or XRechnung data.
-- **At 1.0 yet.** It is at 0.x, so a minor release [may break things](versioning.md). A table of
-  contents with page numbers and [Excel files as data](https://github.com/eizedev/pagestone/issues/48)
-  are planned, not built.
 
-[What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
-full list and the reasons. To see whether it fits, [print a first PDF](getting-started/index.md#try-it).
+Pagestone is at 0.x, so a minor release [may break things](versioning.md). The full list with the
+reasons is in [what Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md).
 
-Is something here wrong or out of date? Please
-[open an issue](https://github.com/eizedev/pagestone/issues).
+To see whether it fits, [print a first PDF](getting-started/index.md#try-it). If something here is
+wrong or out of date, please [open an issue](https://github.com/eizedev/pagestone/issues).

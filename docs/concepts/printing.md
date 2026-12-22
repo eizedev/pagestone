@@ -235,6 +235,11 @@ metadata. So a PDF names no browser, path, user name or host name. A test prints
 whose home folder, temporary folder, user name and host name hold markers, and finds none of them in
 the PDF.
 
+### Tags and bookmarks { #tags-and-bookmarks }
+
+The PDFs have no tags, so a screen reader finds no headings or table structure in them, and no
+bookmarks. They are neither PDF/A nor PDF/UA, which need metadata that Pagestone does not write.
+
 ## Background services
 
 Chromium has services that contact Google by themselves: update checks, safe browsing lists,

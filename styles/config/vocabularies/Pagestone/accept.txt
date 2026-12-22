@@ -26,3 +26,5 @@ Typst
 Carbone
 jsreport
 PDFShift
+pdfmake
+pdfme
