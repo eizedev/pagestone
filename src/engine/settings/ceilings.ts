@@ -95,11 +95,11 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
   ),
   "limits.budget.totalImagePixels": measured(
     100_000_000,
-    "the most measured, 4 pictures of 25 million pixels, grew the memory by about 420 MiB",
+    "the most measured, 4 pictures of 25 million pixels, grew the memory by about 415 MiB",
   ),
   "limits.budget.totalImageBytes": measured(
     32 * MIB,
-    "32 MiB of pictures took 1085 MiB; more were not measured",
+    "32 MiB of pictures took 1120 MiB; more were not measured",
   ),
   "limits.budget.diagrams": measured(
     200,
@@ -109,7 +109,7 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     200,
     "200 charts of 1,000 values took 1504 MiB; the values bound the memory, not the count",
   ),
-  "limits.budget.chartValues": measured(200_000, "20 charts of 10,000 values each took 1525 MiB"),
+  "limits.budget.chartValues": measured(200_000, "20 charts of 10,000 values each took 1723 MiB"),
   "limits.budget.drawingCost": measured(
     400_000,
     "8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium",

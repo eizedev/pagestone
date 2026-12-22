@@ -85,8 +85,8 @@ fit, but no more than its CPUs. Without a memory limit it takes one slot. The `s
 the number as `slots`, and where it came from as `slotsFrom`: `setting`, `container` or `default`.
 
 Each slot counts what one render may take: 450 MiB for a render at the print budget's defaults, or
-the memory of pictures at `limits.budget.totalImageBytes`, whichever is more. The bytes of pictures
-cost about 380 MiB at 8 MiB and about 30 MiB for each MiB past that, counted as 32
+the memory of pictures at `limits.budget.totalImageBytes`, whichever is more. Pictures of
+up to 8 MiB count as 380 MiB, and each MiB past that as 32 MiB
 ([image bytes](#the-print-budget)).
 
 | `totalImageBytes` | Each slot | 1 GiB | 2 GiB | 4 GiB |
@@ -136,29 +136,34 @@ measures the container image on GitHub's runners (ubuntu-24.04, cgroup v2), with
 the Compose file. It limits the container to 1 CPU and 1 GiB, then to 2 CPUs and 2 GiB. Each
 scenario runs three times in a fresh container. The report is a table of 20,000 printed cells over
 88 pages, at the print budget's defaults. All requests come from one address, so ten callers are
-measured with `limits.concurrency.waitPerCaller` at 4. The last two rows come from a later run:
-they send heatmaps of 10,000 cells instead, one as a render and 20 as a job, and ask `/healthz`
-every 100 ms meanwhile. The memory with nothing to render was 221 MiB (1 CPU) and 240 MiB
-(2 CPUs) in that run. The medians of each run:
+measured with `limits.concurrency.waitPerCaller` at 4. The rows of heatmaps send charts of 10,000
+cells instead. Every scenario asks `/healthz` every 100 ms meanwhile. The figures are the medians of
+[the run of 22 December 2026](https://github.com/eizedev/pagestone/actions/runs/50939719842):
 
 | | 1 CPU, 1 GiB | 2 CPUs, 2 GiB |
 | --- | --- | --- |
 | Slots worked out | 1 | 2 |
-| Memory with nothing to render | 209 MiB | 221 MiB |
-| One render: time, memory peak | 1.2 s, 621 MiB | 1.1 s, 652 MiB |
-| Ten renders at once from ten callers: served, refused, all done | 5, 5, 6.2 s | 6, 4, 4.5 s |
-| Ten renders at once from one caller: served, refused, all done | 3, 7, 3.8 s | 4, 6, 3.0 s |
-| Ten jobs at once: all done, memory peak | 12.4 s, 654 MiB | 8.0 s, 1094 MiB |
-| One job five times as large, with the budget raised to 100,000 cells, past its ceiling | killed out of memory | 4.8 s, 1726 MiB |
-| One heatmap of 10,000 cells: time, memory peak, slowest `/healthz` | 3.8 s, 463 MiB, 2.9 s | 2.0 s, 463 MiB, 1.3 s |
-| 20 such heatmaps as a job, `chartValues` at 200,000: time, memory peak, slowest `/healthz` | killed out of memory | 29.8 s, 1525 MiB, 1.3 s |
+| Memory with nothing to render | 212 MiB | 226 MiB |
+| One render: time, memory peak | 1.0 s, 472 MiB | 1.0 s, 487 MiB |
+| Ten renders at once from ten callers: served, refused, all done | 5, 5, 5.3 s | 6, 4, 4.1 s |
+| Ten renders at once from one caller: served, refused, all done | 3, 7, 3.0 s | 4, 6, 2.7 s |
+| Ten jobs at once: served, refused, all done, memory peak | 5, 5, 5.5 s, 489 MiB | 6, 4, 4.3 s, 770 MiB |
+| One job five times as large, with the budget raised to 100,000 cells, past its ceiling | killed out of memory | 4.5 s, 1238 MiB |
+| One heatmap of 10,000 cells: time, memory peak, slowest `/healthz` | 2.3 s, 454 MiB, 1.8 s | 1.7 s, 445 MiB, 1.1 s |
+| 20 such heatmaps as a job, `chartValues` at 200,000: time, memory peak, slowest `/healthz` | killed out of memory, in one run with the server | 27.0 s, 1723 MiB, 1.2 s |
 
-A render adds about 420 MiB, so the 300 MiB for the server and the 450 MiB for a slot at the print
-budget's defaults leave some room.
-The PDF of the report takes 301 KiB. Nothing ran out of memory but the jobs past the budget's
-defaults in 1 GiB. The kernel ended a process of their render and the job failed, but the server
-went on and answered the job's status. A heatmap at the limit of one chart holds up the server while
-it is drawn ([charts](#charts)).
+A render adds about 260 MiB, so the 300 MiB for the server and the 450 MiB for a slot at the print
+budget's defaults leave room.
+The PDF of the report takes 342 KiB. The refused jobs arrived while the server read as many job
+bodies as it may at once ([limits of the jobs](rest-api.md#jobs)); each got 429 with `Retry-After`.
+A heatmap at the limit of one chart holds up the server while it is drawn ([charts](#charts)).
+
+Nothing ran out of memory but the jobs past the budget's defaults in 1 GiB. There the kernel may end
+a process of the render or the server itself. In most runs only the job failed, and the server went
+on and answered its status. In one of three runs with the 20 heatmaps, and in one of three with 32 MiB
+of pictures, the server ended too, and every job with it. It comes back only where the container has a
+restart policy. The [Compose file](../getting-started/container.md) sets `restart: unless-stopped`;
+a plain `docker run` sets none.
 
 The workflow also renders pictures at and past the image budgets
 ([image pixels and bytes](#the-print-budget)). Run the workflow by
@@ -179,10 +184,10 @@ Its results set the [ceilings](configuration.md#ceilings).
   bound is shared by all callers: one caller whose bodies arrive slowly can hold it until
   `server.requestTimeoutMs` ends each of them.
 - **`jobs.timeoutMs`**, 5 min: memory bounds a report before time does. A report five times the
-  budget's defaults renders in 5 s but needs about 1.5 GiB.
-- **`jobs.maxQueued`**, 20, and **`jobs.maxPerOwner`**, 10: ten jobs at the budget's defaults
-  finish in about 12 s on one CPU. A waiting job keeps its request in `jobs.dir`, not in the
-  server's memory: up to 20 requests of `limits.requestBytes` on the disk.
+  budget's defaults renders in 5 s but needs about 1.2 GiB.
+- **`jobs.maxQueued`**, 20, and **`jobs.maxPerOwner`**, 10: a job at the budget's defaults
+  takes about 1.1 s on one CPU, so 20 waiting ones take under half a minute. A waiting job keeps its
+  request in `jobs.dir`, not in the server's memory: up to 20 requests of `limits.requestBytes` on the disk.
 - **`jobs.maxStoredBytes`**, 256 MiB: room for one PDF at the limit of the PDF check, and for
   hundreds at the budget's defaults. In a container, the PDFs and the waiting requests are kept
   in memory unless `jobs.dir` is a volume, as the Compose file sets it
@@ -232,25 +237,25 @@ per pixel, which the pixel budget bounds. The [capacity
 measurement](#capacity) renders two kinds of PNG pictures, each scenario
 in a fresh container. Pictures of 25 million pixels each are at the limit of one image. Pictures of
 noise of about 2 MiB each do not compress and have few pixels, so mainly their bytes cost memory.
-The table gives the medians of three runs: how much the container's memory grew, and the time. After
-one small render it held about 220 MiB with 1 CPU and 240 MiB with 2 CPUs:
+The table gives the medians of [the same run](#the-measurement): how much the
+container's memory grew, and the time. After one small render it held 212 MiB with 1 CPU and 226 MiB with 2 CPUs:
 
 | Pictures | 1 CPU, 1 GiB: growth, time | 2 CPUs, 2 GiB: growth, time |
 | --- | --- | --- |
-| 1 of 25 million pixels | about 360 MiB, 0.5 s | about 370 MiB, 0.4 s |
-| 2 of 25 million pixels, the default of 50 million | about 385 MiB, 1.1 s | about 395 MiB, 0.8 s |
-| 4 of 25 million pixels, the budget raised, as a job | about 405 MiB, 2.0 s | about 420 MiB, 1.5 s |
-| 4 of 2 MiB, 8 MiB in all | about 380 MiB, 2.2 s | about 365 MiB, 1.7 s |
-| 8 of 2 MiB, the default of 16 MiB | about 630 MiB, 4.3 s | about 630 MiB, 3.2 s |
-| 16 of 2 MiB, the budget raised, as a job | killed out of memory in each run | about 1085 MiB, 7.3 s |
+| 1 of 25 million pixels | about 360 MiB, 0.5 s | about 365 MiB, 0.5 s |
+| 2 of 25 million pixels, the default of 50 million | about 380 MiB, 1.1 s | about 380 MiB, 1.0 s |
+| 4 of 25 million pixels, the budget raised, as a job | about 410 MiB, 2.1 s | about 415 MiB, 2.0 s |
+| 4 of 2 MiB, 8 MiB in all | about 380 MiB, 2.2 s | about 340 MiB, 1.8 s |
+| 8 of 2 MiB, the default of 16 MiB | about 655 MiB, 4.1 s | about 655 MiB, 3.7 s |
+| 16 of 2 MiB, the budget raised, as a job | killed out of memory in each run, in one with the server | about 1120 MiB, 8.0 s |
 
 So the pixels cost little past the first picture, as if Chromium did not keep the decoded pictures:
 the default of 50 million pixels stays within the slot, and so do 100 million. The bytes cost about
-30 MiB of memory for each MiB past 8 MiB. At the default of 16 MiB a job takes about 630 MiB, more
-than the slot of 512 MiB, but one such job fits a container of 1 GiB. At 32 MiB the kernel ended a
-process of the render in 1 GiB, and the server went on. So the server counts each slot with the
-memory of the pictures this setting allows
-([capacity](#capacity)). The document also carries the SVG
+30 to 40 MiB of memory for each MiB past 8 MiB, so the server counts each slot with the memory of the
+pictures this setting allows ([capacity](#capacity)). At the default of 16 MiB a render takes about
+655 MiB, a little more than the 636 MiB its slot counts. The 300 MiB counted for the server, more than
+it holds, cover the difference. At 32 MiB in 1 GiB, the kernel ended the render in every run and the
+server in one of three ([the measurement](#the-measurement)). The document also carries the SVG
 drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
 210 KB per drawing. The limits are not added up.
 
@@ -287,9 +292,9 @@ added up: a report near several of them at once may take more than the slot, and
 measured. A container has not confirmed these numbers.
 
 For the chart values, the [capacity measurement](#capacity) renders a report of one heatmap at the
-limit of one chart, 10,000 cells. It took about 4 seconds in all on 1 CPU and 2 seconds on 2 CPUs,
-the print in Chromium included. Meanwhile the server answered `/healthz` after up to 3 seconds on 1
-CPU and 1.3 seconds on 2 CPUs. It added about 230 MiB to the server's memory, less than the 420 MiB
+limit of one chart, 10,000 cells. It took 2.3 seconds in all on 1 CPU and 1.7 seconds on 2 CPUs,
+the print in Chromium included. Meanwhile the server answered `/healthz` after up to 1.8 seconds on 1
+CPU and 1.2 seconds on 2 CPUs. It added up to 240 MiB to the server's memory, less than the 260 MiB
 of a render at the budget's defaults. On a laptop, drawing and checking the heatmap alone took 0.4
 seconds; how the runner's longer wait divides between drawing, the data and Chromium on the same CPU
 is not measured. The labels of the heatmap print only where every one fits, so none were drawn. With
@@ -349,9 +354,9 @@ The print budget bounds what the charts of a report cost together; the values of
 `limits.chart.values`, bound how long it holds the server's thread. On 1 CPU, the
 [capacity measurement](#capacity) found:
 
-- A heatmap of 10,000 values, the default, held `/healthz` for up to 3 seconds. One of 25,000 held
-  it 4.3 seconds, and one of 40,000 left it unanswered within the image's health check of 5
-  seconds. Raising `limits.chart.values` lengthens that wait; raising the budget alone does not,
+- A heatmap of 10,000 values, the default, held `/healthz` for up to 1.8 seconds. In an earlier
+  run, one of 25,000 held it 4.3 seconds, and one of 40,000 left it unanswered within the image's
+  health check of 5 seconds. Raising `limits.chart.values` lengthens that wait; raising the budget alone does not,
   since each chart holds the thread on its own.
 - 1,000 series of 10 values took 5 seconds and held `/healthz` 4 seconds: the legend costs time
   of its own.

@@ -37,7 +37,7 @@ included.
 
 One JSON request and one CSV file made [this PDF](examples/showcase.pdf):
 [Examples](https://pagestone.dev/getting-started/examples/) has the files. A far larger report, 88
-pages with 20,000 table cells, takes 1.2 s on 1 CPU with 1 GiB of memory
+pages with 20,000 table cells, takes 1.0 s on 1 CPU with 1 GiB of memory
 ([measured in December 2026](https://pagestone.dev/reference/operations/#the-measurement)).
 
 [Compared with other tools](https://pagestone.dev/compare/) says when Pagestone fits and when another

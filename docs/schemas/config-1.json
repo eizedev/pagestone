@@ -77,14 +77,14 @@
             },
             "totalImagePixels": {
               "type": "integer",
-              "description": "The most pixels of all PNG and JPEG images of a report, width times height of each. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the most measured, 4 pictures of 25 million pixels, grew the memory by about 420 MiB.",
+              "description": "The most pixels of all PNG and JPEG images of a report, width times height of each. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the most measured, 4 pictures of 25 million pixels, grew the memory by about 415 MiB.",
               "minimum": 0,
               "maximum": 100000000,
               "default": 50000000
             },
             "totalImageBytes": {
               "type": "integer",
-              "description": "The most bytes of all PNG and JPEG images of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 32 MiB of pictures took 1085 MiB; more were not measured.",
+              "description": "The most bytes of all PNG and JPEG images of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 32 MiB of pictures took 1120 MiB; more were not measured.",
               "minimum": 0,
               "maximum": 33554432,
               "default": 16777216
@@ -105,7 +105,7 @@
             },
             "chartValues": {
               "type": "integer",
-              "description": "The most values all charts of a report draw: series times categories, heatmap cells, pie slices and a gauge's one value. The environment variable PAGESTONE_LIMITS_BUDGET_CHART_VALUES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 20 charts of 10,000 values each took 1525 MiB.",
+              "description": "The most values all charts of a report draw: series times categories, heatmap cells, pie slices and a gauge's one value. The environment variable PAGESTONE_LIMITS_BUDGET_CHART_VALUES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 20 charts of 10,000 values each took 1723 MiB.",
               "minimum": 0,
               "maximum": 200000,
               "default": 10000
