@@ -294,7 +294,7 @@ measured. A container has not confirmed these numbers.
 For the chart values, the [capacity measurement](#capacity) renders a report of one heatmap at the
 limit of one chart, 10,000 cells. It took 2.3 seconds in all on 1 CPU and 1.7 seconds on 2 CPUs,
 the print in Chromium included. Meanwhile the server answered `/healthz` after up to 1.8 seconds on 1
-CPU and 1.2 seconds on 2 CPUs. It added up to 240 MiB to the server's memory, less than the 260 MiB
+CPU and 1.1 seconds on 2 CPUs. It added up to 240 MiB to the server's memory, less than the 260 MiB
 of a render at the budget's defaults. On a laptop, drawing and checking the heatmap alone took 0.4
 seconds; how the runner's longer wait divides between drawing, the data and Chromium on the same CPU
 is not measured. The labels of the heatmap print only where every one fits, so none were drawn. With

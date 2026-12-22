@@ -79,7 +79,7 @@ export interface PrintBudget {
    * The most values all charts draw together (charts/spec.ts), counted before ECharts draws each.
    * ECharts lays a chart out in one call that no timeout stops, and the SVG check then reads its
    * SVG; both take time that grows with the values. In the capacity measurement, a heatmap at its
-   * own limit of 10,000 values took about 4 s on 1 CPU and added about 230 MiB, so the default
+   * own limit of 10,000 values took about 2.3 s on 1 CPU and added about 240 MiB, so the default
    * allows about one such chart, or the same values spread over several.
    */
   readonly chartValues: number;
