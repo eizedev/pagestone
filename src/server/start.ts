@@ -39,6 +39,7 @@ import {
 } from "./auth/sign-in.ts";
 import { publicResourceOf } from "./auth/resource.ts";
 import { DOCS_DIR, docsWanted, readDocsSite, type DocsSite } from "./docs.ts";
+import { Examples } from "./examples.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
 import { FolderError, FolderStore } from "./jobs/store.ts";
@@ -271,6 +272,10 @@ function routesOf(
   const onRemoved = (id: string) => {
     webhooks?.drop(id);
   };
+  const startPage = settings.server.startPage === "on";
+  // whoever opens the page may print them, so only where whoever reaches the server may render
+  const offered = startPage && settings.server.examples === "on" && signIn === undefined;
+  const examples = offered ? new Examples(renderer) : undefined;
   const jobs = new Jobs({ store, settings: settings.jobs, renderer, onFinished, onRemoved });
   return {
     ...renderer,
@@ -281,11 +286,13 @@ function routesOf(
     ready,
     openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }, {
       docs: docs !== undefined,
-      startPage: settings.server.startPage === "on",
+      startPage,
+      examples: examples !== undefined,
       webhooks: webhooks !== undefined,
     }),
     schemas: servedSchemas(branding.schemaBaseUrl),
     docs,
+    examples,
     log,
     signIn,
   };
