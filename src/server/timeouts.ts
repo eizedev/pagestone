@@ -50,9 +50,9 @@ export function timedOut(error: unknown, branding: Branding, place: keyof typeof
 
 /** `error` of an example's render, with what its reader in a browser can do. */
 export function exampleProblem(error: unknown, branding: Branding) {
-  if (isBusy(error)) {
-    return withHint(error.problem, "Open the example again in a few seconds.", error.headers);
-  }
+  const again = "Open the example again in a few seconds.";
+  if (isBusy(error)) return withHint(error.problem, again, error.headers);
+  if (neverBegan(error)) return withHint(problemOfError(error, branding), again);
   return timedOut(error, branding, "example");
 }
 

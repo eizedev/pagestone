@@ -3,7 +3,7 @@
 // without sign-in offers them, only with its start page, and not with `server.examples` off. A
 // caller chooses a name and nothing else. A link is a GET, and a page of another site can make a
 // browser send one without an Origin. So a browser that says the request comes from another site,
-// or that it only fetches ahead, is refused. Each PDF is printed once and kept, and a failure for a
+// or that it only fetches ahead, is refused. Each PDF is printed once and kept, and a failed render for a
 // minute: whoever asks, and however often, an example costs the server at most a render a minute.
 import type { IncomingMessage } from "node:http";
 import { EXAMPLES, exampleRequest, type RenderRequest } from "../engine/index.ts";

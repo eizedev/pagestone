@@ -194,7 +194,9 @@ test("an example that got no turn in time prints for the next caller", async () 
       assert.equal(job.status, 202);
       await printing.promise;
       const late = await get(running, "/examples/sla.pdf");
-      assert.deepEqual(await problemOf(late), [422, "job-timeout"]);
+      const { code, hint } = (await late.json()) as { code: string; hint: string };
+      assert.equal(code, "job-timeout");
+      assert.equal(hint, "Open the example again in a few seconds.");
       finished.resolve(undefined);
       assert.equal((await get(running, "/examples/sla.pdf")).status, 200);
       assert.equal(count.prints, 2);
