@@ -96,6 +96,13 @@ suite("limits", () => {
     });
   });
 
+  test("a link reference used many times stays a link each time, up to the limit", () => {
+    const uses = 3000;
+    const html = render(`[r]: https://example.com/${"a".repeat(100)}\n\n` + "[x][r] ".repeat(uses));
+    assert.equal(html.split("<a ").length - 1, uses);
+    assert.ok(!html.includes("[r]"));
+  });
+
   test("a short source with a huge result ends quickly at the default limits", () => {
     const columns = 256;
     const table = "|a".repeat(columns) + "|\n" + "|-".repeat(columns) + "|\n" + "x\n".repeat(300);

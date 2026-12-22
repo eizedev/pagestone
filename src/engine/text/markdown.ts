@@ -69,12 +69,24 @@ function plainFences(state: StateCore) {
   for (const token of state.tokens) if (token.type === "fence") token.info = "";
 }
 
+/**
+ * Parses the text inside the blocks. It replaces markdown-it's rule of the same name, which also
+ * sets a budget for the addresses of link references: past it, a reference prints as its source,
+ * such as `[text][label]`, without a word. Here textLength refuses such a text and says why.
+ */
+function parseInline({ tokens, md, env }: StateCore) {
+  for (const token of tokens) {
+    if (token.type === "inline") md.inline.parse(token.content, md, env, (token.children ??= []));
+  }
+}
+
 function createParser(): MarkdownIt {
   // the default preset is CommonMark with tables and strikethrough; linkify and typographer stay off
   const md = markdownit("default", { html: false, linkify: false, typographer: false });
   md.block.ruler.before("table", "table_cells", countTableCells, {
     alt: ["paragraph", "reference"],
   });
+  md.core.ruler.at("inline", parseInline);
   md.core.ruler.push("align_cells", alignCells);
   md.core.ruler.push("plain_fences", plainFences);
   // images come only as image blocks, with their own limits; in text an image is its alt text
