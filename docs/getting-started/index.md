@@ -8,6 +8,7 @@ description: Try Pagestone and get a first PDF - with Docker, on an older host s
 ## Try it { #try-it }
 
 Pick what you have, copy the lines, and see a PDF. The files go into a new folder, `pagestone-try`.
+The commands are for bash; on Windows, use WSL.
 
 === "Docker"
 
@@ -86,8 +87,8 @@ Pick what you have, copy the lines, and see a PDF. The files go into a new folde
     Then open `showcase.pdf`: key figures, charts, a table and a design. The
     [examples](examples.md#showcase) page says how to put your own data and words in its two files.
 
-    If it stops with `browser-sandbox`, as on Ubuntu 23.10 and later, or with `browser-launch`, as
-    where Linux lacks a library, [the quick start](quick-start.md#install) says what to do.
+    If npm may not write to its global folder, or a render stops with `browser-sandbox`, as on Ubuntu
+    23.10 and later, or with `browser-launch`, as where Linux lacks a library, [the quick start](quick-start.md#install) says what to do.
 
 Started with Docker or Docker Compose as above, the server has no sign-in. Programs and containers on
 the same host can reach it, and before Docker 28 also
@@ -136,7 +137,7 @@ shell takes about 291 MiB and FFmpeg 5 MiB.
 
 | Part | About |
 | --- | --- |
-| the npm package, packed | 2.3 MiB |
+| the npm package, packed | 2.4 MiB |
 | the package installed with its dependencies | 117 MiB, in 58 packages |
 | Chromium's headless shell, installed in its folder ([the print browser](../reference/cli.md#the-print-browser)) | 210 MiB on disk |
 | FFmpeg, which `pagestone install-browser` downloads too | 3 MiB on disk |

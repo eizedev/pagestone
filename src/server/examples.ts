@@ -82,7 +82,7 @@ function refuseOtherSites({ headers }: IncomingMessage): void {
   });
 }
 
-/** Keeps a page of another site from showing an answer, also where a browser names no site. */
+/** Keeps a page of another site from embedding an answer as a picture or script, or reading it. */
 const OWN_PAGES = { "cross-origin-resource-policy": "same-origin" };
 
 /** The route of the files in `examples`: `id` is the file's name. */

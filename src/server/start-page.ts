@@ -62,9 +62,9 @@ function examplesPart(path: string, base: string): Html {
 <p>Open an example, and this server prints it. The first time takes a few seconds.</p>
 <ul>${items}</ul>
 <p>To print one of your own, save the request of an example:</p>
-<pre>curl --fail -o ${name}.json ${base}${EXAMPLES_PATH}${name}.json</pre>
-<p>Change it, then send it. Key figures and texts stand in it on their own, so change them with the data:</p>
-<pre>curl --fail-with-body -H "Content-Type: application/json" -d @${name}.json -o ${name}.pdf ${base}/v1/render</pre>
+<pre>curl --fail -o ${name}.json '${base}${EXAMPLES_PATH}${name}.json'</pre>
+<p>Change it, then send it. The key figures and texts are written into the request and do not follow the data, so change them too:</p>
+<pre>curl --fail-with-body -H "Content-Type: application/json" -d @${name}.json -o ${name}.pdf '${base}/v1/render'</pre>
 <p>If <code>curl</code> reports an error, <code>${name}.pdf</code> holds the server's message instead: what is wrong and what to do.</p>`;
 }
 

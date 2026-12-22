@@ -29,7 +29,7 @@ Install the version you had before. Nothing needs converting back: the server ke
 and [their files](reference/rest-api.md#jobs) end with every restart, also with this one.
 
 1. Take out what only the newer version knows. The older one does not start on a setting it does not
-   know: it fails with `settings-invalid` and names it. It also refuses requests and templates that
+   know, such as `server.examples` in 0.1.0: it fails with `settings-invalid` and names it. It also refuses requests and templates that
    use newer blocks or fields.
 2. Install the older version, here `0.1.0`:
 

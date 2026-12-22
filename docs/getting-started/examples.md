@@ -84,5 +84,6 @@ curl --fail-with-body --form 'request=<showcase.json' --form 'energy=@showcase.c
 Every other example is one file with its data inside:
 
 ```bash
+pagestone example invoice
 curl --fail-with-body --json @invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 ```

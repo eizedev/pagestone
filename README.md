@@ -7,7 +7,7 @@
 
 <h3 align="center">Data in. Branded PDF out.</h3>
 
-<p align="center"><a href="https://pagestone.dev/getting-started/quick-start/"><b>Quick start</b></a> ·
+<p align="center"><a href="https://pagestone.dev/getting-started/#try-it"><b>Try it</b></a> ·
 <a href="https://pagestone.dev/">Documentation</a> ·
 <a href="https://github.com/eizedev/pagestone/releases">Releases</a> ·
 <a href="https://github.com/eizedev/pagestone/discussions">Discussions</a></p>
@@ -50,7 +50,7 @@ Other ways to a first PDF:
 
 - [An older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas), where Docker answers "seccomp is not enabled in your kernel" or the kernel has no user namespaces: it prints with a weaker sandbox. If the server stops with `browser-sandbox` on another host, [the host](https://pagestone.dev/getting-started/host/) needs a change
 - [Docker Compose](https://pagestone.dev/getting-started/#docker-compose), hardened as for real use
-- [npm](https://pagestone.dev/getting-started/#npm), with Node.js 24 from 24.15, or Node.js 26 or later: `npm install --global pagestone`, then `pagestone example`
+- [npm](https://pagestone.dev/getting-started/#npm), with Node.js 24 from 24.15, or Node.js 26 or later: `npm install --global pagestone`, then `pagestone example`. The first render downloads the print browser, if you agree
 - [Kubernetes](https://pagestone.dev/getting-started/kubernetes/), an untested example
 
 Then write [a request of your own](https://pagestone.dev/getting-started/quick-start/), for the command line, the
