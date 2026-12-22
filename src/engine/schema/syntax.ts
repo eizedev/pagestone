@@ -34,14 +34,20 @@ function placeAt(text: string, index: number): TextPlace {
   return { line, column: index - start + 1 };
 }
 
-/** The first comma of `text` that a closing bracket follows, outside its strings. */
+/**
+ * The first comma of `text` that a closing bracket follows, outside its strings; undefined when a
+ * bracket closes after a colon before that, since the text stops being JSON there.
+ */
 function trailingComma(text: string): number | undefined {
-  let comma: number | undefined;
+  let last = 0;
   for (let at = 0; at < text.length; at += 1) {
     const char = text.charAt(at);
     if (isSpace(text.charCodeAt(at))) continue;
-    if ((char === "]" || char === "}") && comma !== undefined) return comma;
-    comma = char === "," ? at : undefined;
+    if (char === "]" || char === "}") {
+      if (text.charAt(last) === ",") return last;
+      if (text.charAt(last) === ":") return undefined;
+    }
+    last = at;
     if (char === '"') at = stringEnd(text, at);
   }
   return undefined;

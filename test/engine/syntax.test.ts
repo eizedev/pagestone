@@ -29,7 +29,7 @@ suite("the place of a syntax error", () => {
   });
 
   test("is left out where only a guess would name one", () => {
-    for (const text of ["['a,]', 1]", '{"a": True, "b": [1,]}', '{"a":}']) {
+    for (const text of ["['a,]', 1]", '{"a": True, "b": [1,]}', '{"a":}', '{"a":},"b":[1,]}']) {
       assert.equal(faultOf(text), "syntax", text);
     }
   });
