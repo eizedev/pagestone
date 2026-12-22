@@ -130,6 +130,8 @@ export class BlockError extends Error {
   path: string;
   /** For a code of a limit: which one, for the problem's hint. */
   met?: LimitMet;
+  /** What to do about it, where its code alone does not say. */
+  hint?: string;
 
   constructor(code: BlockErrorCode, message: string, path = "") {
     super(message);

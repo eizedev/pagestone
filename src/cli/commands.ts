@@ -11,6 +11,7 @@ import {
   failOnOf,
   type LimitAdvice,
   limitHint,
+  notJson,
   parseRequest,
   type Picture,
   readBrandingLogo,
@@ -81,8 +82,10 @@ async function readRequest(request: string, io: Io, settings: Settings): Promise
     parsed.code === "request-syntax"
       ? {
           code: parsed.code,
-          message: `${shownAs(request)} is not JSON in UTF-8.`,
-          hint: "Check the file with a JSON tool, such as jq.",
+          ...notJson(shownAs(request), parsed.fault),
+          ...(request === "-" && parsed.fault.kind === "empty"
+            ? { hint: "Give the request's file, such as request.json, or pipe the request in." }
+            : {}),
         }
       : {
           code: parsed.code,

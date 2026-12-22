@@ -38,8 +38,10 @@ suite("the problems of a body", () => {
   after(() => running.server.close());
 
   test("a body that is not JSON is request-syntax, 400", async () => {
-    const response = await postJson(running.server, "/v1/render", "{ not json");
+    const response = await postJson(running.server, "/v1/render", '{\n "secret": 1,\n}');
+    const body = (await response.clone().json()) as { detail: string };
     assert.deepEqual(await problemOf(response), [400, "request-syntax"]);
+    assert.equal(body.detail, "The request is not JSON: the error is at line 3, column 1.");
   });
 
   test("a request the schemas refuse is request-invalid, 422, with every error", async () => {

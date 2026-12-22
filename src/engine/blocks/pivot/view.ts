@@ -70,11 +70,25 @@ export function errorsOf(issues: readonly Issue[]): ViewIssue[] {
   return severe(issues).map((issue) => ({ code: issue.code ?? "unknown", path: placeOf(issue) }));
 }
 
-/** The view normalised against the data, or a PivotViewError with its error issues. */
-export function checkedView(input: unknown, data: Encoded, limits: Partial<Limits>): View {
+/**
+ * The view normalised against the data, or a PivotViewError with its error issues. Its hint is
+ * `columnAdvice`, the table's, when the view names a field the data does not have.
+ */
+export function checkedView(
+  input: unknown,
+  data: Encoded,
+  limits: Partial<Limits>,
+  columnAdvice?: string,
+): View {
   const { view, issues } = normalize(input, data, { limits });
   const errors = errorsOf(issues);
-  if (errors.length > 0) throw nameColumns(new PivotViewError(errors), ...fieldsOf(issues));
+  if (errors.length > 0) {
+    const error = new PivotViewError(errors);
+    if (columnAdvice !== undefined && errors.some(({ code }) => code === "unknownField")) {
+      error.hint = columnAdvice;
+    }
+    throw nameColumns(error, ...fieldsOf(issues));
+  }
   return view;
 }
 

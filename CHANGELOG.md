@@ -65,6 +65,12 @@ links that lose their address. Both show a page that was already poor before.
   links [more projects by eizedev](https://eize.dev/).
 - In Markdown, a link reference finds its definition only when both have the same kind of space, as
   CommonMark says. With a non-breaking space in only one of them, the reference prints as written.
+- Messages after a first mistake say more. A request that is not JSON names the line and column of
+  the error where they are known, on the command line and in the REST answer. When the data lacks a
+  column the request names, the hint names the delimiter the CSV seems to use. An empty request and
+  an output folder that does not exist are named in words. `pagestone example` says when the print
+  browser is missing, and which texts do not follow the data file. `get_schema` says that `block`
+  needs `document` `report`: MCP clients must reconnect to see its new description.
 
 ### Fixed
 

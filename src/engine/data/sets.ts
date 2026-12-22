@@ -7,7 +7,7 @@
 import { carryNames, nameColumns, nameDataSet } from "../problem-names.ts";
 import type { DataSet } from "../schema/types.ts";
 import type { Warn } from "../warnings.ts";
-import { createCsvReader, delimiterWarning, type CsvOptions } from "./csv.ts";
+import { createCsvReader, delimiterAdvice, delimiterWarning, type CsvOptions } from "./csv.ts";
 import { atLimit } from "../settings/raise.ts";
 import { DataError } from "./errors.ts";
 import { createJsonReader } from "./json.ts";
@@ -113,6 +113,18 @@ function contentOf(set: DataSet, supplied: Uint8Array | string | undefined, path
   return content;
 }
 
+/** What to do about a declared column the data does not have, with or without a header row. */
+const COMPARE =
+  "Compare the names in `types` with those in the data, for CSV its header row. Capitals count.";
+const NO_HEADER =
+  "The data set has `header` false: its columns are named `column1`, `column2` and so on.";
+
+/** What the way `set` was read says about a column missing from its `table`, if anything. */
+function columnAdvice(set: DataSet, table: Table, reading: CsvOptions): string | undefined {
+  if (set.format !== "csv") return undefined;
+  return delimiterAdvice(table, reading) ?? (set.header === false ? NO_HEADER : undefined);
+}
+
 /**
  * Fails when a column the data set declares a type for is not in its table. Data without columns,
  * such as an empty JSON array from an empty query, has nothing to check.
@@ -128,6 +140,7 @@ function checkDeclared(set: DataSet, table: Table, path: string): void {
       {},
       `${path}/types/${String(index)}`,
     );
+    error.hint = table.columnAdvice ?? COMPARE;
     throw nameColumns(error, column);
   });
 }
@@ -202,6 +215,8 @@ export function readDataSets(
       if (error.met !== undefined) atLimit(placed, error.met);
       throw placed;
     }
+    const advice = columnAdvice(set, table, reading);
+    if (advice !== undefined) table = { ...table, columnAdvice: advice };
     checkDeclared(set, table, path);
     const warned = set.format === "csv" ? delimiterWarning(table, reading, path) : undefined;
     if (warned !== undefined) options.warn?.(warned);
