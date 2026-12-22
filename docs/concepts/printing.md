@@ -238,7 +238,8 @@ the PDF.
 ### Tags and bookmarks { #tags-and-bookmarks }
 
 The PDFs have no tags, so a screen reader finds no headings or table structure in them, and no
-bookmarks. They are neither PDF/A nor PDF/UA, which need metadata that Pagestone does not write.
+bookmarks. They are neither PDF/A nor PDF/UA: Pagestone writes no tags and none of the metadata these
+standards require.
 
 ## Background services
 
