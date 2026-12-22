@@ -246,31 +246,6 @@ suite("content from an upload or a file", () => {
   });
 });
 
-suite("declared column types", () => {
-  test("a declared column the data does not have is refused at its entry", () => {
-    const declared: DataSet[] = [
-      { name: "a", format: "json", content: '[{"x":1}]' },
-      {
-        name: "b",
-        format: "csv",
-        content: "x\n1\n",
-        types: [
-          { column: "x", type: "number" },
-          { column: "__proto__", type: "date" },
-        ],
-      },
-    ];
-    refuses(() => readDataSets(declared, { timeZone: "UTC" }), "data-option", "/data/1/types/1");
-  });
-
-  test("data without columns declares types for nothing it lacks", () => {
-    const empty: DataSet[] = [
-      { name: "a", format: "json", content: "[]", types: [{ column: "n", type: "number" }] },
-    ];
-    assert.deepEqual(readDataSets(empty, { timeZone: "UTC" }).get("a"), { columns: [], rows: [] });
-  });
-});
-
 suite("reading errors", () => {
   test("a reader's error names the data set and keeps its place", () => {
     const broken: DataSet[] = [

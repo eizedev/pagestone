@@ -49,6 +49,8 @@ export class DataError extends Error {
   readonly path: string;
   /** For a code of a limit: which one, for the problem's hint. */
   met?: LimitMet;
+  /** What to do about it, where the message alone does not say. */
+  hint?: string;
 
   constructor(code: DataErrorCode, message: string, place: DataErrorPlace = {}, path = "") {
     super(message);

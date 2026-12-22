@@ -114,14 +114,14 @@ suite("a missing column", () => {
       { columns: ["quarter", "n"], rows: [] },
       "block-column-missing",
       "/series/0/column",
-      `Names a column the data set does not have. ${exact}`,
+      `The block names a column the data set does not have. ${exact}`,
     );
     fails(
       block,
       { columns: ["quarter", MARKER], rows: [] },
       "block-column-missing",
       "/series/0/column",
-      `Names a column the data set does not have. The data set has it in other capitals: ${exact.toLowerCase()}`,
+      `The block names a column the data set does not have. The data set has it in other capitals: ${exact.toLowerCase()}`,
     );
   });
 });

@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { suite, test } from "node:test";
 import { Validator } from "@cfworker/json-schema";
+import { validateWith } from "../../src/engine/index.ts";
+import { TOOLS } from "../../src/mcp/definitions.ts";
 import { schemaOf } from "../../src/mcp/schema.ts";
 
 const BASE = "https://pagestone.dev/schemas/";
@@ -32,6 +34,14 @@ suite("get_schema's block types", () => {
       unknown.problem.hint,
       `Ask for document report with one of the block types: ${BLOCK_TYPES.join(", ")}.`,
     );
+  });
+
+  test("need the document, which the hint of a call without one says", () => {
+    const { input } = TOOLS["get_schema"] ?? assert.fail("no get_schema");
+    const checked = validateWith(input, "get_schema", { block: "chart" });
+    const [error] = checked.valid ? [] : checked.errors;
+    assert.equal(error?.path, "/document");
+    assert.match(error.hint, /With block, it must be report\.$/);
   });
 
   test("each resolve on their own and take a block of their type", () => {
