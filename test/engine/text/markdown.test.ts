@@ -96,6 +96,21 @@ suite("limits", () => {
     });
   });
 
+  test("a table of one column counts its cells, however its delimiter row is written", () => {
+    for (const delimiter of ["|-|", ":-"]) {
+      const table = `|a|\n${delimiter}\n` + "x\n".repeat(30);
+      assert.match(render(table), /<table>/);
+      assert.throws(() => render(table, { tableCells: 30 }), { code: "text-table-too-large" });
+    }
+  });
+
+  test("a heading with a pipe, underlined with dashes, is no table and counts no cells", () => {
+    for (const heading of ["REST | MCP\n---", "| REST\n-"]) {
+      const html = render(`${heading}\nText`, { tableCells: 1 });
+      assert.match(html, /^<h2>.*REST.*<\/h2>\n<p>Text<\/p>\n$/);
+    }
+  });
+
   test("a link reference used many times stays a link each time, up to the limit", () => {
     const uses = 3000;
     const html = render(`[r]: https://example.com/${"a".repeat(100)}\n\n` + "[x][r] ".repeat(uses));

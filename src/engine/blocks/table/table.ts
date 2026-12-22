@@ -7,7 +7,7 @@ import { dataOf, type BlockContext } from "../context.ts";
 import { BLOCK_LIMITS, overBlock } from "../limits.ts";
 import { columnFormat, type ColumnFormat } from "./cells.ts";
 import { textNeed, widestNeed, type ColumnNeed } from "./measure.ts";
-import { printTable, td, widest } from "./print.ts";
+import { checkCells, printTable, td, widest } from "./print.ts";
 import { selectRows, type Selection } from "./rows.ts";
 import { totals, type Sums } from "./total.ts";
 
@@ -123,6 +123,8 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
     const ways = ["Set the table's `limit`", "send fewer rows"];
     throw overBlock(message, "tableRows", limits.tableRows, ways, path);
   }
+  // before any cell is formatted; the header and the total print too
+  checkCells(1 + shown.rows.length + (block.total ? 1 : 0), shown.columns.length, context.budget);
   // the sums first, so a value no sum can take names the total rather than its column
   const sums = block.total && totals(block, table, shown);
   const columns = columnsOf(block, table, shown, context);

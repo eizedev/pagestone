@@ -15,19 +15,25 @@ interface ParseEnv extends Env {
   images: number;
 }
 
-// a GitHub table's delimiter row, such as `| :-- | --: |`, with at least one pipe
-const DELIMITER_ROW = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
+// a GitHub table's delimiter row, such as `| :-- | --: |`; with one column it needs no pipe. A dash
+// alone or before a space is a heading's underline or a list
+const DELIMITER_ROW = /^(?!-(?:\s|$))\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
 
 function lineText(state: StateBlock, line: number): string {
   const start = (state.bMarks[line] ?? 0) + (state.tShift[line] ?? 0);
   return state.src.slice(start, state.eMarks[line]).trim();
 }
 
+/** The cells written in a table's row: a pipe parts them, unless a backslash stands before it. */
+function cellsInRow(row: string): number {
+  return row.replace(/^\||\|$/g, "").split(/(?<!\\)\|/).length;
+}
+
 /**
  * Counts the cells of a table that starts at `startLine` against the limit, before the table rule
  * builds it, and fails the parse when the block's tables together have too many. It reads the rows
- * up to the next blank line, as the table rule does, so it counts at least the cells the table
- * gets. It never takes the line itself: the table rule still decides whether a table starts here.
+ * up to the next blank line, at least as far as the table rule, so it counts at least the cells the
+ * table gets. It never takes the line itself: the table rule still decides whether a table starts here.
  */
 function countTableCells(state: StateBlock, startLine: number, endLine: number, silent: boolean) {
   const env = state.env as ParseEnv;
@@ -35,8 +41,11 @@ function countTableCells(state: StateBlock, startLine: number, endLine: number, 
   // a silent call only asks whether a table could end a paragraph; the real call follows
   if (silent || delimiterLine >= endLine) return false;
   const delimiter = lineText(state, delimiterLine);
-  if (!delimiter.includes("|") || !DELIMITER_ROW.test(delimiter)) return false;
-  const columns = delimiter.replace(/^\||\|$/g, "").split("|").length;
+  if (!DELIMITER_ROW.test(delimiter)) return false;
+  // as in the table rule, the header row has a pipe and as many columns as the delimiter row
+  const header = lineText(state, startLine);
+  const columns = cellsInRow(delimiter);
+  if (!header.includes("|") || cellsInRow(header) !== columns) return false;
   const limit = env.limits.tableCells;
   let line = delimiterLine + 1;
   while (line < endLine && !state.isEmpty(line) && env.tableCells <= limit) {
