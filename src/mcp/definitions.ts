@@ -132,10 +132,13 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   get_schema: {
     title: "Get a schema",
     description:
-      "Returns the JSON Schema of the render request, the report or the design tokens, or with block the part of the report schema for one block type, such as table or chart. The request schema refers to the report and tokens schemas: ask for each document by name.",
+      "Returns the JSON Schema that document names: of the render request, the report or the design tokens. For one block type, such as table or chart, give document report with block, and get only its part of the report schema. The request schema refers to the report and tokens schemas: ask for each document by name.",
     input: object(
       {
-        document: { enum: Object.keys(SCHEMA_DOCUMENTS) },
+        document: {
+          enum: Object.keys(SCHEMA_DOCUMENTS),
+          description: `The schema to return: ${Object.keys(SCHEMA_DOCUMENTS).join(", ")}. With block, always report.`,
+        },
         block: { type: "string", minLength: 1, maxLength: 64 },
       },
       ["document"],

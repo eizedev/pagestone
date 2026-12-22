@@ -148,7 +148,7 @@ uses yet another name, such as a service name on a Compose network, needs it in
 | --- | --- | --- |
 | `validate_report` | both | Checks a render request as `POST /v1/validate` does: the schemas, then its data and its blocks, without printing. Diagrams and the template's own run are left to `render_report`. `{ "valid": true }` with any [warnings](#warnings), or the errors. Over HTTP it takes its turn in the wait list. |
 | `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a [linked PDF](#the-pdf) of the caller from its start. |
-| `get_schema` | both | The JSON Schema of `document` (`request`, `report` or `tokens`), or with `block` the part of the report schema for one block type, such as `table`. |
+| `get_schema` | both | The JSON Schema of `document`: `request`, `report` or `tokens`. With `document` `report` and a `block`, such as `table`, only the part of the report schema for that block type. |
 | `start_job` | HTTP | Starts a request as a [job](rest-api.md#jobs), for a report too large for the time limit: the job's status, with its id in `jobId`. |
 | `get_job` | HTTP | The status of the job `jobId`, with the link to its PDF once it succeeded. |
 | `cancel_job` | HTTP | Cancels the job `jobId` if it waits or runs, or removes it once finished: `{ "jobId", "done": "cancelled" }` or `"removed"`. |

@@ -3,7 +3,7 @@
 // never writes over a file, and writes nothing where the command it names would write over a PDF.
 // `--list` names every example and writes nothing.
 import { lstat, rm, writeFile } from "node:fs/promises";
-import { EXAMPLES, readExampleFile, type Example } from "../engine/index.ts";
+import { EXAMPLES, printBrowser, readExampleFile, type Example } from "../engine/index.ts";
 import { COMMAND } from "./name.ts";
 import { jsonLine, textLines } from "./output.ts";
 import { fileError, usageError, type CliError } from "./problems.ts";
@@ -98,6 +98,19 @@ function listText(json: boolean): string {
   ]);
 }
 
+/** What a reader would else find out by a surprise: a line for each that is so here. */
+function notes({ name, data }: Example): string[] {
+  const [file] = Object.values(data);
+  return [
+    ...(printBrowser().state === "installed"
+      ? []
+      : ["The first render downloads the print browser, once you agree."]),
+    ...(file === undefined
+      ? []
+      : [`Key figures and texts stand in ${name}.json: they do not follow ${file}.`]),
+  ];
+}
+
 /** The options of the command, as parsed. */
 export interface ExampleOptions {
   readonly list?: boolean;
@@ -131,6 +144,7 @@ export async function exampleText(
     ...columns(Object.entries(example.files)),
     "Next, print it:",
     `  ${next}`,
+    ...notes(example),
     `More examples: ${COMMAND} example --list`,
   ]);
 }

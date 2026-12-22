@@ -110,6 +110,38 @@ suite("the display name", () => {
   );
 });
 
+suite("a request that is no JSON", () => {
+  test("text that is no JSON or no UTF-8 exits with 1, without quoting it", async () => {
+    for (const stdin of [Buffer.from('{"secret": tru'), Buffer.from([0x7b, 0xff, 0x7d])]) {
+      const result = await pagestone(["validate", "--json"], { stdin });
+      assert.equal(result.code, EXIT_CODES.input);
+      assert.equal(problem(result.stderr).code, "request-syntax");
+      assert.doesNotMatch(result.stderr, /secret/);
+    }
+  });
+
+  test("text that is no JSON is refused at the line and column where the parser gives them", async () => {
+    const messages = {
+      '{\n  "secret": 1,\n}\n': "Standard input is not JSON: the error is at line 3, column 1.",
+      '{"secret": [1,]}': "Standard input is not JSON in UTF-8.",
+    };
+    for (const [stdin, message] of Object.entries(messages)) {
+      const result = await pagestone(["validate", "--json"], { stdin });
+      assert.equal(problem(result.stderr).message, message);
+      assert.doesNotMatch(result.stderr, /secret/);
+    }
+  });
+
+  test("empty standard input is named as no request, with how to give one", async () => {
+    const result = await pagestone(["render", "--json"], { stdin: "" });
+    assert.equal(result.code, EXIT_CODES.input);
+    const { code, message, hint } = problem(result.stderr);
+    assert.equal(code, "request-syntax");
+    assert.equal(message, "Standard input is empty: no request came.");
+    assert.match(hint ?? "", /request\.json, or pipe the request in/);
+  });
+});
+
 suite("validate", () => {
   test("a valid request with its data exits with 0, from a file or from standard input", async () => {
     const data = ["--data", "services=services.csv"];
@@ -137,15 +169,6 @@ suite("validate", () => {
       "/extra",
       "/report/sections/0/blocks",
     ]);
-  });
-
-  test("text that is no JSON or no UTF-8 exits with 1, without quoting it", async () => {
-    for (const stdin of [Buffer.from('{"secret": tru'), Buffer.from([0x7b, 0xff, 0x7d])]) {
-      const result = await pagestone(["validate", "--json"], { stdin });
-      assert.equal(result.code, EXIT_CODES.input);
-      assert.equal(problem(result.stderr).code, "request-syntax");
-      assert.doesNotMatch(result.stderr, /secret/);
-    }
   });
 
   test("a request that is a folder, a device or missing exits with 3", async () => {

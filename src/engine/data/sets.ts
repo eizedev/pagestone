@@ -7,7 +7,7 @@
 import { carryNames, nameColumns, nameDataSet } from "../problem-names.ts";
 import type { DataSet } from "../schema/types.ts";
 import type { Warn } from "../warnings.ts";
-import { createCsvReader, delimiterWarning, type CsvOptions } from "./csv.ts";
+import { createCsvReader, delimiterAdvice, delimiterWarning, type CsvOptions } from "./csv.ts";
 import { atLimit } from "../settings/raise.ts";
 import { DataError } from "./errors.ts";
 import { createJsonReader } from "./json.ts";
@@ -113,11 +113,15 @@ function contentOf(set: DataSet, supplied: Uint8Array | string | undefined, path
   return content;
 }
 
+/** What to do about a declared column the data does not have. */
+const COMPARE =
+  "Compare the names in `types` with the data's own, in CSV its header row: names match exactly, case included.";
+
 /**
  * Fails when a column the data set declares a type for is not in its table. Data without columns,
  * such as an empty JSON array from an empty query, has nothing to check.
  */
-function checkDeclared(set: DataSet, table: Table, path: string): void {
+function checkDeclared(set: DataSet, table: Table, reading: CsvOptions, path: string): void {
   if (table.columns.length === 0) return;
   const columns = new Set(table.columns);
   set.types?.forEach(({ column }, index) => {
@@ -128,6 +132,7 @@ function checkDeclared(set: DataSet, table: Table, path: string): void {
       {},
       `${path}/types/${String(index)}`,
     );
+    error.hint = (set.format === "csv" ? delimiterAdvice(table, reading) : undefined) ?? COMPARE;
     throw nameColumns(error, column);
   });
 }
@@ -202,7 +207,7 @@ export function readDataSets(
       if (error.met !== undefined) atLimit(placed, error.met);
       throw placed;
     }
-    checkDeclared(set, table, path);
+    checkDeclared(set, table, reading, path);
     const warned = set.format === "csv" ? delimiterWarning(table, reading, path) : undefined;
     if (warned !== undefined) options.warn?.(warned);
     cells += table.rows.length * table.columns.length;

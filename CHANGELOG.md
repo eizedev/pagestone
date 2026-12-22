@@ -49,6 +49,11 @@ All notable changes to Pagestone are listed here. The format follows
   GitHub shows its description.
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
+- Messages after a first mistake say more. A request that is not JSON names the line and column of
+  the error where the parser gives them, on the command line and in the REST answer. A data set
+  without a declared column has a hint: the delimiter to set, or to compare the names. Empty
+  standard input and an output folder that does not exist are named in words. `get_schema` says that
+  `block` needs `document` `report`: MCP clients must reconnect to see its new description.
 
 ### Fixed
 

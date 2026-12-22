@@ -6,9 +6,9 @@
 // size limit, before a byte is read. A folder on the path swapped for a link between the check and
 // the open is not seen: Node.js has no openat(). Only someone who can write under the root at that
 // moment could do it, and the command runs with its user's rights.
-import { constants, type Stats } from "node:fs";
+import { constants, existsSync, type Stats } from "node:fs";
 import { open, realpath, stat, writeFile } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileError, type CliError } from "./problems.ts";
 
 /** The folder every file a request refers to must lie in: as given, and with links resolved. */
@@ -174,9 +174,16 @@ export async function writeOutput(path: string, bytes: Uint8Array): Promise<void
   });
 }
 
-/** The file error for a write that failed with `error`, with the file system's code. */
+/** The file error for a write that failed with `error`: in words, or with the file system's code. */
 export function unwritable(path: string, error: unknown): CliError {
   const code = codeOf(error);
+  if (code === "ENOENT" && !existsSync(dirname(path))) {
+    return fileError(
+      "file-unwritable",
+      `${path} cannot be written: its folder does not exist.`,
+      "Create the folder, or name a file in one that exists.",
+    );
+  }
   const why = /^E[A-Z]+$/.test(code) ? ` (${code})` : "";
   return fileError("file-unwritable", `${path} cannot be written${why}.`);
 }

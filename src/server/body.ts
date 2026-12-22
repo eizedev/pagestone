@@ -7,6 +7,7 @@ import type { IncomingMessage } from "node:http";
 import {
   limitHint,
   namesSuffix,
+  notJson,
   parseRequest,
   validateOptionsOf,
   type RenderRequest,
@@ -94,15 +95,14 @@ function syntax(detail: string, hint?: string): HttpProblem {
   });
 }
 
-/** The problem of a request that is not JSON in UTF-8, as the command line words it. */
-const notJson = () =>
-  syntax("The request is not JSON in UTF-8.", "Check it with a JSON tool, such as jq.");
-
 /** The render request in `bytes`, parsed and checked against the schemas. */
 function parsedRequest(bytes: Uint8Array, options: ValidateOptions): RenderRequest {
   const parsed = parseRequest(bytes, options);
   if ("request" in parsed) return parsed.request;
-  if (parsed.code === "request-syntax") throw notJson();
+  if (parsed.code === "request-syntax") {
+    const { message, hint } = notJson("The request", parsed.at);
+    throw syntax(message, hint);
+  }
   throw new HttpProblem({
     code: parsed.code,
     detail: "The request is not a valid render request.",

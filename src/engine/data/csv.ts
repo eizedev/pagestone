@@ -78,6 +78,18 @@ function splitsAlike(first: readonly unknown[], next: readonly unknown[], delimi
   return [...splitters(first, delimiter)].find(([other, width]) => below.get(other) === width)?.[0];
 }
 
+/**
+ * What to do about a CSV `table` without a column its data set declares, when its first row is one
+ * value that another delimiter splits; undefined for any other table.
+ */
+export function delimiterAdvice(table: Table, options: CsvOptions): string | undefined {
+  const { delimiter, header } = csvSettings(options);
+  const [other] = splitters(header ? table.columns : table.rows[0], delimiter).keys();
+  return other === undefined
+    ? undefined
+    : `The first row is one value that holds ${delimiterName(other)}: if that is the data's delimiter, set \`delimiter\` of the data set to ${other === "\t" ? "it" : delimiterName(other)}.`;
+}
+
 /** What a first row of one value that `other` splits says about the delimiter, or "" for none. */
 const delimiterHint = (other: string | undefined) =>
   other === undefined

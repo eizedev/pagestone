@@ -21,7 +21,7 @@ export function totals(block: TableBlock, table: Table, shown: Selection): Sums 
       if (position < 0) {
         throw new BlockError(
           "block-column-missing",
-          "Names a column the table does not show.",
+          "The total names a column the table does not show.",
           path,
         );
       }

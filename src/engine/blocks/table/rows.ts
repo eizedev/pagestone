@@ -32,7 +32,7 @@ export function columnIndex(table: Table, name: string, path: string): number {
     throw nameColumns(
       new BlockError(
         "block-column-missing",
-        `Names a column the data set does not have. ${hint}`,
+        `The block names a column the data set does not have. ${hint}`,
         path,
       ),
       name,
