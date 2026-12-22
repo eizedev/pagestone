@@ -104,7 +104,9 @@ function notes({ name, data }: Example): string[] {
   return [
     ...(printBrowser().state === "installed"
       ? []
-      : ["The first render downloads the print browser, once you agree."]),
+      : [
+          "The print browser is missing: the first render downloads it, or says how to install it.",
+        ]),
     ...(file === undefined
       ? []
       : [`Key figures and texts stand in ${name}.json: they do not follow ${file}.`]),

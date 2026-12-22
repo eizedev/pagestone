@@ -156,6 +156,10 @@ test("writes an output file, keeps an existing file's mode and says when it cann
   const missing = writeOutput(join(rootDir, "missing", "out.pdf"), Buffer.from("x"));
   await refused(missing, "file-unwritable");
   await assert.rejects(missing, /cannot be written: its folder does not exist\.$/);
+  await assert.rejects(
+    writeOutput(`${join(rootDir, "missing")}/`, Buffer.from("x")),
+    /cannot be written/,
+  );
   if (posix) {
     chmodSync(output, 0o600);
     await writeOutput(output, Buffer.from("%PDF-2"));

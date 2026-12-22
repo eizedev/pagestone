@@ -76,18 +76,17 @@ async function readRequest(request: string, io: Io, settings: Settings): Promise
     "limits.requestBytes",
     limit,
   );
-  if (request === "-" && bytes.byteLength === 0) {
-    throw new CliError({
-      code: "request-syntax",
-      message: "Standard input is empty: no request came.",
-      hint: "Give the request's file, such as request.json, or pipe the request in.",
-    });
-  }
   const parsed = parseRequest(bytes, validateOptionsOf(settings));
   if ("request" in parsed) return parsed.request;
   throw new CliError(
     parsed.code === "request-syntax"
-      ? { code: parsed.code, ...notJson(shownAs(request), parsed.at) }
+      ? {
+          code: parsed.code,
+          ...notJson(shownAs(request), parsed.fault),
+          ...(request === "-" && parsed.fault.kind === "empty"
+            ? { hint: "Give the request's file, such as request.json, or pipe the request in." }
+            : {}),
+        }
       : {
           code: parsed.code,
           message: `${shownAs(request)} is not a valid render request.`,

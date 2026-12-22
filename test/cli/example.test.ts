@@ -57,7 +57,7 @@ test("says that the first render downloads the browser, only where it is missing
   await inFolder(async (cwd) => {
     const missing = { PLAYWRIGHT_BROWSERS_PATH: join(cwd, "none") };
     const without = (await pagestone(["example"], { cwd, env: missing })).stdout.toString();
-    assert.match(without, /^The first render downloads the print browser/m);
+    assert.match(without, /^The print browser is missing: the first render downloads it/m);
     assert.match(without, /^Key figures and texts stand in showcase\.json: .* showcase\.csv\.$/m);
     rmSync(join(cwd, "showcase.csv"));
     rmSync(join(cwd, "showcase.json"));

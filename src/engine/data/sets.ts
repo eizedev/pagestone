@@ -113,15 +113,17 @@ function contentOf(set: DataSet, supplied: Uint8Array | string | undefined, path
   return content;
 }
 
-/** What to do about a declared column the data does not have. */
+/** What to do about a declared column the data does not have, with or without a header row. */
 const COMPARE =
-  "Compare the names in `types` with the data's own, in CSV its header row: names match exactly, case included.";
+  "Compare the names in `types` with those in the data, for CSV its header row. Capitals count.";
+const NO_HEADER =
+  "The data set has `header` false: its columns are named `column1`, `column2` and so on.";
 
 /**
  * Fails when a column the data set declares a type for is not in its table. Data without columns,
  * such as an empty JSON array from an empty query, has nothing to check.
  */
-function checkDeclared(set: DataSet, table: Table, reading: CsvOptions, path: string): void {
+function checkDeclared(set: DataSet, table: Table, path: string): void {
   if (table.columns.length === 0) return;
   const columns = new Set(table.columns);
   set.types?.forEach(({ column }, index) => {
@@ -132,7 +134,7 @@ function checkDeclared(set: DataSet, table: Table, reading: CsvOptions, path: st
       {},
       `${path}/types/${String(index)}`,
     );
-    error.hint = (set.format === "csv" ? delimiterAdvice(table, reading) : undefined) ?? COMPARE;
+    error.hint = table.delimiterAdvice ?? (set.header === false ? NO_HEADER : COMPARE);
     throw nameColumns(error, column);
   });
 }
@@ -207,7 +209,9 @@ export function readDataSets(
       if (error.met !== undefined) atLimit(placed, error.met);
       throw placed;
     }
-    checkDeclared(set, table, reading, path);
+    const advice = set.format === "csv" ? delimiterAdvice(table, reading) : undefined;
+    if (advice !== undefined) table = { ...table, delimiterAdvice: advice };
+    checkDeclared(set, table, path);
     const warned = set.format === "csv" ? delimiterWarning(table, reading, path) : undefined;
     if (warned !== undefined) options.warn?.(warned);
     cells += table.rows.length * table.columns.length;

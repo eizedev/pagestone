@@ -123,7 +123,10 @@ suite("a request that is no JSON", () => {
   test("text that is no JSON is refused at the line and column where the parser gives them", async () => {
     const messages = {
       '{\n  "secret": 1,\n}\n': "Standard input is not JSON: the error is at line 3, column 1.",
-      '{"secret": [1,]}': "Standard input is not JSON in UTF-8.",
+      '{"secret": ", ]", "b": [1 ,\n]}':
+        "Standard input is not JSON: the error is at line 1, column 27.",
+      '{"secret": [\n': "Standard input is not JSON: the error is at line 1, column 13.",
+      '{"secret": True}': "Standard input is not JSON.",
     };
     for (const [stdin, message] of Object.entries(messages)) {
       const result = await pagestone(["validate", "--json"], { stdin });
@@ -139,6 +142,12 @@ suite("a request that is no JSON", () => {
     assert.equal(code, "request-syntax");
     assert.equal(message, "Standard input is empty: no request came.");
     assert.match(hint ?? "", /request\.json, or pipe the request in/);
+    writeFileSync(join(work.dir, "empty.json"), "\n");
+    const file = problem(
+      (await pagestone(["validate", "empty.json", "--json"], { cwd: work.dir })).stderr,
+    );
+    assert.equal(file.message, "empty.json is empty: no request came.");
+    assert.equal(file.hint, "Send a render request as JSON.");
   });
 });
 

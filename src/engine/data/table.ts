@@ -25,4 +25,6 @@ export interface Table {
   readonly columns: readonly string[];
   /** The rows, each with one value per column. */
   readonly rows: readonly (readonly Cell[])[];
+  /** What to do when a column is missing, for a CSV that looks read with the wrong delimiter. */
+  readonly delimiterAdvice?: string;
 }

@@ -177,7 +177,9 @@ export async function writeOutput(path: string, bytes: Uint8Array): Promise<void
 /** The file error for a write that failed with `error`: in words, or with the file system's code. */
 export function unwritable(path: string, error: unknown): CliError {
   const code = codeOf(error);
-  if (code === "ENOENT" && !existsSync(dirname(path))) {
+  // "folder/" names a folder, which a file cannot be written to
+  const folder = /[\\/]$/.test(path) ? path : dirname(path);
+  if (code === "ENOENT" && !existsSync(folder)) {
     return fileError(
       "file-unwritable",
       `${path} cannot be written: its folder does not exist.`,

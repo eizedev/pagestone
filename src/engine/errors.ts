@@ -116,7 +116,9 @@ function hintOf(error: unknown, reader: HintReader): string | undefined {
   ) {
     return metHint(error.met, CODES[error.code].advice?.ways, reader);
   }
-  if (error instanceof DataError) return error.hint;
+  if ((error instanceof DataError || error instanceof BlockError) && error.hint !== undefined) {
+    return error.hint;
+  }
   if (error instanceof BlockError && error.code === "block-column-missing") {
     const correct = "Correct the name, which `path` points at in the request.";
     if (!namesWithheld(error)) return correct;

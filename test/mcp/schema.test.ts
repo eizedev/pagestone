@@ -41,7 +41,7 @@ suite("get_schema's block types", () => {
     const checked = validateWith(input, "get_schema", { block: "chart" });
     const [error] = checked.valid ? [] : checked.errors;
     assert.equal(error?.path, "/document");
-    assert.match(error.hint, /With block, always report\.$/);
+    assert.match(error.hint, /With block, it must be report\.$/);
   });
 
   test("each resolve on their own and take a block of their type", () => {

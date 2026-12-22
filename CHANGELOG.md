@@ -55,10 +55,11 @@ All notable changes to Pagestone are listed here. The format follows
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 - Messages after a first mistake say more. A request that is not JSON names the line and column of
-  the error where the parser gives them, on the command line and in the REST answer. A data set
-  without a declared column has a hint: the delimiter to set, or to compare the names. Empty
-  standard input and an output folder that does not exist are named in words. `get_schema` says that
-  `block` needs `document` `report`: MCP clients must reconnect to see its new description.
+  the error where they are known, on the command line and in the REST answer. When the data lacks a
+  column the request names, the hint names the delimiter the CSV seems to use. An empty request and
+  an output folder that does not exist are named in words. `pagestone example` says when the print
+  browser is missing, and which texts do not follow the data file. `get_schema` says that `block`
+  needs `document` `report`: MCP clients must reconnect to see its new description.
 
 ### Fixed
 

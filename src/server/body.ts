@@ -100,7 +100,7 @@ function parsedRequest(bytes: Uint8Array, options: ValidateOptions): RenderReque
   const parsed = parseRequest(bytes, options);
   if ("request" in parsed) return parsed.request;
   if (parsed.code === "request-syntax") {
-    const { message, hint } = notJson("The request", parsed.at);
+    const { message, hint } = notJson("The request", parsed.fault);
     throw syntax(message, hint);
   }
   throw new HttpProblem({
