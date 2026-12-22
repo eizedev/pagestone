@@ -107,6 +107,8 @@ A first try also skips the check of the image's signature, which [running it for
 
 ## Next { #next }
 
+- **An example to change:** the [examples](examples.md) go from the data to the finished PDF, each with
+  its files.
 - **A request of your own:** the [quick start](quick-start.md#a-first-request) writes one, and sends
   it by [command line](quick-start.md#command-line), [REST](quick-start.md#rest) and
   [MCP](quick-start.md#mcp) from an AI client.

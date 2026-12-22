@@ -76,6 +76,11 @@ suite("served by default", () => {
     const markdown = await get(running, "/docs/reference/rest-api/index.md");
     assert.equal(markdown.headers.get("content-type"), "text/markdown; charset=utf-8");
     assert.equal(await markdown.text(), "# REST API");
+    // an example's data and its finished PDF, which the pages offer as downloads
+    const csv = await get(running, "/docs/assets/examples/showcase.csv");
+    assert.equal(csv.headers.get("content-type"), "text/csv; charset=utf-8");
+    const pdf = await get(running, "/docs/assets/examples/showcase.pdf");
+    assert.equal(pdf.headers.get("content-type"), "application/pdf");
   });
 });
 

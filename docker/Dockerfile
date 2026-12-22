@@ -29,6 +29,8 @@ COPY tsconfig.json tsconfig.build.json README.md LICENSE ./
 COPY scripts/build.ts scripts/mermaid-*.ts scripts/
 COPY scripts/mermaid-licences/ scripts/mermaid-licences/
 COPY src/ src/
+# the examples' files, which the package holds for the command `example`
+COPY examples/ examples/
 RUN node scripts/build.ts \
   && npm pack --pack-destination /tmp \
   && mkdir /opt/pagestone \

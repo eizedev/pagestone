@@ -17,9 +17,13 @@ import { documentOf, examples } from "./examples.ts";
 const cssEscape = TEMPLATE_FILTERS.css_escape;
 
 suite("the examples", () => {
-  test("one for each built-in template, named after it", () => {
-    assert.deepEqual([...examples().keys()].sort(), Object.keys(builtinTemplates()).sort());
-    for (const [name, request] of examples()) assert.equal(request.template ?? "report", name);
+  test("one for each built-in template, named after it, beside the showcase", () => {
+    const { showcase, ...others } = Object.fromEntries(examples());
+    assert.ok(showcase);
+    assert.deepEqual(Object.keys(others).sort(), Object.keys(builtinTemplates()).sort());
+    for (const [name, request] of Object.entries(others)) {
+      assert.equal(request.template ?? "report", name);
+    }
   });
 
   test("each is a valid request that renders with its template", async () => {

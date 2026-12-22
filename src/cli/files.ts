@@ -9,7 +9,7 @@
 import { constants, type Stats } from "node:fs";
 import { open, realpath, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { fileError } from "./problems.ts";
+import { fileError, type CliError } from "./problems.ts";
 
 /** The folder every file a request refers to must lie in: as given, and with links resolved. */
 export interface Root {
@@ -170,10 +170,15 @@ export async function readUnderRoot(
  */
 export async function writeOutput(path: string, bytes: Uint8Array): Promise<void> {
   await writeFile(path, bytes).catch((error: unknown) => {
-    const code = codeOf(error);
-    const why = /^E[A-Z]+$/.test(code) ? ` (${code})` : "";
-    throw fileError("file-unwritable", `${path} cannot be written${why}.`);
+    throw unwritable(path, error);
   });
+}
+
+/** The file error for a write that failed with `error`, with the file system's code. */
+export function unwritable(path: string, error: unknown): CliError {
+  const code = codeOf(error);
+  const why = /^E[A-Z]+$/.test(code) ? ` (${code})` : "";
+  return fileError("file-unwritable", `${path} cannot be written${why}.`);
 }
 
 /**
