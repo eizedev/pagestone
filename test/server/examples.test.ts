@@ -23,6 +23,7 @@ import {
   started,
   type Started,
 } from "./helpers.ts";
+import { until } from "./jobs-helpers.ts";
 
 /** Runs `check` against a server with `env` and `engine`, and closes it. */
 async function onServer(
@@ -198,6 +199,9 @@ test("an example that got no turn in time prints for the next caller", async () 
       assert.equal(code, "job-timeout");
       assert.equal(hint, "Open the example again in a few seconds.");
       finished.resolve(undefined);
+      // the slot is free only once the job has ended
+      const { id } = (await job.json()) as { id: string };
+      await until(running, id, "succeeded");
       assert.equal((await get(running, "/examples/sla.pdf")).status, 200);
       assert.equal(count.prints, 2);
     },
