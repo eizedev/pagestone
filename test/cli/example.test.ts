@@ -53,6 +53,21 @@ test("writes each example by its name, and --json names its files and the next c
   });
 });
 
+test("says that the first render downloads the browser, only where it is missing, and what does not follow the data file", async () => {
+  await inFolder(async (cwd) => {
+    const missing = { PLAYWRIGHT_BROWSERS_PATH: join(cwd, "none") };
+    const without = (await pagestone(["example"], { cwd, env: missing })).stdout.toString();
+    assert.match(without, /^The print browser is missing: the first render downloads it/m);
+    assert.match(without, /^Key figures and texts stand in showcase\.json: .* showcase\.csv\.$/m);
+    rmSync(join(cwd, "showcase.csv"));
+    rmSync(join(cwd, "showcase.json"));
+    const installed = (await pagestone(["example"], { cwd })).stdout.toString();
+    assert.doesNotMatch(installed, /downloads/);
+    const invoice = (await pagestone(["example", "invoice"], { cwd })).stdout.toString();
+    assert.doesNotMatch(invoice, /do not follow/, "it has no data file");
+  });
+});
+
 test("replaces no file, and writes none when one of them is there", async () => {
   await inFolder(async (cwd) => {
     writeFileSync(join(cwd, "showcase.json"), "mine");

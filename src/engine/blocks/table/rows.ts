@@ -29,14 +29,13 @@ export function columnIndex(table: Table, name: string, path: string): number {
     const hint = otherCase
       ? "The data set has it in other capitals: names match exactly, case included."
       : "Names match exactly, case included.";
-    throw nameColumns(
-      new BlockError(
-        "block-column-missing",
-        `Names a column the data set does not have. ${hint}`,
-        path,
-      ),
-      name,
+    const error = new BlockError(
+      "block-column-missing",
+      `The block names a column the data set does not have. ${hint}`,
+      path,
     );
+    if (table.columnAdvice !== undefined) error.hint = table.columnAdvice;
+    throw nameColumns(error, name);
   }
   return index;
 }

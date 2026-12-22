@@ -74,7 +74,7 @@ The operator's setting `render.namesInProblems`
 ([configuration](configuration.md#the-renders-settings)) lets a message also name them at its end:
 
 ```text
-Names a column the data set does not have. Names match exactly, case included. Column "Umsatz", data set "sales".
+The block names a column the data set does not have. Names match exactly, case included. Column "Umsatz", data set "sales".
 ```
 
 It adds names only, never a value of the data. A name longer than 80 characters is cut, and a
