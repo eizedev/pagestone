@@ -1,17 +1,29 @@
 // The README links the documentation site by absolute address (scripts/readme-links.ts says why).
 // The check against a built site runs in docs-build.yml; these tests need no build.
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { checkSite, siteLinks, SITE_URL } from "../../scripts/readme-links.ts";
+import { checkSite, links, siteLinks, SITE_URL } from "../../scripts/readme-links.ts";
 
 const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
 
 test("the README links no docs/*.md file: a published README must point at the site", () => {
   assert.deepEqual(siteLinks(readme).docsFiles, []);
   assert.ok(siteLinks(readme).site.length > 0, "the README links the site");
+});
+
+test("every file of the repository the README names exists, its pictures included", () => {
+  const files = links(readme).filter((url) => !/^(?:[a-z][a-z\d+.-]*:|#)/i.test(url));
+  assert.ok(
+    files.some((file) => file.endsWith(".png")),
+    "the README shows a printed page",
+  );
+  const missing = files.filter(
+    (file) => !existsSync(new URL(`../../${file.replace(/#.*$/, "")}`, import.meta.url)),
+  );
+  assert.deepEqual(missing, []);
 });
 
 test("links are found in Markdown and HTML outside code blocks, and only on the site's own host", () => {
