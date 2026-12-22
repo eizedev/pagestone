@@ -26,7 +26,8 @@ All notable changes to Pagestone are listed here. The format follows
 - The documentation [compares Pagestone with other tools](https://pagestone.dev/compare/), such as
   Gotenberg, Typst and JasperReports, and says when another one is the better choice
   ([#676](https://github.com/eizedev/pagestone/issues/676)).
-- The README shows the printed pages of the showcase and a measured render time
+- The README and the documentation's start page show the printed pages of the showcase, right after
+  how a report is made, and a measured render time
   ([#676](https://github.com/eizedev/pagestone/issues/676)).
 - The documentation says how to [go back after an update](https://pagestone.dev/upgrading/#way-back)
   and how to [check `pagestone mcp` by hand](https://pagestone.dev/reference/mcp/#check), without
@@ -34,10 +35,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
-- The README and [Getting started](https://pagestone.dev/getting-started/#try-it) open with the
-  quickest way to a first PDF: with Docker, on an
+- [Getting started](https://pagestone.dev/getting-started/#try-it) opens with the quickest way to a
+  first PDF: with Docker, on an
   [older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas) without user
-  namespaces and seccomp, with Docker Compose or with npm
+  namespaces and seccomp, with Docker Compose or with npm. The README has the lines for Docker and
+  links the other ways
   ([#681](https://github.com/eizedev/pagestone/issues/681),
   [#686](https://github.com/eizedev/pagestone/issues/686)).
 - The docs say who can reach a server without sign-in on `127.0.0.1`: before Docker 28 also other
