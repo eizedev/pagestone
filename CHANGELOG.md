@@ -86,8 +86,8 @@ after the start of the code block, avoids it. So does a higher
 - [llms.txt](https://pagestone.dev/llms.txt) gives each page except the decision records a
   summary of one line, lists those records as optional, and says that the container also runs on
   older hosts without user namespaces and seccomp.
-- The npm package has keywords for npm's search, and the package page of the container image on
-  GitHub shows its description.
+- The npm package has keywords for npm's search, and on GitHub the page of each version of the
+  container image shows its description.
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 - In Markdown, a link reference finds its definition only when both have the same kind of space, as
