@@ -4,8 +4,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { suite, test } from "node:test";
 import { packProblems } from "../../scripts/stage-package.ts";
-import { EXAMPLES, readExampleFile } from "../../src/engine/examples.ts";
-import { exampleRequest } from "./templates/examples.ts";
+import { EXAMPLES, exampleRequest, readExampleFile } from "../../src/engine/examples.ts";
 
 const folder = new URL("../../examples/", import.meta.url);
 

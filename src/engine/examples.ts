@@ -5,6 +5,7 @@
 // finds it in both. The finished PDFs in it are for the docs and stay out of the package.
 import { readFileSync } from "node:fs";
 import { DEFAULT_SCHEMA_BASE } from "./branding.ts";
+import type { RenderRequest } from "./schema/types.ts";
 
 const FOLDER = new URL("../../examples/", import.meta.url);
 
@@ -53,4 +54,18 @@ export function readExampleFile(file: string, schemaBase = DEFAULT_SCHEMA_BASE):
   const bytes = readFileSync(new URL(file, FOLDER));
   if (schemaBase === DEFAULT_SCHEMA_BASE || !file.endsWith(".json")) return bytes;
   return Buffer.from(bytes.toString("utf8").replace(DEFAULT_SCHEMA_BASE, () => schemaBase));
+}
+
+/**
+ * The request of an example, each data file as the inline content of its data set; its schema
+ * under `schemaBase`, as readExampleFile names it.
+ */
+export function exampleRequest({ name, data }: Example, schemaBase?: string): RenderRequest {
+  const text = (file: string) => Buffer.from(readExampleFile(file, schemaBase)).toString("utf8");
+  const request = JSON.parse(text(`${name}.json`)) as RenderRequest;
+  for (const set of request.data ?? []) {
+    const file = data[set.name];
+    if (file !== undefined) Object.assign(set, { content: text(file) });
+  }
+  return request;
 }
