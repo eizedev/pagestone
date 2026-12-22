@@ -181,8 +181,8 @@ comment on each job there says what it checks. This list says what each job mean
 - `lint`, `types`, `test`, `growth` and Vale run the commands above. `test` runs once more on each
   older line that `engines` allows, Node.js 24, so the code uses no API that line lacks.
 - `golden` prints each example request in [`examples/`](examples/) and compares every page with its
-  reference image. `npm test` leaves these tests out; `npm run golden` runs them. A failed page is
-  uploaded with its diff. When a change moves a page on purpose, update the references as
+  reference image, and the print with the PDF beside the request. `npm test` leaves these tests out; `npm run golden` runs them. A failed page is
+  uploaded with its diff. When a change moves a page on purpose, update the references and PDFs as
   [`test/golden/README.md`](test/golden/README.md) says.
 - `package` builds, packs and installs the npm package in a clean folder, as a release does
   ([`scripts/stage-package.ts`](scripts/stage-package.ts)). Its log lists every file the package

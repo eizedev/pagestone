@@ -274,7 +274,8 @@ exit code is the command line's: the REST server's own exit codes when it does n
 | <span id="file-not-folder"></span>`file-not-folder` | critical | 3 | - | The root is not a folder. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
 | <span id="file-too-large"></span>`file-too-large` | critical | 3 | - | A file, standard input or the data files together are over their limit. | Send less, or raise the limit: `limits.requestBytes` for the request, `limits.data.bytes` for a data file, `limits.data.totalBytes` for the data files together. The hint names the one that stopped the file and its environment variable, or says that it is at its ceiling already. [more](cli.md#data-files-and-the-root-folder) |
 | <span id="file-unreadable"></span>`file-unreadable` | critical | 3 | - | A file cannot be read: for lack of permission, a loop of symbolic links, or another error. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
-| <span id="file-unwritable"></span>`file-unwritable` | critical | 3 | - | The PDF cannot be written to the output file, or standard output closed first. | Check the path and the file's permissions. [more](cli.md#errors) |
+| <span id="file-unwritable"></span>`file-unwritable` | critical | 3 | - | A file cannot be written, such as the PDF, or standard output closed first. | Check the path and the file's permissions. [more](cli.md#errors) |
+| <span id="file-exists"></span>`file-exists` | critical | 3 | - | The command `example` found one of its files, or the PDF they print, in the current folder already. It replaces none. | Run it in another folder, such as a new one. [more](cli.md#commands) |
 | <span id="browser-install"></span>`browser-install` | fault | 4 | - | The print browser cannot be downloaded or installed. | Check the network and the free disk space. [more](../concepts/printing.md) |
 
 <!-- End of the written codes. -->

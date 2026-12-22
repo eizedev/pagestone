@@ -171,7 +171,8 @@ function keyOf(token: string, signIn: SignIn, said: Said, metadata: string | und
 
 /**
  * The scopes of an issuer's access token, with its issuer and subject in `said`; 401 for a token
- * no issuer signs in, 503 while its issuer's keys have not been read.
+ * no issuer signs in, 503 while its issuer's keys have not been read, both with the issuer alone
+ * where the token names a configured one.
  */
 async function issuerScopes(
   token: string,
@@ -180,6 +181,8 @@ async function issuerScopes(
   metadata: string | undefined,
 ): Promise<Set<Scope>> {
   const verdict = await issuers.verify(token);
+  // the configured issuer, for the operator to find the setting; nothing else of a refused token
+  said.issuer = verdict.issuer;
   if (verdict.kind === "refused") throw unauthenticated(said, verdict.reason, metadata);
   if (verdict.kind === "not-loaded") {
     throw new HttpProblem(
@@ -190,7 +193,6 @@ async function issuerScopes(
       { "retry-after": String(verdict.retryAfterSec) },
     );
   }
-  said.issuer = verdict.issuer;
   said.subject = verdict.subject;
   return new Set(verdict.scopes);
 }

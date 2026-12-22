@@ -24,11 +24,16 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { EXAMPLES } from "../src/engine/examples.ts";
 import { BUNDLED_LIBRARIES } from "../src/engine/version.ts";
 import { buildPackage, CARRIED, VENDORED } from "./build.ts";
 
 /** The files outside dist/ the package carries: npm adds package.json, README and LICENSE itself. */
 const TOP_LEVEL = ["package.json", "README.md", "LICENSE"];
+/** The examples' files, which the command `example` writes. */
+const EXAMPLE_FILES = EXAMPLES.flatMap(({ files }) =>
+  Object.keys(files).map((file) => `examples/${file}`),
+);
 /** What the release build writes into dist/: modules, stylesheets, templates. */
 const BUILT = /^dist\/.+(\.js|\.css|\.liquid)$/;
 
@@ -40,7 +45,8 @@ const BUILT = /^dist\/.+(\.js|\.css|\.liquid)$/;
  */
 export function packProblems(paths: readonly string[], sources: readonly string[]): string[] {
   const problems = paths
-    .filter((path) => !TOP_LEVEL.includes(path) && !BUILT.test(path) && !CARRIED.includes(path))
+    .filter((path) => ![...TOP_LEVEL, ...EXAMPLE_FILES, ...CARRIED].includes(path))
+    .filter((path) => !BUILT.test(path))
     .map((path) => `${path} does not belong in the package`);
   for (const path of CARRIED.filter((carried) => !paths.includes(carried))) {
     problems.push(`${path} is missing: the build makes it from node_modules/`);
@@ -188,6 +194,21 @@ async function checkBundledVersions(installed: string): Promise<void> {
   }
 }
 
+/** Each example the installed command writes is the file of the repository, and a valid request. */
+function checkExamples(clean: string): void {
+  for (const { name, files, data } of EXAMPLES) {
+    npx("pagestone", ["example", name], clean);
+    for (const file of Object.keys(files)) {
+      const written = readFileSync(join(clean, file));
+      if (!written.equals(readFileSync(join(root, "examples", file)))) {
+        throw new Error(`pagestone example ${name} wrote another ${file} than examples/ holds`);
+      }
+    }
+    const sets = Object.entries(data).flatMap(([set, file]) => ["--data", `${set}=${file}`]);
+    npx("pagestone", ["validate", `${name}.json`, "--fail-on", "warning", ...sets], clean);
+  }
+}
+
 /**
  * Runs each command of the installed package through npm's link, checks that `--version` names
  * `version`, imports the entry of each part (ENTRY) and renders a report's HTML with the installed
@@ -226,6 +247,7 @@ async function checkInstalled(
   const request = { schemaVersion: 1, report, data };
   writeFileSync(join(clean, "request.json"), JSON.stringify(request));
   npx("pagestone", ["validate", "request.json"], clean);
+  checkExamples(clean);
   // finds the installed playwright-core's installer and lists its plan, without a download
   npx("pagestone", ["install-browser", "--dry-run"], clean);
   checkServerCommand(clean);
