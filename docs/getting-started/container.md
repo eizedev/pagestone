@@ -133,7 +133,7 @@ because of a setting starts again too, with a growing pause each time.
 
 While a chart is drawn, or the SVG of a drawing or a diagram is checked, the server answers no
 request, `/readyz` included. A chart at the [limit of one chart](../concepts/limits.md#the-print-budget)
-held `/healthz` up to 3 s with 1 CPU, a drawing at the [ceiling](../reference/configuration.md#ceilings)
+held `/healthz` up to 1.8 s with 1 CPU, a drawing at the [ceiling](../reference/configuration.md#ceilings)
 of `limits.block.svgBytes` 3.3 s with 2 CPUs ([capacity](../reference/operations.md#capacity)). The
 check starts Node.js on top of that and gives up after 4 s. The container turns unhealthy only after
 three checks in a row fail, 15 s apart, so one slow answer changes nothing. Less than 1 CPU is not

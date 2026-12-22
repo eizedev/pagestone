@@ -55,7 +55,7 @@ export interface PrintBudget {
    * file's header before anything decodes it (blocks/image/raster.ts). Chromium decodes an image to
    * four bytes per pixel, so the count of images alone does not bound its memory. 50 million
    * pixels, two pictures at the limit of one image (BLOCK_LIMITS.imagePixels), grew a container by
-   * about 390 MiB, and 100 million by little more (docs/reference/operations.md#limit-costs).
+   * about 380 MiB, and 100 million by little more (docs/reference/operations.md#limit-costs).
    */
   readonly totalImagePixels: number;
   /**
@@ -63,7 +63,7 @@ export interface PrintBudget {
    * count against `totalSvgBytes` instead. The document carries the images as text, and Node.js and
    * Chromium hold that text several times on its way to the print, so the bytes cost memory that
    * the pixels do not bound. In a container, 16 MiB of pictures that do not compress grew it by
-   * about 630 MiB, more than one slot, and about 30 MiB for each MiB past 8 MiB
+   * about 655 MiB, and by about 30 to 40 MiB for each MiB past 8 MiB
    * (docs/reference/operations.md#limit-costs).
    */
   readonly totalImageBytes: number;
@@ -79,7 +79,7 @@ export interface PrintBudget {
    * The most values all charts draw together (charts/spec.ts), counted before ECharts draws each.
    * ECharts lays a chart out in one call that no timeout stops, and the SVG check then reads its
    * SVG; both take time that grows with the values. In the capacity measurement, a heatmap at its
-   * own limit of 10,000 values took about 4 s on 1 CPU and added about 230 MiB, so the default
+   * own limit of 10,000 values took about 2.3 s on 1 CPU and added about 240 MiB, so the default
    * allows about one such chart, or the same values spread over several.
    */
   readonly chartValues: number;
