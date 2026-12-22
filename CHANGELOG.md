@@ -15,6 +15,25 @@ If your renders fail on warnings, with `render.failOn` set to `warning` or with
 [`text-content-dropped`](https://pagestone.dev/reference/problems/#text-content-dropped) also counts
 links that lose their address. Both show a page that was already poor before.
 
+### Security
+
+Update a server that takes requests from others. In 0.1.0, two limits on tables were checked too
+late: a small request could keep the server busy, and it answered nothing else meanwhile. Both are
+now checked first ([#714](https://github.com/eizedev/pagestone/pull/714)).
+
+- A table block that names the same column many times over many rows was formatted in full before
+  the print budget refused it. On a laptop, that held the server for more than a second.
+- A Markdown table of one column whose delimiter row has no pipe was built in full before its cell
+  limit refused it. On a laptop, that held the server for about half a second and took about
+  350 MiB of memory.
+
+An unusual Markdown text that printed with 0.1.0 can be refused now, with `text-table-too-large`.
+It has a table like the one above, even a short one. Right below it, without a blank line,
+come about 20,000 lines of something else, such as a quote or a heading with its text. An indented
+code block that starts like such a table counts the same way. A blank line after the table, or
+after the start of the code block, avoids it. So does a higher
+[`limits.text.tableCells`](https://pagestone.dev/concepts/text/#limits), up to 60,000.
+
 ### Added
 
 - Examples to start from. `pagestone example` writes the files of a showcase into the current
@@ -67,8 +86,8 @@ links that lose their address. Both show a page that was already poor before.
 - [llms.txt](https://pagestone.dev/llms.txt) gives each page except the decision records a
   summary of one line, lists those records as optional, and says that the container also runs on
   older hosts without user namespaces and seccomp.
-- The npm package has keywords for npm's search, and the package page of the container image on
-  GitHub shows its description.
+- The npm package has keywords for npm's search, and on GitHub the page of each version of the
+  container image shows its description.
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
 - In Markdown, a link reference finds its definition only when both have the same kind of space, as
@@ -79,9 +98,6 @@ links that lose their address. Both show a page that was already poor before.
   an output folder that does not exist are named in words. `pagestone example` says when the print
   browser is missing, and which texts do not follow the data file. `get_schema` says that `block`
   needs `document` `report`: MCP clients must reconnect to see its new description.
-- The size of a table is checked before its cells are formatted, and the count of a Markdown
-  table's cells follows the rule that decides what is a table
-  ([#714](https://github.com/eizedev/pagestone/pull/714)).
 
 ### Fixed
 
