@@ -49,10 +49,12 @@ async function refuseExisting(files: readonly string[]): Promise<void> {
   if (there.length > 0) throw exists(there);
 }
 
+const LIST = new Intl.ListFormat("en-GB");
+
 const exists = (files: readonly string[]): CliError =>
   fileError(
     "file-exists",
-    `${files.join(" and ")} ${files.length === 1 ? "is" : "are"} already in this folder. No file was replaced.`,
+    `${LIST.format(files)} ${files.length === 1 ? "is" : "are"} already in this folder. No file was replaced.`,
     "Run the command in another folder, such as a new one.",
   );
 
