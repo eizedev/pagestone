@@ -159,11 +159,12 @@ bodies as it may at once ([limits of the jobs](rest-api.md#jobs)); each got 429 
 A heatmap at the limit of one chart holds up the server while it is drawn ([charts](#charts)).
 
 Nothing ran out of memory but the jobs past the budget's defaults in 1 GiB. There the kernel may end
-a process of the render or the server itself. In most runs only the job failed, and the server went
-on and answered its status. In one of three runs with the 20 heatmaps, and in one of three with 32 MiB
-of pictures, the server ended too, and every job with it. It comes back only where the container has a
-restart policy. The [Compose file](../getting-started/container.md) sets `restart: unless-stopped`;
-a plain `docker run` sets none.
+a process of the render or the server itself. With a
+[second run](https://github.com/eizedev/pagestone/actions/runs/50941326121), the 20 heatmaps and the
+32 MiB of pictures ran 30 times there. In 28 of them only the job failed, and the server went on and
+answered its status. In the other two the server ended too, and every job with it. It comes back only
+where the container has a restart policy. The [Compose file](../getting-started/container.md) sets
+`restart: unless-stopped`; a plain `docker run` sets none.
 
 The workflow also renders pictures at and past the image budgets
 ([image pixels and bytes](#the-print-budget)). Run the workflow by
