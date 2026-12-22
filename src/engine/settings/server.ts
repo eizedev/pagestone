@@ -32,6 +32,8 @@ export interface ServerSettings {
   readonly allowedHosts: readonly string[];
   /** Whether `/` shows the start page, or answers 404. */
   readonly startPage: "on" | "off";
+  /** Whether the start page of a server without sign-in offers the examples. */
+  readonly examples: "on" | "off";
   /** How long a caller may take to send a request's headers, before the server answers 408. */
   readonly headersTimeoutMs: number;
   /** How long a caller may take to send a whole request, its body too, before the server answers 408. */
@@ -55,6 +57,7 @@ export const SERVER_DEFAULTS: ServerSettings = {
   publicUrl: "",
   allowedHosts: [],
   startPage: "on",
+  examples: "on",
   headersTimeoutMs: 15_000,
   requestTimeoutMs: 120_000,
   maxConnections: 1024,

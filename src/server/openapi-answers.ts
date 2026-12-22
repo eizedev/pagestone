@@ -2,6 +2,7 @@
 // describe themselves beside their code (jobs/openapi.ts, schemas.ts): the Problem schema, an
 // answer that is a problem or JSON, and the body of a render request with the problems of reading it.
 import { JOB_STEPS, WARNINGS_SCHEMA } from "../engine/index.ts";
+import { HEADER_ENTRIES } from "./warnings.ts";
 
 /** A schema of the document, as the generated types need to know it: an object. */
 type Schema = Readonly<Record<string, unknown>>;
@@ -139,3 +140,22 @@ export const jsonAnswer = (description: string, schema: object): Schema => ({
   description,
   content: { "application/json": { schema } },
 });
+
+/** The headers of a PDF that prints with warnings (src/server/warnings.ts). */
+const WARNING_HEADERS = {
+  "Report-Warnings": {
+    description: `When the report has warnings: an RFC 9651 List of the first ${String(HEADER_ENTRIES)} codes, each with its place as the parameter path.`,
+    schema: { type: "string" },
+  },
+  "Report-Warnings-Count": {
+    description: "When the report has warnings: how many, also past those Report-Warnings names.",
+    schema: { type: "string" },
+  },
+};
+
+/** The answer of a route that prints: the PDF, with the headers of its warnings. */
+export const PDF_ANSWER = {
+  description: "The PDF, finished and checked.",
+  headers: WARNING_HEADERS,
+  content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
+};

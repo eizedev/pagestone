@@ -300,7 +300,7 @@ export {
   TEMPLATE_FOLDER_LIMITS,
   TemplateFolderError,
 } from "./templates/folder.ts";
-export { EXAMPLES, readExampleFile, type Example } from "./examples.ts";
+export { EXAMPLES, exampleRequest, readExampleFile, type Example } from "./examples.ts";
 export type { TemplatePage } from "./templates/page-room.ts";
 export {
   TEMPLATE_LIMITS,

@@ -14,6 +14,7 @@ const TIMEOUTS = {
   route: { ways: ["Render a smaller report"], setting: "limits.jobTimeoutMs" },
   mcp: { ways: ["Render a smaller report"], setting: "limits.jobTimeoutMs" },
   job: { ways: ["Render a smaller report"], setting: "jobs.timeoutMs" },
+  example: { ways: ["Open the example again in a minute"], setting: "limits.jobTimeoutMs" },
   check: { ways: ["Check a smaller report"], setting: "limits.jobTimeoutMs" },
 } as const satisfies Record<string, LimitAdvice>;
 
@@ -33,10 +34,26 @@ const withHint = (problem: Problem, hint: string, headers?: Readonly<Record<stri
   // every field of the problem, its type, title and status the same again
   new HttpProblem({ ...problem, hint }, headers);
 
+/** Whether `error` says that the server had no room. */
+const isBusy = (error: unknown): error is HttpProblem =>
+  error instanceof HttpProblem && error.problem.code === "server-busy";
+
+/** Whether a render that failed with `error` never began: no room, or no turn within its limit. */
+export const neverBegan = (error: unknown): boolean =>
+  isBusy(error) || (error instanceof JobTimeoutError && error.step === "queue");
+
 /** `error`; past its time limit, as the problem with the hint of `place`. */
 export function timedOut(error: unknown, branding: Branding, place: keyof typeof TIMEOUTS) {
   if (!(error instanceof JobTimeoutError)) return error;
   return withHint(problemOfError(error, branding), timeoutHint(place, error.limit));
+}
+
+/** `error` of an example's render, with what its reader in a browser can do. */
+export function exampleProblem(error: unknown, branding: Branding) {
+  const again = "Open the example again in a few seconds.";
+  if (isBusy(error)) return withHint(error.problem, again, error.headers);
+  if (neverBegan(error)) return withHint(problemOfError(error, branding), again);
+  return timedOut(error, branding, "example");
 }
 
 /**
@@ -45,7 +62,7 @@ export function timedOut(error: unknown, branding: Branding, place: keyof typeof
  */
 export function viaJobs(error: unknown, branding: Branding): never {
   if (error instanceof JobTimeoutError) throw timedOut(error, branding, "route");
-  if (error instanceof HttpProblem && error.problem.code === "server-busy") {
+  if (isBusy(error)) {
     throw withHint(error.problem, BUSY_HINT, error.headers);
   }
   throw error;
