@@ -3,7 +3,14 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { columnIndex } from "../../../src/engine/blocks/table/rows.ts";
-import { DataError, describeError, readDataSets, type DataSet } from "../../../src/engine/index.ts";
+import {
+  DataError,
+  describeError,
+  readDataSets,
+  renderBlock,
+  resolveLocale,
+  type DataSet,
+} from "../../../src/engine/index.ts";
 
 suite("declared column types", () => {
   test("a declared column the data does not have is refused at its entry", () => {
@@ -71,7 +78,18 @@ suite("the hint of a column the data does not have", () => {
     };
     const content = "region;sales\nNorth;1\n";
     assert.match(inBlock({ format: "csv", content }), /`"delimiter": ";"`/);
+    const bare = { format: "csv", content: "North,1\n", header: false } as const;
+    assert.match(inBlock(bare), /named `column1`, `column2`/);
     const json = '[{"region;sales":1}]';
     assert.match(inBlock({ format: "json", content: json }), /^Correct the name/);
+  });
+
+  test("names the delimiter for a pivot's field, not for another error of its view", () => {
+    const table = read({ format: "csv", content: "region;sales\nNorth;1\n" }).get("a");
+    const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => table };
+    const pivot = (view: Record<string, unknown>) =>
+      hintOf(() => renderBlock({ type: "pivot", data: "a", view }, context));
+    assert.match(pivot({ rows: ["region"] }), /`"delimiter": ";"`/);
+    assert.equal(pivot({ nope: 1 }), "");
   });
 });

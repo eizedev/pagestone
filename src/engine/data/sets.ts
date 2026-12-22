@@ -119,6 +119,12 @@ const COMPARE =
 const NO_HEADER =
   "The data set has `header` false: its columns are named `column1`, `column2` and so on.";
 
+/** What the way `set` was read says about a column missing from its `table`, if anything. */
+function columnAdvice(set: DataSet, table: Table, reading: CsvOptions): string | undefined {
+  if (set.format !== "csv") return undefined;
+  return delimiterAdvice(table, reading) ?? (set.header === false ? NO_HEADER : undefined);
+}
+
 /**
  * Fails when a column the data set declares a type for is not in its table. Data without columns,
  * such as an empty JSON array from an empty query, has nothing to check.
@@ -134,7 +140,7 @@ function checkDeclared(set: DataSet, table: Table, path: string): void {
       {},
       `${path}/types/${String(index)}`,
     );
-    error.hint = table.delimiterAdvice ?? (set.header === false ? NO_HEADER : COMPARE);
+    error.hint = table.columnAdvice ?? COMPARE;
     throw nameColumns(error, column);
   });
 }
@@ -209,8 +215,8 @@ export function readDataSets(
       if (error.met !== undefined) atLimit(placed, error.met);
       throw placed;
     }
-    const advice = set.format === "csv" ? delimiterAdvice(table, reading) : undefined;
-    if (advice !== undefined) table = { ...table, delimiterAdvice: advice };
+    const advice = columnAdvice(set, table, reading);
+    if (advice !== undefined) table = { ...table, columnAdvice: advice };
     checkDeclared(set, table, path);
     const warned = set.format === "csv" ? delimiterWarning(table, reading, path) : undefined;
     if (warned !== undefined) options.warn?.(warned);

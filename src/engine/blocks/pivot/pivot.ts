@@ -145,8 +145,9 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
   const byCells: string[] = [...PRINTED];
   let grid: Grid;
   try {
-    const data = encodeTable(dataOf(block, context), context.locale.timeZone, pivotLimits);
-    const checked = checkedView(block.view, data, pivotLimits);
+    const table = dataOf(block, context);
+    const data = encodeTable(table, context.locale.timeZone, pivotLimits);
+    const checked = checkedView(block.view, data, pivotLimits, table.columnAdvice);
     const view = { ...checked, formatting: { ...checked.formatting, locale: null } };
     const aggregated = aggregatedFor(view, cells);
     if (aggregated.byCells) byCells.push("pivotCells");

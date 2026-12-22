@@ -14,23 +14,44 @@ export type SyntaxFault =
   | { readonly kind: "empty" }
   | { readonly kind: "syntax"; readonly at?: TextPlace };
 
-/** The place of the character at `index` of `text`. */
+const [TAB, LF, CR, SPACE] = [9, 10, 13, 32];
+const isSpace = (code: number) => code === SPACE || code === LF || code === CR || code === TAB;
+
+/**
+ * The place of the character at `index` of `text`, its lines counted as the parser counts them.
+ * Nothing is held per line: a text at the size limit may be all line breaks.
+ */
 function placeAt(text: string, index: number): TextPlace {
-  const before = text.slice(0, index).split("\n");
-  return { line: before.length, column: (before.at(-1)?.length ?? 0) + 1 };
+  let line = 1;
+  let start = 0;
+  for (let at = 0; at < index; at += 1) {
+    const code = text.charCodeAt(at);
+    if (code === LF || (code === CR && text.charCodeAt(at + 1) !== LF)) {
+      line += 1;
+      start = at + 1;
+    }
+  }
+  return { line, column: index - start + 1 };
 }
 
 /** The first comma of `text` that a closing bracket follows, outside its strings. */
 function trailingComma(text: string): number | undefined {
-  const closes = /,[ \t\r\n]*[\]}]/y;
+  let comma: number | undefined;
   for (let at = 0; at < text.length; at += 1) {
     const char = text.charAt(at);
+    if (isSpace(text.charCodeAt(at))) continue;
+    if ((char === "]" || char === "}") && comma !== undefined) return comma;
+    comma = char === "," ? at : undefined;
     if (char === '"') at = stringEnd(text, at);
-    if (char !== ",") continue;
-    closes.lastIndex = at;
-    if (closes.test(text)) return at;
   }
   return undefined;
+}
+
+/** Where `text` ends without the space after its last character. */
+function endOf(text: string): number {
+  let end = text.length;
+  while (end > 0 && isSpace(text.charCodeAt(end - 1))) end -= 1;
+  return end;
 }
 
 /**
@@ -39,14 +60,16 @@ function trailingComma(text: string): number | undefined {
  * for a text that ends too early: a comma before `]` and the end of the text are found here.
  */
 export function syntaxFault(text: string, error: unknown): SyntaxFault {
-  const end = text.trimEnd().length;
+  const end = endOf(text);
   if (end === 0) return { kind: "empty" };
   const message = error instanceof Error ? error.message : "";
   const [, line, column] = / at position \d+ \(line (\d+) column (\d+)\)$/.exec(message) ?? [];
   if (line !== undefined) {
     return { kind: "syntax", at: { line: Number(line), column: Number(column) } };
   }
-  const index = message === "Unexpected end of JSON input" ? end : trailingComma(text);
+  let index: number | undefined;
+  if (message === "Unexpected end of JSON input") index = end;
+  else if (/^Unexpected token '[\]}]'/.test(message)) index = trailingComma(text);
   return index === undefined ? { kind: "syntax" } : { kind: "syntax", at: placeAt(text, index) };
 }
 

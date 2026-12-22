@@ -34,7 +34,7 @@ export function columnIndex(table: Table, name: string, path: string): number {
       `The block names a column the data set does not have. ${hint}`,
       path,
     );
-    if (table.delimiterAdvice !== undefined) error.hint = table.delimiterAdvice;
+    if (table.columnAdvice !== undefined) error.hint = table.columnAdvice;
     throw nameColumns(error, name);
   }
   return index;
