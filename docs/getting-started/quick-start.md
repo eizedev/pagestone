@@ -104,9 +104,8 @@ EOF
 
 It has one data set from CSV, and a section with a key figure, a sentence of Markdown, a bar chart
 and a table of the same rows with a total. The [blocks](../reference/blocks.md) page has every
-block, and the repository's
-[`examples/`](https://github.com/eizedev/pagestone/tree/main/examples) folder a longer request for
-each built-in template.
+block, and the [examples](examples.md), which `pagestone example` writes, are longer requests to
+start from.
 
 ## Command line { #command-line }
 
@@ -161,7 +160,8 @@ and how to sign callers in with tokens before other machines reach the server.
 
 ## MCP client { #mcp }
 
-An AI client starts `pagestone mcp` itself and renders through its tools. Make a folder for the
+An AI client starts `pagestone mcp` itself and renders through its tools. Nobody answers a question
+there, so run `pagestone install-browser` once first. Make a folder for the
 PDFs, such as with `mkdir ~/reports`. Add the server to the client's configuration, here in the
 JSON of clients such as Claude Code, with the folder's absolute path:
 

@@ -29,7 +29,8 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `pagestone install-browser`, or give `--auto-install` (or set `browser.autoInstall`), and it
 installs the browser before it serves. That first start downloads more than 100 MB before the
 client gets an answer, which may pass a client's start timeout: run `pagestone install-browser` once
-instead. Without the browser, every render fails with `browser-missing` in the tool result.
+instead. Without a global install, write `npx -y pagestone@0.1` in place of `pagestone`, here and
+below. Without the browser, every render fails with `browser-missing` in the tool result.
 
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
 the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
@@ -55,7 +56,6 @@ show only that it failed.
 ### Check it by hand { #check }
 
 The server answers JSON-RPC messages, one per line, so a shell can check it without an AI client.
-Without a global install, write `npx -y pagestone@0.1` in place of `pagestone`.
 This lists the tools:
 
 ```bash
@@ -65,11 +65,10 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | pagestone mcp --output .
 
 It prints one line with the tools `validate_report`, `render_report` and `get_schema`. If the start
 fails, the reason is on standard error, such as `--output is not a folder`. To print a PDF too, wrap
-a request such as
-[the repository's example](https://github.com/eizedev/pagestone/blob/main/examples/invoice.json) in
-a call, here with `jq`:
+a request in a call, here [an example](../getting-started/examples.md) with `jq`:
 
 ```bash
+pagestone example invoice
 {
   jq -c '{jsonrpc: "2.0", id: 1, method: "tools/call",
     params: {name: "render_report", arguments: {request: .}}}' invoice.json

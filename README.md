@@ -57,7 +57,7 @@ Start the server with Docker, in bash (on Windows, use WSL):
 
 ```bash
 mkdir -p pagestone-try && cd pagestone-try
-curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
+curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/docker/seccomp.json
 docker run --rm -p 127.0.0.1:8080:8080 \
   --cap-drop ALL --security-opt no-new-privileges \
   --security-opt seccomp=seccomp.json \
@@ -65,16 +65,8 @@ docker run --rm -p 127.0.0.1:8080:8080 \
   ghcr.io/eizedev/pagestone:0.1
 ```
 
-Once it says `ready`, print an example in a second terminal:
-
-```bash
-mkdir -p pagestone-try && cd pagestone-try
-curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
-curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
-  http://127.0.0.1:8080/v1/render -o sla.pdf
-```
-
-Open `pagestone-try/sla.pdf`: a report with a cover, key figures, a chart and tables. This server has no sign-in:
+Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: your server prints the
+report above. The page also shows how to print your own. This server has no sign-in:
 [who can reach it](https://pagestone.dev/getting-started/#try-it).
 
 Other ways to a first PDF:
@@ -83,7 +75,8 @@ Other ways to a first PDF:
   "seccomp is not enabled in your kernel"
 - [Docker Compose](https://pagestone.dev/getting-started/#docker-compose), with the hardening for real use
 - [npm](https://pagestone.dev/getting-started/#npm), with Node.js 24 from 24.15, or Node.js 26 or
-  later: `npm install --global pagestone`. The first print offers to download the browser
+  later: `npm install --global pagestone`. Then `pagestone example` writes an example
+  and names the command that prints it. The first print offers to download the browser
 - [Kubernetes](https://pagestone.dev/getting-started/kubernetes/), an untested example
 
 Then write [a request of your own](https://pagestone.dev/getting-started/quick-start/), for the command line, the

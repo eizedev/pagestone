@@ -7,7 +7,8 @@ description: Try Pagestone and get a first PDF - with Docker, on an older host s
 
 ## Try it { #try-it }
 
-Pick what you have, copy the lines, and open the PDF. The files go into a new folder, `pagestone-try`.
+Pick what you have, copy the lines, and see a PDF. The files go into a new folder, `pagestone-try`.
+The commands are for bash; on Windows, use WSL.
 
 === "Docker"
 
@@ -15,7 +16,7 @@ Pick what you have, copy the lines, and open the PDF. The files go into a new fo
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/docker/seccomp.json
     docker run --rm -p 127.0.0.1:8080:8080 \
       --cap-drop ALL --security-opt no-new-privileges \
       --security-opt seccomp=seccomp.json \
@@ -23,20 +24,15 @@ Pick what you have, copy the lines, and open the PDF. The files go into a new fo
       ghcr.io/eizedev/pagestone:0.1
     ```
 
-    Once it says `ready`, print an example in a second terminal:
+    Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts,
+    a table and a design, printed by your server. The page also shows how to print your own. Ctrl+C
+    stops the server.
 
-    ```bash
-    mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
-    curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
-      http://127.0.0.1:8080/v1/render -o sla.pdf
-    ```
-
-    Open `sla.pdf`: a report with a cover, key figures, a chart and tables. Ctrl+C stops the server.
-
-    The first file lets the print browser use its whole sandbox. If Docker answers "seccomp is not
-    enabled in your kernel", or the server stops with `browser-sandbox`, use the commands for an
-    [older host or NAS](#older-host-or-nas).
+    The first file lets the print browser use its whole sandbox. If the server stops with
+    `browser-sandbox`, [what the host needs](host.md) checks the host in one line and says what to
+    change. If Docker answers "seccomp is not enabled in your kernel", or that check finds no user
+    namespaces, use the commands for an [older host or NAS](#older-host-or-nas). They print with a
+    weaker sandbox.
 
 === "Older host or NAS"
 
@@ -45,7 +41,7 @@ Pick what you have, copy the lines, and open the PDF. The files go into a new fo
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/examples/sla.json
     docker run --rm -i --network none \
       --cap-drop ALL --cap-add SYS_ADMIN --cap-add SYS_CHROOT \
       -e PAGESTONE_BROWSER_SANDBOX=setuid \
@@ -65,22 +61,15 @@ Pick what you have, copy the lines, and open the PDF. The files go into a new fo
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/compose.yaml
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/docker/seccomp.json
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/docker/compose.yaml
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.1/docker/seccomp.json
     export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1 PAGESTONE_REPORTS=.
     docker compose pull
     docker compose up --detach --wait --wait-timeout 120
     ```
 
-    Print the example:
-
-    ```bash
-    curl -f -H 'Content-Type: application/json' --data-binary @sla.json \
-      http://127.0.0.1:8080/v1/render -o sla.pdf
-    ```
-
-    Open `sla.pdf`: a report with a cover, key figures, a chart and tables. `docker compose down`
+    Then open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts, a table and a
+    design, printed by your server. The page also shows how to print your own. `docker compose down`
     stops the server.
 
 === "npm"
@@ -90,15 +79,16 @@ Pick what you have, copy the lines, and open the PDF. The files go into a new fo
     ```bash
     npm install --global pagestone
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.1.0/examples/sla.json
-    pagestone render sla.json -o sla.pdf
+    pagestone example
+    pagestone render showcase.json --data energy=showcase.csv --output showcase.pdf
     ```
 
     The first render asks whether to download the print browser ([its size](#what-it-takes-on-disk)).
-    Then open `sla.pdf`: a report with a cover, key figures, a chart and tables.
+    Then open `showcase.pdf`: key figures, charts, a table and a design. The
+    [examples](examples.md#showcase) page says how to put your own data and words in its two files.
 
-    If it stops with `browser-sandbox`, as on Ubuntu 23.10 and later, or with `browser-launch`, as
-    where Linux lacks a library, [the quick start](quick-start.md#install) says what to do.
+    If npm may not write to its global folder, or a render stops with `browser-sandbox`, as on Ubuntu
+    23.10 and later, or with `browser-launch`, as where Linux lacks a library, [the quick start](quick-start.md#install) says what to do.
 
 Started with Docker or Docker Compose as above, the server has no sign-in. Programs and containers on
 the same host can reach it, and before Docker 28 also
@@ -147,7 +137,7 @@ shell takes about 291 MiB and FFmpeg 5 MiB.
 
 | Part | About |
 | --- | --- |
-| the npm package, packed | 2.3 MiB |
+| the npm package, packed | 2.4 MiB |
 | the package installed with its dependencies | 117 MiB, in 58 packages |
 | Chromium's headless shell, installed in its folder ([the print browser](../reference/cli.md#the-print-browser)) | 210 MiB on disk |
 | FFmpeg, which `pagestone install-browser` downloads too | 3 MiB on disk |

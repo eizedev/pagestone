@@ -265,7 +265,7 @@ exits with 0. `validate` writes them the same way, as text:
 ```text
 pagestone: warning: The axis has no room for all 365 labels: one in every 4 prints. (chart-labels-skipped)
   at /report/sections/0/blocks/1/category
-  Show fewer categories, such as weeks instead of days, or a table for this many.
+  Show fewer categories, such as weeks instead of days, or a line chart instead of bars.
   See https://pagestone.dev/reference/problems/#chart-labels-skipped
 ```
 

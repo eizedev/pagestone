@@ -7,6 +7,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
+If your renders fail on warnings, with `render.failOn` set to `warning` or with
+`--fail-on warning`, a report that printed with 0.1.0 may fail now. Two warnings are the reason:
+[`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide) is new, and
+[`text-content-dropped`](https://pagestone.dev/reference/problems/#text-content-dropped) also counts
+links that lose their address. Both show a page that was already poor before.
+
 ### Added
 
 - Examples to start from. `pagestone example` writes the files of a showcase into the current
@@ -17,7 +25,8 @@ All notable changes to Pagestone are listed here. The format follows
 - The same examples on the [start page](https://pagestone.dev/reference/mcp/#the-start-page) of a
   server without sign-in: a click prints one and shows the PDF. Whoever reaches such a server can
   have it print them under `/examples/`, and it keeps each PDF until it stops. The new setting
-  `server.examples` set to `off` takes them away, and so does `server.startPage` set to `off`
+  `server.examples` set to `off` takes them away, and so does `server.startPage` set to `off`. If a
+  proxy signs callers in only on some paths, let it cover `/examples/` too
   ([#695](https://github.com/eizedev/pagestone/issues/695)).
 - A table, a pivot or a list of line items that is too wide for its page warns with the new code
   [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide) when a number or a
@@ -38,8 +47,9 @@ All notable changes to Pagestone are listed here. The format follows
 - [Getting started](https://pagestone.dev/getting-started/#try-it) opens with the quickest way to a
   first PDF: with Docker, on an
   [older host or NAS](https://pagestone.dev/getting-started/#older-host-or-nas) without user
-  namespaces and seccomp, with Docker Compose or with npm. The README has the lines for Docker and
-  links the other ways
+  namespaces and seccomp, with Docker Compose or with npm. A server started with Docker or Docker
+  Compose prints the showcase after a click on its start page; with npm, `pagestone example` writes
+  its files. The README has the lines for Docker and links the other ways
   ([#681](https://github.com/eizedev/pagestone/issues/681),
   [#686](https://github.com/eizedev/pagestone/issues/686)).
 - The docs say who can reach a server without sign-in on `127.0.0.1`: before Docker 28 also other
@@ -69,6 +79,9 @@ All notable changes to Pagestone are listed here. The format follows
   an output folder that does not exist are named in words. `pagestone example` says when the print
   browser is missing, and which texts do not follow the data file. `get_schema` says that `block`
   needs `document` `report`: MCP clients must reconnect to see its new description.
+- The size of a table is checked before its cells are formatted, and the count of a Markdown
+  table's cells follows the rule that decides what is a table
+  ([#714](https://github.com/eizedev/pagestone/pull/714)).
 
 ### Fixed
 

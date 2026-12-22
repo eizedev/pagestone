@@ -1,6 +1,6 @@
 {
   "name": "pagestone",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Self-hosted report engine: your content, a description of the report and your design in, a branded multi-page PDF out, through REST, a command line and MCP.",
   "keywords": [
     "chromium",
