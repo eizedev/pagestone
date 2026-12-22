@@ -21,6 +21,8 @@ All notable changes to Pagestone are listed here. The format follows
 - The documentation [compares Pagestone with other tools](https://pagestone.dev/compare/), such as
   Gotenberg, Typst and JasperReports, and says when another one is the better choice
   ([#676](https://github.com/eizedev/pagestone/issues/676)).
+- The README shows the printed pages of the showcase and a measured render time
+  ([#676](https://github.com/eizedev/pagestone/issues/676)).
 - The documentation says how to [go back after an update](https://pagestone.dev/upgrading/#way-back)
   and how to [check `pagestone mcp` by hand](https://pagestone.dev/reference/mcp/#check), without
   an AI client.

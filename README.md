@@ -17,16 +17,26 @@
 
 Pagestone is a self-hosted report engine. You send your content (data, text and pictures), a
 description of the report and, if you like, your design, and you get back a branded multi-page PDF.
-You call it by REST, the command line or MCP. It runs as an npm package or a container. The
-container also runs on
+You call it by REST, the command line or MCP. It runs as an npm package or a container; the container
+also on
 [older hosts such as a NAS with Linux 4.4](https://pagestone.dev/getting-started/#older-host-or-nas),
 without user namespaces and seccomp. Pagestone works offline and
 [connects only where its operator tells it to](https://pagestone.dev/network-requests/), and the PDFs
 carry your name and design, not Pagestone's. Use it for reports, SLA reports, invoices and any other
-document that starts as data. Pivot tables use [pivotkit](https://pivotkit.eize.dev/), the pivot
-report builder. Pagestone includes its engine, so there is nothing more to install: a
-[pivot block](https://pagestone.dev/reference/blocks/#pivot) takes a view saved in pivotkit and
-prints the table pivotkit shows.
+document that starts as data. A [pivot block](https://pagestone.dev/reference/blocks/#pivot) prints
+a view saved in [pivotkit](https://pivotkit.eize.dev/), the pivot report builder.
+
+<table align="center">
+  <tr>
+    <td><a href="examples/showcase.pdf"><img src="test/golden/references/showcase-1.png" width="300" alt="Page 1 of a printed report on three solar parks: three key figures with their targets, a short text, a stacked bar chart of the energy per month and a list of next steps."></a></td>
+    <td><a href="examples/showcase.pdf"><img src="test/golden/references/showcase-2.png" width="300" alt="Page 2 of the same report: a line chart of the energy produced against the plan, and a table with a row per month and a total."></a></td>
+  </tr>
+</table>
+
+One JSON request and one CSV file made [this PDF](examples/showcase.pdf):
+[Examples](https://pagestone.dev/getting-started/examples/) has the files. A far larger report, 88
+pages with 20,000 table cells, takes 1.2 s on 1 CPU with 1 GiB of memory
+([measured in December 2026](https://pagestone.dev/reference/operations/#the-measurement)).
 
 [Compared with other tools](https://pagestone.dev/compare/) says when Pagestone fits and when another
 tool is the better choice.
