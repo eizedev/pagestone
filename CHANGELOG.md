@@ -44,6 +44,8 @@ All notable changes to Pagestone are listed here. The format follows
   GitHub shows its description.
 - The footer of the documentation, on the website and under `/docs/` in the container image,
   links [more projects by eizedev](https://eize.dev/).
+- In Markdown, a link reference finds its definition only when both have the same kind of space, as
+  CommonMark says. With a non-breaking space in only one of them, the reference prints as written.
 
 ### Fixed
 

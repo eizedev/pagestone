@@ -70,9 +70,10 @@ function plainFences(state: StateCore) {
 }
 
 /**
- * Parses the text inside the blocks. It replaces markdown-it's rule of the same name, which also
- * sets a budget for the addresses of link references: past it, a reference prints as its source,
- * such as `[text][label]`, without a word. Here textLength refuses such a text and says why.
+ * Parses the text inside the blocks. It replaces markdown-it's rule of the same name to leave out
+ * its budget for the addresses of link references: past it, a reference prints as its source, such
+ * as `[text][label]`, without a word. Here textLength bounds the same growth, and the render fails
+ * with the reason.
  */
 function parseInline({ tokens, md, env }: StateCore) {
   for (const token of tokens) {
