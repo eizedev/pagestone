@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { BLOCK_LIMITS } from "../../src/engine/blocks/limits.ts";
 import { budgetCounter, printBudget } from "../../src/engine/budget.ts";
+import type { Cell } from "../../src/engine/data/table.ts";
 import { TEXT_LIMITS } from "../../src/engine/text/limits.ts";
 import { pngHeader } from "./blocks/helpers.ts";
 import { context, over, report, SERVICES, table } from "./budget-helpers.ts";
@@ -44,6 +45,29 @@ suite("printed cells of tables", () => {
   test("a total row counts as a printed row", async () => {
     const total: Block = { ...TABLE, total: { label: "Total", columns: ["uptime"] } };
     await atTheEdge([total], TABLE_CELLS + 2, 0);
+  });
+
+  test("the size of a table, header and total included, is checked before its cells are read", async () => {
+    let read = 0;
+    const row: Cell[] = [];
+    Object.defineProperty(row, 0, { get: () => (read++, 1), enumerable: true });
+    const rows = Array.from({ length: 50 }, () => row);
+    const total = { label: "Total", columns: ["n"] };
+    const block: Block = { type: "table", data: "services", columns: [{ column: "n" }], total };
+    const render = (printedCells: number) =>
+      renderDocument(report(block), context({ columns: ["n"], rows }), {
+        budget: { printedCells },
+      });
+    await render(52);
+    assert.ok(read > 0);
+    read = 0;
+    await over(render(51), {
+      setting: "printedCells",
+      limit: 51,
+      counted: 52,
+      path: "/sections/1/blocks/0",
+    });
+    assert.equal(read, 0);
   });
 
   test("several tables add up, and the report fails at the one that went over", async () => {

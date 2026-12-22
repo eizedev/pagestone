@@ -144,12 +144,15 @@ function head(needs: readonly ColumnNeed[], room: BlockRoom, header: readonly Ht
 }
 
 /**
- * The cells a table prints, for the print budget: its rows, the header and the end rows included,
- * times its columns. A header repeated at the top of a chunk is not counted: one in 1,000 rows.
+ * Throws the error of a table over the print budget, as printTable() would, and counts nothing for
+ * one that fits. For a block that formats and measures each cell before it can print. `rows` are
+ * the header and the end rows too.
  */
-function printedCells(table: PrintedTable): number {
-  const rows = table.header.length + table.rowCount + (table.end?.length ?? 0);
-  return rows * table.widths.length;
+export function checkCells(rows: number, columns: number, budget: BlockContext["budget"]): void {
+  const cells = rows * columns;
+  if (budget !== undefined && cells > budget.room("printedCells")) {
+    budget.count("printedCells", cells);
+  }
 }
 
 /**
@@ -162,13 +165,15 @@ export function printTable(
   limits: BlockLimits,
   { budget, room = DEFAULT_ROOM, warn }: Pick<BlockContext, "budget" | "room" | "warn">,
 ): Html {
-  budget?.count("printedCells", printedCells(table));
+  const endRows = table.end?.length ?? 0;
+  // a header repeated at the top of a chunk is not counted: one in 1,000 rows
+  const rows = table.header.length + table.rowCount + endRows;
+  budget?.count("printedCells", rows * table.widths.length);
   const narrow = narrowWarning(table.widths, room);
   if (narrow !== undefined) warn?.(narrow);
   const top = head(table.widths, room, table.header);
   const chunks: Html[] = [];
   let bytes = 0;
-  const endRows = table.end?.length ?? 0;
   let start = 0;
   // one chunk at least, so a table without rows still shows its header and its end rows
   do {

@@ -79,6 +79,9 @@ links that lose their address. Both show a page that was already poor before.
   an output folder that does not exist are named in words. `pagestone example` says when the print
   browser is missing, and which texts do not follow the data file. `get_schema` says that `block`
   needs `document` `report`: MCP clients must reconnect to see its new description.
+- The size of a table is checked before its cells are formatted, and the count of a Markdown
+  table's cells follows the rule that decides what is a table
+  ([#714](https://github.com/eizedev/pagestone/pull/714)).
 
 ### Fixed
 
