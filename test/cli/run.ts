@@ -124,7 +124,10 @@ export function problem(stderr: string): {
 export const namesPagestone = (text: string) =>
   /pagestone/i.test(
     text
-      .replace(/\bpagestone(?= (?:render|validate|install-browser|--help|<command>)(?![\w-]))/g, "")
+      .replace(
+        /\bpagestone(?= (?:example|render|validate|install-browser|--help|<command>)(?![\w-]))/g,
+        "",
+      )
       .replace(/[/\\]pagestone[/\\]browsers\b/g, "")
       .replace(/\bPAGESTONE_[A-Z_]+\b/g, ""),
   );

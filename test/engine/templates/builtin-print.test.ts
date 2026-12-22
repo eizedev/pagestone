@@ -40,6 +40,7 @@ async function facts(pdf: Uint8Array) {
 
 /** The pages each example takes: a cover, a page break or a section that starts a page. */
 const PAGES: Readonly<Record<string, number>> = {
+  showcase: 2,
   report: 1,
   "report-landscape": 1,
   sla: 3,

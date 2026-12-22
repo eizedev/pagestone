@@ -227,8 +227,11 @@ jobs:
           offline=(--file docker/compose.yaml --file "$RUNNER_TEMP/offline.yaml")
           for request in examples/*.json; do
             name=$(basename "$request" .json)
+            # the showcase reads its data from the file beside it
+            data=()
+            if [ "$name" = showcase ]; then data=(--data energy=/reports/showcase.csv); fi
             docker compose "${offline[@]}" run --rm -T --entrypoint pagestone pagestone \
-              render "/reports/$name.json" > "$RUNNER_TEMP/$name.pdf"
+              render "/reports/$name.json" "${data[@]}" > "$RUNNER_TEMP/$name.pdf"
             test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
             echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
           done
@@ -278,6 +281,15 @@ jobs:
                 }
               ' || { echo "::error::With $setting, /docs/ is still served"; exit 1; }
           done
+      - name: The command example writes the files the image brings
+        run: |
+          docker compose --file docker/compose.yaml run --rm -T --no-deps --entrypoint sh pagestone -c '
+            cd /tmp && pagestone example --list >&2 &&
+              for name in report report-landscape sla invoice documentation; do pagestone example "$name" >&2 || exit 1; done &&
+              pagestone example >&2 &&
+              pagestone render showcase.json --data energy=showcase.csv
+          ' > "$RUNNER_TEMP/example.pdf"
+          test "$(head -c 5 "$RUNNER_TEMP/example.pdf")" = "%PDF-" || { echo "::error::example.pdf is no PDF"; exit 1; }
       - name: A report in another language prints
         # the image keeps only the browser's en-US interface texts (docker/Dockerfile): a report in
         # another language still prints, also when the environment asks Chromium for German

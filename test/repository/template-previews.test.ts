@@ -1,4 +1,5 @@
-// The templates reference shows each page of each example as the golden tests print it: the images
+// The templates reference shows each page of each template's example as the golden tests print it,
+// and the examples page those of the showcase: the images
 // are the references in test/golden/references/, which scripts/docs-assets.sh copies into the site,
 // so they never drift from what the engine prints. These tests fail when a reference is not shown,
 // when the page shows an image that is no reference, or when a page stands under another template.
@@ -7,7 +8,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
-const page = readFileSync(new URL("docs/reference/templates.md", root), "utf8");
+const page = ["docs/reference/templates.md", "docs/getting-started/examples.md"]
+  .map((file) => readFileSync(new URL(file, root), "utf8"))
+  .join("\n");
 const references = readdirSync(new URL("test/golden/references/", root)).filter((file) =>
   file.endsWith(".png"),
 );
@@ -30,7 +33,7 @@ interface Preview {
   link: string;
 }
 
-/** Each preview on the page: the reference it shows, and the template heading it stands under. */
+/** Each preview on the pages: the reference it shows, and the heading of its example above it. */
 function previews(): Preview[] {
   const found: Preview[] = [];
   let heading = "";
@@ -53,17 +56,17 @@ function previews(): Preview[] {
   return found;
 }
 
-test("the templates reference shows every golden reference once, and nothing else", () => {
+test("the two pages show every golden reference once, and nothing else", () => {
   const shown = previews().map(({ file }) => file);
   assert.deepEqual([...shown].sort(), [...references].sort());
 });
 
-test("each page stands under its template, in page order, and says which page it is", () => {
+test("each page stands under its example, in page order, and says which page it is", () => {
   const pages = previews();
   const pageOf = (file: string) => Number(/-(\d+)\.png$/u.exec(file)?.[1]);
   for (const [index, { file, heading, alt }] of pages.entries()) {
     assert.equal(/^(.+)-\d+\.png$/u.exec(file)?.[1], heading, file);
-    // the heading above names the template
+    // the heading above names the example
     assert.equal(alt, `Page ${String(pageOf(file))} of the printed example`, file);
     const before = pages[index - 1];
     if (before?.heading === heading) assert.ok(pageOf(file) > pageOf(before.file), file);

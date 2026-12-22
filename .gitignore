@@ -11,6 +11,7 @@ coverage/
 .template-test-*/
 # copied in by scripts/docs-assets.sh and the brand's docs-site action
 docs/assets/templates/
+docs/assets/examples/
 docs/assets/icon.svg
 docs/assets/icon-small.svg
 docs/assets/social-preview.png

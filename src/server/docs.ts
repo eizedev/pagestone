@@ -39,6 +39,9 @@ const TYPES: Readonly<Record<string, string>> = {
   ".txt": "text/plain; charset=utf-8",
   // the Markdown file next to each page, for agents, and llms.txt links them
   ".md": "text/markdown; charset=utf-8",
+  // the examples, each with its finished PDF
+  ".csv": "text/csv; charset=utf-8",
+  ".pdf": "application/pdf",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
