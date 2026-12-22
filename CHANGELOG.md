@@ -15,6 +15,24 @@ If your renders fail on warnings, with `render.failOn` set to `warning` or with
 [`text-content-dropped`](https://pagestone.dev/reference/problems/#text-content-dropped) also counts
 links that lose their address. Both show a page that was already poor before.
 
+### Security
+
+Update a server that takes requests from others. In 0.1.0, two limits on tables were checked too
+late: a small request could keep the server busy, and it answered nothing else meanwhile. Both are
+now checked first ([#714](https://github.com/eizedev/pagestone/pull/714)).
+
+- A table block that names the same column many times over many rows was formatted in full before
+  the print budget refused it. On a laptop, that held the server for more than a second.
+- A Markdown table of one column whose delimiter row has no pipe was built in full before its cell
+  limit refused it. On a laptop, that held the server for about half a second and took about
+  350 MiB of memory.
+
+Two unusual Markdown texts that printed with 0.1.0 can be refused now, with `text-table-too-large`.
+One is a table of one column with a long quote right below it, the other an indented code block that
+starts like such a table. Both need about 20,000 lines without a blank line. A blank line after the
+table, or after the start of the code block, avoids it. So does a higher
+[`limits.text.tableCells`](https://pagestone.dev/concepts/text/#limits).
+
 ### Added
 
 - Examples to start from. `pagestone example` writes the files of a showcase into the current
@@ -79,9 +97,6 @@ links that lose their address. Both show a page that was already poor before.
   an output folder that does not exist are named in words. `pagestone example` says when the print
   browser is missing, and which texts do not follow the data file. `get_schema` says that `block`
   needs `document` `report`: MCP clients must reconnect to see its new description.
-- The size of a table is checked before its cells are formatted, and the count of a Markdown
-  table's cells follows the rule that decides what is a table
-  ([#714](https://github.com/eizedev/pagestone/pull/714)).
 
 ### Fixed
 
