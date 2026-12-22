@@ -2,7 +2,7 @@
 // and never replaces a file. The command it names is run here as printed, up to the PDF.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
@@ -58,6 +58,11 @@ test("replaces no file, and writes none when one of them is there", async () => 
     writeFileSync(join(cwd, "showcase.json"), "mine");
     const refused = await pagestone(["example", "--json"], { cwd });
     assert.equal(refused.code, EXIT_CODES.file);
+    writeFileSync(join(cwd, "showcase.pdf"), "mine");
+    writeFileSync(join(cwd, "showcase.csv"), "mine");
+    const all = problem((await pagestone(["example", "--json"], { cwd })).stderr);
+    assert.match(all.message ?? "", /^showcase\.csv, showcase\.json and showcase\.pdf are already/);
+    for (const file of ["showcase.csv", "showcase.pdf"]) rmSync(join(cwd, file));
     assert.equal(problem(refused.stderr).code, "file-exists");
     assert.deepEqual(readdirSync(cwd), ["showcase.json"]);
     assert.equal(readFileSync(join(cwd, "showcase.json"), "utf8"), "mine");
