@@ -27,11 +27,12 @@ now checked first ([#714](https://github.com/eizedev/pagestone/pull/714)).
   limit refused it. On a laptop, that held the server for about half a second and took about
   350 MiB of memory.
 
-Two unusual Markdown texts that printed with 0.1.0 can be refused now, with `text-table-too-large`.
-One is a table of one column with a long quote right below it, the other an indented code block that
-starts like such a table. Both need about 20,000 lines without a blank line. A blank line after the
-table, or after the start of the code block, avoids it. So does a higher
-[`limits.text.tableCells`](https://pagestone.dev/concepts/text/#limits).
+An unusual Markdown text that printed with 0.1.0 can be refused now, with `text-table-too-large`.
+It has a table of one column and right below it, without a blank line, about 20,000 lines of
+something else, such as a quote or a heading with its text. An indented code block that starts like
+such a table counts the same way. A blank line after the table, or after the start of the code
+block, avoids it. So does a higher
+[`limits.text.tableCells`](https://pagestone.dev/concepts/text/#limits), up to 60,000.
 
 ### Added
 
