@@ -11,7 +11,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 - The documentation has a recipe that [makes an e-invoice](https://pagestone.dev/recipes/e-invoice/)
   (ZUGFeRD, Factur-X) from one file of invoice data, with a script beside Pagestone and an open
-  source library ([#731](https://github.com/eizedev/pagestone/issues/731)).
+  source library ([#52](https://github.com/eizedev/pagestone/issues/52),
+  [#731](https://github.com/eizedev/pagestone/issues/731)).
 
 ## [0.1.1] - 2026-12-22
 

@@ -2,45 +2,15 @@
 // Pagestone prints the page, and @e-invoice-eu/core writes the same data as XML and embeds it in
 // the PDF. The page docs/recipes/e-invoice.md says how to use it and what it leaves out.
 //
+// invoice-data.mts says what the file may hold.
+//
 //   node e-invoice.mts invoice.json invoice.pdf
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Invoice as InvoiceXml } from "@e-invoice-eu/core";
-
-// the library's ES module calls require(), which Node.js refuses there, so its CommonJS build is loaded
-const { InvoiceService } = createRequire(import.meta.url)(
-  "@e-invoice-eu/core",
-) as typeof import("@e-invoice-eu/core");
-
-interface Party {
-  name: string;
-  street: string;
-  postcode: string;
-  city: string;
-  /** The ISO 3166-1 code, such as DE. */
-  country: string;
-  email: string;
-}
-
-/** The data of an invoice or a credit note in euros. Amounts are decimals as text, without tax. */
-export interface Invoice {
-  kind: "invoice" | "credit-note";
-  number: string;
-  issueDate: string;
-  dueDate: string;
-  deliveryDate: string;
-  /** The buyer's order number, or the Leitweg-ID of a German public authority. */
-  buyerReference: string;
-  /** The number of the invoice a credit note corrects. */
-  correctedInvoice?: string;
-  seller: Party & { vatId: string; contact: string; phone: string; iban: string };
-  buyer: Party;
-  lines: { name: string; quantity: string; unit: string; unitPrice: string; taxRate: string }[];
-  discounts?: { reason: string; amount: string; taxRate: string }[];
-}
+import { InvoiceService, type Invoice as InvoiceXml } from "@e-invoice-eu/core";
+import { readInvoice, UNITS, type Invoice, type Party } from "./invoice-data.mts";
 
 /** The words on the page. */
 const WORDS = {
@@ -52,6 +22,7 @@ const WORDS = {
   deliveryDate: "Lieferdatum",
   buyerReference: "Ihre Referenz",
   correctedInvoice: "Zu Rechnung",
+  credited: "Der Betrag wird Ihnen gutgeschrieben.",
   items: {
     description: "Bezeichnung",
     quantity: "Menge",
@@ -64,18 +35,9 @@ const WORDS = {
   },
 };
 
-/** The units a line may use: the code in the XML (UN/ECE Recommendation 20) and its word on the page. */
-const UNITS: Readonly<Record<string, string>> = {
-  C62: "Stk.",
-  HUR: "Std.",
-  DAY: "Tage",
-  MON: "Mon.",
-};
-
 /** `a` times `b` in cents, divided by `divisor`; half a cent rounds away from zero, as Pagestone does. */
 function cents(a: string, b: string, divisor = 1n): bigint {
   const [x, y] = [a, b].map((text) => {
-    if (!/^\d+(\.\d+)?$/.test(text)) throw new Error(`"${text}" is not a decimal such as "18.50".`);
     const [whole = "", fraction = ""] = text.split(".");
     return { units: BigInt(whole + fraction), scale: 10n ** BigInt(fraction.length) };
   }) as [{ units: bigint; scale: bigint }, { units: bigint; scale: bigint }];
@@ -113,8 +75,6 @@ export function amountsOf(invoice: Invoice) {
           .map(({ amount }) => amount),
       );
     const net = ofRate(lines) - ofRate(discounts);
-    if (Number(rate) === 0)
-      throw new Error("A tax rate of 0 needs a reason in the XML. See the page.");
     if (net < 0n) throw new Error(`The discounts at ${rate}% are larger than the lines.`);
     return { rate, net, tax: cents(euros(net), rate, 100n) };
   });
@@ -130,7 +90,7 @@ function factsOf(invoice: Invoice) {
     { label: WORDS.number, value: invoice.number },
     date(WORDS.issueDate, invoice.issueDate),
     date(WORDS.deliveryDate, invoice.deliveryDate),
-    date(WORDS.dueDate, invoice.dueDate),
+    ...(invoice.dueDate === undefined ? [] : [date(WORDS.dueDate, invoice.dueDate)]),
     { label: WORDS.buyerReference, value: invoice.buyerReference },
     ...(invoice.correctedInvoice === undefined
       ? []
@@ -140,10 +100,8 @@ function factsOf(invoice: Invoice) {
 
 /** The lines on the page. A discount is a line below zero, so the page's net total is the XML's. */
 function itemsOf(invoice: Invoice) {
-  const lines = invoice.lines.map(({ name, quantity, unit, unitPrice, taxRate }) => {
-    const word = UNITS[unit];
-    if (word === undefined) throw new Error(`Add the unit ${unit} to UNITS.`);
-    return { description: name, quantity, unit: word, unitPrice, taxRate };
+  const lines = invoice.lines.map(({ name, unit, ...line }) => {
+    return { description: name, unit: UNITS[unit], ...line };
   });
   const discounts = (invoice.discounts ?? []).map(({ reason, amount, taxRate }) => {
     return { description: reason, quantity: "-1", unitPrice: amount, taxRate };
@@ -151,18 +109,30 @@ function itemsOf(invoice: Invoice) {
   return [...lines, ...discounts];
 }
 
+/** The names of the countries on the page, for a buyer in another country than the seller. */
+const COUNTRIES = new Intl.DisplayNames("de", { type: "region" });
+
+const titleOf = (invoice: Invoice) => `${WORDS[invoice.kind]} ${invoice.number}`;
+
 /** The request Pagestone prints. It computes the amounts on the page itself, by the same rules. */
 export function pageOf(invoice: Invoice) {
   const { seller, buyer } = invoice;
   const address = {
     type: "address",
     label: `${seller.name}, ${seller.street}, ${seller.postcode} ${seller.city}`,
-    lines: [buyer.name, buyer.street, `${buyer.postcode} ${buyer.city}`],
+    lines: [
+      buyer.name,
+      buyer.street,
+      `${buyer.postcode} ${buyer.city}`,
+      ...(buyer.country === seller.country ? [] : [COUNTRIES.of(buyer.country) ?? buyer.country]),
+    ],
   };
   const payment = {
     type: "address",
     lines: [
-      `IBAN ${seller.iban}`,
+      ...(invoice.note === undefined ? [] : [invoice.note]),
+      // a credit note asks for no payment
+      invoice.kind === "invoice" ? `IBAN ${seller.iban}` : WORDS.credited,
       `USt-IdNr. ${seller.vatId}`,
       `${seller.contact}, ${seller.phone}, ${seller.email}`,
     ],
@@ -183,7 +153,7 @@ export function pageOf(invoice: Invoice) {
     locale: { tag: "de-DE", timeZone: "Europe/Berlin" },
     report: {
       schemaVersion: 1,
-      title: `${WORDS[invoice.kind]} ${invoice.number}`,
+      title: titleOf(invoice),
       sections: [{ blocks }],
     },
   };
@@ -261,23 +231,36 @@ function moneyOf(invoice: Invoice) {
   };
 }
 
+/** How the amount is paid. 58 is a SEPA credit transfer; 1 names no way, for a credit note. */
+function paymentOf({ kind, dueDate, seller }: Invoice) {
+  if (kind === "credit-note") {
+    return {
+      "cac:PaymentMeans": [{ "cbc:PaymentMeansCode": "1" }],
+      "cac:PaymentTerms": { "cbc:Note": WORDS.credited },
+    };
+  }
+  const account = { "cbc:ID": seller.iban };
+  return {
+    "cbc:DueDate": dueDate,
+    "cac:PaymentMeans": [{ "cbc:PaymentMeansCode": "58", "cac:PayeeFinancialAccount": account }],
+  };
+}
+
 /** The same data in the names the library takes: those of UBL, one of the two XML formats. */
 export function xmlOf(invoice: Invoice): InvoiceXml {
   const corrected = { "cac:InvoiceDocumentReference": { "cbc:ID": invoice.correctedInvoice } };
-  const account = { "cbc:ID": invoice.seller.iban };
   const xml = {
     "cbc:ID": invoice.number,
     "cbc:IssueDate": invoice.issueDate,
-    "cbc:DueDate": invoice.dueDate,
     "cbc:InvoiceTypeCode": invoice.kind === "invoice" ? "380" : "381",
+    ...(invoice.note !== undefined && { "cbc:Note": invoice.note }),
     "cbc:DocumentCurrencyCode": "EUR",
     "cbc:BuyerReference": invoice.buyerReference,
     ...(invoice.correctedInvoice !== undefined && { "cac:BillingReference": [corrected] }),
     "cac:AccountingSupplierParty": { "cac:Party": sellerOf(invoice) },
     "cac:AccountingCustomerParty": { "cac:Party": partyOf(invoice.buyer) },
     "cac:Delivery": { "cbc:ActualDeliveryDate": invoice.deliveryDate },
-    // 58 is a SEPA credit transfer
-    "cac:PaymentMeans": [{ "cbc:PaymentMeansCode": "58", "cac:PayeeFinancialAccount": account }],
+    ...paymentOf(invoice),
     ...moneyOf(invoice),
   };
   // the library checks this against its schema when it writes the XML
@@ -291,6 +274,7 @@ export async function embed(invoice: Invoice, page: Uint8Array): Promise<Uint8Ar
     // "Factur-X-XRechnung" adds the rules of German public authorities
     format: "Factur-X-EN16931",
     lang: "de",
+    customMetadata: { title: titleOf(invoice) },
     pdf: { buffer: page, filename: `${invoice.number}.pdf`, mimetype: "application/pdf" },
   });
   if (typeof pdf === "string") throw new Error("The library returned XML instead of a PDF.");
@@ -312,11 +296,20 @@ function print(invoice: Invoice): Uint8Array {
   }
 }
 
-if (import.meta.main) {
-  const [input, output] = process.argv.slice(2);
-  if (input === undefined || output === undefined) {
+async function main([input, output]: string[]) {
+  if (input === undefined || output?.endsWith(".pdf") !== true) {
     throw new Error("Usage: node e-invoice.mts <invoice.json> <invoice.pdf>");
   }
-  const invoice = JSON.parse(readFileSync(input, "utf8")) as Invoice;
+  const invoice = readInvoice(readFileSync(input, "utf8"));
   writeFileSync(output, await embed(invoice, print(invoice)));
+}
+
+if (import.meta.main) {
+  try {
+    await main(process.argv.slice(2));
+  } catch (error) {
+    // the message is for the reader of the command line, the stack is not
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
 }

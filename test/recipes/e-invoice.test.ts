@@ -4,18 +4,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
-import {
-  amountsOf,
-  embed,
-  pageOf,
-  xmlOf,
-  type Invoice,
-} from "../../recipes/e-invoice/e-invoice.mts";
+import { amountsOf, embed, pageOf, xmlOf } from "../../recipes/e-invoice/e-invoice.mts";
+import { readInvoice, type Invoice } from "../../recipes/e-invoice/invoice-data.mts";
 import { parseRequest } from "../../src/engine/schema/parse.ts";
 import { read } from "../engine/docs-pages.ts";
 import { documentOf } from "../engine/templates/examples.ts";
 
-const sample = JSON.parse(await read("recipes/e-invoice/invoice.json")) as Invoice;
+const sample = readInvoice(await read("recipes/e-invoice/invoice.json"));
+
+/** The sample as a credit note: it is not due, and it names the invoice it corrects. */
+const creditNote: Invoice = {
+  ...sample,
+  kind: "credit-note",
+  number: "2027-0043",
+  correctedInvoice: "2027-0042",
+};
+delete creditNote.dueDate;
 
 const line = (quantity: string, unitPrice: string, taxRate: string) => ({
   name: "Item",
@@ -27,12 +31,7 @@ const line = (quantity: string, unitPrice: string, taxRate: string) => ({
 
 const CASES: Record<string, Invoice> = {
   sample,
-  "a credit note": {
-    ...sample,
-    kind: "credit-note",
-    number: "2027-0043",
-    correctedInvoice: "2027-0042",
-  },
+  "a credit note": creditNote,
   // half cents, a price below a cent, and one rate written in two ways
   rounding: {
     ...sample,
@@ -83,24 +82,66 @@ test("the sample's XML has the amounts worked out by hand", () => {
   assert.equal(totals["cbc:PayableAmount"], "1467.13");
 });
 
-test("the PDF carries the XML and says that it is PDF/A-3", async () => {
+/** The PDF of an invoice on an empty page, and the XML in it. */
+async function embedded(invoice: Invoice) {
   const blank = await PDFDocument.create();
   blank.addPage();
-  const pdf = await PDFDocument.load(await embed(sample, await blank.save()));
+  const pdf = await PDFDocument.load(await embed(invoice, await blank.save()));
   const [attached] = pdf.getAttachments();
   assert.equal(attached?.name, "factur-x.xml");
-  const xml = new TextDecoder().decode(attached.data);
+  return { pdf, xml: new TextDecoder().decode(attached.data) };
+}
+
+test("the PDF carries the XML and says that it is PDF/A-3", async () => {
+  const { pdf, xml } = await embedded(sample);
+  assert.match(xml, /<ram:TypeCode>380</);
   assert.match(xml, /<ram:DuePayableAmount>1467\.13</);
   assert.match(xml, /<ram:ID>2027-0042</);
+  assert.ok(xml.includes(sample.seller.iban));
   assert.ok(pdf.catalog.has(PDFName.of("OutputIntents")));
 });
 
-test("what the recipe does not cover stops it", () => {
-  const lines = (one: ReturnType<typeof line>) => ({ ...sample, lines: [one], discounts: [] });
-  assert.throws(() => amountsOf(lines(line("1", "10.00", "0"))), /tax rate of 0/);
-  assert.throws(() => amountsOf(lines(line("1", "10,00", "19"))), /not a decimal/);
-  assert.throws(() => amountsOf({ ...sample, lines: [line("1", "10.00", "19")] }), /larger than/);
-  assert.throws(() => pageOf(lines({ ...line("1", "10.00", "19"), unit: "XYZ" })), /Add the unit/);
+test("a credit note is one in the XML too, and asks for no payment", async () => {
+  const { pdf, xml } = await embedded(creditNote);
+  assert.match(xml, /<ram:TypeCode>381</);
+  assert.match(xml, /<ram:IssuerAssignedID>2027-0042</);
+  assert.equal(pdf.getTitle(), "Rechnungskorrektur 2027-0043");
+  for (const place of [xml, JSON.stringify(pageOf(creditNote))]) {
+    assert.ok(!place.includes(sample.seller.iban));
+    assert.ok(place.includes("gutgeschrieben"));
+  }
+});
+
+test("the page names the country of a buyer abroad, and a note stands in both", () => {
+  const abroad = { ...sample, note: "Skonto 2 %", buyer: { ...sample.buyer, country: "AT" } };
+  assert.match(JSON.stringify(pageOf(abroad)), /"20457 Hamburg","Österreich"/);
+  assert.match(JSON.stringify(pageOf(abroad)), /Skonto 2 %/);
+  assert.match(JSON.stringify(xmlOf(abroad)), /Skonto 2 %/);
+});
+
+test("a file with a mistake stops the script, which names the field", () => {
+  const [first] = sample.lines;
+  const mistakes: [object, RegExp][] = [
+    [{ kind: "Invoice" }, /^kind must be/],
+    [{ kind: undefined }, /^kind must be/],
+    [{ discount: [] }, /^discount is not a field/],
+    [{ currency: "CHF" }, /^currency is not a field/],
+    [{ dueDate: undefined }, /^dueDate is missing/],
+    [{ issueDate: "2027-02-30" }, /^issueDate must be a date/],
+    [{ buyerReference: "" }, /^buyerReference must be/],
+    [{ number: "2027\u000b1" }, /^number must be/],
+    [{ kind: "credit-note" }, /^dueDate is not a field[^]*correctedInvoice is missing/],
+    [{ seller: { ...sample.seller, iban: "DE78000000001234567890" } }, /^seller\.iban must be/],
+    [{ lines: [] }, /^lines must be a list/],
+    [{ lines: [{ ...first, unitPrice: 95 }] }, /^lines\[0\]\.unitPrice must be a decimal/],
+    [{ lines: [{ ...first, taxRate: "0" }] }, /^lines\[0\]\.taxRate must be/],
+    [{ lines: [{ ...first, unit: "XYZ" }] }, /^lines\[0\]\.unit must be/],
+  ];
+  for (const [change, message] of mistakes) {
+    assert.throws(() => readInvoice(JSON.stringify({ ...sample, ...change })), { message });
+  }
+  const small = { ...sample, lines: [line("1", "10.00", "19")] };
+  assert.throws(() => amountsOf(small), /larger than the lines/);
 });
 
 test("the page names the library version the tests run with", async () => {

@@ -139,3 +139,6 @@ The PDF is the same as the one the command line prints from the request above, a
 creation date in its metadata. A large report goes to `/v1/jobs` instead, which a script polls or
 which calls a [webhook](../reference/webhooks.md) when it is done
 ([jobs](../reference/rest-api.md#jobs)).
+
+The [e-invoice recipe](../recipes/e-invoice.md) shows a step after Pagestone: a script adds the
+invoice's data to the printed PDF as XML.
