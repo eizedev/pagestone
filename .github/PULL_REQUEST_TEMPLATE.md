@@ -1,33 +1,20 @@
 ## Summary
 
-<!-- What changes and why. Link the issue: Fixes #n / Refs #n. If an AI assistant helped, you may say so; it does not change the review. -->
+<!-- What was the problem, and what does this change do about it? Fixes #n -->
 
-## Whole-change check
+## For users
 
-<!--
-Needed when the pull request changes docs or code. Write your answers below this comment.
+<!-- What do they notice? What breaks, and what do they have to do? Delete if nothing. -->
 
-Docs: each page you touched, read whole and rendered.
-- Its reader, and the task they come with.
-- Does the reader find what to do in 30 seconds? Is the order by importance? Is every paragraph worth their time?
-- How you reshaped it: detail moved to a sub-page and linked, shortened with the full version elsewhere,
-  a list or table instead of prose, a section moved where it belongs.
-- What you removed or moved, item by item, and where it went.
+## How it was tested
 
-Code: each function or file you touched, read whole.
-- Its job now. One job each; a second job is a split.
-- What you extracted or reused.
-- Why the rest fits as it is.
--->
+<!-- What you checked and the result. Screenshots for a visible change. -->
 
-## Checklist ([PRODUCT.md](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md#what-a-contribution-delivers))
+## Checklist
 
-- [ ] Linked issue; for a new feature, the answers to the five questions
-- [ ] New or changed tests fail without this change; no test weakened
-- [ ] Docs describe the new state; a change to the public interface follows [versioning](https://github.com/eizedev/pagestone/blob/main/docs/versioning.md); `CHANGELOG.md` entry ([when](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#changelog-and-commits))
-- [ ] I read, ran and understand all of it; reviewed before opening by someone who did not write it, where [reviews](https://github.com/eizedev/pagestone/blob/main/AGENTS.md#reviews) asks for it
+<!-- Tick what applies. A changelog entry and a review before opening are welcome, not required, for outside contributors. -->
 
-## Test plan
-
-- [ ] The checks of [Check your change](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#check-your-change)
-- [ ] What I ran, with numbers where a check gives some:
+- [ ] The checks of [Check your change](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#check-your-change) pass
+- [ ] New or changed tests fail without this change
+- [ ] Docs and changelog are up to date
+- [ ] Reviewed by someone who did not write it

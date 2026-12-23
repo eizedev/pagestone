@@ -162,8 +162,7 @@ same for everyone. [CONTRIBUTING.md](CONTRIBUTING.md) has the commands.
 - Tests that fail without the change and pass with it. No test weakened to pass.
 - Docs that describe the new state. A changelog entry is welcome;
   [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits) says what happens without one.
-- For a change to docs or code, a whole-change check in the description: each touched page or
-  function read whole, and how the change reshaped it instead of appending.
+- Each touched page or function read whole, and reshaped instead of appended to.
 - Code you read, ran and understand yourself. [AGENTS.md](AGENTS.md#reviews) says which independent
   reviews a change gets, and when.
 - Green CI on the commit that gets merged.

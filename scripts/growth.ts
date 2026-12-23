@@ -128,9 +128,8 @@ const DOCS_LIMIT_TEXT = Object.entries(DOCS_LIMITS)
   .join(", ");
 
 /** What to do when a function, a file or a page grew. A number cannot judge sense. */
-const STOP =
-  "Stop and read the whole of it; write what you found in the pull request's whole-change check.";
-const OR_RAISE = `If reshaping would make it worse, accept the growth with ${UPDATE} --accept-growth and give the reason there; a maintainer decides on every new or raised entry. Never squeeze lines or cut words only to pass the number.`;
+const STOP = "Stop and read the whole of it.";
+const OR_RAISE = `If reshaping would make it worse, accept the growth with ${UPDATE} --accept-growth and give the reason in the pull request's Summary; a maintainer decides on every new or raised entry. Never squeeze lines or cut words only to pass the number.`;
 
 const ADVICE: Record<string, string> = {
   code: `The code grew. ${STOP} Then reshape it: extract the jobs it does beside its own (AGENTS.md, "Small units"). ${OR_RAISE} Limits: ${String(CODE_LIMITS.fileLines)} lines per file, ${String(CODE_LIMITS.functionLines)} per function, without blank lines and comments, and complexity ${String(CODE_LIMITS.complexity)}.`,
