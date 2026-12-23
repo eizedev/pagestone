@@ -3,7 +3,7 @@
 // hand with Mustang, as docs/recipes/e-invoice.md says: it needs Java.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFName, PDFRawStream } from "@cantoo/pdf-lib";
 import { amountsOf, embed, pageOf, xmlOf } from "../../recipes/e-invoice/e-invoice.mts";
 import { readInvoice, type Invoice } from "../../recipes/e-invoice/invoice-data.mts";
 import { parseRequest } from "../../src/engine/schema/parse.ts";
@@ -99,6 +99,12 @@ test("the PDF carries the XML and says that it is PDF/A-3", async () => {
   assert.match(xml, /<ram:ID>2027-0042</);
   assert.ok(xml.includes(sample.seller.iban));
   assert.ok(pdf.catalog.has(PDFName.of("OutputIntents")));
+  const metadata = pdf.context.lookup(pdf.catalog.get(PDFName.of("Metadata")));
+  assert.ok(metadata instanceof PDFRawStream);
+  assert.match(
+    new TextDecoder().decode(metadata.contents),
+    /<dc:title>[^]*Rechnung 2027-0042[^]*<\/dc:title>/,
+  );
 });
 
 test("a credit note is one in the XML too, and asks for no payment", async () => {
@@ -133,6 +139,7 @@ test("a file with a mistake stops the script, which names the field", () => {
     [{ kind: "credit-note" }, /^dueDate is not a field[^]*correctedInvoice is missing/],
     [{ seller: { ...sample.seller, iban: "DE78000000001234567890" } }, /^seller\.iban must be/],
     [{ seller: { ...sample.seller, vatId: "045/123/45678" } }, /^seller\.vatId must be a VAT ID/],
+    [{ buyer: { ...sample.buyer, country: "UK" } }, /^buyer\.country must be/],
     [{ lines: [] }, /^lines must be a list/],
     [{ lines: [{ ...first, unitPrice: 95 }] }, /^lines\[0\]\.unitPrice must be a decimal/],
     [{ lines: [{ ...first, taxRate: "0" }] }, /^lines\[0\]\.taxRate must be/],

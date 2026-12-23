@@ -56,14 +56,22 @@ const matching = (is: string, pattern: RegExp): Text => ({
 
 const TEXT = matching("a text that is not empty, on one line", /^(?=.*\S)\P{Cc}+$/u);
 const DECIMAL = matching('a decimal as text, such as "18.50"', /^\d+(\.\d+)?$/);
-const COUNTRY = matching("a country code, such as DE", /^[A-Z]{2}$/);
+const COUNTRIES = new Intl.DisplayNames("en", { type: "region", fallback: "none" });
+const COUNTRY: Text = {
+  is: "an ISO 3166-1 country code, such as DE, or GB for the United Kingdom",
+  // an alias such as UK turns into the code it stands for, so it is not its own canonical form
+  test: (text) =>
+    /^[A-Z]{2}$/.test(text) &&
+    COUNTRIES.of(text) !== undefined &&
+    Intl.getCanonicalLocales(`und-${text}`)[0] === `und-${text}`,
+};
 const EMAIL = matching("an email address", /^[^\s@]+@[^\s@]+$/);
 const UNIT: Text = {
   is: `a unit in UNITS: ${Object.keys(UNITS).join(", ")}`,
   test: (text) => Object.hasOwn(UNITS, text),
 };
 const VAT_ID = matching(
-  "a VAT ID, such as DE123456789, not a tax number",
+  "a VAT ID without spaces, such as DE123456789, not a tax number",
   /^[A-Z]{2}[A-Z0-9+*]{2,12}$/,
 );
 const DATE: Text = {

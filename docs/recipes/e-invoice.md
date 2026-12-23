@@ -65,7 +65,8 @@ pictures there. A fact you add to the page alone is missing in the XML.
 
 For a German public authority, put its Leitweg-ID into `buyerReference` and change `format` in the
 script to `Factur-X-XRechnung`. Ask first whether it takes a PDF with XML inside. If it takes
-only the XML, save the attached `factur-x.xml` from the PDF with your PDF viewer and send that.
+only the XML, save the attached `xrechnung.xml` with a PDF viewer that shows attachments, such as Firefox,
+and send that.
 
 ## Check the invoice { #check }
 
@@ -88,7 +89,8 @@ A valid file can still hold a wrong price or a wrong tax rate. The check does no
 ## What the recipe leaves out { #limits }
 
 The script refuses a tax rate of 0, because the XML must then give the reason, such as a small
-business or reverse charge. It also has no fields for these, and stops when it meets one:
+business or reverse charge. It also stops when Pagestone warns about the page, such as about a
+character it has no font for. It has no fields for these, and stops when it meets one:
 
 - payments already made, and surcharges
 - currencies other than the euro

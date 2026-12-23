@@ -274,7 +274,8 @@ export async function embed(invoice: Invoice, page: Uint8Array): Promise<Uint8Ar
     // "Factur-X-XRechnung" adds the rules of German public authorities
     format: "Factur-X-EN16931",
     lang: "de",
-    customMetadata: { title: titleOf(invoice), subject: invoice.seller.name },
+    // the library takes the subject as the title in the XMP metadata
+    customMetadata: { title: titleOf(invoice), subject: titleOf(invoice) },
     pdf: { buffer: page, filename: `${invoice.number}.pdf`, mimetype: "application/pdf" },
   });
   if (typeof pdf === "string") throw new Error("The library returned XML instead of a PDF.");
