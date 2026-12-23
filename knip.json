@@ -5,10 +5,11 @@
     "src/*/index.ts!",
     "src/*/bin.ts!",
     "scripts/*.ts",
+    "recipes/*/*.mts",
     "test/**/*.test.ts",
     "test/**/*.golden.ts",
     "test/**/*.check.ts",
     "src/engine/templates/worker.ts!"
   ],
-  "project": ["src/**/*.ts!", "scripts/**/*.ts", "test/**/*.ts"]
+  "project": ["src/**/*.ts!", "scripts/**/*.ts", "recipes/**/*.mts", "test/**/*.ts"]
 }

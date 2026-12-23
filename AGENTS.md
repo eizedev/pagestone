@@ -114,6 +114,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 - `examples/` - the examples that come with Pagestone, each a request with its data files and its
   finished PDF. `src/engine/examples.ts` names them. The command `example`, the docs and the golden
   tests read them from there; the package holds all but the PDFs.
+- `recipes/` - the scripts of the pages in `docs/recipes/`, one folder each. They use Pagestone from
+  outside, as a reader runs them, and are not in the package. `test/recipes/` tests them.
 - `dist/` - the release build of `src/` (`npm run build`: [scripts/build.ts](scripts/build.ts) with
   [tsconfig.build.json](tsconfig.build.json)), JavaScript with the other files of `src/` such as the
   token stylesheet: what the npm package holds. Never committed.

@@ -65,8 +65,7 @@ and the total of the [line items](blocks.md#line-items) stands out. The amounts 
 rounded to the currency's digits per line and per tax rate, so they add up digit for digit.
 
 The invoice is a designed PDF, not an e-invoice. It carries no machine-readable invoice data, as
-ZUGFeRD or XRechnung require; those may come later
-([#52](https://github.com/eizedev/pagestone/issues/52)).
+ZUGFeRD or XRechnung require. A [recipe](../recipes/e-invoice.md) adds it with a script.
 
 [![Page 1 of the printed example](../assets/templates/invoice-1.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/invoice-1.png)
 

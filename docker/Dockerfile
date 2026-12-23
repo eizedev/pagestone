@@ -100,6 +100,7 @@ COPY overrides/ overrides/
 COPY docs/ docs/
 # the templates page includes the example requests, the Kubernetes page the example manifest
 COPY examples/ examples/
+COPY recipes/ recipes/
 COPY docker/kubernetes.example.yaml docker/
 COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
 COPY test/golden/references/ test/golden/references/

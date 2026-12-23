@@ -84,6 +84,7 @@
     "playwright-core": "1.66.1"
   },
   "devDependencies": {
+    "@e-invoice-eu/core": "3.4.4",
     "@eslint/js": "10.0.1",
     "@modelcontextprotocol/client": "2.5.0",
     "@stryker-mutator/core": "10.1.1",
