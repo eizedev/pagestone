@@ -63,6 +63,6 @@ suite("get_schema's block types", () => {
     }
     // a column's block is a content block: the part checks it, which it can only with its $defs
     const wrong = { type: "columns", columns: [{ blocks: [{ type: "heading" }] }] };
-    assert.equal(new Validator(partOf("columns") as never, "2020-12").validate(wrong).valid, false);
+    assert.equal(new Validator(partOf("columns"), "2020-12").validate(wrong).valid, false);
   });
 });
