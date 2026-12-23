@@ -101,7 +101,7 @@ async function refuseMarkup(page: Page, html: string): Promise<void> {
     ([source, all]) => {
       const inert = new DOMParser().parseFromString(source, "text/html");
       // from the prototype: a named element such as <img name="querySelector"> hides the document's own
-      // eslint-disable-next-line @typescript-eslint/no-deprecated, @typescript-eslint/unbound-method -- deprecated is only an overload for old tag names; .call binds it
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- .call binds it
       const query = Document.prototype.querySelector;
       return all.findIndex((selector) => query.call(inert, selector) !== null);
     },
@@ -138,7 +138,7 @@ export async function limitLinks(page: Page): Promise<void> {
     const nameOf = (element: Element) => localName.call(element) as string;
     // eslint-disable-next-line @typescript-eslint/unbound-method -- .call binds it
     const remove = Element.prototype.removeAttributeNode;
-    // eslint-disable-next-line @typescript-eslint/no-deprecated, @typescript-eslint/unbound-method -- deprecated is only an overload for old tag names; .call binds it
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- .call binds it
     const queryAll = Document.prototype.querySelectorAll;
 
     // the copy of onlyMailtoFields in ../mailto.ts, which the page cannot import
