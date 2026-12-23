@@ -552,7 +552,8 @@ EN 16931, the European standard for e-invoices, computes VAT: once per rate, ove
 price keeps all its digits, such as `€0.0125`. Pagestone computes with decimals throughout,
 never with floating point. Without a taxed line, the block prints only the total, and no tax column.
 
-The block makes a designed invoice, not an e-invoice such as ZUGFeRD or XRechnung. A long invoice
+The block makes a designed invoice, not an e-invoice such as ZUGFeRD or XRechnung; a
+[recipe](../recipes/e-invoice.md) makes one from it. A long invoice
 prints like a [long table](#long-tables), its sums after the last line. Its cells count towards the
 [print budget](../concepts/limits.md): the heading, the lines and the sums, times the columns.
 

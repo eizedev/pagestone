@@ -74,6 +74,7 @@ Compose and npm.
 - [**Getting started**](getting-started/index.md)<br>A first PDF, then a request of your own and a server for real use.
 - [**Compared with other tools**](compare.md)<br>Headless browsers, HTML-to-PDF services, typesetting and report servers, and when one of them is the better choice.
 - [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render, the three interfaces, and Pagestone in a chain of other tools.
+- [**Recipes**](recipes/e-invoice.md)<br>Pagestone with another tool, step by step: make an e-invoice from your invoice data.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
 - [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and the ones it never makes.
 - [**Security baseline**](security.md)<br>What Pagestone guarantees, each promise with its code and its test.
