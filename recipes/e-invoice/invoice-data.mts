@@ -62,6 +62,10 @@ const UNIT: Text = {
   is: `a unit in UNITS: ${Object.keys(UNITS).join(", ")}`,
   test: (text) => Object.hasOwn(UNITS, text),
 };
+const VAT_ID = matching(
+  "a VAT ID, such as DE123456789, not a tax number",
+  /^[A-Z]{2}[A-Z0-9+*]{2,12}$/,
+);
 const DATE: Text = {
   is: "a date, such as 2027-01-11",
   test: (text) =>
@@ -100,7 +104,7 @@ const INVOICE = {
   deliveryDate: DATE,
   buyerReference: TEXT,
   "note?": TEXT,
-  seller: { fields: { ...PARTY, vatId: TEXT, contact: TEXT, phone: TEXT, iban: IBAN } },
+  seller: { fields: { ...PARTY, vatId: VAT_ID, contact: TEXT, phone: TEXT, iban: IBAN } },
   buyer: { fields: PARTY },
   lines: [
     {
@@ -143,7 +147,7 @@ function problemsOf(value: unknown, shape: Shape, path: string): string[] {
 
 /** The invoice a file holds, or an error that names every field to correct. */
 export function readInvoice(json: string): Invoice {
-  const value: unknown = JSON.parse(json);
+  const value: unknown = JSON.parse(json.replace(/^\uFEFF/, ""));
   const kind = isObject(value) && typeof value["kind"] === "string" ? value["kind"] : "";
   const own = Object.hasOwn(KINDS, kind) ? KINDS[kind] : undefined;
   const problems =

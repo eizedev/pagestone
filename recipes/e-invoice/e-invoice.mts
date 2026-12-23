@@ -274,7 +274,7 @@ export async function embed(invoice: Invoice, page: Uint8Array): Promise<Uint8Ar
     // "Factur-X-XRechnung" adds the rules of German public authorities
     format: "Factur-X-EN16931",
     lang: "de",
-    customMetadata: { title: titleOf(invoice) },
+    customMetadata: { title: titleOf(invoice), subject: invoice.seller.name },
     pdf: { buffer: page, filename: `${invoice.number}.pdf`, mimetype: "application/pdf" },
   });
   if (typeof pdf === "string") throw new Error("The library returned XML instead of a PDF.");
@@ -284,13 +284,21 @@ export async function embed(invoice: Invoice, page: Uint8Array): Promise<Uint8Ar
 /** The invoice's page, printed by the installed command `pagestone`. */
 function print(invoice: Invoice): Uint8Array {
   const folder = mkdtempSync(join(tmpdir(), "e-invoice-"));
+  const output = join(folder, "page.pdf");
+  // a warning stops it: a character no font has, for example, would make the PDF invalid
+  const options = ["--output", output, "--fail-on", "warning"];
   try {
     writeFileSync(join(folder, "page.json"), JSON.stringify(pageOf(invoice)));
-    execFileSync("pagestone", ["render", "page.json", "--output", "page.pdf"], {
-      cwd: folder,
+    execFileSync("pagestone", ["render", join(folder, "page.json"), ...options], {
       stdio: "inherit",
     });
-    return readFileSync(join(folder, "page.pdf"));
+    return readFileSync(output);
+  } catch (error) {
+    const missing = error instanceof Error && "code" in error && error.code === "ENOENT";
+    const reason = missing
+      ? "The command pagestone was not found. Install Pagestone first."
+      : "Pagestone did not print the page. It says why above; page.json is what pageOf makes.";
+    throw new Error(reason, { cause: error });
   } finally {
     rmSync(folder, { recursive: true });
   }

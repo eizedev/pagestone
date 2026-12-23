@@ -19,9 +19,9 @@ You need Linux, macOS or [WSL](https://learn.microsoft.com/windows/wsl/), Node.j
 Pagestone [installed](../getting-started/quick-start.md#install) with its print browser.
 
 1. Download three files into an empty folder: the
-   [script](../assets/recipes/e-invoice/e-invoice.mts), its
-   [check of the data](../assets/recipes/e-invoice/invoice-data.mts) and the
-   [data of an invoice](../assets/recipes/e-invoice/invoice.json).
+   [script](../assets/recipes/e-invoice/e-invoice.mts){ download="e-invoice.mts" }, its
+   [check of the data](../assets/recipes/e-invoice/invoice-data.mts){ download="invoice-data.mts" } and the
+   [data of an invoice](../assets/recipes/e-invoice/invoice.json){ download="invoice.json" }.
 2. Install the library there:
 
     ```bash
@@ -44,14 +44,14 @@ Put your data into `invoice.json`. All names and numbers in the sample are inven
 --8<-- "recipes/e-invoice/invoice.json"
 ```
 
-- **Every field in the sample is required**, apart from `discounts`. A missing or unknown field stops
+- **An invoice needs every field of the sample**, apart from `discounts`. A missing or unknown field stops
   the script, and it names the field.
 - **Amounts** are text with a decimal point, in euros and without tax. The script computes the sums
   for the XML by the same rules as the [line items](../reference/blocks.md#line-items) on the page,
   so both name the same total.
 - **`unit`** is a code: `C62` for a piece, `HUR` for an hour, `DAY` or `MON`. Add others to `UNITS`
   in `invoice-data.mts`.
-- **`discounts`** are amounts, each with the tax rate of the lines it lowers. The page shows a
+- **`discounts`** are amounts, each with its `reason` and the tax rate of the lines it lowers. The page shows a
   discount as a line below zero. Leave the field out when there is none.
 - **`note`** is optional: a line of your own, such as terms of payment. It stands on the page and in
   the XML.
@@ -64,7 +64,8 @@ The words on the page are in German and stand in `WORDS`. The layout is an ordin
 pictures there. A fact you add to the page alone is missing in the XML.
 
 For a German public authority, put its Leitweg-ID into `buyerReference` and change `format` in the
-script to `Factur-X-XRechnung`. Ask first whether it takes a PDF with XML inside, or only the XML.
+script to `Factur-X-XRechnung`. Ask first whether it takes a PDF with XML inside. If it takes
+only the XML, save the attached `factur-x.xml` from the PDF with your PDF viewer and send that.
 
 ## Check the invoice { #check }
 
@@ -91,7 +92,8 @@ business or reverse charge. It also has no fields for these, and stops when it m
 
 - payments already made, and surcharges
 - currencies other than the euro
-- a tax number instead of a VAT ID
+- a tax number instead of a VAT ID, and the buyer's VAT ID
+- a period of service instead of one delivery date, and a separate delivery address
 - payment by direct debit or card
 
 The library supports more than the script uses. Its

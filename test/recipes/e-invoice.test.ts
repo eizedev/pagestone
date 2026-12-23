@@ -132,6 +132,7 @@ test("a file with a mistake stops the script, which names the field", () => {
     [{ number: "2027\u000b1" }, /^number must be/],
     [{ kind: "credit-note" }, /^dueDate is not a field[^]*correctedInvoice is missing/],
     [{ seller: { ...sample.seller, iban: "DE78000000001234567890" } }, /^seller\.iban must be/],
+    [{ seller: { ...sample.seller, vatId: "045/123/45678" } }, /^seller\.vatId must be a VAT ID/],
     [{ lines: [] }, /^lines must be a list/],
     [{ lines: [{ ...first, unitPrice: 95 }] }, /^lines\[0\]\.unitPrice must be a decimal/],
     [{ lines: [{ ...first, taxRate: "0" }] }, /^lines\[0\]\.taxRate must be/],
@@ -144,6 +145,8 @@ test("a file with a mistake stops the script, which names the field", () => {
   assert.throws(() => amountsOf(small), /larger than the lines/);
 });
 
+// After an update of the library, run Mustang as the page says before you change the version there:
+// no test here checks the XML against the official rules.
 test("the page names the library version the tests run with", async () => {
   const { devDependencies } = JSON.parse(await read("package.json")) as {
     devDependencies: Record<string, string>;
