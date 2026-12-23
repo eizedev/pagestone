@@ -15,6 +15,7 @@ Before the merge:
 - [ ] `version` in `package.json` and `package-lock.json` set by [versioning](https://github.com/eizedev/pagestone/blob/main/docs/versioning.md), and `"private": true` removed from `package.json` if it is there (the release workflow stops on it)
 - [ ] Dependencies and pinned tools checked
 - [ ] CI green on this pull request's head
+- [ ] Reviewed by someone who did not write it
 
 After the merge:
 

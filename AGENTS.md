@@ -131,8 +131,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   the design tokens (`tokens.ts`) and the published schemas (`schemas.ts`), the drawing of the doc
   images, the decision index (`decisions.ts`) and the copy step of the docs site. `build.ts` and
   `stage-package.ts` build the npm package and install it in a clean folder.
-  `whole-change.ts` checks a pull request's whole-change section. `mutation.ts` runs the mutation
-  testing and `mutation-issue.ts` writes the weekly run's issue ([CONTRIBUTING.md](CONTRIBUTING.md#tests)).
+  `mutation.ts` runs the mutation testing and `mutation-issue.ts` writes the weekly run's issue
+  ([CONTRIBUTING.md](CONTRIBUTING.md#tests)).
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI, mutation testing, release and docs workflows, issue forms, the pull request
   templates (the default one and `release.md`), CODEOWNERS, Dependabot.
@@ -156,9 +156,9 @@ that named it.
 **Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
 cut words only to pass a number. A pull request may raise a size budget in `scripts/growth.ts`, the
 package's (`PACKAGE_BUDGET_KIB`) or the container image's (`IMAGE_BUDGET_MIB`), by up to 10 % of
-its value on main, after measuring. It names the raise with its measurement in the whole-change
-check. A new or raised entry in the baseline, a changed limit or a larger raise waits for a
-maintainer's decision.
+its value on main, after measuring. It names the raise with its measurement in its Summary.
+A new or raised entry in the baseline, a changed limit or a larger raise waits for a maintainer's
+decision.
 
 ## Hard rules
 
@@ -254,15 +254,22 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
   testing), and the decision records.
 - Release pull requests are merged by a maintainer only.
 - CI for Dependabot: its pull request runs CI only when a maintainer adds the label `run-ci` after
-  reading the update; `whole-change.yml` does not run for it on its own. Check that the head commit
-  is the one you read, and add `run-ci` after any other label: a later label starts a run without
-  it. Each new commit Dependabot pushes needs the label again: remove it and add it. Until then
-  `done` fails, so no update is merged before its checks ran on what was read.
+  reading the update. Check that the head commit is the one you read, and add `run-ci` after any
+  other label: a later label starts a run without it. Each new commit Dependabot pushes needs the
+  label again: remove it and add it. Until then `done` fails, so no update is merged before its
+  checks ran on what was read.
 
 ## Issues and pull requests
 
 - An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone.
-- A design decision on an issue is written as a comment there. A lasting one becomes a
+- Maintainers' issues and pull requests (also those their agents open) each have one text: the
+  description, kept current. It says the problem, how to reproduce it, the cause, the decision with
+  its reason, and the solution. "Worth knowing" adds a wrong turn when it spares the next person
+  time. No work logs, review rounds or lists of files read or changed. Maintainers comment only to
+  talk with other people.
+- Someone else's issue or pull request keeps its text: cause, decision and solution go into one
+  reply, kept current. Contributors only fill in the template.
+- A lasting design decision becomes a
   [decision record](CONTRIBUTING.md#record-a-decision).
 - One change per pull request; how to open one is in [CONTRIBUTING.md](CONTRIBUTING.md#pull-request).
   A change to the public interface, MCP tools included, follows [versioning](docs/versioning.md).

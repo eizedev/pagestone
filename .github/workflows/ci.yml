@@ -205,21 +205,11 @@ jobs:
     needs: gate
     uses: ./.github/workflows/docs-build.yml
 
-  # The pull request's whole-change check (whole-change.yml), here so that "done" requires it. Its
-  # own workflow runs it again when the description is edited; "done" follows with the next push or
-  # a re-run of this workflow's failed jobs.
-  whole-change:
-    needs: gate
-    permissions:
-      contents: read
-      pull-requests: read
-    uses: ./.github/workflows/whole-change.yml
-
   # The one required check. It runs even when a job before it failed or was skipped, and passes
   # only when every job passed: a skipped job would otherwise count as passed.
   done:
     if: always()
-    needs: [gate, vale, actionlint, npm, image, docs, whole-change]
+    needs: [gate, vale, actionlint, npm, image, docs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

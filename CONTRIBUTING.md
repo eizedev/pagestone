@@ -120,10 +120,9 @@ runs one guard. When one fails:
 
 - **Something grew** (`grew`): a file, a function or a docs page over its limit, an unused export,
   copied code or a package over its budget. Read the whole file or page, then reshape it: split the
-  function, move the copy into one place both import, move detail to a page of its own. Write what
-  you found in the pull request's whole-change check. Never squeeze lines or cut words only to pass
-  the number.
-- **Reshaping makes it worse:** say why in the whole-change check, and accept the growth with
+  function, move the copy into one place both import, move detail to a page of its own. Never
+  squeeze lines or cut words only to pass the number.
+- **Reshaping makes it worse:** say why in the pull request's Summary, and accept the growth with
   `node scripts/growth.ts --update --accept-growth`; for the package or the image, raise its budget,
   `PACKAGE_BUDGET_KIB` or `IMAGE_BUDGET_MIB`. Copied code cannot be accepted: if `jscpd` is wrong, a
   maintainer decides on an `ignore` in [`.jscpd.json`](.jscpd.json). [AGENTS.md](AGENTS.md#commands)
@@ -196,7 +195,6 @@ comment on each job there says what it checks. This list says what each job mean
 - `actionlint` checks the workflows. Run `actionlint` locally after a change to a workflow.
 - `docs` builds the site strictly, as it is published ([docs site](#docs-site)), and checks the
   README's links to it.
-- `whole-change` reads the description's whole-change check ([pull request](#pull-request)).
 - `done` is the one check a merge requires. It passes only when every other job passed.
 
 ## Tests
@@ -235,13 +233,6 @@ comment on each job there says what it checks. This list says what each job mean
 ## Pull request
 
 - Link the issue. Write `Fixes #n` in the description, not in commit messages.
-- A change to docs or code fills in the template's whole-change check: what you read whole, and how
-  you reshaped it instead of appending. Write below the template's comment: CI fails while the
-  section is missing or holds only the template's text. Editing the description runs that check
-  again at once. The required `done` keeps the result of the last CI run: it follows with your next
-  push, or when a maintainer re-runs it, and it does not see a later edit of the description.
-  Dependabot's pull requests, release pull requests and changes to `assets/` alone skip the check.
-  The check sees that an answer is there; the review judges it.
 - Say what you tested.
 - [AGENTS.md](AGENTS.md#reviews-and-merging) says which reviews a change gets and who merges it.
 
