@@ -16,6 +16,7 @@
 !docker/kubernetes.example.yaml
 !zensical.toml
 !examples/
+!recipes/
 !overrides/
 !docs/
 !assets/icon.svg

@@ -1,0 +1,45 @@
+{
+  "kind": "invoice",
+  "number": "2027-0042",
+  "issueDate": "2027-01-11",
+  "dueDate": "2027-02-10",
+  "deliveryDate": "2027-01-08",
+  "buyerReference": "PO-7781",
+  "seller": {
+    "name": "Beispiel Druck GmbH",
+    "street": "Musterweg 4",
+    "postcode": "60311",
+    "city": "Frankfurt am Main",
+    "country": "DE",
+    "vatId": "DE123456789",
+    "email": "rechnung@druck.example",
+    "contact": "Kim Beispiel",
+    "phone": "+49 69 0000000",
+    "iban": "DE79000000001234567890"
+  },
+  "buyer": {
+    "name": "Muster Logistik AG",
+    "street": "Hafenallee 12",
+    "postcode": "20457",
+    "city": "Hamburg",
+    "country": "DE",
+    "email": "eingang@logistik.example"
+  },
+  "lines": [
+    {
+      "name": "Schulungsunterlagen, gebunden",
+      "quantity": "40",
+      "unit": "C62",
+      "unitPrice": "18.50",
+      "taxRate": "7"
+    },
+    {
+      "name": "Gestaltung",
+      "quantity": "6.5",
+      "unit": "HUR",
+      "unitPrice": "95.00",
+      "taxRate": "19"
+    }
+  ],
+  "discounts": [{ "reason": "Treuerabatt auf Gestaltung", "amount": "50.00", "taxRate": "19" }]
+}

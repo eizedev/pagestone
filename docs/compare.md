@@ -75,7 +75,7 @@ something prints but looks poor.
   and keeps it.
 - **A visual designer.** The design is files: tokens, Liquid and CSS.
 - **An e-invoice generator.** An [invoice](reference/templates.md#invoice) is a designed PDF without
-  ZUGFeRD or XRechnung data.
+  ZUGFeRD or XRechnung data. A script beside Pagestone [can add it](recipes/e-invoice.md).
 
 Pagestone is at 0.x, so a minor release [may break things](versioning.md). The full list with the
 reasons is in [what Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md).

@@ -62,8 +62,8 @@ const BASELINE = fileURLToPath(new URL("growth-baseline.json", import.meta.url))
 const BASELINE_NAME = "scripts/growth-baseline.json";
 const UPDATE = "node scripts/growth.ts --update";
 
-/** The code the code guard reads: the source, the scripts and the tests. */
-export const CODE_FILES = ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"];
+/** The code the code guard reads: the source, the scripts, the recipes and the tests. */
+export const CODE_FILES = ["src/**/*.ts", "scripts/**/*.ts", "recipes/**/*.mts", "test/**/*.ts"];
 
 /**
  * The limits of a file and a function, counted without blank lines and comments. They are ESLint's
@@ -84,6 +84,7 @@ export const DOCS_LIMITS = Object.freeze({
   "docs/getting-started": 300,
   "docs/concepts": 300,
   "docs/reference": 600,
+  "docs/recipes": 300,
   "docs/decisions": 150,
 });
 

@@ -18,6 +18,7 @@ nav = [
   { "Getting started" = ["getting-started/index.md", { "Quick start" = "getting-started/quick-start.md" }, { "Examples" = "getting-started/examples.md" }, { "Container image" = "getting-started/container.md" }, { "What the host needs" = "getting-started/host.md" }, { "The npm server as a service" = "getting-started/service.md" }, { "Kubernetes" = "getting-started/kubernetes.md" }] },
   { "Compared with other tools" = "compare.md" },
   { "Concepts" = ["concepts/index.md", { "Pagestone in a chain" = "concepts/chain.md" }, { "Data" = "concepts/data.md" }, { "Text" = "concepts/text.md" }, { "Charts" = "concepts/charts.md" }, { "Chart example" = "concepts/chart-example.md" }, { "Diagrams" = "concepts/diagrams.md" }, { "SVG check" = "concepts/svg.md" }, { "Design tokens" = "concepts/design-tokens.md" }, { "Templates" = "concepts/templates.md" }, { "Locale" = "concepts/locale.md" }, { "Printing" = "concepts/printing.md" }, { "Limits" = "concepts/limits.md" }] },
+  { "Recipes" = [{ "Make an e-invoice" = "recipes/e-invoice.md" }] },
   { "Reference" = ["reference/index.md", { "Schemas" = "reference/schemas.md" }, { "Blocks" = "reference/blocks.md" }, { "Layout blocks" = "reference/layout-blocks.md" }, { "Formats" = "reference/formats.md" }, { "Design token names" = "reference/design-tokens.md" }, { "Templates" = "reference/templates.md" }, { "Command line" = "reference/cli.md" }, { "Problems" = "reference/problems.md" }, { "REST API" = "reference/rest-api.md" }, { "MCP tools" = "reference/mcp.md" }, { "Sign-in tokens" = "reference/tokens.md" }, { "Webhooks" = "reference/webhooks.md" }, { "Operations and logs" = "reference/operations.md" }, { "Configuration" = "reference/configuration.md" }, { "Branding" = "reference/branding.md" }] },
   { "Network requests" = "network-requests.md" },
   { "Security baseline" = "security.md" },
@@ -120,6 +121,9 @@ llms-full.txt holds every page listed here in one file.
   { "concepts/locale.md" = "how language, numbers, dates and the time zone are resolved" },
   { "concepts/printing.md" = "how Chromium prints, its sandbox and the sandbox levels" },
   { "concepts/limits.md" = "the limits of a report, their defaults and the settings that change them" },
+]
+"Recipes" = [
+  { "recipes/e-invoice.md" = "make a ZUGFeRD or Factur-X e-invoice with a script, and check it" },
 ]
 "Reference" = [
   { "reference/index.md" = "the list of the reference pages" },
