@@ -234,12 +234,14 @@ Every path from a request to a PDF must keep these. These pages say how the code
   It also asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
 - Whoever wrote a change does not review it. An independent review is done by a person or a
   separate AI session that did not write the change. A maintainer's AI-written change gets one
-  before the pull request; for outside contributors it is strongly recommended. Findings come back
+  before it is pushed; for outside contributors it is strongly recommended. Findings come back
   as change requests.
 - A larger feature gets reviews as user, operator and developer, run with the packed package or the
   container image.
-- A change to what a caller can send or reach gets an adversarial security review until it finds
-  nothing new.
+- Another review round is due when a finding of medium severity or worse was fixed since the last
+  one. After three such rounds on one change, its design is likely wrong: a maintainer decides how to
+  go on, or, while none is available, the agent that leads the work.
+- A change to what a caller can send or reach gets an adversarial security review.
 
 ### Merging
 
@@ -247,17 +249,16 @@ Maintainers are listed in [.github/CODEOWNERS](.github/CODEOWNERS). A merge need
 exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#reviews)).
 
 - A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
-  This includes changes to rule files: this file, `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`,
-  `RELEASING.md`, `docs/versioning.md`, the pull request templates, `.github/workflows/release.yml`,
-  `.github/CODEOWNERS`, `.vale.ini` with `styles/`, `scripts/growth.ts` with
-  `scripts/growth-baseline.json`, `stryker.config.js` (its exclusions hide code from mutation
-  testing), and the decision records.
-- Release pull requests are merged by a maintainer only.
+- Releases and changes to rule files wait for a maintainer's own merge. Rule files are this file,
+  `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `RELEASING.md`, `docs/versioning.md`, the pull
+  request templates, `.github/workflows/release.yml`, `.github/CODEOWNERS`, `.vale.ini` with
+  `styles/`, `scripts/growth.ts` with `scripts/growth-baseline.json`, `stryker.config.js` (its
+  exclusions hide code from mutation testing), and the decision records.
 - CI for Dependabot: its pull request runs CI only when a maintainer adds the label `run-ci` after
   reading the update. Check that the head commit is the one you read, and add `run-ci` after any
-  other label: a later label starts a run without it. Each new commit Dependabot pushes needs the
-  label again: remove it and add it. Until then `done` fails, so no update is merged before its
-  checks ran on what was read.
+  other label: a later label starts a run without it. Each new commit on it, your own included,
+  needs the label again: remove it and add it. Until then `done` fails, so no update is merged
+  before its checks ran on what was read.
 
 ## Issues and pull requests
 

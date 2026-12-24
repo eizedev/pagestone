@@ -21,7 +21,7 @@ concurrency:
 jobs:
   # A Dependabot pull request runs only in the run started by adding the label "run-ci", after a
   # maintainer read the update. A later push by Dependabot needs the label again, so nothing runs
-  # that nobody read. Every other job needs this one, so the rule lives in one place; how a
+  # that nobody read. Every other job needs this one, and authentik.yml has the same condition; how a
   # maintainer adds the label is in AGENTS.md ("Merging").
   gate:
     if: >-
@@ -215,12 +215,12 @@ jobs:
     steps:
       - name: Check that every job passed
         env:
-          NEEDS: ${{ toJSON(needs) }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<< "$NEEDS")
-          if [ -n "$failed" ]; then
-            echo "::error::Not every job passed; a failed job says why. A job skipped on a Dependabot pull request needs the label run-ci."
-            echo "$failed"
-            exit 1
-          fi
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "::error::Not every job passed: $RESULTS. A failed job says why. A job skipped on a Dependabot pull request needs the label run-ci."
+              exit 1
+            fi
+          done
           echo "Every job passed."
