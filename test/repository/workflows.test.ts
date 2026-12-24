@@ -4,6 +4,7 @@
 // do. The check is for presence, not for order or conditions. A job that only needs a green test
 // run waits for ci.yml instead, as release.yml's build job does.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { jobs } from "./workflow-jobs.ts";
@@ -34,6 +35,53 @@ test("every job that runs the tests installs the print browser and its sandbox p
         `${file}, job "${name}", runs ${run[0]} without installing the print browser`,
       );
     }
+  }
+});
+
+test("a Dependabot pull request runs CI only when the label run-ci is added", () => {
+  const read = (file: string) => readFileSync(new URL(file, folder), "utf8");
+  const condition = [
+    "github.event_name != 'pull_request' ||",
+    "github.event.pull_request.user.login != 'dependabot[bot]' ||",
+    "(github.event.action == 'labeled' && github.event.label.name == 'run-ci')",
+  ].join("\n      ");
+  const gated = (file: string, job: string) => {
+    assert.ok(
+      jobs(read(file)).get(job)?.includes(`if: >-\n      ${condition}\n`),
+      `${file} ${job}`,
+    );
+  };
+  gated("ci.yml", "gate");
+  // it runs on its own, outside ci.yml, and installs what the update brings
+  gated("authentik.yml", "authentik");
+  for (const [name, code] of jobs(read("ci.yml"))) {
+    if (name !== "gate") assert.match(code, /^ {4}needs: (?:gate$|\[gate[,\]])/m, name);
+    // a job with one of these functions runs although gate was skipped
+    if (name !== "done")
+      assert.doesNotMatch(
+        code.split(/^ {4}steps:/m)[0] ?? "",
+        /\b(?:always|cancelled|failure)\(\)/,
+        name,
+      );
+  }
+});
+
+// GitHub counts a skipped job as passed, so one job looks at all the others and fails unless each passed
+test("done passes only when every other job passed", () => {
+  const ci = jobs(readFileSync(new URL("ci.yml", folder), "utf8"));
+  const done = ci.get("done") ?? "";
+  assert.match(done, /^ {4}if: always\(\)$/m);
+  const needs = /^ {4}needs: \[(.*)\]$/m.exec(done)?.[1]?.split(", ") ?? [];
+  assert.deepEqual(needs.sort(), [...ci.keys()].filter((name) => name !== "done").sort());
+  assert.ok(done.includes("RESULTS: ${{ join(needs.*.result, ' ') }}"));
+  const script = done.split("run: |\n")[1] ?? "";
+  const passes = (...results: string[]) =>
+    spawnSync("bash", ["-e", "-c", script], {
+      env: { PATH: process.env["PATH"], RESULTS: results.join(" ") },
+    }).status === 0;
+  assert.ok(passes("success", "success"));
+  for (const result of ["failure", "cancelled", "skipped"]) {
+    assert.ok(!passes("success", result, "success"), result);
   }
 });
 
