@@ -10,7 +10,7 @@ import { DIAGRAM_LIMITS } from "../../../src/engine/diagram/limits.ts";
 import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
 import { DiagramError, PdfEngineError } from "../../../src/engine/index.ts";
 import { closeChromium, startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
-import { locksOf, mermaidConfig } from "../../../src/engine/pdf/chromium/mermaid-config.ts";
+import { mermaidConfig } from "../../../src/engine/pdf/chromium/mermaid-config.ts";
 import { drawInPage, withDrawingPage } from "../../../src/engine/pdf/chromium/mermaid-page.ts";
 import { jobContexts, launchInto, startTrap, type Trap } from "./trap.ts";
 
@@ -103,7 +103,7 @@ test("Mermaid draws outside the call from Playwright, where eval is blocked", as
         return Promise.resolve({ svg, warnings: [] });
       };
     });
-    return page.evaluate(drawInPage, { source: "x", config: {}, locks: locksOf([]) });
+    return page.evaluate(drawInPage, { source: "x", config: {} });
   });
   const svg = '<svg xmlns="http://www.w3.org/2000/svg">blocked</svg>';
   assert.deepEqual(answer, { svg, linksDropped: false });

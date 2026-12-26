@@ -96,6 +96,41 @@ test("an image address Mermaid refuses fails the block, unlike a link's", async 
   await failsWith(diagrams.draw(source), "diagram-content");
 });
 
+test("a link to a relative address that is a whole label warns too", async () => {
+  for (const link of ["<a href='/example.com'>Order</a>", "`[Order](/example.com)`"]) {
+    for (const source of [
+      `quadrantChart\n  x-axis "${link}" --> b\n  A: [0.3, 0.6]`,
+      `quadrantChart\n  "${link}": [0.3, 0.6]`,
+      `xychart-beta\n  title "${link}"\n  bar [1, 2]`,
+      `xychart-beta\n  x-axis ["${link}", b]\n  bar [1, 2]`,
+      `wardley-beta\n  component "${link}" [0.7, 0.6]`,
+      ...(link.startsWith("<")
+        ? [`gantt\n  dateFormat YYYY-MM-DD\n  ${link} :a, 2026-01-01, 3d`, `gantt\n  title ${link}`]
+        : []),
+    ]) {
+      const { svg, warnings } = await drawnWithWarnings(source);
+      assert.doesNotMatch(svg, /example\.com/, source);
+      assert.match(svg, />Order</, source);
+      assert.deepEqual(codesAt(warnings), WARNED, source);
+    }
+  }
+});
+
+test("a link that prints as written, or stands in a comment, warns of nothing", async () => {
+  const long = `https://example.com/${"path/".repeat(30)}`;
+  for (const source of [
+    'flowchart TD\n  A["[Order](/example.com)"]',
+    `flowchart TD\n  A["[Order](${long}) and more"]`,
+    "sequenceDiagram\n  %% <a href='/example.com'>x</a>\n  A->>B: [Order](/example.com)",
+    `gitGraph\n  commit id: "<a href='#example.com'>Order</a>"`,
+    'json\n{"order": "[Order](/example.com)"}',
+    "yaml\n# [Order](/example.com)\norder: 1",
+  ]) {
+    const { warnings } = await drawnWithWarnings(source);
+    assert.deepEqual(warnings, [], source);
+  }
+});
+
 test("a ticket of a kanban card prints its number without the link", async () => {
   for (const base of ["https://example.com/", "/example.com/"]) {
     const { svg, warnings } = await drawnWithWarnings(

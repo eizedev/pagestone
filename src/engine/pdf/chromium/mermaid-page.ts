@@ -97,25 +97,22 @@ type Answer =
       failed: { code?: string | undefined; limit?: string | undefined; line?: number | undefined };
     };
 
+/** The page's globals: Mermaid, and what our plugin saw of the diagram that is drawn. */
+interface DrawingPage {
+  mermaid: typeof import("mermaid").default;
+  /** Whether the diagram holds a link Mermaid leaves out, and the texts in it. */
+  seen: { link: boolean; texts: string[] };
+}
+
 /**
- * Runs in the page: draws one diagram. Exported for the tests only.
- *
- * It starts with a task of the page's own: code that runs within the call from Playwright, and in
- * the microtasks right after it, may use eval whatever the page's policy says, because Chromium's
- * debugging protocol allows it there. Measured: eval runs there, and is blocked after a timer.
+ * Runs in the page, once before drawInPage: gives Mermaid our plugin. `locks` is its start.
  * @internal exported for its tests
  */
 // Stryker disable all: runs in the page (stryker.config.js)
-export async function drawInPage(input: {
-  source: string;
-  config: InitializeConfig;
-  locks: ReturnType<typeof locksOf>;
-}): Promise<Answer> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const { mermaid } = globalThis as unknown as { mermaid: typeof import("mermaid").default };
-  const seen = { link: false };
+export async function prepareInPage(locks: ReturnType<typeof locksOf>): Promise<void> {
+  const page = globalThis as unknown as DrawingPage;
   const design: ExtensionPlugin = {
-    ...input.locks,
+    ...locks,
     // Mermaid leaves out some links without a word: a `click` on a subgraph or one that calls a
     // script, the menu of a sequence diagram's participant and the `$link` of a C4 element
     postParse(ast) {
@@ -124,8 +121,13 @@ export async function drawInPage(input: {
         node.menu?.links !== undefined ||
         [node.args].flat().some((arg) => arg?.name === "link") ||
         (node.children ?? []).some(linked);
-      // called once more for each diagram inside the diagram
-      seen.link ||= linked(ast);
+      // called again for each diagram inside the diagram
+      page.seen.link ||= linked(ast);
+      // each text of the diagram, for the links in it; an id is a copy of one, written differently
+      JSON.stringify(ast, (key, value: unknown) => {
+        if (typeof value === "string" && key !== "id") page.seen.texts.push(value);
+        return value;
+      });
       return ast;
     },
     // a gantt chart's line at today's date draws the same chart differently each day; it stays
@@ -148,8 +150,29 @@ export async function drawInPage(input: {
       }
     },
   };
+  await page.mermaid.registerPlugins([design]);
+}
+// Stryker restore all
+
+/**
+ * Runs in the page: draws one diagram. Exported for the tests only.
+ *
+ * It starts with a task of the page's own: code that runs within the call from Playwright, and in
+ * the microtasks right after it, may use eval whatever the page's policy says, because Chromium's
+ * debugging protocol allows it there. Measured: eval runs there, and is blocked after a timer.
+ * @internal exported for its tests
+ */
+// Stryker disable all: runs in the page (stryker.config.js)
+export async function drawInPage(input: {
+  source: string;
+  config: InitializeConfig;
+}): Promise<Answer> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const page = globalThis as unknown as DrawingPage;
+  const { mermaid } = page;
+  const seen = { link: false, texts: [] as string[] };
+  page.seen = seen;
   try {
-    await mermaid.registerPlugins([design]);
     mermaid.initialize(input.config);
     const { svg, warnings } = await mermaid.render("diagram", input.source);
     const refusals = warnings.filter(({ code }) => code === "URL_REFUSED");
@@ -159,7 +182,15 @@ export async function drawInPage(input: {
     const plain = svg
       .replace(/<a [^>]*>(?:<title>[^<]*<\/title>)?(<tspan.*?)<\/a>/gs, "<tspan>$1</tspan>")
       .replace(/<(\/?)a(?: [^>]*)?>/g, "<$1g>");
-    return { svg: plain, linksDropped: seen.link || refusals.length > 0 || plain !== svg };
+    // some kinds draw a link to a relative address without a word: its address is in a label they
+    // parsed and not in what they print
+    const printed = plain.replace(/<[^>]*>/g, "");
+    const lost = seen.texts
+      .flatMap((text) => [
+        ...text.matchAll(/<a\s[^<>]*?href\s*=\s*["']?([^\s"'<>&]+)|(\]\([^\s"'<>&)]+)/g),
+      ])
+      .some(([, tag, markdown]) => !printed.includes(tag ?? markdown ?? ""));
+    return { svg: plain, linksDropped: seen.link || lost || refusals.length > 0 || plain !== svg };
   } catch (error) {
     // the message quotes the source, so it stays here
     const { code, limit, line } = error as Partial<MermaidError>;
@@ -280,12 +311,10 @@ export async function drawMermaid(
   const answer: unknown = await withDrawingPage(
     browser,
     limits.timeMs,
-    (page) =>
-      page.evaluate(drawInPage, {
-        source,
-        config: mermaidConfig(limits, theme),
-        locks: locksOf(LOCKED_SETTINGS),
-      }),
+    async (page) => {
+      await page.evaluate(prepareInPage, locksOf(LOCKED_SETTINGS));
+      return page.evaluate(drawInPage, { source, config: mermaidConfig(limits, theme) });
+    },
     signal,
   );
   const svg = svgOf(answer, limits);

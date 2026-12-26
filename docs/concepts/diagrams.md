@@ -47,8 +47,6 @@ A diagram takes the report's design, and its source has limits:
   backticks inside its quotes: ``A["`[Orders](https://example.com)`"]``. Anywhere else the link prints
   as written, address included and without a warning. An `<a>` tag can print as written too, such as in
   the id of a commit. Look at the PDF where an address must not show.
-- A link to a relative address leads nowhere from a PDF. In a few kinds, such as `gantt`,
-  `quadrantChart`, `xychart` and `wardley`, it is left out without the warning.
 - A flowchart can hold a whole diagram of another kind, with `mermaid name["Title"] { … }`. The same
   rules and limits hold inside it.
 - An animated line of a flowchart prints as a still one.
