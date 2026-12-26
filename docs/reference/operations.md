@@ -292,6 +292,22 @@ blocks. An operator who raises the pages may need to raise the text bytes too. T
 added up: a report near several of them at once may take more than the slot, and has not been
 measured. A container has not confirmed these numbers.
 
+For text outside text blocks, tables of 1 to 10 columns were printed on another laptop, with nothing
+else in the report. The table gives the peak of all Chromium processes, at about 180 MiB before,
+in resident memory, which counts what the processes share more than once:
+
+| Text | 1 column, 1 row | 5 columns, 4,000 rows | 10 columns, 2,000 rows |
+| --- | --- | --- | --- |
+| 1 MiB | about 400 MiB | about 750 MiB | about 950 MiB |
+| 2 MiB | about 570 MiB | about 1,010 MiB | about 1,470 MiB |
+| 4 MiB | about 820 MiB | about 1,600 MiB | about 2,790 MiB |
+| 8 MiB | about 1,360 MiB | not measured | about 2,950 MiB |
+
+The narrower the columns, the more lines the same text takes, and the more memory. Each of these
+failed on the page limit, but only after the layout. Filled with one table of one column, 100 pages
+held at most 0.47 MiB of text in the default design. With a body size of 5 pt
+they held 1.8 to 1.9 MiB, in Latin, Cyrillic and Chinese alike. The default of 2 MiB is above both.
+
 For the chart values, the [capacity measurement](#capacity) renders a report of one heatmap at the
 limit of one chart, 10,000 cells. It took 2.3 seconds in all on 1 CPU and 1.7 seconds on 2 CPUs,
 the print in Chromium included. Meanwhile the server answered `/healthz` after up to 1.8 seconds on 1

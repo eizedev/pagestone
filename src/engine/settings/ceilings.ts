@@ -85,6 +85,10 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     8 * MIB,
     "7.5 MiB of prose took 1364 MiB, and 15 MiB killed Chromium",
   ),
+  "limits.budget.totalOtherTextBytes": bound(
+    8 * MIB,
+    "the most measured: a table of one column took 1.8 GiB on a laptop, and more columns take more",
+  ),
   "limits.budget.pages": measured(
     2_400,
     "2,406 pages of short lines took 1634 MiB; cells, elements and bytes bound the memory more than pages",

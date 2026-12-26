@@ -71,6 +71,13 @@ Before you update a server that others use:
   - The new page [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example
     `wide-tables` show each step.
 
+- The text outside text blocks counts towards a limit of its own, over the whole report: tables,
+  pivots, line items, key-value pairs, addresses, headings, key figures and covers. The default is
+  2 MiB, more than the default 100 pages hold in type of 5 pt. If you raised `limits.budget.pages`, a report with
+  more such text now fails with `report-too-large`: raise the new
+  [`limits.budget.totalOtherTextBytes`](https://pagestone.dev/concepts/limits/#the-print-budget) too,
+  up to 8 MiB.
+
 ### Fixed
 
 - An answer that a caller stops taking no longer holds its memory and its place on the server. After

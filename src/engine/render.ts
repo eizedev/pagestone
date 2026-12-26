@@ -143,14 +143,13 @@ function warningsOf(request: RenderRequest, options: CheckOptions) {
 
 /**
  * The limit of `error` when a table in parts can go over it and the same table as a whole may not:
- * the parts repeat cells and rows. Undefined for any other error, which printing again cannot help.
+ * the parts repeat cells, with their text, and rows. Undefined for any other error, which printing again cannot help.
  */
 function partsLimit(error: unknown): string | undefined {
   if (error instanceof ReportTooLargeError) {
     const { setting } = error;
-    return setting === "printedCells" || setting === "pages"
-      ? `limits.budget.${setting}`
-      : undefined;
+    const repeated = ["printedCells", "totalOtherTextBytes", "pages"].includes(setting);
+    return repeated ? `limits.budget.${setting}` : undefined;
   }
   if (error instanceof BlockError) {
     const setting = error.met?.setting;

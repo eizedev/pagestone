@@ -36,6 +36,15 @@ export interface PrintBudget {
    */
   readonly totalTextBytes: number;
   /**
+   * The most UTF-8 bytes of text all other blocks print together, their markup left out
+   * (blocks/render.ts): a cell counts once as a printed cell, however long its text is. On a laptop,
+   * 100 pages held at most 0.5 MiB of such text in the default design and 1.9 MiB in 5 pt type, in
+   * Latin, Cyrillic and Chinese alike, so at the default pages 2 MiB refuse no report in type of
+   * 5 pt or more. 2 MiB took Chromium to about 0.6 GiB in one column and 1.4 GiB in ten
+   * (docs/reference/operations.md#limit-costs).
+   */
+  readonly totalOtherTextBytes: number;
+  /**
    * The most pages the report prints. Measured in the same container: the renderer grew by about
    * 4.3 MiB per page, so 100 pages take about 0.4 GiB. At 25,000 cells a table of five columns laid
    * out 132 pages, one of ten columns 120, so a narrow table meets the page limit first
@@ -105,6 +114,7 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
   printedCells: 20_000,
   totalTextElements: 20_000,
   totalTextBytes: 2 * 1024 * 1024,
+  totalOtherTextBytes: 2 * 1024 * 1024,
   pages: 100,
   images: 20,
   totalImagePixels: 50_000_000,
@@ -126,7 +136,8 @@ export type CountedSetting = Exclude<BudgetSetting, "pages">;
 const COUNTS: Record<BudgetSetting, string> = {
   printedCells: "printed cells",
   totalTextElements: "text elements",
-  totalTextBytes: "bytes of text",
+  totalTextBytes: "bytes of text in text blocks",
+  totalOtherTextBytes: "bytes of text outside text blocks",
   pages: "pages",
   images: "images",
   totalImagePixels: "image pixels",
@@ -185,7 +196,8 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
  * leave it out), and an image block its pixels and bytes, an SVG block its bytes before the check
  * and its drawing cost once the check has weighed it (blocks/image/image.ts). A diagram counts
  * its drawn SVG's bytes before the check too (diagram/diagram-block.ts), and a chart its values
- * before ECharts draws it (charts/echarts/renderer.ts).
+ * before ECharts draws it (charts/echarts/renderer.ts). The text of every other block counts in one
+ * place, once its HTML is made (blocks/render.ts).
  */
 export interface BudgetCounter {
   /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */
@@ -239,6 +251,7 @@ export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCount
     printedCells: 0,
     totalTextElements: 0,
     totalTextBytes: 0,
+    totalOtherTextBytes: 0,
     images: 0,
     totalImagePixels: 0,
     totalImageBytes: 0,

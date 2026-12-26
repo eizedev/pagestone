@@ -86,12 +86,16 @@ suite("a report that prints only without parts", () => {
   });
 });
 
+/** The bytes of the text table(8) prints as a whole; in 2 parts, the first column's once more. */
+const WHOLE_TEXT = 12_124;
+
 suite("the second attempt", () => {
   test("names the limit, and gives every other warning once", async () => {
     const pie: Block = { type: "chart", chart: "pie", data: "zero", category: "a", value: "b" };
     const request = reportOf([pie, table(8)], 8);
     const limits: [Partial<RenderOptions>, string][] = [
       [{ budget: { printedCells: 101 * 9 } }, "limits.budget.printedCells"],
+      [{ budget: { totalOtherTextBytes: WHOLE_TEXT } }, "limits.budget.totalOtherTextBytes"],
       [{ budget: { pages: 5 } }, "limits.budget.pages"],
       [{ blockLimits: { outputBytes: 37_500 } }, "limits.block.outputBytes"],
     ];
@@ -187,7 +191,9 @@ suite("the HTML of the blocks together", () => {
       ),
       data: [{ name: "d", format: "json", content: JSON.stringify([row]) }],
     };
-    const codes = new Set((await checkRender(request, {})).map(({ code }) => code));
+    // the text's own limit, which the report is over too, is set out of the way
+    const budget = { totalOtherTextBytes: 100_000_000 };
+    const codes = new Set((await checkRender(request, { budget })).map(({ code }) => code));
     assert.deepEqual([...codes], ["table-too-wide"]);
   });
 });

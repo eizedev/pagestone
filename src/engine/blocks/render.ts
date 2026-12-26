@@ -98,6 +98,45 @@ const COUNTS: Record<Block["type"], CountedSetting | "logo" | undefined> = {
 };
 
 /**
+ * Whether the text in a block's HTML counts as `totalOtherTextBytes`. Not that of a text block,
+ * which counts its own, of a drawing, which has limits of its own, or of a columns block, whose
+ * inner blocks count theirs. Every type is named, as above.
+ */
+const COUNTS_TEXT: Record<Block["type"], boolean> = {
+  heading: true,
+  text: false,
+  kpi: true,
+  table: true,
+  pivot: true,
+  image: false,
+  svg: false,
+  address: true,
+  keyvalue: true,
+  lineitems: true,
+  diagram: false,
+  chart: false,
+  columns: false,
+  pagebreak: false,
+  cover: true,
+};
+
+/** The UTF-8 bytes of the text in `html`, which this engine made: all that stands outside its tags. */
+function textBytes(html: string): number {
+  let bytes = 0;
+  for (let at = 0; at < html.length;) {
+    const tag = html.indexOf("<", at);
+    const end = tag === -1 ? html.length : tag;
+    if (end > at) bytes += Buffer.byteLength(html.slice(at, end));
+    if (tag === -1) break;
+    // every value in an attribute is escaped, so the next ">" ends the tag
+    const close = html.indexOf(">", tag);
+    if (close === -1) break;
+    at = close + 1;
+  }
+  return bytes;
+}
+
+/**
  * Does the work of the block at `place`, a JSON Pointer to it from where `work` is called. A
  * BlockError's or a TextLimitError's path points into its block, a ReportTooLargeError's or a
  * ChartError's is the block's own; each leaves with the block's place in front, so a caller can name the field. The
@@ -241,7 +280,11 @@ function renderOne(block: Block | ContentBlock, context: BlockContext): Html {
   // an own property only: a type such as `constructor` is no renderer
   if (!Object.hasOwn(RENDERERS, block.type)) throw new TypeError("Not a block of a known type.");
   const render = RENDERERS[block.type] as (block: Block, context: BlockContext) => Html;
-  return checkedOutput(render(block, context), context);
+  const html = checkedOutput(render(block, context), context);
+  if (context.budget !== undefined && COUNTS_TEXT[block.type]) {
+    context.budget.count("totalOtherTextBytes", textBytes(html.text));
+  }
+  return html;
 }
 
 /** `html`, unless it is over the byte limit of one block. */
