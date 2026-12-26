@@ -5,6 +5,53 @@ description: What Pagestone guarantees about untrusted input, the print browser,
 
 # Security baseline
 
+Five answers for whoever decides whether Pagestone may run. They describe the server as it comes;
+[what changes these answers](#what-changes) follows.
+
+- **Your data:** the server keeps neither the data it gets nor the PDF it
+  [returns right away](#the-server). For a report to be
+  [fetched later](reference/rest-api.md#jobs), it saves the data until the printing starts and the
+  PDF for an hour, then deletes them. The log holds
+  [no content of a request](reference/operations.md#privacy), but the caller's address and, with
+  sign-in, the name of the token or the account.
+- **Connections:** there is no telemetry and no update check. The server contacts only what the
+  operator configures or switches on, such as a sign-in provider
+  ([every connection](network-requests.md)).
+- **Access:** only programs on the same computer reach the server, and
+  [sign-in](reference/tokens.md) is off. With sign-in, only callers whose token allows it can print.
+- **Untrusted content:** nothing a caller sends [runs as code or reads a file](#untrusted-input). The
+  page made from it is printed [without scripts, cut off from the network and inside the browser's
+  sandbox](#the-print-browser), a closed-off area meant to keep it away from the rest of the computer.
+- **Weaknesses:** report one [in private](https://github.com/eizedev/pagestone/blob/main/SECURITY.md#reporting-a-vulnerability).
+  The fix comes in a new release or a rebuilt image. An
+  [advisory](https://github.com/eizedev/pagestone/security/advisories) and the changelog then name a
+  weakness of Pagestone itself. Only the
+  [latest release](https://github.com/eizedev/pagestone/blob/main/SECURITY.md#supported-versions) gets
+  fixes.
+
+### What changes these answers { #what-changes }
+
+- **Docker:** other containers on the same computer
+  [may reach the server too](getting-started/container.md#the-server-in-the-image), and with a Docker
+  older than 28 the local network.
+- **A proxy in front, or a setting that opens the server:** whoever reaches it can print. Turn
+  [sign-in](reference/tokens.md) on first.
+- **No sign-in, and reports fetched later:** whoever reads the log can
+  [fetch these PDFs](reference/operations.md#privacy) until they are deleted. Protect it like the PDFs.
+- **A crash:** what waited to be printed or fetched stays on the disk until the
+  [server starts again](reference/rest-api.md#jobs).
+- **An AI client that starts Pagestone itself:** its PDFs [stay in the output folder](reference/mcp.md#the-pdf)
+  until you delete them.
+- **An AI client on another computer:** it gets a [link to the PDF](reference/mcp.md#the-pdf) that opens for
+  whoever has it, for up to an hour, also with sign-in.
+- **An older host or NAS:** the operator can allow a
+  [weaker sandbox](concepts/printing.md#the-sandbox-level). Then print only content you trust.
+- **Webhooks**, messages when a report is ready, are off. Switched on, they go to
+  [addresses the callers name](reference/webhooks.md).
+- **The log level `debug`:** an error message may quote a request.
+
+## How to read this page { #how-to-read }
+
 This page lists what Pagestone guarantees, one promise per row. Each row names the code that
 enforces the promise and a test that fails when it breaks. It is for operators who must answer for
 what Pagestone can do, and for reviewers who check a release against it. A promise that loses its
@@ -64,6 +111,7 @@ the start of its title.
 | An OpenID Connect issuer is reached only over `https`, or plain `http` to loopback with `auth.allowInsecureIssuers`. | `src/server/auth/discovery.ts` | `test/server/auth/oidc.test.ts`: `refuses an issuer on plain http without auth.allowInsecureIssuers` |
 | Every route except the health probes refuses a foreign `Host` and any `Origin`, before sign-in and before the body is read. | `src/server/guard.ts`, `src/mcp/http.ts` | `test/server/guard.test.ts`: `a foreign Host is refused on every route`, `an Origin is refused` |
 | With sign-in, a job belongs to the token that created it; another token gets 404. A job and its PDF are gone after `jobs.ttlMs`. | `src/server/jobs/store.ts`, `src/server/jobs/jobs.ts` | `test/server/auth.test.ts`: `belong to the token that created them: another token gets 404 for each`; `test/server/jobs.test.ts`: `a job past its time to live answers 404 and its PDF is gone` |
+| A render that `/v1/render` answers leaves neither its request nor its PDF in the server's temporary folder, home folder or `jobs.dir`. | `src/server/render.ts`, `src/engine/pdf/chromium/pdf-stream.ts` | `test/server/nothing-kept.test.ts`: `a render answered at once leaves neither its request nor its PDF on the disk` |
 | The PDFs of jobs are readable by the server's user only. | `src/server/jobs/store.ts` | `test/server/jobs-store.test.ts`: `the PDFs are readable by the server's user only` |
 | Parallel renders, the wait list, the request bodies read at once and each caller's jobs are bounded; past a bound the answer is 429 at once. | `src/server/slots.ts`, `src/server/reading.ts`, `src/server/jobs/admission.ts` | `test/server/concurrency.test.ts`: `past limits.concurrency.waitList gets 429 at once`, `the render routes read as many bodies at once as the server renders and lets wait`; `test/server/jobs-limits.test.ts`; `test/server/mcp-limits.test.ts` |
 | The log holds no path, query, header value or body of a request. [What is never logged](reference/operations.md#privacy) names the exceptions, such as the caller's address. | `src/server/log.ts`, `src/server/requests.ts` | `test/server/request-log.test.ts`: `nothing a caller sent reaches the log` |
