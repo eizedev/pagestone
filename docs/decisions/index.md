@@ -30,10 +30,10 @@ records and writes this list from their front matter.
 | [0006](0006-install-browser.md) | Pagestone installs the print browser of an npm install with a command of its own | accepted | 2026-12-17 |
 | [0007](0007-browser-consent.md) | The print browser downloads only with consent, into a folder of its own | accepted | 2026-12-19 |
 | [0008](0008-sandbox-levels.md) | Chromium never prints without its sandbox, and a lowered sandbox is the operator's choice | accepted | 2026-12-19 |
-| [0009](0009-full-refuses-setuid-helper.md) | The sandbox level full refuses the `setuid` helper whatever its filter | accepted | 2026-12-19 |
+| [0009](0009-full-refuses-setuid-helper.md) | The sandbox level full refuses the setuid helper whatever its filter | accepted | 2026-12-19 |
 | [0010](0010-problem-code-names.md) | Each problem code names its subject first, and carries one exit code and one status | accepted | 2026-12-20 |
 | [0011](0011-renamed-service-links.md) | A renamed service links no Pagestone docs or support by default | accepted | 2026-12-20 |
 | [0012](0012-design-token-names.md) | Design token names follow one scheme of groups and variants | accepted | 2026-12-20 |
-| [0013](0013-elkjs-licence-exception.md) | The `elkjs` inside Mermaid's build is an exception to the permissive licence rule | accepted | 2026-12-20 |
+| [0013](0013-elkjs-licence-exception.md) | The elkjs inside Mermaid's build is an exception to the permissive licence rule | accepted | 2026-12-20 |
 
 <!-- End of the written table. -->
