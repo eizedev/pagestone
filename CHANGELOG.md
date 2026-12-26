@@ -16,16 +16,17 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
-- A table that is too wide for its page no longer breaks its numbers and dates. It prints in smaller
-  text, down to 7.5 pt. Where that is not enough, its columns print in several parts, one below the
-  other, each with the first column, and the table warns with the new code
-  [`table-split`](https://pagestone.dev/reference/problems/#table-split) instead of `table-too-wide`.
-  A pivot and line items print in smaller text too, but not in parts. A table that printed without a
-  warning keeps its text size. This also holds for your own templates that name their `page`. The
-  parts repeat the first column, which counts towards the print budget. A table that fits the budget
-  only as a whole does not split, but a block after a split table may reach a limit sooner. If you
-  look for `table-too-wide` in the warnings of a table, look for `table-split` too. The new page
-  [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example `wide-tables` show it
+- **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
+  its page no longer breaks its numbers and dates. It prints in smaller text, down to 7.5 pt. Where
+  that is not enough, its columns print in several parts, one below the other, each with the first
+  column, and the table warns with the new code
+  [`table-split`](https://pagestone.dev/reference/problems/#table-split) instead of
+  `table-too-wide`. A pivot and line items print in smaller text too, but not in parts. A table that
+  printed without a warning keeps its text size. This also holds for your own templates that name
+  their `page`. The parts repeat the first column and the rows, which count towards the print
+  budget, so a report close to its limits may reach one.
+  [Upgrading](https://pagestone.dev/upgrading/#next) says what to do. The new page [Wide and long
+  tables](https://pagestone.dev/concepts/tables/) and the example `wide-tables` show it
   ([#694](https://github.com/eizedev/pagestone/issues/694)).
 
 ## [0.1.1] - 2026-12-22

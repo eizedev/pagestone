@@ -13,6 +13,7 @@ import {
   type Block,
   type BlockContext,
   type RenderRequest,
+  type RenderWarning,
 } from "../../../src/engine/index.ts";
 import { DEFAULT_ROOM } from "../../../src/engine/blocks/room.ts";
 import { blockRoom, pageRoom } from "../../../src/engine/templates/page-room.ts";
@@ -196,9 +197,9 @@ suite("the print budget", () => {
     };
     const whole = [1, 7.5, "table-too-wide"];
     assert.deepEqual(codes({ printedCells: 4 * (13 + 2) - 1 }, source(12)), whole);
-    // 200 rows of 7.5 pt fill 4 pages, and in parts twice as many or more
-    assert.deepEqual(codes({ pages: 5 }, many), whole);
-    assert.equal(codes({ pages: 20 }, many).at(-1), "table-split");
+    // 200 rows in 2 parts fill at least 9 pages, and a split needs room for three times as many
+    assert.deepEqual(codes({ pages: 25 }, many), whole);
+    assert.equal(codes({ pages: 50 }, many).at(-1), "table-split");
     assert.throws(() => codes({ printedCells: 4 * 13 - 1 }, source(12)), ReportTooLargeError);
   });
 
@@ -215,7 +216,7 @@ suite("the print budget", () => {
 
 test("printed, a size a template sets on its cells gives way to the smaller text", async () => {
   const report = builtinTemplates().report ?? assert.fail();
-  const css = `${report.files["titles.css"] ?? ""}\ntd { font-size: 14pt; }`;
+  const css = `${report.files["titles.css"] ?? ""}\n.own td, body .ps-table table tr td { font-size: calc(var(--ps-font-size-body) * 1.5); }`;
   const own = { ...report, name: "own", files: { ...report.files, "titles.css": css } };
   const request: RenderRequest = {
     schemaVersion: 1,
@@ -227,6 +228,25 @@ test("printed, a size a template sets on its cells gives way to the smaller text
   const pdf = await renderPdf(request, { engine, catalogue: createCatalogue([own]) });
   const text = (await linesOf(pdf)).flat().join("\n");
   assert.equal(text.split(PRINTED).length - 1, 6);
+});
+
+test("printed, a table that fits the pages as a whole does not fail for its parts", async () => {
+  const codes: string[] = [];
+  for (let count = 50; count <= 200; count += 50) {
+    const names = Array<string>(count).fill("Bluewater");
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      locale: { tag: "en-GB" },
+      data: [{ name: "d", format: "json", content: source(8, names) }],
+      report: { schemaVersion: 1, sections: [{ blocks: [table(8)] }] },
+    };
+    // the table as a whole fills a page with 25 rows; in parts, it needs more pages than these
+    const budget = { pages: Math.ceil(count / 25) + 1 };
+    const onWarnings = (given: readonly RenderWarning[]) =>
+      codes.push(...given.map(({ code }) => code));
+    await renderPdf(request, { engine, budget, onWarnings });
+  }
+  assert.deepEqual(codes, Array(4).fill("table-too-wide"));
 });
 
 test("printed, no amount breaks with 1 to 24 months, on either page", async () => {

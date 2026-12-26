@@ -207,8 +207,9 @@ export interface BudgetCounter {
 /**
  * The room a page gives the rows of a table, in points: the height inside its margins, and the
  * least height of a row that prints a line of text in the body's size. A template sets it when its
- * CSS prints a row no lower than the design and the size of the table's text say (templates/page-room.ts). Rows never share the height of a page,
- * so their heights together fill at least that many pages, whatever else the report prints.
+ * CSS prints a row no lower than the design and the size of the table's text say
+ * (templates/page-room.ts). Rows never share the height of a page, so their heights together fill at
+ * least that many pages, whatever else the report prints.
  */
 export interface PageRoom {
   readonly height: number;

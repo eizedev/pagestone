@@ -14,8 +14,3 @@
 .ps-invoice .ps-lineitems-total td {
   font-size: var(--ps-font-size-h3);
 }
-
-/* in a table too wide for its page (blocks/table/fit.ts), the total was measured in its smaller text */
-.ps-invoice .ps-table-small .ps-lineitems-total td {
-  font-size: inherit;
-}

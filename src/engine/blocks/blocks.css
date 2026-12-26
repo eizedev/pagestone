@@ -140,11 +140,15 @@ h3.ps-heading {
   font-weight: var(--ps-font-weight-bold);
   border-bottom-color: var(--ps-color-line-strong);
 }
-/* the cells too, in a template that sets a size on them: the columns were measured in this one */
+/*
+ * the columns were measured in this size, so no rule of a template may give the cells another, such
+ * as the larger total of an invoice: a number would break, without a warning
+ */
 .ps-table-small table,
+.ps-table-small tr,
 .ps-table-small th,
 .ps-table-small td {
-  font-size: inherit;
+  font-size: inherit !important;
 }
 .ps-table tr,
 .ps-text tr {

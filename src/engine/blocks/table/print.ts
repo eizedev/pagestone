@@ -91,15 +91,26 @@ function cellsIn({ header, rowCount, end }: PrintedTable, { parts }: TableFit): 
 }
 
 /**
+ * How many times the rows of all parts must fit the pages left before a table prints in parts. The
+ * count of rows is a floor, one line each (budget.ts); names over four lines, with the headers and
+ * the gaps between the parts, print up to about three times as high.
+ */
+const SPARE_PAGES = 3;
+
+/**
  * Whether a table may print in the parts of a fit: the print budget holds the first column and the
- * rows of every part. A table that only fits it as a whole prints as a whole.
+ * rows of every part, with room to spare. Otherwise it prints as a whole, so a report that prints
+ * does not fail for its parts.
  */
 const holdsParts =
   (table: PrintedTable, { budget, room = DEFAULT_ROOM }: Pick<BlockContext, "budget" | "room">) =>
   (fit: TableFit): boolean =>
     budget === undefined ||
     (cellsIn(table, fit) <= budget.room("printedCells") &&
-      budget.hasRoomForRows(fit.parts.length * table.rowCount, room.textSize - fit.textSize));
+      budget.hasRoomForRows(
+        SPARE_PAGES * fit.parts.length * table.rowCount,
+        room.textSize - fit.textSize,
+      ));
 
 /**
  * The chunks of a table at the text size of `room`, one at least, so a table without rows still

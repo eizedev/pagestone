@@ -22,8 +22,8 @@ too narrow for their numbers and dates changes until they fit, in this order:
    [`table-split`](../reference/problems.md#table-split).
 
 A number still breaks where it is too long for the page beside the first column. It also breaks
-where the parts would take the report over its [print budget](limits.md#the-print-budget): such a
-table stays whole, in 7.5 pt. Both warn with
+where the parts could take the report over its [print budget](limits.md#the-print-budget): such a
+table stays whole, in 7.5 pt. With the default budget, a table of two parts has at most about 650 rows. Both warn with
 [`table-too-wide`](../reference/problems.md#table-too-wide).
 
 On an A4 page in the default design, a column of names and amounts such as `£1,450,000.50` print
@@ -41,7 +41,8 @@ The example [`wide-tables`](../getting-started/examples.md) shows both steps.
 - Put the column that names a row first: it stands in every part.
 - The repeated column and the rows of each part count towards the print budget, so they leave less of
   it for the blocks after the table.
-- The total row has its label in each part.
+- The total row has its label in each part. In a part whose columns are all added up, it takes the
+  place of the first column's sum, which stands in another part.
 - Only numbers and dates start these steps. A word that is too long for its column breaks, and the
   text keeps its size. A column with very long words, such as a checksum, gets narrower before a
   number would break.
@@ -69,8 +70,6 @@ chunk starts in the middle of a page, the heading shows there again, with at lea
 | 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
 
 Measured with five short columns on a laptop, with the limits below raised; your server's numbers
-differ. A report prints at most 20,000 cells and 100 pages by default, over all its blocks
-together. Its text blocks hold at most 20,000 text elements and 2 MiB of HTML. That is the report's
-print budget, and the [limits](limits.md) page says which blocks count and where its defaults come
-from. In the container measurement there, a table of five columns reaches the page limit before the
-cell limit.
+differ. The report's [print budget](limits.md#the-print-budget) limits the cells and the pages of all
+its blocks together. A table of five columns reaches the default limit of 100 pages before the one
+of 20,000 cells.
