@@ -61,17 +61,17 @@ not have. A block that names a data set the request does not have fails validati
 JSON data is an array of objects, one per row. Each key is a column, in the order the keys first
 appear. A row without a key has `null` in that column.
 
-Keys that are plain whole numbers, such as the years `2024` and `2025`, are the exception: they are
-read before the other keys of their row, the smallest first. A key with a sign, a leading zero or a
-decimal point keeps its place. To print the columns in another order, list them in the table's
-[`columns`](../reference/blocks.md#table).
-
 ```json
 [
   { "service": "Mail", "uptime": 99.95, "checked": "2026-12-01" },
   { "service": "Web", "uptime": 99.99, "checked": "2026-12-01" }
 ]
 ```
+
+Keys that are plain whole numbers, such as the years `2024` and `2025`, do not keep that order: they
+are read before the other keys of their row, the smallest first. A key with a sign, a leading zero or a
+decimal point keeps its place. To print the columns in another order, list them in the table's
+[`columns`](../reference/blocks.md#table).
 
 - A value is text, a number, `true`, `false` or `null`. A nested object or array is refused: send
   the values you want to show, flat.
