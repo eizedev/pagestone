@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { Worker } from "node:worker_threads";
 import { jsonReader, renderBlock, resolveLocale, type Block } from "../../../src/engine/index.ts";
+import { renderBlockInTurns } from "../../../src/engine/blocks/render.ts";
 import { fails } from "./helpers.ts";
 
 const LEVELS = ["b", "c", "e", "f", "g", "h", "i"];
@@ -151,4 +152,34 @@ suite("the byte limit", () => {
       fails(() => render(bytes - 1), "block-too-large");
     });
   }
+});
+
+test("a list counts as it is made, also where its format prints nothing of it", () => {
+  const { block, rows } = listed("y".repeat(100));
+  const view = (block as Block & { type: "pivot" }).view;
+  const values = [{ field: "t", agg: "listUnique", format: "bytes" }];
+  const data = jsonReader.read(JSON.stringify(rows));
+  const render = (outputBytes: number) =>
+    renderBlock({ ...block, view: { ...view, values } } as Block, {
+      locale: resolveLocale({ tag: "en-GB" }),
+      data: () => data,
+      limits: { outputBytes },
+    });
+  const bytes = Buffer.byteLength(render(1_000_000));
+  // 50 texts of 100 characters, in many subtotals: more than what the block prints
+  fails(() => render(bytes), "block-too-large");
+});
+
+test("a columns block in turns counts its own HTML too", async () => {
+  const block: Block = {
+    type: "columns",
+    columns: [1, 2].map(() => ({ blocks: [{ type: "heading", text: "x" }] })),
+  };
+  const render = (limits = {}) => {
+    const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined, limits };
+    return renderBlockInTurns(block, context, () => Promise.resolve());
+  };
+  const bytes = Buffer.byteLength(await render());
+  assert.equal(Buffer.byteLength(await render({ outputBytes: bytes })), bytes);
+  await assert.rejects(render({ outputBytes: bytes - 1 }), { code: "block-too-large" });
 });
