@@ -16,9 +16,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- The outermost grid line of a line or bar chart always has its number. It was missing when only
-  `valueAxis.min` or only `valueAxis.max` was set
-  ([#711](https://github.com/eizedev/pagestone/issues/711)).
+- A line or bar chart that sets `valueAxis.min` or `valueAxis.max` numbers its outermost grid line
+  also where the axis holds 0. Beside horizontal bars with long numbers, the end you set keeps its
+  number ([#711](https://github.com/eizedev/pagestone/issues/711)).
 
 ## [0.1.1] - 2026-12-22
 
