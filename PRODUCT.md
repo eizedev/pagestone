@@ -121,10 +121,10 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
 - **Wide content (0.2.0):** landscape sections in a portrait report, wide tables that stay readable,
   the net amount of each tax rate on an invoice, and diagrams drawn with Mermaid 13.
 - **Next, your own look:** a caller sends their own template, sandboxed, and the operator decides
-  per token who may. Operators add their own fonts. Common wishes, such as an SVG logo on the cover,
-  become options. Docs show how to build Pagestone into an existing flow.
-- **After that, data:** XLSX data, transforms (group, sum, percent), one report for many recipients,
-  uploads for large data sets, a table of contents with page numbers, QR codes and barcodes.
+  per token who may. Operators add their own fonts. Docs show how to build
+  Pagestone into an existing flow.
+- **After that, data:** XLSX data, transforms (group, sum, percent), a table of contents with page
+  numbers.
 - **Later:** Kroki diagrams, e-invoices (ZUGFeRD, XRechnung), Excel output, connectors for queue,
   storage and delivery. An invoice before that is a designed PDF, not an e-invoice; a
   [recipe](docs/recipes/e-invoice.md) makes one from it with a script beside Pagestone.
