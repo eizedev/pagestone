@@ -78,8 +78,9 @@ a break mark at its foot, two zigzags across the start of the lowest grid line, 
 line is not zero.
 
 An end set with `min` or `max` has its label. A step label less than half a step from it gives
-way, so 49 stands below 60 rather than beside 50. Beside horizontal bars, so does one that would
-touch it. In a very narrow chart with very long numbers, the end can still lose its own.
+way, so 49 stands below 60 rather than beside 50. Beside horizontal bars, a step label that would
+touch it gives way too. In a very narrow chart with very long numbers, the end you set or the
+outermost step can still have no label.
 
 #### Axis titles
 

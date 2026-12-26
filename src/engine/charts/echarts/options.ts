@@ -211,7 +211,7 @@ export function niceStep(rough: number): number {
  * fraction digits on every label. It starts at zero, unless `fit`: then it spans the values, so a
  * line of values close together, such as availability between 99.7 and 100 %, shows how they change.
  * `labels`, where given, are the values that get a label (endLabels), in place of every step; where
- * they touch, the one beside the first or the last gives way.
+ * they touch, the one beside the first or the last gives way, and ECharts hides what still overlaps.
  */
 export function valueAxis(ctx: Context, fit: boolean, digits: number, labels?: number[]) {
   const { theme } = ctx;

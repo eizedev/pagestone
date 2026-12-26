@@ -18,7 +18,7 @@ All notable changes to Pagestone are listed here. The format follows
 
 - A line or bar chart that sets `valueAxis.min` or `valueAxis.max` numbers its outermost grid line
   also where the axis holds 0. Beside horizontal bars with long numbers, the end you set keeps its
-  number ([#711](https://github.com/eizedev/pagestone/issues/711)).
+  number, except in a very narrow chart ([#711](https://github.com/eizedev/pagestone/issues/711)).
 
 ## [0.1.1] - 2026-12-22
 
