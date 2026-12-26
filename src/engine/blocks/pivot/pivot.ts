@@ -168,5 +168,5 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
     const ways = ["Put a field on the rows instead of the columns", "show fewer values"];
     throw overBlock(message, "pivotValueColumns", limits.pivotValueColumns, ways, "/view");
   }
-  return printTable(printedGrid(grid, context.locale), limits, context);
+  return printTable(printedGrid(grid, context.locale, limits), limits, context);
 }

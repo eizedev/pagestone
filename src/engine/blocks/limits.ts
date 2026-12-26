@@ -4,6 +4,7 @@
 // block, set so that one block cannot print more than the budget allows by default. renderPdf
 // takes them in its options, filled from the operator's settings (settings/settings.ts).
 // DATA_LIMITS (data/limits.ts) bound what is read; these bound what is printed.
+import { escapeHtml } from "../html/html.ts";
 import { atLimit, type LimitMet } from "../settings/raise.ts";
 
 export interface BlockLimits {
@@ -97,6 +98,20 @@ export function checkOutput(bytes: number, limits: BlockLimits): void {
   if (bytes > limits.outputBytes) {
     const message = `Makes more than ${String(limits.outputBytes)} bytes of HTML.`;
     throw overBlock(message, "outputBytes", limits.outputBytes, ["Show less in the block"]);
+  }
+}
+
+/**
+ * Fails a block whose `texts` alone make more HTML than the byte limit. For a block that can print
+ * one text many times, before it measures them or makes a row: a table may name the same column
+ * 200 times, so a small data set could fill the memory before its first rows are counted. Headings
+ * need no such count: each stands once in a chunk, which printTable() counts.
+ */
+export function checkTexts(texts: Iterable<string>, limits: BlockLimits): void {
+  let bytes = 0;
+  for (const text of texts) {
+    bytes += Buffer.byteLength(escapeHtml(text));
+    checkOutput(bytes, limits);
   }
 }
 

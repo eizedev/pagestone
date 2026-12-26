@@ -31,7 +31,7 @@ const ESCAPES: Readonly<Record<string, string>> = {
 
 /**
  * Text with every character that means something in HTML written as a reference.
- * @internal exported for its tests
+ * @internal for counting its bytes (blocks/limits.ts) and for its tests; `markup` escapes by itself
  */
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (character) => ESCAPES[character] ?? character);
