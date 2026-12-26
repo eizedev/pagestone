@@ -23,8 +23,9 @@ needs no network and no Mermaid package.
 in a column, as the [blocks page](../reference/blocks.md#diagram) shows.
 
 The image's alternative text is the diagram's `accTitle`, written in the source as above. Without
-one, the image has an empty alternative text. A few kinds do not know `accTitle`, such as mind maps,
-block diagrams and `sankey-beta`, and most of them refuse the line.
+one, the image has an empty alternative text. Six kinds do not know `accTitle`: `mindmap`,
+`block-beta`, `sankey-beta`, `venn-beta` and `eventmodeling` refuse the line, and `ishikawa-beta`
+prints it.
 
 ## What a diagram can and cannot do
 
@@ -42,7 +43,8 @@ A diagram takes the report's design, and its source has limits:
 - An animated line of a flowchart prints as a still one.
 - Formulas (`$$`) and icon names such as `fa:fa-user` print as text: the fonts and icons they need
   are not part of Pagestone. The icons of an architecture diagram are.
-- An image or a style from an address fails the block. Nothing is fetched.
+- An image or a style from an address fails the block. A Markdown image in a label prints as written.
+  Nothing is fetched.
 - The same source gives the same image, except in a Gantt chart that uses today's date.
 - A Gantt chart's dates are wall clock: they are drawn in UTC, whatever the machine's time zone, so
   a chart over a change to summer time shows each hour as written. A Gantt chart draws no line at
@@ -107,7 +109,7 @@ operator's [settings](../reference/configuration.md#the-limits-of-a-render).
 | Limit | Setting | Default | Why |
 | --- | --- | --- | --- |
 | Source | `limits.diagram.sourceBytes` | 50 KiB | a flowchart with a few hundred nodes is well under it |
-| Edges | `limits.diagram.edges` | 500 | no diagram that fits a page needs more. The messages of a sequence diagram and the relationships of a class diagram count too |
+| Edges | `limits.diagram.edges` | 500 | no diagram that fits a page needs more. Every connection counts, such as a message of a sequence diagram, a transition of a state diagram or a link of a `sankey-beta` diagram |
 | SVG | `limits.diagram.outputBytes` | 2 MiB | the image goes into the document the print page loads |
 | Time | `limits.diagram.timeMs` | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
 

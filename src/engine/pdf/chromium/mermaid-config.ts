@@ -42,7 +42,7 @@ export const LOCKED_SETTINGS: readonly string[] = [
   ),
   ...C4_ELEMENTS.flatMap((part) => [`c4.${part}FontFamily`, `c4.${part}Font`]),
   ...["journey.taskFontFamily", "journey.taskFontSize", "journey.titleFontFamily"],
-  ...["journey.sectionColours", "journey.titleColor"],
+  ...["journey.sectionColours", "journey.titleColor", "journey.titleFontSize"],
   ...["timeline.taskFontFamily", "timeline.taskFontSize"],
   ...["usecase.actorFontFamily", "usecase.usecaseFontFamily"],
   ...["railroad.fontFamily", "railroad.fontSize"],

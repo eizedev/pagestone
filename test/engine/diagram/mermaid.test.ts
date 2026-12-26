@@ -210,9 +210,15 @@ suite("limits", () => {
     assert.equal(error.limit, 20);
   });
 
-  test("the limit counts the messages of a sequence diagram as edges", async () => {
-    const source = `sequenceDiagram\n${"  A->>B: x\n".repeat(21)}`;
-    await failsWith(draw(source, { limits: { edges: 20 } }), "diagram-too-many-edges");
+  test("the limit counts the connections of every kind", async () => {
+    const lines = Array.from({ length: 21 }, (_, n) => String(n));
+    for (const source of [
+      `sequenceDiagram\n${lines.map(() => "  A->>B: x").join("\n")}`,
+      `stateDiagram-v2\n${lines.map((n) => `  s${n} --> t${n}`).join("\n")}`,
+      `sankey-beta\n${lines.map((n) => `a,b${n},1`).join("\n")}`,
+    ]) {
+      await failsWith(draw(source, { limits: { edges: 20 } }), "diagram-too-many-edges");
+    }
   });
 
   test("an SVG over outputBytes fails the block", async () => {

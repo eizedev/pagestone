@@ -12,8 +12,8 @@ export interface DiagramLimits {
    */
   readonly sourceBytes: number;
   /**
-   * The most edges a diagram may have, as Mermaid counts them: the messages of a sequence diagram
-   * and the relationships of a class diagram too. No diagram that fits on a page needs more.
+   * The most edges a diagram may have, as Mermaid counts them: every connection in any kind, such
+   * as a message of a sequence diagram. No diagram that fits on a page needs more.
    */
   readonly edges: number;
   /**

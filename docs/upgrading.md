@@ -111,20 +111,23 @@ Every [diagram](concepts/diagrams.md) looks different, and a few that printed be
 
 Who is affected: reports with diagrams. A diagram fails now if it has
 
-- more than 500 messages in a sequence diagram or 500 relationships in a class diagram: they count
-  as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
+- more than 500 connections in a kind other than a flowchart, such as the messages of a sequence
+  diagram, the transitions of a state diagram or the relationships of a class diagram. They all
+  count as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
 - a Markdown link or an `<a>` tag in a label, as one with `click` did before
   ([`diagram-content`](reference/problems.md#diagram-content))
 - more than 100 groups inside each other (`diagram-content`).
 
+A mind map with `::icon` lines prints the names of the icons now.
+
 What to do:
 
 1. Print a report with each kind of diagram you use, and look at it before you update a server others
-   use. A diagram can take more or less room, so a page may break elsewhere. The icon of a mind map
-   (`::icon`) now prints its name: take that line out.
-2. Split a diagram with too many messages or relationships, or raise
+   use. A diagram can take more or less room, so a page may break elsewhere.
+2. Split a diagram with too many connections, or raise
    [`limits.diagram.edges`](concepts/diagrams.md#limits).
 3. Write an address in a label as plain text, without a link.
+4. Take the `::icon` lines out of a mind map.
 
 ## Releases
 

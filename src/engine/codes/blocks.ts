@@ -152,7 +152,7 @@ export const BLOCK_CODES = inArea(
       { see: "concepts/diagrams.md#limits" },
     ),
     "diagram-too-many-edges": overLimit(
-      "A diagram has more edges than its limit. The messages of a sequence diagram and the relationships of a class diagram count as edges.",
+      "A diagram has more edges than its limit. Every connection counts, such as a message of a sequence diagram or a transition of a state diagram.",
       ["Split the diagram in two"],
       "limits.diagram.edges",
       { see: "concepts/diagrams.md#limits" },

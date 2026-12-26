@@ -58,23 +58,30 @@ suite("the settings of a diagram's look", () => {
     );
   });
 
-  test("no diagram can replace a colour of the design or the body size", async () => {
+  test("no diagram can replace a colour of the design or a size that follows the body size", async () => {
     // drawn in Node.js, which is fast enough for every setting; only the text's widths differ
     Object.assign(globalThis, { mermaid: (await import("mermaid")).default });
     const theme = diagramTheme();
-    const config = mermaidConfig(DIAGRAM_LIMITS, theme);
-    const drawn = async (source: string) => {
+    const drawn = async (source: string, fontSize = theme.fontSize) => {
+      const config = mermaidConfig(DIAGRAM_LIMITS, { ...theme, fontSize });
       const answer = await drawInPage({ source, config, locked: LOCKED_SETTINGS });
       return "svg" in answer ? answer.svg : assert.fail(JSON.stringify(answer));
     };
-    const design = [theme.text, theme.line, theme.fill, `font-size="${theme.fontSize.toFixed(2)}"`];
-    const uses = (svg: string) => design.map((value) => svg.split(value).length - 1);
+    const sizes = (svg: string): string[] => svg.match(/font-size[=:]"?[\d.]+/g) ?? [];
     const looks = (await mermaidSettings()).filter((path) =>
       /\..*(colou?rs?|fills?|stroke|fontsize)$/i.test(path),
     );
     const replaced: string[] = [];
     for (const [kind, source] of Object.entries(KINDS)) {
-      const before = uses(await drawn(source));
+      const plain = await drawn(source);
+      // the sizes that follow the body size, such as a title of twice that size
+      const fixed = sizes(await drawn(source, 2 * theme.fontSize));
+      const design = new Set([
+        ...[theme.text, theme.line, theme.fill],
+        ...sizes(plain).filter((size) => !fixed.includes(size)),
+      ]);
+      const uses = (svg: string) => [...design].map((value) => svg.split(value).length - 1);
+      const before = uses(plain);
       for (const path of looks.filter((name) =>
         name.toLowerCase().startsWith(kind.toLowerCase()),
       )) {

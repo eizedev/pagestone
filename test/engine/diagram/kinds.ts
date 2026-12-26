@@ -45,5 +45,7 @@ export const KINDS: Record<string, string> = {
   railroad: 'railroad-beta\n  digit = sequence(terminal("0"), nonterminal("rest")) ;',
   swimlane: "swimlane-beta LR\n  subgraph Sales\n    a[Offer] --> b[Order]\n  end",
   zenuml: "zenuml\n  A.method()",
+  agentflow: "agentflow\n  A --> B",
+  yaml: "yaml\na: 1",
   json: 'json\n{"a": [1, 2]}',
 };

@@ -23,17 +23,18 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
-- **Breaking:** Diagrams are drawn with Mermaid 13 instead of 12 and look different: lines have smaller
-  arrowheads, their labels stand in a box, and boxes have no shadow. Colours, font and text size
-  still come from your design. Labels that were cut off or ran over their box now fit in more kinds
-  of diagram, and a large flowchart is drawn in about a quarter of the time. Refused now are
-  sequence and class diagrams of more than 500 messages or relationships, links in a label, and
-  more than 100 nested groups: [what to do](https://pagestone.dev/upgrading/#next)
-  ([#513](https://github.com/eizedev/pagestone/issues/513)).
+- **Breaking:** Diagrams are drawn with Mermaid 13 instead of 12 and look different
+  ([#513](https://github.com/eizedev/pagestone/issues/513)). Colours, font and text size still come
+  from your design, long labels fit in more kinds of diagram, and a large flowchart is drawn in
+  about a quarter of the time. A diagram is refused now if it has more than 500 connections of any
+  kind, such as the messages of a sequence diagram, a link in a label, or more than 100 nested
+  groups. Print one of each kind you use before you update a server:
+  [what to do](https://pagestone.dev/upgrading/#next).
 
 ### Fixed
 
-- An architecture diagram with a group is no longer refused with `diagram-content`
+- Architecture diagrams with a group, and `swimlane-beta`, `eventmodeling` and `zenuml` diagrams, are no
+  longer refused. JSON and YAML can be drawn as diagrams too
   ([#513](https://github.com/eizedev/pagestone/issues/513)).
 - A Markdown text with an indented code block that starts like a table is no longer refused with
   `text-table-too-large` because of the lines below it
