@@ -107,14 +107,14 @@ export async function drawInPage(input: {
   const { mermaid } = globalThis as unknown as { mermaid: typeof import("mermaid").default };
   const design: ExtensionPlugin = {
     kind: "extension",
-    id: "pagestone",
+    id: "design",
     // a diagram's locked settings move to a key of our own that no diagram may set, so Mermaid
     // drops them: its own list of such keys does not reach into sections
     config: {
-      id: "pagestone",
-      keys: { pagestone: "open" },
-      secure: ["pagestone"],
-      aliases: input.locked.map((from) => ({ from, to: "pagestone.locked" })),
+      id: "design",
+      keys: { design: "open" },
+      secure: ["design"],
+      aliases: input.locked.map((from) => ({ from, to: "design.locked" })),
     },
     // a gantt chart's line at today's date draws the same chart differently each day; it stays
     // only where the diagram asks for it, with the style of a `todayMarker` statement

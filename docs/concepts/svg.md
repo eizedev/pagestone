@@ -80,9 +80,9 @@ The print page is the other layer: it runs without JavaScript and loads nothing 
 
 | Bound | Value | Why |
 | --- | --- | --- |
-| Nesting | 64 levels | the time to parse grows with the square of the nesting. Mermaid nests about 10 deep |
-| Elements | 50,000 | a flowchart of 500 edges has about 7,000; the largest chart about 19,000 |
-| Attributes of one element | 64 | the time to parse grows with their square. Mermaid writes under 30 |
+| Nesting | 64 levels | the time to parse grows with the square of the nesting. Mermaid nests about 6 deep |
+| Elements | 50,000 | a flowchart of 500 edges has about 3,000; the largest chart about 19,000 |
+| Attributes of one element | 64 | the time to parse grows with their square. Mermaid writes under 20 |
 | Attributes in all | 100,000 | their costs add up |
 | Width or height of the image | 50,000 CSS pixels | far beyond any page; a template scales a drawing down to fit |
 | Area of the image | 100 million square CSS pixels | as above |
@@ -132,7 +132,7 @@ dashes as the length of the stroke over the period of its dash array, and one mo
 subpath, where the dashes start again. A million dashes cost what one drawing may. Chromium also
 reads the whole dash array for each stroke it dashes: 5,000 strokes took 3.3 seconds more with a
 list of 100,000 entries than with one of 64. So the entries count as the numbers of an element do.
-Mermaid writes a long list for a dotted edge, one entry for each 2 units of its length. The dash
+The dash
 array may come from the element, a group it is in, a `use` that draws it, or a `<style>` rule;
 the densest and the longest count. A dash array on a `use` counts for every element of the drawing, so a dashed
 `use` in a drawing with text is refused: give the dash array to the elements it draws instead. The length comes from the shape's attributes, and a curve counts its control
@@ -167,7 +167,7 @@ One drawing may cost at most 50,000, and the drawings of all SVG blocks of a rep
 elements, or of 5,000 small filtered ones, took Chromium about 0.2 GB to print on a laptop, which
 is where the weights come from. In a container, 8 drawings of about 49,000 each took about 1.5 GiB
 in all, which sets the [ceiling](../reference/configuration.md#ceilings) of `drawingCost`. A
-flowchart of 500 edges costs about 26,000, most other diagrams under 2,000. The bytes of all SVG blocks and of every drawn diagram count against `totalSvgBytes`,
+flowchart of 500 edges costs about 3,000, most other diagrams under 200. The bytes of all SVG blocks and of every drawn diagram count against `totalSvgBytes`,
 since the check's time grows with them. A diagram's or a chart's cost is checked against the limit
 of one drawing, but not added to `drawingCost`: the budget's `diagrams` setting and a chart's [own
 limits](charts.md#limits) bound them.

@@ -18,14 +18,22 @@ All notable changes to Pagestone are listed here. The format follows
   prints "VAT 7% on €740.00". A label without it prints as before
   ([#734](https://github.com/eizedev/pagestone/issues/734)).
 
+### Changed
+
+- Diagrams are drawn with Mermaid 13 instead of 12 and look different: lines have smaller
+  arrowheads, their labels stand in a box, and boxes have no shadow. Colours, font and text size
+  still come from your design. Labels that were cut off or ran over their box now fit in more kinds
+  of diagram, and a large flowchart is drawn in about a quarter of the time. A few diagrams that
+  printed before are refused now: [what to check](https://pagestone.dev/upgrading/#new-diagram-look)
+  ([#513](https://github.com/eizedev/pagestone/issues/513)).
+
 ### Fixed
 
+- An architecture diagram with a group is no longer refused with `diagram-content`
+  ([#513](https://github.com/eizedev/pagestone/issues/513)).
 - A Markdown text with an indented code block that starts like a table is no longer refused with
   `text-table-too-large` because of the lines below it
   ([#718](https://github.com/eizedev/pagestone/issues/718)).
-
-### Fixed
-
 - A line or bar chart that sets `valueAxis.min` or `valueAxis.max` numbers its outermost grid line
   also where the axis holds 0. Beside horizontal bars with long numbers, the end you set keeps its
   number, except in a very narrow chart ([#711](https://github.com/eizedev/pagestone/issues/711)).

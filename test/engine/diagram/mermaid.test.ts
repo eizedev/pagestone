@@ -10,6 +10,7 @@ import {
   type DiagramErrorCode,
   type MermaidRenderer,
 } from "../../../src/engine/index.ts";
+import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
 import { launchInto, trappedBrowser } from "../pdf/trap.ts";
 import { drawing, mermaid, PATH, svgOf } from "./drawing.ts";
 
@@ -128,35 +129,6 @@ suite("hostile diagram text", () => {
     }
   });
 
-  const loosen = {
-    securityLevel: "loose",
-    htmlLabels: true,
-    flowchart: { htmlLabels: true },
-    themeCSS: ".node rect { stroke-dasharray: 7 13 }",
-    theme: "forest",
-    themeVariables: { fontFamily: "Probe Sans", primaryColor: "#ff0000" },
-    fontFamily: "Probe Sans",
-    fontSize: 31,
-    linkSchemes: ["javascript"],
-    imageLabels: true,
-    output: { cssVariables: true },
-    maxEdges: 1e9,
-    limits: { maxDepth: 1e9 },
-    secure: [],
-    // what the drawing page moves the locked settings to
-    pagestone: { locked: "x" },
-  };
-  const label = 'A["<i>x</i>"] --> B';
-  const directives: Record<string, string> = {
-    "an init directive": `%%{init: ${JSON.stringify(loosen)}}%%\nflowchart TD\n  ${label}`,
-    "front matter": `---\nconfig: ${JSON.stringify(loosen)}\n---\nflowchart TD\n  ${label}`,
-  };
-  for (const [name, source] of Object.entries(directives)) {
-    test(`${name} cannot loosen security, bring HTML labels or change the design`, async () => {
-      assert.equal(await draw(source), await draw(`flowchart TD\n  ${label}`));
-    });
-  }
-
   test("an external image or style in the diagram fails the block and reaches nothing", async () => {
     const outside = `${diagrams.trap.origin}/x.png`;
     for (const source of [
@@ -170,6 +142,39 @@ suite("hostile diagram text", () => {
       }
     }
   });
+});
+
+/** Settings that would loosen the drawing or change the design, none of which a diagram may set. */
+const LOOSEN = {
+  securityLevel: "loose",
+  htmlLabels: true,
+  flowchart: { htmlLabels: true },
+  themeCSS: ".node rect { stroke-dasharray: 7 13 }",
+  theme: "forest",
+  themeVariables: { fontFamily: "Probe Sans", primaryColor: "red" },
+  fontFamily: "Probe Sans",
+  fontSize: 2 * diagramTheme().fontSize,
+  linkSchemes: ["javascript"],
+  imageLabels: true,
+  output: { cssVariables: true },
+  maxEdges: 1e9,
+  limits: { maxDepth: 1e9 },
+  secure: [],
+  // what the drawing page moves the locked settings to
+  design: { locked: "x" },
+};
+
+suite("the settings in a diagram", () => {
+  const label = 'A["<i>x</i>"] --> B';
+  const directives: Record<string, string> = {
+    "an init directive": `%%{init: ${JSON.stringify(LOOSEN)}}%%\nflowchart TD\n  ${label}`,
+    "front matter": `---\nconfig: ${JSON.stringify(LOOSEN)}\n---\nflowchart TD\n  ${label}`,
+  };
+  for (const [name, source] of Object.entries(directives)) {
+    test(`${name} cannot loosen security, bring HTML labels or change the design`, async () => {
+      assert.equal(await draw(source), await draw(`flowchart TD\n  ${label}`));
+    });
+  }
 });
 
 suite("limits", () => {

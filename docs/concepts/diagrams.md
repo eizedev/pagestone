@@ -29,17 +29,18 @@ one, the image has an empty alternative text.
 
 A diagram takes the report's design, and its source has limits:
 
-- Labels are text. HTML in a label, such as `<b>`, is printed as written or dropped; a script never
-  runs.
-- A `%%{init: ...}%%` directive or front matter cannot change the security level, HTML labels, the
-  theme, its colours, the font of any part, the body font size, CSS or the limits. Pagestone drops
-  those settings. Others, such as the direction of a flowchart's curves or the size of a quadrant
-  chart's labels, still apply.
-- `click` and links fail the block: an image in a PDF has no links.
-- An image or a style from an address fails the block. Nothing is fetched. So does a backslash in
-  a style, which could spell an address.
-- The same source gives the same image. Ids are counted, and where Mermaid draws at random, such as
-  the ids of a git diagram's commits, it draws from a fixed seed. A Gantt chart's dates are wall
+- Labels are text. Markdown in backticks and the simple tags `<b>`, `<i>` and `<br>` format a label.
+  Any other HTML, such as `<img>` or `<script>`, is printed as written, and a script never runs.
+- A `%%{init: ...}%%` directive or front matter cannot change the security level, the theme, its
+  colours, the font of any part, the body font size, the layout engine or the limits. Those settings
+  are dropped. Others, such as the curve of a flowchart's lines or the size of a quadrant chart's
+  labels, still apply.
+- A link fails the block, from `click` or in a label: an image in a PDF has no links.
+- An animated line of a flowchart prints as a still one.
+- Formulas (`$$`) and icon names such as `fa:fa-user` print as text: the fonts and icons they need
+  are not part of Pagestone. The icons of an architecture diagram are.
+- An image or a style from an address fails the block. Nothing is fetched.
+- The same source gives the same image. A Gantt chart's dates are wall
   clock: they are drawn in UTC, whatever the machine's time zone, so a chart over a change to summer
   time shows each hour as written. A Gantt chart draws no line at today's date unless it asks for
   one with `todayMarker`, which then changes from day to day. A task whose start or end Mermaid
@@ -61,9 +62,8 @@ as the page's are, so it matches the tables and charts beside it:
 
 Mermaid draws every part of a diagram in the body font, except a few marks it fixes itself, such as
 the step numbers of a sequence diagram (`autonumber`). A `style` or `classDef` statement in the
-diagram can still give a node another font, as it can give it another colour. The actors, messages
-and notes of a sequence diagram take the body size too. Some kinds of diagram keep Mermaid's own
-sizes for parts of their text, such as the title of a quadrant chart. Parts the table does not name,
+diagram can still give a node another font, as it can give it another colour. Some kinds of diagram
+keep Mermaid's own sizes for their text, such as Gantt, quadrant and C4 diagrams. Parts the table does not name,
 such as the notes of a sequence diagram, keep Mermaid's own colours.
 
 A diagram refuses the same values as a chart: a colour with alpha, a list of font names over 200
@@ -93,7 +93,7 @@ reaches the report.
 | The [SVG check](svg.md) takes the SVG in Node.js, after bounding its nesting and size. It takes the image's size only from its `viewBox`, and refuses comments and declarations, scripts, HTML, links, animation, event handlers, addresses other than `#` and escapes in CSS. It also refuses a drawing that would cost Chromium too much to print | markup that Mermaid let through, or a page that was taken over |
 | The SVG goes into the report as an `<img>` with a `data:` address, never inline | scripts and styles of the SVG reaching the report |
 
-Mermaid runs with its strictest security level and without HTML labels. Each layer catches something
+Mermaid runs with its strictest security level. Each layer catches something
 the others miss. The tests in `test/engine/pdf/` and `test/engine/diagram/` attack each of them.
 
 ## Limits
@@ -104,9 +104,12 @@ operator's [settings](../reference/configuration.md#the-limits-of-a-render).
 | Limit | Setting | Default | Why |
 | --- | --- | --- | --- |
 | Source | `limits.diagram.sourceBytes` | 50 KiB | a flowchart with a few hundred nodes is well under it |
-| Edges | `limits.diagram.edges` | 500 | layout time grows faster than the number of edges, and no diagram that fits a page needs more; Mermaid's own default |
+| Edges | `limits.diagram.edges` | 500 | no diagram that fits a page needs more. The messages of a sequence diagram and the relationships of a class diagram count too |
 | SVG | `limits.diagram.outputBytes` | 2 MiB | the image goes into the document the print page loads |
 | Time | `limits.diagram.timeMs` | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
+
+Mermaid has limits of its own, which no setting raises, such as 10,000 nodes and 100 levels of
+nesting. Past one, the block fails with `diagram-content`.
 
 A report draws at most 20 diagrams, counted before the first is drawn: that is part of its
 [print budget](limits.md), the setting `limits.budget.diagrams`. The bytes of each drawn SVG count

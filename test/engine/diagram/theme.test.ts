@@ -67,8 +67,9 @@ suite("the look of a diagram", () => {
       [themeVariables.primaryColor, themeVariables.secondaryColor, themeVariables.tertiaryColor],
       [hex(0xcc, 0xff, 0xcc), hex(0xcc, 0xff, 0xcc), tokens.color.surface.page],
     );
-    // 14.666666666666666: Mermaid ignores a length with more than six decimals
-    assert.equal(themeVariables.fontSize, "14.6667px");
+    // Mermaid ignores a length with more than six decimals
+    const size = cssPixels({ value: 11, unit: "pt" }).toFixed(4);
+    assert.equal(themeVariables.fontSize, `${size}px`);
   });
 
   test("a value a diagram cannot use is refused at its token", () => {

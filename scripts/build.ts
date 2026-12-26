@@ -39,7 +39,7 @@ export function releaseTsc(
  * The files of dependencies the package carries itself, from node_modules/ into the package, with
  * their licences. Mermaid's browser build and ECharts' ESM build are each one self-contained file,
  * and the engine reads only that (pdf/chromium/mermaid-page.ts, charts/echarts/library.ts); the
- * whole dependencies would add about 200 MiB and 114 packages (Mermaid, #101) and 66 MiB (ECharts,
+ * whole dependencies would add about 27 MiB and 38 packages (Mermaid) and 66 MiB (ECharts,
  * #226) to every installation. Both stay devDependencies, so updates and advisories still reach
  * the repository. The growth guard counts these files apart from the package's own.
  */

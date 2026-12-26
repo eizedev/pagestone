@@ -13,6 +13,9 @@ interface Settings {
   readonly [key: string]: Settings | string | number;
 }
 
+/** A size no part of a diagram has by itself. */
+const PROBE_SIZE = 31;
+
 /** The path of every setting in `settings`, such as `sequence.actorFontFamily`. */
 function paths(settings: Settings, section = ""): string[] {
   return Object.entries(settings).flatMap(([key, value]) =>
@@ -58,9 +61,9 @@ suite("a drawn diagram", () => {
       const [section = "", key = ""] = path.split(".");
       init[section] ??= {};
       init[section][key] = key.endsWith("Size")
-        ? 31
+        ? PROBE_SIZE
         : key.endsWith("Font")
-          ? { fontFamily: "Probe Sans", fontSize: 31 }
+          ? { fontFamily: "Probe Sans", fontSize: PROBE_SIZE }
           : "Probe Sans";
     }
     const settings = JSON.stringify(init);
@@ -75,8 +78,11 @@ suite("a drawn diagram", () => {
   });
 
   test("takes another size for the labels Mermaid sizes itself", async () => {
-    const init = JSON.stringify({ quadrantChart: { pointLabelFontSize: 31 } });
-    assert.match(await svgOf(`%%{init: ${init}}%%\n${KINDS.quadrant ?? ""}`), /font-size="31"/);
+    const init = JSON.stringify({ quadrantChart: { pointLabelFontSize: PROBE_SIZE } });
+    assert.match(
+      await svgOf(`%%{init: ${init}}%%\n${KINDS.quadrant ?? ""}`),
+      new RegExp(`font-size="${String(PROBE_SIZE)}"`),
+    );
   });
 
   test("takes every font name the design tokens take", async () => {

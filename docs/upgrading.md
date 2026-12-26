@@ -105,4 +105,19 @@ the container and run the line again.
 
 ## Releases
 
-No release has a breaking change yet.
+No release has a breaking change yet. Some change what a report looks like:
+
+### Diagrams drawn with Mermaid 13 { #new-diagram-look }
+
+The release after 0.1.1 draws [diagrams](concepts/diagrams.md) with Mermaid 13 instead of 12. If your
+reports have diagrams, print one of each kind and look at it before you update a server others use:
+
+- **The look:** shapes, lines and labels are drawn anew, and a diagram can take more or less room, so
+  a page may break elsewhere.
+- **More than 500 messages or relationships:** the messages of a sequence diagram and the
+  relationships of a class diagram now count as edges. A diagram over the limit fails with
+  [`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges). Split it, or raise
+  [`limits.diagram.edges`](concepts/diagrams.md#limits).
+- **Links in a label:** a Markdown link or an `<a>` tag in a label fails the block with
+  [`diagram-content`](reference/problems.md#diagram-content), as `click` did before. Write the
+  address as text.

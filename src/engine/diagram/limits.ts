@@ -8,13 +8,12 @@
 export interface DiagramLimits {
   /**
    * The most UTF-8 bytes of diagram source a block may hold. A flowchart with a few hundred nodes
-   * is well under it. Mermaid's own limit counts characters and, when it is hit, quietly draws a
-   * note instead of the diagram; this one is checked first and fails the block.
+   * is well under it. Mermaid's own limit counts characters; this one is checked first.
    */
   readonly sourceBytes: number;
   /**
-   * The most edges a diagram may have. Layout time grows faster than the number of edges, and no
-   * diagram that fits on a page needs more. It is Mermaid's own default.
+   * The most edges a diagram may have, as Mermaid counts them: the messages of a sequence diagram
+   * and the relationships of a class diagram too. No diagram that fits on a page needs more.
    */
   readonly edges: number;
   /**
