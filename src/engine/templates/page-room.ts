@@ -48,9 +48,12 @@ export function pageRoom(tokens: TokenDocument | undefined, page: TemplatePage):
 export function blockRoom(
   tokens: TokenDocument | undefined,
   page: TemplatePage | undefined,
+  totalSizeToken?: string,
 ): BlockRoom {
   const { length } = tokenValues(tokens);
-  return page === undefined
-    ? { ...roomOf(length, "portrait"), guessed: true }
-    : roomOf(length, page);
+  return {
+    ...roomOf(length, page ?? "portrait"),
+    ...(page === undefined ? { guessed: true } : {}),
+    ...(totalSizeToken === undefined ? {} : { lineItemsTotalSize: length(totalSizeToken) }),
+  };
 }

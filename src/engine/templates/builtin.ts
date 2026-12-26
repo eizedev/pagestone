@@ -28,7 +28,7 @@ function builtin(
   name: string,
   version: string,
   own: readonly string[],
-  extra: Pick<Template, "blockLimits" | "page"> = {},
+  extra: Pick<Template, "blockLimits" | "page" | "lineItemsTotalSize"> = {},
 ): Template {
   const entry = `${name}.liquid`;
   return {
@@ -54,7 +54,9 @@ const BUILTIN = (): Template[] => [
     page: "landscape",
   }),
   builtin("sla", "0.1.0", ["sla.css"]),
-  builtin("invoice", "0.1.0", ["invoice.css"]),
+  builtin("invoice", "0.1.0", ["invoice.css"], {
+    lineItemsTotalSize: "font.size.h3",
+  }),
   builtin("documentation", "0.1.0", ["documentation.css"]),
 ];
 

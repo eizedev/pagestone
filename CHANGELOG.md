@@ -20,6 +20,14 @@ All notable changes to Pagestone are listed here. The format follows
   container image, opens it alone, with pinch zoom on a phone
   ([eizedev/brand#43](https://github.com/eizedev/brand/pull/43)).
 
+### Fixed
+
+- The total of an invoice keeps its amount and currency on one line in a narrow column: its column
+  gets the room of the larger size the `invoice` template prints it in. Where even that does not
+  fit, the render warns with
+  [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide)
+  ([#741](https://github.com/eizedev/pagestone/issues/741)).
+
 ## [0.1.1] - 2026-12-22
 
 If your renders fail on warnings, with `render.failOn` set to `warning` or with
