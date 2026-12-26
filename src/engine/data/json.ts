@@ -12,7 +12,7 @@ import { isPlainObject } from "../util/plain-object.ts";
 import { readingOf, type ReadOptions, type Reading } from "./options.ts";
 import type { Reader, ReaderFactory } from "./reader.ts";
 import type { Cell, ColumnType, Table } from "./table.ts";
-import { exactNumber, typedText } from "./values.ts";
+import { columnReadings, exactNumber, presentCell, typedText } from "./values.ts";
 
 /**
  * The column names in the order their keys first appear, checked against the column limit. Object.keys
@@ -60,18 +60,15 @@ function fromValue(value: unknown, reading: Reading, limits: DataLimits): Table 
   const rows: readonly unknown[] = Array.from(value as unknown[]);
   const columns = columnNames(rows, limits);
   checkRows(rows.length, columns.length, limits);
-  const types = columns.map((name) => reading.typeOf(name));
+  const readings = columnReadings(columns, reading);
   const table = inColumns(columns, () =>
     rows.map((row, index) =>
       columns.map((name, column) => {
         const record = row as Record<string, unknown>;
         const place = { row: index + 1, column: column + 1 };
-        return cell(
-          Object.hasOwn(record, name) ? record[name] : null,
-          types[column],
-          reading,
-          place,
-        );
+        const value = Object.hasOwn(record, name) ? record[name] : null;
+        const { type, required = false } = readings[column] ?? {};
+        return presentCell(cell(value, type, reading, place), required, place);
       }),
     ),
   );

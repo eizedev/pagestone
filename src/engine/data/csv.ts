@@ -10,8 +10,8 @@ import { dataError } from "./errors.ts";
 import { checkRows, limitsOf, type DataLimits } from "./limits.ts";
 import { readingOf, type ReadOptions, type Reading } from "./options.ts";
 import type { Reader, ReaderFactory } from "./reader.ts";
-import type { Cell, ColumnType, Table } from "./table.ts";
-import { typedText } from "./values.ts";
+import type { Cell, Table } from "./table.ts";
+import { columnReadings, presentCell, typedText, type ColumnReading } from "./values.ts";
 import { warning, type RenderWarning } from "../warnings.ts";
 
 /** The delimiters a caller can choose; a comma is the default, as in RFC 4180. */
@@ -122,18 +122,19 @@ function generatedNames(width: number): string[] {
   return Array.from({ length: width }, (_, index) => `column${String(index + 1)}`);
 }
 
-/** The values of a row, typed where the column is declared. */
+/** The values of a row, typed where the column is declared, and refused where a required one is blank. */
 function rowCells(
   fields: readonly string[],
-  types: readonly (ColumnType | undefined)[],
+  columns: readonly ColumnReading[],
   reading: Reading,
   place: { row: number; line: number },
 ): Cell[] {
   return fields.map((field, index) => {
-    const type = types[index];
-    return type === undefined
-      ? field
-      : typedText(field, type, reading, { ...place, column: index + 1 });
+    const { type, required = false } = columns[index] ?? {};
+    if (type === undefined && !required) return field;
+    const at = { ...place, column: index + 1 };
+    const cell = type === undefined ? field : typedText(field, type, reading, at);
+    return presentCell(cell, required, at);
   });
 }
 
@@ -163,12 +164,12 @@ function read(input: Uint8Array | string, options: CsvOptions, limits: DataLimit
   const columns = header
     ? inColumns(first.value.fields, () => headerNames(first.value))
     : generatedNames(first.value.fields.length);
-  const types = columns.map((name) => reading.typeOf(name));
+  const readings = columnReadings(columns, reading);
   // the hint needs no second row: a row of another width already shows that something is wrong
   const [hinted] = splitters(first.value.fields, delimiter).keys();
   const hint = delimiterHint(hinted);
   const rows = inColumns(columns, () =>
-    readRows(header ? lines : withFirst(first.value, lines), types, reading, { limits, hint }),
+    readRows(header ? lines : withFirst(first.value, lines), readings, reading, { limits, hint }),
   );
   return { columns, rows };
 }
@@ -179,11 +180,11 @@ function read(input: Uint8Array | string, options: CsvOptions, limits: DataLimit
  */
 function readRows(
   lines: Iterable<CsvRow>,
-  types: readonly (ColumnType | undefined)[],
+  readings: readonly ColumnReading[],
   reading: Reading,
   { limits, hint }: { limits: DataLimits; hint: string },
 ): Cell[][] {
-  const columns = types.length;
+  const columns = readings.length;
   const rows: Cell[][] = [];
   for (const line of lines) {
     const place = { row: rows.length + 1, line: line.line };
@@ -195,7 +196,7 @@ function readRows(
         place,
       );
     }
-    rows.push(rowCells(line.fields, types, reading, place));
+    rows.push(rowCells(line.fields, readings, reading, place));
   }
   return rows;
 }

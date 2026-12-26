@@ -1,6 +1,6 @@
 ---
 title: Data
-description: How Pagestone reads the data of a report from JSON or CSV into a table, which values it converts, the limits it checks first and the errors it gives.
+description: How Pagestone reads the data of a report from JSON or CSV into a table, which values it converts, how a request refuses incomplete data, the limits it checks first and the errors it gives.
 ---
 
 # Data
@@ -35,7 +35,8 @@ page describes:
 | `format` | yes | `json` or `csv` |
 | `content` | no | the data as text: JSON text or CSV text |
 | `decimal` | no | the decimal mark of numbers in text, `.` (the default) or `,` |
-| `types` | no | the [type](#types) of each column that is to be read as one, as `column` and `type`. A column named here must be in the data, unless the data has no columns at all |
+| `types` | no | the [type](#types) of each column that is to be read as one, as `column` and `type`, and with `required` whether each value [must be there](#checks). A column named here must be in the data, unless the data has no columns at all |
+| `minRows` | no | the fewest rows the data may have, from 1 to 1,000,000 ([checks](#checks)) |
 | `delimiter` | no | [CSV](#csv) only: `,` (the default), `;`, a tab or `\|` |
 | `header` | no | [CSV](#csv) only: whether the first row names the columns, default `true` |
 
@@ -128,6 +129,46 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
   time zone the [locale](locale.md#resolution-order) resolves, `UTC` by default. A `datetime`
   without an offset is shown as written.
 - A `datetime` column also takes a date alone, as midnight.
+
+## Checks for incomplete data { #checks }
+
+Data that is incomplete can still print: a blank amount leaves its cell empty and is left out of the
+total, and half a file is a shorter table. When a report runs without anyone looking at it, let its
+request refuse such data. Two fields do that. Without them, nothing is checked.
+
+- **`required`**, in an entry of `types`: every row must have a value in this column. A blank value
+  is refused, and so is a JSON `null` or a missing key. White space alone is blank, also in a `text`
+  column. A 0 is a value.
+- **`minRows`**, on the data set: the data has at least this many rows. Take the smallest number that
+  can be right, such as 28 for a month with one row per day.
+
+This request is for a monthly file. It holds no `content`, so it stays the same every month:
+
+```json
+{
+  "name": "sales",
+  "format": "csv",
+  "minRows": 28,
+  "types": [
+    { "column": "day", "type": "date", "required": true },
+    { "column": "amount", "type": "number", "required": true }
+  ]
+}
+```
+
+```bash
+pagestone render report.json --data sales=2026-11.csv --output report.pdf
+```
+
+| What is wrong with the file | What happens |
+| --- | --- |
+| a column has a new name | `data-option`, as for every column in `types` |
+| an amount is blank | `data-value-missing`, with its row and column |
+| the file holds 15 rows | `data-too-few-rows`, with both numbers |
+
+Each stops the render, so no PDF is made. The checks find missing data, not wrong data: they do not
+see a wrong number, a row sent twice or a new column, nor a few missing rows while `minRows` is met.
+Check those where the data is prepared, for example that the parts add up to the total.
 
 ## Limits
 

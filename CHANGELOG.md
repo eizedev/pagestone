@@ -78,6 +78,11 @@ Before you update a server that others use:
   [`limits.budget.totalOtherTextBytes`](https://pagestone.dev/concepts/limits/#the-print-budget) too,
   up to 8 MiB.
 
+- A request can refuse incomplete data, so a report that runs unattended prints no wrong total.
+  `required` on a column in `types` refuses a blank value, and `minRows` on a data set refuses too
+  few rows, such as half a file. Both are optional; without them nothing changes
+  ([checks](https://pagestone.dev/concepts/data/#checks)).
+
 ### Fixed
 
 - An answer that a caller stops taking no longer holds its memory and its place on the server. After

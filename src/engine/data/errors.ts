@@ -24,6 +24,10 @@ export type DataErrorCode =
   | "data-header"
   /** A value that does not match the type its column is declared with. */
   | "data-value"
+  /** A blank value in a column the request declares as required. */
+  | "data-value-missing"
+  /** Fewer rows than the request says the data set has at least. */
+  | "data-too-few-rows"
   /** An option the reader cannot use, such as an unknown delimiter or time zone. */
   | "data-option"
   /** A data set without content, with content twice, or content for a data set no request names. */

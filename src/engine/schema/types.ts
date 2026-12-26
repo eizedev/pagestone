@@ -227,7 +227,8 @@ export interface DataSet {
   format: "json" | "csv";
   content?: string;
   decimal?: "." | ",";
-  types?: { column: string; type: ColumnType }[];
+  minRows?: number;
+  types?: { column: string; type: ColumnType; required?: boolean }[];
   delimiter?: CsvDelimiter;
   header?: boolean;
 }

@@ -4,6 +4,7 @@
 // limits the operator sets (data/limits.ts), not against the limits of this schema.
 import { CSV_DELIMITERS } from "../data/csv.ts";
 import { COLUMN_TYPES } from "../data/table.ts";
+import { CEILINGS } from "../settings/ceilings.ts";
 import { object } from "./build.ts";
 import { columnName } from "./blocks/values.ts";
 import { LIMITS } from "./limits.ts";
@@ -44,15 +45,27 @@ const DATA_SET = {
         description: 'The decimal mark of numbers in text: "." (the default) or ",".',
         enum: [".", ","],
       },
+      minRows: {
+        type: "integer",
+        description:
+          "The fewest rows the data may have. With fewer, such as from half a file, the request fails and nothing prints. Without it, any number of rows is right, none included.",
+        minimum: 1,
+        maximum: CEILINGS["limits.data.rows"].max,
+      },
       types: {
         type: "array",
         description: `The type of each column that is not to stay as the format gives it, at most ${String(LIMITS.columns)}. A column named here must be in the data.`,
         maxItems: LIMITS.columns,
         items: object(
-          "A column and the type its values are read as.",
+          "A column, the type its values are read as, and whether each must be there.",
           {
             column: columnName("The column's name in the data."),
             type: { description: "`text`, `number`, `date` or `datetime`.", enum: COLUMN_TYPES },
+            required: {
+              type: "boolean",
+              description:
+                "Whether every row must have a value in this column. Default false. With true, a blank value, a JSON null or a missing key fails the request, and nothing prints.",
+            },
           },
           ["column", "type"],
         ),

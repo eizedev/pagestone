@@ -92,6 +92,22 @@ const CASES: Record<string, Case> = {
     ],
     names: `Column "${COLUMN}", data set "${SET}".`,
   },
+  "a blank value in a required column": {
+    code: "data-value-missing",
+    blocks: [{ type: "table", data: SET }],
+    data: [
+      csv(`${COLUMN},other\n,${VALUE}\n`, {
+        types: [{ column: COLUMN, type: "text", required: true }],
+      }),
+    ],
+    names: `Column "${COLUMN}", data set "${SET}".`,
+  },
+  "fewer rows than the data set requires": {
+    code: "data-too-few-rows",
+    blocks: [{ type: "table", data: SET }],
+    data: [csv(rows, { minRows: 3 })],
+    names: `Data set "${SET}".`,
+  },
   "two columns of the same name": {
     code: "data-header",
     blocks: [{ type: "table", data: SET }],

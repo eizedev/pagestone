@@ -51,6 +51,16 @@ const CASES: Record<DataErrorCode, (() => unknown)[]> = {
     () => csvReader.read(`${SECRET}\n${SECRET}\n`, { types: { [SECRET]: "datetime" } }),
     () => jsonReader.read(`[{"${SECRET}":"${SECRET}"}]`, { types: { [SECRET]: "date" } }),
   ],
+  "data-value-missing": [
+    () => csvReader.read(`${SECRET},b\n,${SECRET}\n`, { required: [SECRET] }),
+    () => jsonReader.read(`[{"${SECRET}":null,"b":"${SECRET}"}]`, { required: [SECRET] }),
+  ],
+  "data-too-few-rows": [
+    () =>
+      readDataSets([{ name: "a", format: "csv", minRows: 2, content: `${SECRET}\n${SECRET}\n` }], {
+        timeZone: "UTC",
+      }),
+  ],
   "data-option": [
     () => csvReader.read(`${SECRET}\n`, asOptions(`{"delimiter":"${SECRET}"}`)),
     () => csvReader.read(`${SECRET}\n`, { timeZone: SECRET }),

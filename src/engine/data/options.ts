@@ -13,6 +13,8 @@ export interface ReadOptions {
    * does not have is ignored here.
    */
   readonly types?: Readonly<Record<string, ColumnType>>;
+  /** The columns whose every value must be there: a blank one is refused (values.ts). */
+  readonly required?: readonly string[];
   /** The decimal mark of numbers in text: "." (the default) or ",". */
   readonly decimal?: "." | ",";
   /**
@@ -29,6 +31,8 @@ export interface Reading {
   readonly zone: ZoneClock;
   /** The declared type of a column, looked up as an own property only. */
   typeOf(column: string): ColumnType | undefined;
+  /** Whether a blank value of the column is refused. */
+  isRequired(column: string): boolean;
 }
 
 const TYPES: readonly unknown[] = COLUMN_TYPES;
@@ -39,6 +43,14 @@ function checkTypes(types: unknown): Readonly<Record<string, ColumnType>> {
     throw dataError("data-option", "A declared column type is not text, number, date or datetime.");
   }
   return types as Readonly<Record<string, ColumnType>>;
+}
+
+function checkRequired(required: unknown): ReadonlySet<string> {
+  if (required === undefined) return new Set();
+  if (!Array.isArray(required) || !required.every((column) => typeof column === "string")) {
+    throw dataError("data-option", "The required columns are not a list of names.");
+  }
+  return new Set(required);
 }
 
 function zoneOf(timeZone: unknown): ZoneClock {
@@ -63,10 +75,12 @@ export function readingOf(options: unknown): Reading {
     throw dataError("data-option", 'The decimal mark must be "." or ",".');
   }
   const types = checkTypes(options.types);
+  const required = checkRequired(options.required);
   const zone = zoneOf(options.timeZone);
   return {
     decimal,
     zone,
     typeOf: (column) => (Object.hasOwn(types, column) ? types[column] : undefined),
+    isRequired: (column) => required.has(column),
   };
 }

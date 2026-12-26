@@ -281,6 +281,18 @@ export const DATA_CODES = inArea(
       "Fix the value at the row and column the message names, or change the column's type.",
       { see: "concepts/data.md#types" },
     ),
+    "data-value-missing": entry(
+      "critical",
+      "A value is blank in a column the data set declares as `required`.",
+      "Send the value at the row and column the message names, or take `required` off the column's entry in `types` if a blank value is right.",
+      { see: "concepts/data.md#checks" },
+    ),
+    "data-too-few-rows": entry(
+      "critical",
+      "A data set has fewer rows than its `minRows`.",
+      "Check that the data is complete, such as an export that stopped early, or lower `minRows` if so few rows are right.",
+      { see: "concepts/data.md#checks" },
+    ),
     "data-option": entry(
       "critical",
       "An option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have.",
