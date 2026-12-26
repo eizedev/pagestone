@@ -90,8 +90,8 @@ test("every block type has an example on the blocks pages that validates and ren
     "Consulting|8 h|€120.00|19%|€960.00",
     "Book|3|€0.335|7%|€1.01",
     "Net|€961.01",
-    "VAT 7%|€0.07",
-    "VAT 19%|€182.40",
+    "VAT 7% on €1.01|€0.07",
+    "VAT 19% on €960.00|€182.40",
     "Total|€1,143.48",
   ]);
   // the address takes two thirds of the width

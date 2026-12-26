@@ -28,6 +28,11 @@ each release.
 Install the version you had before. Nothing needs converting back: the server keeps only its jobs,
 and [their files](reference/rest-api.md#jobs) end with every restart, also with this one.
 
+An older version lacks the security fixes that came after it. 0.1.0 lacks those of
+[0.1.1](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md#011---2026-12-22): small requests
+can hold up its server and take a lot of its memory, again and again. Go back to it only where you
+trust everyone who can send it a request.
+
 1. Take out what only the newer version knows. The older one does not start on a setting it does not
    know, such as `server.examples` in 0.1.0: it fails with `settings-invalid` and names it. It also refuses requests and templates that
    use newer blocks or fields.
