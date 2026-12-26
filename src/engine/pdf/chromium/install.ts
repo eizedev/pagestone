@@ -52,7 +52,8 @@ const printable = (text: string) =>
       line
         .replace(/\r$/, "")
         .replace(UNPRINTABLE, "?")
-        .replace(/\/\/[^/@\s]*@/g, "//"),
+        // up to the last "@" before the path: a password may hold one unescaped
+        .replace(/\/\/[^/\s]*@/g, "//"),
     )
     .join("\n");
 
