@@ -5,8 +5,10 @@
 //
 // No source map names the packages in that file. They are Mermaid's dependencies, which npm installs
 // with it in the exact versions Mermaid names. The file starts with a comment, the notices of
-// Mermaid and these packages. A build tool keeps the licence comments of other code in its output:
-// a second one stops the build, since no list here would name that code.
+// Mermaid and these packages. A build tool usually keeps the licence comments of other code in its
+// output: a second one stops the build, since no list here would name that code. Code taken over
+// without such a comment is listed only as far as Mermaid's notices name it: read them again with
+// each update.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 

@@ -222,6 +222,18 @@ suite("limits", () => {
     );
   });
 
+  test("a page that answers with more than outputBytes fails the block too", async () => {
+    // as a page that was taken over could, past Mermaid's own limit
+    const taken: MermaidRenderer = {
+      renderMermaid: () => Promise.resolve(`<svg>${"x".repeat(1000)}</svg>`),
+    };
+    const block = { type: "diagram", format: "mermaid", content: "flowchart TD" } as const;
+    await assert.rejects(
+      renderDiagramBlock(taken, block, { limits: { outputBytes: 1000 } }),
+      (error) => error instanceof DiagramError && error.code === "diagram-output-too-large",
+    );
+  });
+
   test("a diagram that takes longer than timeMs is stopped, and the next one draws", async () => {
     await failsWith(draw("flowchart TD\n  A --> B", { limits: { timeMs: 1 } }), "diagram-timeout");
     assert.match(await draw("flowchart TD\n  A --> B"), /^<img /);

@@ -23,7 +23,8 @@ needs no network and no Mermaid package.
 in a column, as the [blocks page](../reference/blocks.md#diagram) shows.
 
 The image's alternative text is the diagram's `accTitle`, written in the source as above. Without
-one, the image has an empty alternative text.
+one, the image has an empty alternative text. A few kinds do not know `accTitle`, such as mind maps,
+block diagrams and Sankey diagrams, and most of them refuse the line.
 
 ## What a diagram can and cannot do
 
@@ -33,7 +34,7 @@ A diagram takes the report's design, and its source has limits:
   format a label. Other HTML, such as `<img>` or `<script>`, is printed as written, and a script
   never runs.
 - A `%%{init: ...}%%` directive or front matter cannot change the security level, the theme, a
-  colour, font or text size that comes from [the design](#the-design), the layout engine or the
+  colour, font family or text size that comes from [the design](#the-design), the layout engine or the
   limits. Those settings are dropped. Others still apply, such as the curve of a flowchart's lines
   or the size of a quadrant chart's labels.
 - A link fails the block, from `click` or in a label: an image in a PDF has no links. The menu links
