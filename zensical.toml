@@ -15,7 +15,7 @@ copyright = "MIT licensed"
 extra_css = ["assets/site.css", "stylesheets/previews.css", "stylesheets/layouts.css"]
 nav = [
   { "Home" = "index.md" },
-  { "Getting started" = ["getting-started/index.md", { "Quick start" = "getting-started/quick-start.md" }, { "Examples" = "getting-started/examples.md" }, { "Container image" = "getting-started/container.md" }, { "What the host needs" = "getting-started/host.md" }, { "The npm server as a service" = "getting-started/service.md" }, { "Kubernetes" = "getting-started/kubernetes.md" }] },
+  { "Getting started" = ["getting-started/index.md", { "Quick start" = "getting-started/quick-start.md" }, { "Examples" = "getting-started/examples.md" }, { "Print without a server" = "getting-started/without-a-server.md" }, { "Container image" = "getting-started/container.md" }, { "What the host needs" = "getting-started/host.md" }, { "The npm server as a service" = "getting-started/service.md" }, { "Kubernetes" = "getting-started/kubernetes.md" }] },
   { "Compared with other tools" = "compare.md" },
   { "Concepts" = ["concepts/index.md", { "Pagestone in a chain" = "concepts/chain.md" }, { "Data" = "concepts/data.md" }, { "Text" = "concepts/text.md" }, { "Wide and long tables" = "concepts/tables.md" }, { "Charts" = "concepts/charts.md" }, { "Chart example" = "concepts/chart-example.md" }, { "Diagrams" = "concepts/diagrams.md" }, { "SVG check" = "concepts/svg.md" }, { "Design tokens" = "concepts/design-tokens.md" }, { "Templates" = "concepts/templates.md" }, { "Locale" = "concepts/locale.md" }, { "Printing" = "concepts/printing.md" }, { "Limits" = "concepts/limits.md" }] },
   { "Recipes" = [{ "Make an e-invoice" = "recipes/e-invoice.md" }] },
@@ -102,6 +102,7 @@ llms-full.txt holds every page listed here in one file.
   { "getting-started/index.md" = "try it with Docker, on an older host or NAS, with Docker Compose or npm; how it reports problems, what it takes on disk" },
   { "getting-started/quick-start.md" = "install the npm package and print a first PDF by command line, REST or MCP" },
   { "getting-started/examples.md" = "the example files that come with Pagestone and their PDFs, from the data to the printed pages" },
+  { "getting-started/without-a-server.md" = "print one PDF with a single command, and what a container, npm and a running server each need" },
   { "getting-started/container.md" = "run the published image: server, command line, tags, signature, Compose settings" },
   { "getting-started/host.md" = "kernel features the container needs, and how older hosts without them print, such as a NAS with Linux 4.4" },
   { "getting-started/service.md" = "run the npm server under systemd, update it and go back" },
