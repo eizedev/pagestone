@@ -8,22 +8,23 @@ description: What Pagestone guarantees about untrusted input, the print browser,
 Five answers about the server as it comes. Ask whoever will run it which
 [exceptions](#what-changes) apply.
 
-- **Your data:** the caller, the program that asks for a PDF, chooses. A PDF
+- **Your data:** the caller, the program that asks for a PDF, chooses how. A PDF
   [returned at once](#the-server) is not kept, nor is its data. For one to
   [fetch later](reference/rest-api.md#jobs), the server saves the data until printing starts and the PDF
   for an hour. Its event log holds [no report data](reference/operations.md#privacy), but the caller's
-  address and, with sign-in, name, and each saved PDF's ID.
-- **Connections:** the server sends no usage data. It contacts only what its operator switches on,
-  such as a sign-in service ([full list](network-requests.md)).
+  address, each saved PDF's ID and, with sign-in, the caller's name.
+- **Connections:** the server sends no usage data. It contacts only what its operator switches on
+  ([full list](network-requests.md)).
 - **Access:** only programs on the same computer reach the server. They need no
-  [sign-in](reference/tokens.md). With sign-in, printing takes a token, a digital key, that allows it.
-- **Untrusted content:** nothing a caller sends [runs as code or reads a file](#untrusted-input).
-  Content prints [without scripts or network, in a sandbox](#the-print-browser), a closed-off area
-  meant to protect the computer.
+  [sign-in](reference/tokens.md). With sign-in, printing takes a token, a digital key. The server does
+  not encrypt: across a network, put a [proxy server](reference/rest-api.md#where-it-listens) in front.
+- **Untrusted content:** what a caller sends never [runs as code or reads a file](#untrusted-input).
+  It prints [without scripts or network, in a sandbox](#the-print-browser), a closed-off area meant to
+  protect the computer.
 - **Weaknesses:** report one [in private](https://github.com/eizedev/pagestone/blob/main/SECURITY.md#reporting-a-vulnerability).
   Only the [latest release](https://github.com/eizedev/pagestone/blob/main/SECURITY.md#supported-versions)
-  gets fixes. Pagestone looks for no updates: watch for new releases and rebuilt Docker images, and
-  install them. A [public notice](https://github.com/eizedev/pagestone/security/advisories) and the
+  gets fixes. Pagestone looks for no updates: watch for and install new releases and rebuilt Docker
+  images. A [public notice](https://github.com/eizedev/pagestone/security/advisories) and the
   changelog name Pagestone's own fixed weaknesses.
 
 ### What changes these answers { #what-changes }
@@ -32,19 +33,18 @@ Five answers about the server as it comes. Ask whoever will run it which
   [refuses to start](getting-started/container.md#the-server-in-the-image) without sign-in, unless a
   setting allows it. The ready-made Compose file sets that: the same computer, other containers and,
   before Docker 28, the local network can print without sign-in.
-- **Other computers can reach it [without sign-in](reference/rest-api.md#running-without-sign-in):**
-  anyone there can use it without a password. Turn sign-in on first. Encryption takes a
-  [proxy](reference/rest-api.md#where-it-listens), a server in front of it.
-- **PDFs to fetch later, without sign-in:** the log's ID suffices to
-  [fetch one](reference/operations.md#privacy). Protect the log like the PDFs.
+- **Other computers can reach it [without sign-in](reference/rest-api.md#running-without-sign-in)**,
+  also through a proxy: anyone there can use it without a password. Turn sign-in on first.
+- **PDFs to fetch later, without sign-in:** the ID in the log suffices to
+  [fetch one](reference/operations.md#privacy). Protect the log as well.
 - **It crashes:** saved data and PDFs stay until the
   [next start](reference/rest-api.md#jobs) with the same settings deletes them.
 - **An AI assistant uses it:** run by the assistant, Pagestone leaves PDFs
   [in a folder](reference/mcp.md#the-pdf) until someone deletes them. A server keeps each PDF up to an
-  hour, with a [link](reference/mcp.md#the-pdf) that opens it for anyone, even with sign-in.
-- **It runs on an old computer or NAS** (network storage): the operator can allow a
-  [weaker sandbox](concepts/printing.md#the-sandbox-level), for trusted content only.
-- **Webhooks are on**, messages that a PDF is ready or failed: they carry its ID to
+  hour; whoever has its [link](reference/mcp.md#the-pdf) can open it, even with sign-in.
+- **It runs on an old computer or network storage:** the operator can allow a
+  [weaker sandbox](concepts/printing.md#the-sandbox-level). Then print only content you trust.
+- **Webhooks are on**, messages about a PDF's result: they carry its ID to
   [addresses callers name](reference/webhooks.md).
 - **The log is set to `debug`:** an error message may quote report data.
 
@@ -58,7 +58,7 @@ is a defect. A way around one is a vulnerability: report it as
 [SECURITY.md](https://github.com/eizedev/pagestone/blob/main/SECURITY.md) says.
 
 Paths are in the [repository](https://github.com/eizedev/pagestone). A test is named as its file and
-the start of its title.
+the start of its title, or as its file alone where all of it counts.
 
 ## What Pagestone trusts
 
@@ -73,7 +73,7 @@ the start of its title.
 
 | Promise | Enforced in | Proved by |
 | --- | --- | --- |
-| The print page runs behind a content security policy that allows no script and only `data:` for images and fonts. | `src/engine/pdf/chromium/print-page.ts` | `test/engine/pdf/print-layers.test.ts`: `the content security policy stops scripts and requests` |
+| The print page runs behind a content security policy that allows no script and only `data:` for images and fonts. | `src/engine/pdf/chromium/print-page.ts` | `test/engine/pdf/print-layers.test.ts`: `the content security policy stops scripts and requests`; for the whole page, `test/engine/pdf/print-page.test.ts`: `no internal address, cloud metadata or outside host is reached`, `no file is read` |
 | Every request of the print page except `data:` is blocked, and a navigation of its main frame fails the job. | `src/engine/pdf/chromium/isolated-page.ts` | `test/engine/pdf/mermaid-page.test.ts`, whose page has the same block: `requests of every kind reach nothing`; `test/engine/pdf/print-page.test.ts`: `a navigation of the print page fails the whole job` |
 | Chromium always runs with its sandbox. A browser with a switch that turns part of it off is refused with `browser-unsafe`. The test tries `--no-sandbox`; the other switches have no test. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/chromium-engine.test.ts`: `refuses to start a browser without its sandbox` |
 | At `browser.sandbox` `full`, the default, a browser that uses Chromium's `setuid` helper or lacks the system call filter is refused ([the sandbox level](concepts/printing.md#the-sandbox-level), decisions 0008 and 0009). | `src/engine/pdf/chromium/sandbox-level.ts` | `test/engine/pdf/sandbox-level.test.ts`: `full refuses the layers read to lack user namespaces or the filter` |
@@ -105,7 +105,7 @@ the start of its title.
 | --- | --- | --- |
 | Without sign-in, the server listens only on loopback unless the operator sets `server.allowUnauthenticated` ([running without sign-in](reference/rest-api.md#running-without-sign-in)). | `src/server/open.ts` | `test/server/server.test.ts`: `refuses an address beyond loopback without sign-in` |
 | At `browser.sandbox` `setuid`, a server without sign-in that other machines can reach does not start unless the operator sets `server.allowUnauthenticatedSetuid`. | `src/server/sandbox.ts` | `test/server/sandbox.test.ts`: `an open server at setuid does not start` |
-| With sign-in, every route with a scope needs a token that has it ([routes](reference/rest-api.md#routes)), and the log names a token only by its name. | `src/server/auth/sign-in.ts` | `test/server/auth.test.ts`: `answers 401 without a token`, `answers 403 to a token without the scope`, `need a token with the scope render`, `names the token of each request by its name`; for MCP, `test/server/auth/resource.test.ts`: `points a caller without a token at the metadata` |
+| With sign-in, every route with a scope needs a token that has it ([routes](reference/rest-api.md#routes)), and the log names a token only by its name. | `src/server/auth/sign-in.ts` | `test/server/auth.test.ts`: `answers 401 without a token`, `answers 403 to a token without the scope`, `need a token with the scope render`, `names the token of each request by its name`; for MCP, `test/server/auth/resource.test.ts`: `points a caller without a token at the metadata`. Over MCP, only the refusal of a missing token has a test, on a server with an issuer. |
 | The configuration holds a static token only as its SHA-256 hash: `pagestone token new` writes the hash, and an entry with a field for the token itself is refused. | `src/engine/auth/tokens.ts`, `src/cli/token.ts` | `test/engine/auth/tokens.test.ts`: `a new token is 32 random bytes in base64url, and its hash is SHA-256`, `refuses every other entry that is not as described`; `test/cli/token.test.ts`: `prints the token and the entry with its hash` |
 | An OpenID Connect issuer is reached only over `https`, or plain `http` to loopback with `auth.allowInsecureIssuers`. | `src/server/auth/discovery.ts` | `test/server/auth/oidc.test.ts`: `refuses an issuer on plain http without auth.allowInsecureIssuers` |
 | Every route except the health probes refuses a foreign `Host` and any `Origin`, before sign-in and before the body is read. The check stands before all routes; the tests try it on some of them. | `src/server/guard.ts`, `src/mcp/http.ts` | `test/server/guard.test.ts`: `a foreign Host is refused on every route`, `an Origin is refused`; `test/server/mcp.test.ts`: `refuses a foreign Host and any Origin`; `test/server/auth.test.ts`: `a server with tokens checks the Origin before the sign-in` |
