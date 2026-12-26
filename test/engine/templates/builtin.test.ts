@@ -12,9 +12,24 @@ import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { createCatalogue, type Template } from "../../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../../src/engine/templates/document.ts";
 import { TEMPLATE_FILTERS } from "../../../src/engine/templates/filters.ts";
+import { cssName } from "../../../src/engine/tokens/css.ts";
 import { documentOf, examples } from "./examples.ts";
 
 const cssEscape = TEMPLATE_FILTERS.css_escape;
+
+test("a template measures the total of line items in the size its CSS prints it in", () => {
+  const sizes = Object.values(builtinTemplates()).map(({ name, files, lineItemsTotalSize }) => {
+    const css = Object.values(files).join("\n");
+    const printed = /\.ps-lineitems-total td \{[^}]*font-size: var\((--[\w-]+)\)/.exec(css)?.[1];
+    return {
+      name,
+      printed,
+      measured: lineItemsTotalSize && cssName(lineItemsTotalSize.split(".")),
+    };
+  });
+  assert.ok(sizes.some(({ printed }) => printed !== undefined));
+  for (const { name, printed, measured } of sizes) assert.equal(measured, printed, name);
+});
 
 suite("the examples", () => {
   test("one for each built-in template, named after it, beside the showcase and the wide tables", () => {

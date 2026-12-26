@@ -16,7 +16,7 @@ import {
 import type { ContentBlock } from "../../../src/engine/schema/types.ts";
 import { defaultLength } from "../../../src/engine/tokens/defaults.ts";
 import { blockRoom } from "../../../src/engine/templates/page-room.ts";
-import { invoice, PLAIN } from "./lineitems-helpers.ts";
+import { invoice, PLAIN, render } from "./lineitems-helpers.ts";
 
 /** A long text: wider than a column gets, with short words, so it may wrap. */
 const NOTE = "Renewal of the regional maintenance contract, with the second site and its parts.";
@@ -156,6 +156,28 @@ suite("which tables warn", () => {
       ["table-too-wide"],
     );
   });
+});
+
+test("line items shrink where only the total, in its larger size, does not fit", () => {
+  const items = invoice([{ description: "Fee", quantity: 1, unitPrice: "1450000.50" }], "GBP", {
+    ...PLAIN,
+    description: "Item",
+    quantity: "Qty",
+    unitPrice: "Price",
+  });
+  // 222 points: room for the total at the size of the body, not at that of a heading
+  const printed = (size?: string, width = 222) => {
+    const room = { ...blockRoom(undefined, "portrait", size), width };
+    return {
+      small: render(items, { room }).includes("ps-table-small"),
+      codes: warningsOf(0, { room }, () => items).map(({ code }) => code),
+    };
+  };
+  assert.deepEqual(printed(), { small: false, codes: [] });
+  assert.deepEqual(printed("font.size.h3"), { small: true, codes: [] });
+  // the smallest text holds the total here in the size of the other rows, not in a larger one
+  assert.deepEqual(printed("font.size.h3", 184), { small: true, codes: [] });
+  assert.deepEqual(printed("font.size.h3", 150), { small: true, codes: ["table-too-wide"] });
 });
 
 suite("a pivot's value columns", () => {

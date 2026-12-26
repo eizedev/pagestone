@@ -305,7 +305,7 @@ async function sectionsOf(
     : undefined;
   const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));
   const charts = chartPlacement(input.tokens);
-  const room = blockRoom(input.tokens, template.page);
+  const room = blockRoom(input.tokens, template.page, template.lineItemsTotalSize);
   const placing = { ...context, limits, budget, diagram, charts, room };
   const most = options.limits?.outputBytes ?? TEMPLATE_LIMITS.outputBytes;
   const sections = await job.step("blocks", (signal) =>

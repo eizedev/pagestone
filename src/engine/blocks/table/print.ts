@@ -11,7 +11,7 @@ import { markup, type Html } from "../../html/html.ts";
 import type { BlockContext } from "../context.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
 import { DEFAULT_ROOM, type BlockRoom } from "../room.ts";
-import { fitTable, type TableFit } from "./fit.ts";
+import { fitTable, type TableFit, type TableNeeds } from "./fit.ts";
 import type { ColumnNeed } from "./measure.ts";
 import { sharesIn } from "./widths.ts";
 
@@ -42,9 +42,7 @@ export function td(text: string, numeric: boolean): Html {
 }
 
 /** What a block prints as a table. */
-export interface PrintedTable {
-  /** What each column's text needs (measure.ts). */
-  readonly widths: readonly ColumnNeed[];
+export interface PrintedTable extends TableNeeds {
   /** The header rows, each a `<tr>`, the same in every chunk. */
   readonly header: readonly Html[];
   readonly rowCount: number;
@@ -91,12 +89,17 @@ function cellsIn({ header, rowCount, end }: PrintedTable, { parts }: TableFit): 
 }
 
 /**
- * The chunks of a table at the text size of `room`, one at least, so a table without rows still
+ * The chunks of a table at the text size of `room`, its columns as wide as `widths` need, one at least, so a table without rows still
  * shows its header and its end rows. `made` gets each as it is made, with its rows that print text,
  * so a table over a limit stops early.
  */
-function chunksOf(table: PrintedTable, room: BlockRoom, made: (chunk: Html, rows: number) => void) {
-  const top = head(table.widths, room, table.header);
+function chunksOf(
+  table: PrintedTable,
+  widths: readonly ColumnNeed[],
+  room: BlockRoom,
+  made: (chunk: Html, rows: number) => void,
+) {
+  const top = head(widths, room, table.header);
   const chunks: Html[] = [];
   let start = 0;
   do {
@@ -131,7 +134,7 @@ export function printTable(
     needsOf: (columns: readonly number[]) => part(columns).widths,
     over: tableParts?.over,
   };
-  const fit = fitTable(table.widths, room, splitting, warn);
+  const fit = fitTable(table, room, splitting, warn);
   if (fit.parts.length > 1) tableParts?.printed();
   const parts =
     part === undefined || fit.parts.length === 1 ? [table] : fit.parts.map((one) => part(one));
@@ -149,7 +152,8 @@ export function printTable(
       ? markup`class="ps-table ps-table-small" style="font-size: ${String(fit.textSize)}pt"`
       : markup`class="ps-table"`;
   const printed = parts.map((one) => {
-    const chunks = chunksOf(one, { ...room, textSize: fit.textSize }, made);
+    const widths = smaller > 0 ? (one.smallWidths ?? one.widths) : one.widths;
+    const chunks = chunksOf(one, widths, { ...room, textSize: fit.textSize }, made);
     return markup`<div ${attributes}>${chunks}</div>`;
   });
   return markup`${printed}`;

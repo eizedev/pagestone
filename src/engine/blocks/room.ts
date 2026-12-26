@@ -12,6 +12,8 @@ export interface BlockRoom {
   readonly width: number;
   readonly gap: number;
   readonly textSize: number;
+  /** The line items total's size in points, where it differs from the body. */
+  readonly lineItemsTotalSize?: number;
   readonly cellPadding: number;
   /** On a portrait page, the width on the same page turned: what a landscape template gives. */
   readonly turned?: number;

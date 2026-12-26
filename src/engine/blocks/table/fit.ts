@@ -23,6 +23,17 @@ export interface TableFit {
   readonly parts: readonly (readonly number[])[];
 }
 
+/** What the columns of a table need of its room. */
+export interface TableNeeds {
+  /** What each column's text needs (measure.ts), in figures of the table's text. */
+  readonly widths: readonly ColumnNeed[];
+  /**
+   * The same in smaller text, where it differs: there every cell prints in the size of the table
+   * (`.ps-table-small` in blocks.css), also one a template prints larger, as an invoice's total.
+   */
+  readonly smallWidths?: readonly ColumnNeed[];
+}
+
 /** The text sizes a table may print in, the largest first. */
 function sizesFrom(body: number): number[] {
   if (body <= SMALLEST_TEXT_PT) return [body];
@@ -100,10 +111,14 @@ function splitFit(count: number, needsOf: NeedsOf, room: BlockRoom, narrow: numb
 }
 
 /** The largest text the whole table fits in, or undefined. */
-function wholeFit(needs: readonly ColumnNeed[], room: BlockRoom): number | undefined {
-  return sizesFrom(room.textSize).find(
-    (textSize) => narrowColumns(needs, { ...room, textSize }).length === 0,
-  );
+function wholeFit(
+  { widths, smallWidths = widths }: TableNeeds,
+  room: BlockRoom,
+): number | undefined {
+  return sizesFrom(room.textSize).find((textSize) => {
+    const needs = textSize < room.textSize ? smallWidths : widths;
+    return narrowColumns(needs, { ...room, textSize }).length === 0;
+  });
 }
 
 /** How a block prints in parts. */
@@ -115,39 +130,41 @@ interface Splitting {
 }
 
 /**
- * How a table of columns that need `needs` prints in `room`, with its warnings to `warn`. A block
+ * How a table of columns that need `table` prints in `room`, with its warnings to `warn`. A block
  * without `splitting` cannot print in parts. A room that is a guess changes nothing and warns of
  * nothing.
  */
 export function fitTable(
-  needs: readonly ColumnNeed[],
+  table: TableNeeds,
   room: BlockRoom,
   splitting: Splitting | undefined,
   warn: Warn | undefined,
 ): TableFit {
-  const all = [needs.map((_, i) => i)];
+  const { widths, smallWidths = widths } = table;
+  const all = [widths.map((_, i) => i)];
   if (room.guessed === true) return { textSize: room.textSize, parts: all };
-  const textSize = wholeFit(needs, room);
+  const textSize = wholeFit(table, room);
   if (textSize !== undefined) return { textSize, parts: all };
   const one = { textSize: Math.min(room.textSize, SMALLEST_TEXT_PT), parts: all };
+  const needs = one.textSize < room.textSize ? smallWidths : widths;
   const narrow = narrowIn(() => needs, room, one).size;
   const split = splitting && splitFit(needs.length, splitting.needsOf, room, narrow);
   const over = split && splitting.over;
   const { fit, left } = split && over === undefined ? split : { fit: one, left: narrow };
-  warnOf(needs, room, { parts: fit.parts.length, narrow: left, over }, warn);
+  warnOf(table, room, { parts: fit.parts.length, narrow: left, over }, warn);
   return fit;
 }
 
 /** Warns of a table that prints in parts, and of numbers or dates that may break even so. */
 function warnOf(
-  needs: readonly ColumnNeed[],
+  table: TableNeeds,
   room: BlockRoom,
   { parts, narrow, over }: { parts: number; narrow: number; over: string | undefined },
   warn: Warn | undefined,
 ): void {
   const { turned } = room;
   const landscape =
-    turned !== undefined && wholeFit(needs, { ...room, width: turned }) !== undefined;
+    turned !== undefined && wholeFit(table, { ...room, width: turned }) !== undefined;
   if (parts > 1) {
     const message =
       `The table needs more width than it has, so its columns print in ${String(parts)} parts, ` +

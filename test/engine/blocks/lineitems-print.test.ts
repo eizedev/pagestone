@@ -4,7 +4,14 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
-import { ReportTooLargeError } from "../../../src/engine/index.ts";
+import {
+  renderPdf,
+  ReportTooLargeError,
+  type PdfJob,
+  type RenderRequest,
+} from "../../../src/engine/index.ts";
+import { linesOf } from "../page-lines.ts";
+import { testEngine } from "../pdf/trap.ts";
 import { cellPoints, columnPoints, rows } from "./helpers.ts";
 import { invoice, PLAIN, render } from "./lineitems-helpers.ts";
 
@@ -57,6 +64,58 @@ suite("columns", () => {
     assert.ok(first < cellPoints(description, { bold: false, tabular: false }));
     assert.ok((numbers.at(-1) ?? 0) >= cellPoints("€1,234,567.89", { bold: true, tabular: true }));
   });
+});
+
+test("a narrow invoice column keeps the total and its currency on one line, in smaller text too", async () => {
+  const bill = invoice([
+    {
+      description: "Maintenance of the regional sites and replacement of damaged parts",
+      quantity: 1,
+      unitPrice: "400.00",
+      taxRate: 19,
+    },
+    { description: "Supplies", quantity: 1, unitPrice: "650.00", taxRate: 7 },
+    { description: "Fee", quantity: 1, unitPrice: "1.00", taxRate: 0 },
+  ]);
+  const request = (width: number): RenderRequest => ({
+    schemaVersion: 1,
+    template: "invoice",
+    locale: { tag: "de-DE" },
+    report: {
+      schemaVersion: 1,
+      sections: [
+        {
+          blocks: [
+            {
+              type: "columns",
+              columns: [
+                { width, blocks: [bill] },
+                { width: 12 - width, blocks: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const engine = testEngine();
+  try {
+    // the block fits a column of 7 shares in the body's size, and one of 6 only in smaller text
+    for (const [width, small] of [
+      [7, false],
+      [6, true],
+    ] as const) {
+      let html = "";
+      const print = (document: string, job?: PdfJob) => engine.print((html = document), job);
+      const [lines] = await linesOf(
+        await renderPdf(request(width), { engine: { ...engine, print } }),
+      );
+      assert.ok(lines?.includes("Total1.172,50€"), JSON.stringify(lines));
+      assert.equal(html.includes('class="ps-table ps-table-small"'), small, String(width));
+    }
+  } finally {
+    await engine.close();
+  }
 });
 
 suite("the print budget", () => {
