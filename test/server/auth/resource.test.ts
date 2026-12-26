@@ -93,13 +93,12 @@ suite("a server with server.publicUrl and an issuer", () => {
 });
 
 test("refuses on the MCP endpoint a token of another audience, and one without the scope", async () => {
-  const cases = [
+  const cases: [Record<string, unknown>, number, string][] = [
     [{ aud: "another", groups: ["report-writers"] }, 401, "sign-in-required"],
     [{ aud: `${base}mcp`, groups: ["staff"] }, 403, "insufficient-scope"],
-  ] as const;
+  ];
   for (const [claims, status, code] of cases) {
-    const token = await issuer.sign({ ...claims, groups: [...claims.groups] });
-    const headers = { authorization: `Bearer ${token}` };
+    const headers = { authorization: `Bearer ${await issuer.sign(claims)}` };
     const answer = await fetch(new URL("/mcp", base), { method: "POST", headers });
     assert.deepEqual(await problemOf(answer), [status, code]);
   }

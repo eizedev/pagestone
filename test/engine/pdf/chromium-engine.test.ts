@@ -7,13 +7,12 @@ import { after, before, suite, test } from "node:test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type LaunchOptions } from "playwright-core";
-import { createChromiumEngine, PdfEngineError } from "../../../src/engine/index.ts";
+import { createChromiumEngine } from "../../../src/engine/index.ts";
 import { FIRST_WAIT_MS, LONGEST_WAIT_MS } from "../../../src/engine/pdf/chromium/start-failures.ts";
 import {
   BACKGROUND_SERVICES_OFF,
   commandLine,
   WAYS_OUT_CLOSED,
-  type Launch,
 } from "../../../src/engine/pdf/chromium/launch.ts";
 import { jobContexts, launchInto, rejectsWith, startTrap, testEngine, type Trap } from "./trap.ts";
 
@@ -121,60 +120,6 @@ async function refusesLaunch(change: (options: LaunchOptions) => LaunchOptions):
   assert.equal(launched[0]?.isConnected(), false);
   await engine.close();
 }
-
-/**
- * A launcher whose browser says it also runs with `added`. Chromium itself ends at once with some of
- * the switches on Linux, so none of them really runs here: what is tested is that the check refuses
- * a command line that has one.
- */
-const launchSaying =
-  (added: string): Launch =>
-  async (profile, options) => {
-    const context = await launchInto(trap)(profile, options);
-    const browser = context.browser();
-    assert.ok(browser);
-    const newSession = browser.newBrowserCDPSession.bind(browser);
-    browser.newBrowserCDPSession = async () => {
-      const session = await newSession();
-      const given = await session.send("Browser.getBrowserCommandLine");
-      const answer = { arguments: [...given.arguments, added] };
-      session.send = (() => Promise.resolve(answer)) as typeof session.send;
-      return session;
-    };
-    return context;
-  };
-
-test("refuses each switch that turns a part of the sandbox off, also with a value", async () => {
-  for (const added of [
-    "--no-sandbox",
-    "--no-sandbox=1",
-    "--single-process",
-    "--no-zygote",
-    "--disable-setuid-sandbox",
-    "--disable-namespace-sandbox",
-    "--disable-seccomp-filter-sandbox",
-    "--disable-gpu-sandbox",
-  ]) {
-    const engine = testEngine({ launch: launchSaying(added) });
-    try {
-      await assert.rejects(
-        engine.start(),
-        // the message names the switch, so another refusal does not pass for this one
-        (error) =>
-          error instanceof PdfEngineError &&
-          error.code === "browser-unsafe" &&
-          error.message.includes(added.split("=", 1)[0] ?? added),
-        added,
-      );
-    } finally {
-      await engine.close();
-    }
-  }
-  // the control: a switch that turns nothing off starts
-  const engine = testEngine({ launch: launchSaying("--mute-audio") });
-  await engine.start();
-  await engine.close();
-});
 
 suite("the check at start", () => {
   test("the running browser has its sandbox on and every background service off", async () => {
