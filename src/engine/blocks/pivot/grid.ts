@@ -6,7 +6,6 @@
 import { formatter, type Formatter, type Grid, type GridCell } from "pivotkit-core";
 import { markup, type Html } from "../../html/html.ts";
 import type { ResolvedLocale } from "../../locale/resolve.ts";
-import { checkTexts, type BlockLimits } from "../limits.ts";
 import { NO_NEED, textNeed, widestNeed, type ColumnNeed } from "../table/measure.ts";
 import type { PrintedTable } from "../table/print.ts";
 import { widest } from "../table/widths.ts";
@@ -185,16 +184,10 @@ function evenValueColumns(grid: Grid, needs: readonly ColumnNeed[]): ColumnNeed[
   });
 }
 
-/** The texts of the body rows, without the labels a chunk carries on from the one before. */
-function* textsOf(rows: readonly Row[]) {
-  for (const { cells } of rows) for (const { text } of cells) yield text;
-}
-
-/** The grid as a table to print within `limits`, its value cells in the report's locale. */
-export function printedGrid(grid: Grid, locale: ResolvedLocale, limits: BlockLimits): PrintedTable {
+/** The grid as a table to print, its value cells in the report's locale. */
+export function printedGrid(grid: Grid, locale: ResolvedLocale): PrintedTable {
   const formats = valueFormats(grid, locale);
   const rows = bodyRows(grid, formats);
-  checkTexts(textsOf(rows), limits);
   return {
     widths: widths(grid, rows),
     header: headerRows(grid, formats),

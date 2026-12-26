@@ -4,7 +4,7 @@ import type { Cell, Table } from "../../data/table.ts";
 import { markup, type Html } from "../../html/html.ts";
 import type { TableBlock } from "../../schema/types.ts";
 import { dataOf, type BlockContext } from "../context.ts";
-import { BLOCK_LIMITS, checkTexts, overBlock } from "../limits.ts";
+import { BLOCK_LIMITS, byteCounter, htmlBytes, overBlock, type BlockLimits } from "../limits.ts";
 import { columnFormat, type ColumnFormat } from "./cells.ts";
 import { textNeed, widestNeed, type ColumnNeed } from "./measure.ts";
 import { checkCells, printTable, td, type PrintedTable } from "./print.ts";
@@ -24,12 +24,16 @@ interface Column {
   width: ColumnNeed;
 }
 
-/** The cells of text a table shows, each as often as it prints. */
-function* textsOf({ columns, rows }: Selection) {
+/**
+ * Counts the cells of text, each as often as it prints: a table may name one column 200 times. The
+ * headings are short, or stand in the data for each column.
+ */
+function countTexts({ columns, rows }: Selection, limits: BlockLimits): void {
+  const count = byteCounter(limits);
   for (const row of rows) {
     for (const index of columns) {
       const cell = row[index];
-      if (typeof cell === "string") yield cell;
+      if (typeof cell === "string") count(htmlBytes(cell));
     }
   }
 }
@@ -164,7 +168,7 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
   }
   // before any cell is formatted; the header and the total print too
   checkCells(1 + shown.rows.length + (block.total ? 1 : 0), shown.columns.length, context.budget);
-  checkTexts(textsOf(shown), limits);
+  countTexts(shown, limits);
   const measure = () => {
     // the sums first, so a value no sum can take names the total rather than its column
     const sums = block.total && totals(block, table, shown);

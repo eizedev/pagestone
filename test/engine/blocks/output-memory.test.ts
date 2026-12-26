@@ -1,5 +1,5 @@
 // The byte limit of a block that prints one text many times: a table that names a column again and
-// again, a pivot with the same text in every subtotal. It stops before the HTML fills the memory,
+// again, a pivot whose subtotals repeat a text. It stops before the HTML fills the memory,
 // and it refuses nothing that fits.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
@@ -39,6 +39,23 @@ const named = (axis: "rows" | "cols", group: string): { block: Block; rows: obje
   rows: ["x", "y"].map((item) => ({ group, item, n: 1 })),
 });
 
+/** One cell that lists the texts of all rows, and again in the subtotals of 8 fields on each axis. */
+function listed(text: string): { block: Block; rows: object[] } {
+  const fields = ["1", "2", "3", "4", "5", "6", "7", "8"];
+  const [down, across] = ["r", "c"].map((axis) => fields.map((field) => axis + field));
+  const same = Object.fromEntries([...(down ?? []), ...(across ?? [])].map((name) => [name, "a"]));
+  // a group prints its subtotal only beside another one, so each field has a second item
+  const branches = Object.keys(same).map((name) => ({ ...same, [name]: "b", t: "y" }));
+  const long = Array.from({ length: 50 }, (_, i) => ({ ...same, t: `${String(i)}${text}` }));
+  const view = {
+    rows: down,
+    cols: across,
+    values: [{ field: "t", agg: "listUnique" }],
+    totals: { rowSubtotals: true, colSubtotals: true },
+  };
+  return { block: { type: "pivot", data: "d", view }, rows: [...branches, ...long] };
+}
+
 /** `count` rows with `text` in the column `a`. */
 const rowsOf = (count: number, text: string) =>
   Array.from({ length: count }, (_, i) => ({
@@ -75,6 +92,17 @@ suite("a text printed many times", () => {
     assert.equal(await codeOf(pivot(12), rowsOf(90, "&".repeat(20_000))), "block-too-large");
   });
 
+  test("a pivot does so for a list of texts in every subtotal", async () => {
+    const { block, rows } = listed("€".repeat(40_000));
+    assert.equal(await codeOf(block, rows), "block-too-large");
+  });
+
+  test("the blocks of a columns block do so together", async () => {
+    const column = { blocks: Array.from({ length: 30 }, () => table(1)) };
+    const block = { type: "columns", columns: [column, column] } as Block;
+    assert.equal(await codeOf(block, rowsOf(1, "&".repeat(1_000_000))), "block-too-large");
+  });
+
   for (const axis of ["rows", "cols"] as const) {
     test(`a pivot does so for a label its subtotals repeat, on the ${axis}`, async () => {
       const { block, rows } = named(axis, "&".repeat(1_000_000));
@@ -89,6 +117,7 @@ suite("the byte limit", () => {
   const cases: [string, { block: Block; rows: object[] }][] = [
     ["table", { block: table(3), rows: rowsOf(4, text) }],
     ["pivot", { block: pivot(2), rows: rowsOf(4, text) }],
+    ["pivot that lists texts", listed("€&")],
     ["pivot whose subtotals repeat a label", named("rows", text)],
   ];
   for (const [name, { block, rows }] of cases) {

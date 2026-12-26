@@ -27,7 +27,7 @@ import { renderImage, renderSvg } from "./image/image.ts";
 import { renderKeyValue } from "./keyvalue.ts";
 import { renderKpi } from "./kpi.ts";
 import { renderLineItems } from "./lineitems/lineitems.ts";
-import { BLOCK_LIMITS, BlockError, checkOutput } from "./limits.ts";
+import { BLOCK_LIMITS, BlockError, byteCounter } from "./limits.ts";
 import { coverLogo, renderCover, renderPagebreak } from "./page.ts";
 import { renderPivot } from "./pivot/pivot.ts";
 import { renderTable } from "./table/table.ts";
@@ -61,8 +61,9 @@ const RENDERERS: Renderers = {
   chart: renderChartBlock,
   columns: (block, context) => {
     const beside = inColumn(context);
+    const count = countedIn(context);
     return renderColumns(block, columnLayout(block, beside), (inner, place, column) =>
-      inBlock(place, () => renderOne(inner, warnedAt(column, place))),
+      count(inBlock(place, () => renderOne(inner, warnedAt(column, place)))),
     );
   },
   pagebreak: renderPagebreak,
@@ -207,25 +208,20 @@ export async function renderBlockInTurns(
   }
   // the layout first: it checks the widths before any block renders
   const layout = columnLayout(block, inColumn(context));
-  const limits = { ...BLOCK_LIMITS, ...context.limits };
+  const count = countedIn(context);
   const rendered = new Map<string, Html>();
-  let made = 0;
   for (const [i, column] of block.columns.entries()) {
     const beside = layout.contexts[i] ?? context;
     for (const [j, inner] of column.blocks.entries()) {
       const place = `/columns/${String(i)}/blocks/${String(j)}`;
       await turn();
       const html = inBlock(place, () => renderOne(inner, warnedAt(beside, place)));
-      // counted as they come, so the blocks of the columns do not fill the memory together
-      made += Buffer.byteLength(html.text);
-      checkOutput(made, limits);
-      rendered.set(place, html);
+      rendered.set(place, count(html));
     }
   }
   // each block was rendered above, at the place renderColumns asks for
   const html = renderColumns(block, layout, (_inner, place) => rendered.get(place) ?? markup``);
-  checkOutput(Buffer.byteLength(html.text), limits);
-  return html.text;
+  return checkedOutput(html, context).text;
 }
 
 /** The context of a block in a column: its rows share their height with the blocks beside it. */
@@ -245,9 +241,19 @@ function renderOne(block: Block | ContentBlock, context: BlockContext): Html {
   // an own property only: a type such as `constructor` is no renderer
   if (!Object.hasOwn(RENDERERS, block.type)) throw new TypeError("Not a block of a known type.");
   const render = RENDERERS[block.type] as (block: Block, context: BlockContext) => Html;
-  const html = render(block, context);
-  checkOutput(Buffer.byteLength(html.text), { ...BLOCK_LIMITS, ...context.limits });
-  return html;
+  return checkedOutput(render(block, context), context);
+}
+
+/** `html`, unless it is over the byte limit of one block. */
+const checkedOutput = (html: Html, context: BlockContext): Html => countedIn(context)(html);
+
+/** Counts the blocks of the columns as they come, so they do not fill the memory together. */
+function countedIn(context: BlockContext): (html: Html) => Html {
+  const count = byteCounter({ ...BLOCK_LIMITS, ...context.limits });
+  return (html) => {
+    count(Buffer.byteLength(html.text));
+    return html;
+  };
 }
 
 let stylesheet: string | undefined;

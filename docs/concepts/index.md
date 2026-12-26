@@ -82,6 +82,6 @@ and a later render starts a fresh browser. `/readyz` answers 503 too while such 
 
 Reading the data and rendering one block run on the main thread and cannot be interrupted while
 they run. Their own limits bound them. On a laptop, reading the data at the request's limit of
-2 million cells took about 0.25 s. A pivot over 100,000 rows took about
-the same. The slowest block measured, a table with 30 MB of text, took about 1.5 s. A render stops between blocks, so a report of many such blocks ends at the time limit
-too, and other work runs between its blocks.
+2 million cells took about 0.25 s. A pivot over 100,000 rows took about the same, a table with 30 MB
+of text about 1.5 s. A render stops between blocks, so a report of many such blocks ends at the time
+limit too, and other work runs between its blocks.

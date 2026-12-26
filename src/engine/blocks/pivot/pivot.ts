@@ -9,7 +9,6 @@ import {
   outsideLimits,
   PivotkitError,
   reportLabels,
-  toGrid,
   type Encoded,
   type Grid,
   type Labels,
@@ -22,9 +21,9 @@ import { dataOf, type BlockContext } from "../context.ts";
 import { BLOCK_LIMITS, BlockError, overBlock, type BlockLimits } from "../limits.ts";
 import { atLimit } from "../../settings/raise.ts";
 import { printTable } from "../table/print.ts";
+import { countedGrid } from "./counted.ts";
 import { encodeTable } from "./data.ts";
 import { printedGrid } from "./grid.ts";
-import { GROUP_LABEL, withSubtotals } from "./totals.ts";
 import { checkedView, errorsOf, PivotViewError } from "./view.ts";
 
 /** The words pivotkit writes into a grid: its own in the report's language, the block's over them. */
@@ -136,8 +135,7 @@ function gridOf(
   // strict: an issue only the computation finds, such as a view made for another time zone, fails
   const result = computePivot(data, view, { locale, limits, strict: true });
   const labels = labelsOf(block, context.locale.language);
-  const grid = toGrid(result, { locale, labels: { ...labels, total: GROUP_LABEL }, limits });
-  return withSubtotals(grid, labels.total, { ...BLOCK_LIMITS, ...context.limits });
+  return countedGrid(result, { locale, labels, limits }, { ...BLOCK_LIMITS, ...context.limits });
 }
 
 export function renderPivot(block: PivotBlock, context: BlockContext): Html {
@@ -171,5 +169,5 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
     const ways = ["Put a field on the rows instead of the columns", "show fewer values"];
     throw overBlock(message, "pivotValueColumns", limits.pivotValueColumns, ways, "/view");
   }
-  return printTable(printedGrid(grid, context.locale, limits), limits, context);
+  return printTable(printedGrid(grid, context.locale), limits, context);
 }
