@@ -44,9 +44,10 @@ A diagram takes the report's design, and its source has limits:
   `click` that calls a script, the menu links of a sequence diagram's participant, the link of a C4
   element and the ticket link of a `kanban` card.
 - Mermaid reads a Markdown link only where it reads Markdown. In most kinds that is a label in
-  backticks inside its quotes: ``A["`[Orders](https://example.com)`"]``. Anywhere else the link prints
-  as written, address included and without a warning. An `<a>` tag can print as written too, such as in
-  the id of a commit. Look at the PDF where an address must not show.
+  backticks inside its quotes: ``A["`[Orders](https://example.com)`"]``. A few, such as `kanban` and
+  `erDiagram`, read it in any label. Where Mermaid does not read it, the link prints as written,
+  address included and without a warning. An `<a>` tag can print as written too, such as in the id of
+  a commit. Look at the PDF where an address must not show.
 - A flowchart can hold a whole diagram of another kind, with `mermaid name["Title"] { … }`. The same
   rules and limits hold inside it.
 - An animated line of a flowchart prints as a still one.

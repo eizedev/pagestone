@@ -101,6 +101,10 @@ test("a link of C4 warns by its place too, and no other argument does", async ()
   const statements = {
     Person: ["a", "Customer", "text", "sprite", "tag"],
     SystemDb_Ext: ["a", "Customer", "text", "sprite", "tag"],
+    Enterprise_Boundary: ["a", "Customer", "tag"],
+    Node_L: ["a", "Customer", "type", "text", "sprite", "tag"],
+    BiRel: ["p", "q", "Customer", "tech", "text", "sprite", "tag"],
+    Rel_Up: ["p", "q", "Customer", "tech", "text", "sprite", "tag"],
     Container: ["a", "Customer", "tech", "text", "sprite", "tag"],
     ComponentQueue: ["a", "Customer", "tech", "text", "sprite", "tag"],
     Boundary: ["a", "Customer", "type", "tag"],
@@ -111,7 +115,7 @@ test("a link of C4 warns by its place too, and no other argument does", async ()
   };
   for (const [macro, before] of Object.entries(statements)) {
     const source = (args: string[]) => {
-      const body = /Boundary|_Node$/.test(macro) ? ' {\n  System(in, "In")\n  }' : "";
+      const body = /Boundary|Node/.test(macro) ? ' {\n  System(in, "In")\n  }' : "";
       const written = `${macro}(${args.map((arg) => `"${arg}"`).join(", ")})${body}`;
       return `C4Context\n  Person(p, "P")\n  Person(q, "Q")\n  ${written}`;
     };
@@ -143,6 +147,24 @@ test("a link to a relative address that is a whole label warns too", async () =>
   }
 });
 
+test("a dropped link warns however it is written, and when its address prints elsewhere", async () => {
+  for (const source of [
+    // the title in the front matter
+    ...["quadrantChart\n  A: [0.3, 0.6]", "xychart-beta\n  bar [1, 2]"].map(
+      (chart) => `---\ntitle: "<a href='/example.com'>Order</a>"\n---\n${chart}`,
+    ),
+    `quadrantChart\n  title <A HREF='/example.com'>Order</A>\n  A: [0.3, 0.6]`,
+    `quadrantChart\n  title <a title='a>b' href='/example.com'>Order</a>\n  A: [0.3, 0.6]`,
+    'quadrantChart\n  "`[Order]( /example.com )`": [0.3, 0.6]',
+    "quadrantChart\n  title <a href='/new'>Order</a>\n  see /new/list: [0.3, 0.6]",
+  ]) {
+    const { svg, warnings } = await drawnWithWarnings(source);
+    assert.doesNotMatch(svg, /example\.com/i, source);
+    assert.match(svg, />Order</, source);
+    assert.deepEqual(codesAt(warnings), WARNED, source);
+  }
+});
+
 test("a link that prints as written, or stands in a comment, warns of nothing", async () => {
   const long = `https://example.com/${"path/".repeat(30)}`;
   for (const source of [
@@ -152,6 +174,9 @@ test("a link that prints as written, or stands in a comment, warns of nothing", 
     `gitGraph\n  commit id: "<a href='#example.com'>Order</a>"`,
     'json\n{"order": "[Order](/example.com)"}',
     "yaml\n# [Order](/example.com)\norder: 1",
+    // the label does not print at all: a cell too small for it, a section without tasks
+    'treemap-beta\n"Big": 1000\n"See [Order](https://example.com)": 1',
+    "gantt\n  dateFormat YYYY-MM-DD\n  section <a href='/example.com'>Order</a>\n  section B\n  T :a, 2026-01-01, 3d",
   ]) {
     const { warnings } = await drawnWithWarnings(source);
     assert.deepEqual(warnings, [], source);
