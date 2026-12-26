@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderDiagramBlock, type RenderWarning } from "../../../src/engine/index.ts";
 import { drawing, failsWith, svgOf } from "./drawing.ts";
+import { KINDS } from "./kinds.ts";
 
 const diagrams = drawing();
 
@@ -67,6 +68,14 @@ test("a link in a label prints its text and warns that the address is left out",
       `mindmap\n  root["${link}"]`,
       `erDiagram\n  A ||--o{ B : "${link}"`,
       `block-beta\n  a["${link}"]`,
+      `flowchart TD\n  A["see <a href='${address}' title='tip'>the page</a> now"]`,
+      `flowchart TD\n  A["${link}"]\n  click A "${address}"`,
+      // these name their elements by the source of the label
+      `pie\n  "${link}" : 40\n  "b" : 60`,
+      `quadrantChart\n  "${link}": [0.3, 0.6]`,
+      `treemap-beta\n"${link}": 10\n"b": 20`,
+      `sankey-beta\n"${link}",b,3`,
+      `usecase-beta\n  User --> a["${link}"]`,
     ]) {
       const { svg, warnings } = await drawnWithWarnings(source);
       assert.doesNotMatch(svg, /example\.com|<a[\s>]|underline/, source);
@@ -93,7 +102,10 @@ test("a ticket of a kanban card prints its number without the link", async () =>
   }
 });
 
-test("a diagram without a link warns of nothing", async () => {
-  const { warnings } = await drawnWithWarnings("flowchart TD\n  A[https://example.com] --> B");
-  assert.deepEqual(warnings, []);
+test("a diagram without a link warns of nothing, whatever its kind", async () => {
+  const sources = { ...KINDS, address: "flowchart TD\n  A[https://example.com] --> B" };
+  for (const [kind, source] of Object.entries(sources)) {
+    const { warnings } = await drawnWithWarnings(source);
+    assert.deepEqual(warnings, [], kind);
+  }
 });

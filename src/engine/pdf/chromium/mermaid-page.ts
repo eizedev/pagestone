@@ -79,8 +79,10 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
   timezoneId: "UTC",
 });
 
-/** A part of the parsed diagram, as Mermaid hands it to a plugin. A C4 one has a list of `args`. */
+/** A part of the parsed diagram, as Mermaid hands it to a plugin. A C4 one has a list of `args`,
+ * a statement about a participant of a sequence diagram its `menu`. */
 type AstNode = Parameters<NonNullable<ExtensionPlugin["postParse"]>>[0] & {
+  menu?: { links?: unknown };
   args?: { name?: string } | readonly { name?: string }[];
 };
 
@@ -107,20 +109,19 @@ type Answer =
 export async function drawInPage(input: {
   source: string;
   config: InitializeConfig;
-  locks: NonNullable<ExtensionPlugin["config"]>;
+  locks: ReturnType<typeof locksOf>;
 }): Promise<Answer> {
   await new Promise((resolve) => setTimeout(resolve, 0));
   const { mermaid } = globalThis as unknown as { mermaid: typeof import("mermaid").default };
   const seen = { link: false };
   const design: ExtensionPlugin = {
-    kind: "extension",
-    id: "design",
-    config: input.locks,
+    ...input.locks,
     // Mermaid leaves out some links without a word: a `click` on a subgraph or one that calls a
     // script, the menu of a sequence diagram's participant and the `$link` of a C4 element
     postParse(ast) {
       const linked = (node: AstNode): boolean =>
-        ["Click", "Link", "Links"].includes(node.type) ||
+        node.type === "Click" ||
+        node.menu?.links !== undefined ||
         [node.args].flat().some((arg) => arg?.name === "link") ||
         (node.children ?? []).some(linked);
       seen.link = linked(ast);
@@ -135,10 +136,12 @@ export async function drawInPage(input: {
       return { ...laidOut, layout: { ...layout, today: undefined } };
     },
     postRender(tree) {
-      // the names by which a script finds an element; some quote the source, addresses included
+      // what scripts and screen readers find an element by, which an image has no use for; some
+      // quote the source, addresses included
       for (const node of tree.find(() => true)) {
-        tree.setAttr(node, "data-id", undefined);
-        tree.setAttr(node, "data-ast", undefined);
+        for (const name of ["data-id", "data-ast", "aria-label"] as const) {
+          tree.setAttr(node, name, undefined);
+        }
         // paper holds still: an animated edge prints as its line
         if (/^animate/.test(tree.tag(node) ?? "")) tree.remove(node);
       }
@@ -287,7 +290,7 @@ export async function drawMermaid(
   const svg = svgOf(answer, limits);
   if (field(answer, "linksDropped") === true) {
     const message =
-      "The diagram left out its links and clicks, which an image does not have; the rest of it prints.";
+      "The diagram prints without its links, which an image does not have. The text of a link stays.";
     warn?.(warning("diagram-content-dropped", message, "/content"));
   }
   return svg;

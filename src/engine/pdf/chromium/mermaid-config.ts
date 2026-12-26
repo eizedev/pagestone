@@ -50,16 +50,21 @@ export const LOCKED_SETTINGS: readonly string[] = [
 ];
 
 /**
- * What makes Mermaid drop `settings` from a diagram, for the drawing page's plugin: they move to a
- * key of our own that no diagram may set, since Mermaid's own list of such keys does not reach into
- * sections.
+ * The start of the drawing page's plugin, which makes Mermaid drop `settings` from a diagram: they
+ * move to a key of our own that no diagram may set, since Mermaid's own list of such keys does not
+ * reach into sections.
  */
-export const locksOf = (settings: readonly string[]): NonNullable<ExtensionPlugin["config"]> => ({
-  id: "design",
-  keys: { design: "open" },
-  secure: ["design"],
-  aliases: settings.map((from) => ({ from, to: "design.locked" })),
-});
+export const locksOf = (settings: readonly string[]) =>
+  ({
+    kind: "extension",
+    id: "design",
+    config: {
+      id: "design",
+      keys: { design: "open" },
+      secure: ["design"],
+      aliases: settings.map((from) => ({ from, to: "design.locked" })),
+    },
+  }) satisfies ExtensionPlugin;
 
 /** The settings at the top level that a diagram cannot set, besides those Mermaid never takes from one. */
 const SECURE = [

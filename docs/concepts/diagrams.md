@@ -43,8 +43,11 @@ A diagram takes the report's design, and its source has limits:
   [`diagram-content-dropped`](../reference/problems.md#diagram-content-dropped). That also covers a
   `click` that calls a script, the menu links of a sequence diagram's participant, the `$link` of a
   C4 element and the ticket link of a `kanban` card.
-- Where Mermaid reads no Markdown, a Markdown link prints as written, address included. That holds for
-  most titles, and for the texts of sequence, Gantt, timeline and journey diagrams.
+- Where Mermaid reads no Markdown, a Markdown link prints as written, address included and without a
+  warning. That holds for most titles, for the texts of `sequenceDiagram`, `gantt`, `timeline`,
+  `journey`, `gitGraph` and `ishikawa`, and for the text on a line between two states or classes. An
+  `<a>` tag prints as written in fewer places, such as the id of a commit. Look at the PDF where an
+  address must not show.
 - An animated line of a flowchart prints as a still one.
 - Formulas (`$$`) and icon names such as `fa:fa-user` print as text: the fonts and icons they need
   are not part of Pagestone. The icons of an architecture diagram are.
