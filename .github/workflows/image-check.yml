@@ -73,7 +73,12 @@ jobs:
           IMAGE: ${{ inputs.image }}
         run: |
           [[ "$IMAGE" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "::error::$IMAGE names no digest"; exit 1; }
-          docker pull "$IMAGE"
+          # a failed pull is tried again, as in image-publish.yml; the checks below run once
+          for attempt in 1 2 3; do
+            if docker pull "$IMAGE"; then break; fi
+            if [ "$attempt" = 3 ]; then echo "::error::Three pulls of $IMAGE failed"; exit 1; fi
+            sleep "$((attempt * 10))"
+          done
           docker tag "$IMAGE" pagestone
       - name: Runs as its own user, without npm
         run: |
