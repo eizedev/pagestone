@@ -138,6 +138,11 @@ suite("limits", () => {
 });
 
 suite("keys from the data", () => {
+  test("keys that are whole numbers come first in their row, ascending", () => {
+    const text = '[{"region":"North","2025":2,"2024":1},{"2023":3}]';
+    assert.deepEqual(jsonReader.read(text).columns, ["2024", "2025", "region", "2023"]);
+  });
+
   test("__proto__, constructor and prototype are column names, and nothing is polluted", () => {
     const types = JSON.parse('{"constructor":"text"}') as Record<string, ColumnType>;
     const table = jsonReader.read('[{"__proto__":"x","constructor":2,"prototype":3}]', { types });

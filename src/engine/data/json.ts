@@ -14,7 +14,10 @@ import type { Reader, ReaderFactory } from "./reader.ts";
 import type { Cell, ColumnType, Table } from "./table.ts";
 import { exactNumber, typedText } from "./values.ts";
 
-/** The column names in the order their keys first appear, checked against the column limit. */
+/**
+ * The column names in the order their keys first appear, checked against the column limit. Object.keys
+ * gives keys that are whole numbers (2024) first, ascending: JSON.parse keeps no other order of them.
+ */
 function columnNames(rows: readonly unknown[], limits: DataLimits): string[] {
   const names = new Set<string>();
   rows.forEach((row, index) => {
