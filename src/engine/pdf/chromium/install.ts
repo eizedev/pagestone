@@ -58,6 +58,22 @@ const printable = (text: string) =>
     .join("\n");
 
 /**
+ * Leaves the user and password of every address in the environment, such as a mirror's or a
+ * proxy's, out of a text, as they are set and as an address writes them: `printable` finds them by
+ * the form of an address, which a password with a "/" breaks.
+ */
+function withoutCredentials(env: NodeJS.ProcessEnv): (text: string) => string {
+  const credentials = Object.values(env).flatMap((value = "") => {
+    const given = /^[a-z][\w+.-]*:\/\/(.+)@/is.exec(value)?.[1];
+    if (given === undefined) return [];
+    return [given, given.replace(/^[^:]*:/, ""), URL.parse(value)?.password ?? ""];
+  });
+  // one of three characters or fewer would also match the words of a message
+  const known = credentials.filter(({ length }) => length > 3).sort((a, b) => b.length - a.length);
+  return (text) => known.reduce((left, one) => left.replaceAll(one, ""), text);
+}
+
+/**
  * The installer's environment: the caller's, without Pagestone's own variables, which may hold
  * the operator's secrets and which the installer needs none of, and with Pagestone's folder.
  * @internal exported for its tests
@@ -112,8 +128,9 @@ function runInstaller(
   let stdout = "";
   let stderr = "";
   let line = "";
+  const clean = withoutCredentials(env);
   const show = (text: string) => {
-    if (pass !== undefined && !STACK_FRAME.test(text)) pass.write(`${printable(text)}\n`);
+    if (pass !== undefined && !STACK_FRAME.test(text)) pass.write(`${printable(clean(text))}\n`);
   };
   child.stdout.on("data", (text: string) => {
     if (stdout.length < KEPT_BYTES) stdout += text;
@@ -138,7 +155,7 @@ function runInstaller(
     child.on("close", (code, signal) => {
       settled();
       if (line !== "") show(line);
-      done({ code, signal, stdout, stderr });
+      done({ code, signal, stdout: clean(stdout), stderr: clean(stderr) });
     });
   });
 }

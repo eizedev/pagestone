@@ -37,7 +37,7 @@ test("control characters from the environment reach the terminal as ?", async ()
 });
 
 test("the plan leaves out a mirror's user and password", async () => {
-  for (const password of ["secret", "a@secret", "secret@b@c"]) {
+  for (const password of ["secret", "a@secret", "secret@b@c", "secret/b", "a/b@secret"]) {
     const mirror = `http://user:${password}@127.0.0.1:9`;
     const env = {
       ...CLOSED,
