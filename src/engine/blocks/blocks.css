@@ -103,7 +103,8 @@ h3.ps-heading {
 }
 
 /*
- * a table prints in chunks of the same widths (table/table.ts); they read as one table. A table in
+ * a table prints in chunks of the same widths (table/print.ts); they read as one table. A table too
+ * wide for its room has the class ps-table-small and its text size as a style (table/fit.ts). A table in
  * a text block's Markdown or HTML looks the same, and keeps the alignment of its columns (`align`)
  */
 .ps-table,
@@ -138,6 +139,16 @@ h3.ps-heading {
 .ps-text th {
   font-weight: var(--ps-font-weight-bold);
   border-bottom-color: var(--ps-color-line-strong);
+}
+/*
+ * the columns were measured in this size, so no rule of a template may give the cells another, such
+ * as the larger total of an invoice: a number would break, without a warning
+ */
+.ps-table-small table,
+.ps-table-small tr,
+.ps-table-small th,
+.ps-table-small td {
+  font-size: inherit !important;
 }
 .ps-table tr,
 .ps-text tr {

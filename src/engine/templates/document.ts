@@ -234,20 +234,31 @@ function breaksAfter(report: Report, index: number): boolean {
  * stopped while it does; between blocks the event loop runs, so the job's deadline fires and
  * `signal` stops the render at the next block, and a server serves other work meanwhile.
  * docs/concepts/index.md gives the time one block takes.
+ * A template places the fragments it gets, so they are over its limit once they pass `most` bytes
+ * together: the render ends there, before the rest of them fill the memory.
  */
-async function renderSections(report: Report, context: BlockContext, signal: AbortSignal) {
+async function renderSections(
+  report: Report,
+  context: BlockContext,
+  most: number,
+  signal: AbortSignal,
+) {
   const turn = async () => {
     await nextTurn();
     signal.throwIfAborted();
   };
   const sections: Section[] = [];
+  let made = 0;
   for (const [index, { title, blocks }] of report.sections.entries()) {
     const html: string[] = [];
     for (const [at, block] of blocks.entries()) {
       const place = blockPlace(index, at);
       // a warning names its place in the request, as a caller's error does (errors.ts)
       const placed = warnedAt(context, `/report${place}`);
-      html.push(await inBlock(place, () => renderBlockInTurns(block, placed, turn)));
+      const fragment = await inBlock(place, () => renderBlockInTurns(block, placed, turn));
+      made += bytes(fragment);
+      if (made > most) throw templateError("template-output");
+      html.push(fragment);
     }
     if (breaksAfter(report, index)) html.push(renderPagebreak().text);
     sections.push(title === undefined ? { blocks: html } : { title, blocks: html });
@@ -298,8 +309,10 @@ async function sectionsOf(
   const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));
   const charts = chartPlacement(input.tokens);
   const room = blockRoom(input.tokens, template.page, template.lineItemsTotalSize);
+  const placing = { ...context, limits, budget, diagram, charts, room };
+  const most = options.limits?.outputBytes ?? TEMPLATE_LIMITS.outputBytes;
   const sections = await job.step("blocks", (signal) =>
-    renderSections(input.report, { ...context, limits, budget, diagram, charts, room }, signal),
+    renderSections(input.report, placing, most, signal),
   );
   return { template, sections, job };
 }
@@ -343,13 +356,6 @@ export async function renderDocument(
     stylesheet: stylesheet(input.tokens, fontsOf(input.report.title, sections, template, context)),
   };
   const data = contractData(template.fields, offered);
-  // a template places the fragments it gets: when they alone are past the cap, no worker starts
-  const given = sections.reduce(
-    (sum, section) => sum + section.blocks.reduce((total, block) => total + bytes(block), 0),
-    0,
-  );
-  if ("sections" in data && given > templateLimits.outputBytes)
-    throw templateError("template-output");
   return job.step("template", (signal) =>
     runTemplate(
       { files: template.files, entry: template.entry, data, limits: templateLimits },

@@ -1,7 +1,7 @@
 // The room a template's page gives the rows of a table, read from the design's tokens, for the print
 // budget's count of pages before layout (budget.ts). A row of a table (blocks.css) that prints text
-// holds at least one line of the body's font and its padding above and below; a border, a second
-// line or a wider font only make it higher. A row whose cells are all empty holds no line, and
+// holds at least one line of the table's text, in the body's size or smaller (table/fit.ts), and its
+// padding above and below; a border, a second line or a wider font only make it higher. A row whose cells are all empty holds no line, and
 // printTable does not count it. The report's other blocks are not counted, so the count is a floor.
 import type { PageRoom } from "../budget.ts";
 import { roomOf, type BlockRoom } from "../blocks/room.ts";
@@ -37,8 +37,13 @@ export function pageRoom(tokens: TokenDocument | undefined, page: TemplatePage):
   const { length, number } = tokenValues(tokens);
   const side = page === "portrait" ? "page.height" : "page.width";
   const height = length(side) - length("page.margin.top") - length("page.margin.bottom");
-  const line = length("font.size.body") * number("font.line-height.body");
-  return { height, row: (line + 2 * length("space.2")) * ROUNDING };
+  const lineHeight = number("font.line-height.body");
+  const line = length("font.size.body") * lineHeight;
+  return {
+    height,
+    row: (line + 2 * length("space.2")) * ROUNDING,
+    lineHeight: lineHeight * ROUNDING,
+  };
 }
 
 /**

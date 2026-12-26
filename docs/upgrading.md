@@ -131,6 +131,22 @@ What to do:
 3. Where readers need a link, put it into a text block beside the diagram.
 4. Take the `::icon` lines out of a mind map.
 
+### A wide table warns with `table-split`
+
+A table whose columns do not fit side by side prints in
+[smaller text, then in parts](concepts/tables.md#wide-tables), instead of breaking its numbers.
+
+Who is affected: callers and scripts that look for the code `table-too-wide` in the warnings of a
+render. When the parts take a report over a limit of its cells, pages or
+HTML, its tables print as a whole, with `table-too-wide` as before. That second attempt shares the
+[time limit](reference/rest-api.md#the-time-limit) of the job.
+
+What to do:
+
+- Look for [`table-split`](reference/problems.md#table-split) as well as `table-too-wide`.
+- In a template of your own that names its `page`, keep the cells at the design's text size and
+  padding. The columns are measured with them.
+
 ## Releases
 
 No release has a breaking change yet.

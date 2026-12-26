@@ -197,19 +197,26 @@ export interface BudgetCounter {
   /**
    * Counts table rows that print text towards the least pages the report fills, with the page room
    * the counter was made with; throws ReportTooLargeError for `pages` once those are over the limit.
+   * `smaller` is how much smaller than the body's their text prints, in points.
    */
-  rows(count: number): void;
+  rows(count: number, smaller?: number): void;
 }
 
 /**
  * The room a page gives the rows of a table, in points: the height inside its margins, and the
- * least height of a row that prints a line of text. A template sets it when its CSS prints a row
- * no lower than the design says (templates/page-room.ts). Rows never share the height of a page,
- * so their heights together fill at least that many pages, whatever else the report prints.
+ * least height of a row that prints a line of text in the body's size. A template sets it when its
+ * CSS prints a row no lower than the design and the size of the table's text say
+ * (templates/page-room.ts). Rows never share the height of a page, so their heights together fill at
+ * least that many pages, whatever else the report prints.
  */
 export interface PageRoom {
   readonly height: number;
   readonly row: number;
+  /**
+   * The least height of a line for each point of its text's size, rounded as `row` is: a row of
+   * smaller text is lower by it, and still higher than nothing at any size of the body.
+   */
+  readonly lineHeight: number;
 }
 
 /**
@@ -252,9 +259,9 @@ export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCount
     over(setting) {
       throw new ReportTooLargeError(setting, budget[setting], budget[setting] + 1);
     },
-    rows(count) {
+    rows(count, smaller = 0) {
       if (page === undefined) return;
-      height += count * page.row;
+      height += count * (page.row - smaller * page.lineHeight);
       // rounded down: what is left of the last page may be filled by rows it does not know
       const pages = Math.floor(height / page.height);
       if (pages > budget.pages) throw new ReportTooLargeError("pages", budget.pages, pages);

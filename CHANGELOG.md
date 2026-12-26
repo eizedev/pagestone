@@ -48,10 +48,23 @@ All notable changes to Pagestone are listed here. The format follows
 - The label of a value no longer prints over the title of the value axis, as that of a tall first
   bar did: the title moves up, and the plot gives the room ([#732](https://github.com/eizedev/pagestone/issues/732)).
 - The total of an invoice keeps its amount and currency on one line in a narrow column: its column
-  gets the room of the larger size the `invoice` template prints it in. Where even that does not
-  fit, the render warns with
-  [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide)
+  gets the room of the larger size the `invoice` template prints it in. Where that does not fit,
+  the whole block prints in smaller text, the total in the same size as its other rows
   ([#741](https://github.com/eizedev/pagestone/issues/741)).
+
+### Changed
+
+- **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
+  its page no longer breaks a number or a date that fits beside the first column. It prints in smaller text, down to 7.5 pt. Where
+  that is not enough, its columns print in several parts, one below the other, each with the first
+  column, and the table warns with the new code
+  [`table-split`](https://pagestone.dev/reference/problems/#table-split) instead of
+  `table-too-wide`. A pivot and line items print in smaller text too, but not in parts. A table that
+  printed without a warning keeps its text size. This also holds for your own templates that name
+  their `page`. A report whose parts would take it over the print budget prints without them.
+  [Upgrading](https://pagestone.dev/upgrading/#next) says what to do. The new page [Wide and long
+  tables](https://pagestone.dev/concepts/tables/) and the example `wide-tables` show it
+  ([#694](https://github.com/eizedev/pagestone/issues/694)).
 
 ## [0.1.1] - 2026-12-22
 
