@@ -29,8 +29,10 @@ All notable changes to Pagestone are listed here. The format follows
   ([#513](https://github.com/eizedev/pagestone/issues/513)). Colours, font and text size still come
   from your design, long labels fit in more kinds of diagram, and a large flowchart is drawn in
   about a quarter of the time. A diagram is refused now if it has more than 500 connections, such
-  as the messages of a sequence diagram, a link in a label, or more than 100 nested
-  groups. Print one of each kind you use before you update a server:
+  as the messages of a sequence diagram, or more than 100 nested groups. A link in a label prints its
+  text without the address, with the new warning
+  [`diagram-content-dropped`](https://pagestone.dev/reference/problems/#diagram-content-dropped).
+  Print one of each kind you use before you update a server:
   [what to do](https://pagestone.dev/upgrading/#next).
 
 ### Fixed

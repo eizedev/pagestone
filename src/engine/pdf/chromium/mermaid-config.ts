@@ -68,6 +68,9 @@ export function mermaidConfig(limits: DiagramLimits, theme: DiagramTheme): Initi
   return {
     startOnLoad: false,
     securityLevel: "strict",
+    // no scheme is a link's: Mermaid prints the text of a link in a label and says that it left the
+    // address out. Only a relative address still makes a link (drawInPage in mermaid-page.ts)
+    linkSchemes: [],
     // colours as values: an image does not take over the page's CSS variables
     output: { cssVariables: false },
     // renderDiagramBlock checks the byte limit first; a character is at least one byte

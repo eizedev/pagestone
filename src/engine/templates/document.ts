@@ -29,7 +29,7 @@ import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { fontFamilyWarnings } from "../tokens/font-family.ts";
 import { smallTextWarnings } from "../tokens/small-text.ts";
-import { warning } from "../warnings.ts";
+import { warnAt, warning, type Warn } from "../warnings.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
@@ -139,7 +139,8 @@ function diagramsOf(report: Report): PlacedDiagram[] {
 
 /**
  * The image of each diagram block, drawn one after the other in `theme`, so a report takes one
- * page of the browser at a time, each counting its SVG's bytes in `budget`. Throws a DiagramError
+ * page of the browser at a time, each counting its SVG's bytes in `budget` and warning at its place
+ * in the request. Throws a DiagramError
  * or a ReportTooLargeError with the block's place.
  */
 async function drawDiagrams(
@@ -149,6 +150,7 @@ async function drawDiagrams(
     budget: BudgetCounter;
     theme: DiagramTheme | undefined;
     limits: Partial<DiagramLimits> | undefined;
+    warn: Warn | undefined;
   },
   signal: AbortSignal,
 ): Promise<Map<DiagramBlock, string>> {
@@ -159,12 +161,13 @@ async function drawDiagrams(
     // a block a caller in code placed twice is drawn and checked once, so its bytes count once;
     // it still counts twice as a diagram (countReport)
     if (drawn.has(block)) continue;
-    const { budget, theme, limits } = drawing;
+    const { budget, theme, limits, warn } = drawing;
     const options = {
       path: place,
       signal,
       budget,
       theme,
+      warn: warnAt(warn, `/report${place}`),
       ...(limits === undefined ? {} : { limits }),
     };
     drawn.set(block, await renderDiagramBlock(mermaid, block, options));
@@ -287,7 +290,7 @@ async function sectionsOf(
         drawDiagrams(
           diagrams,
           options.mermaid,
-          { budget, theme, limits: options.diagramLimits },
+          { budget, theme, limits: options.diagramLimits, warn: context.warn },
           signal,
         ),
       )

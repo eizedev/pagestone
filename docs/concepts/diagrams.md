@@ -38,9 +38,11 @@ A diagram takes the report's design, and its source has limits:
   colour, font family or text size that comes from [the design](#the-design), the layout engine or the
   limits. Those settings are dropped. Others still apply, such as the curve of a flowchart's lines
   or the size of a quadrant chart's labels.
-- A link fails the block, from `click` or in a label: an image in a PDF has no links. A few kinds,
-  such as Gantt and journey, print a link in a label as written instead. The menu links
-  of a sequence diagram's participant (`link`, `links`) and the `$link` of a C4 element are left out.
+- A link in a label prints its text and loses its address, since an image in a PDF has no links. The
+  block warns with [`diagram-content-dropped`](../reference/problems.md#diagram-content-dropped). A
+  few kinds, such as Gantt and journey, print such a link as written instead.
+- A `click` that links an element fails the block. The menu links of a sequence diagram's participant
+  (`link`, `links`) and the `$link` of a C4 element are left out without a warning.
 - An animated line of a flowchart prints as a still one.
 - Formulas (`$$`) and icon names such as `fa:fa-user` print as text: the fonts and icons they need
   are not part of Pagestone. The icons of an architecture diagram are.

@@ -114,9 +114,11 @@ Who is affected: reports with diagrams. A diagram fails now if it has
 - more than 500 connections in a kind other than a flowchart, such as the messages of a sequence
   diagram, the transitions of a state diagram or the relationships of a class diagram. These
   connections count as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
-- a Markdown link or an `<a>` tag in a label of most kinds, as one with `click` did before
-  ([`diagram-content`](reference/problems.md#diagram-content))
-- more than 100 groups inside each other (`diagram-content`).
+- more than 100 groups inside each other ([`diagram-content`](reference/problems.md#diagram-content)).
+
+A link in a label prints its text without the address, with the warning
+[`diagram-content-dropped`](reference/problems.md#diagram-content-dropped). So a render that fails on
+warnings fails for it.
 
 A mind map with `::icon` lines prints the names of the icons now.
 
@@ -126,7 +128,7 @@ What to do:
    use. A diagram can take more or less room, so a page may break elsewhere.
 2. Split a diagram with too many connections, or raise
    [`limits.diagram.edges`](concepts/diagrams.md#limits).
-3. Write an address in a label as plain text, without a link.
+3. Where readers need the address of a link in a label, write it as plain text.
 4. Take the `::icon` lines out of a mind map.
 
 ## Releases

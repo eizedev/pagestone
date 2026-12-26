@@ -9,6 +9,7 @@ import {
   renderDiagramBlock,
   type DiagramErrorCode,
   type MermaidRenderer,
+  type RenderWarning,
 } from "../../../src/engine/index.ts";
 import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
 import { launchInto, trappedBrowser } from "../pdf/trap.ts";
@@ -25,6 +26,21 @@ async function failsWith(promise: Promise<unknown>, code: DiagramErrorCode): Pro
     return error instanceof DiagramError && error.code === code && error.path === PATH;
   });
   return caught as DiagramError;
+}
+
+/** The SVG of a source, with the warnings its block gave. */
+async function drawnWithWarnings(content: string) {
+  const warnings: RenderWarning[] = [];
+  const image = await renderDiagramBlock(
+    diagrams.engine,
+    { type: "diagram", format: "mermaid", content },
+    {
+      warn: (given) => {
+        warnings.push(given);
+      },
+    },
+  );
+  return { svg: svgOf(image), warnings };
 }
 
 suite("a diagram becomes an image", () => {
@@ -111,33 +127,6 @@ suite("hostile diagram text", () => {
     assert.match(svg, />&lt;script&gt;alert\(1\)</);
   });
 
-  test("a link fails the block: a diagram holds none", async () => {
-    for (const click of [
-      'click A "javascript:alert(1)"',
-      'click A href "data:text/html,x"',
-      'click B href "https://example.com"',
-    ]) {
-      await failsWith(draw(`flowchart TD\n  A --> B\n  ${click}`), "diagram-content");
-    }
-    // Mermaid makes links of these too
-    for (const label of [
-      "`[x](https://example.com)`",
-      "`[x](javascript:alert(1))`",
-      "<a href='https://example.com'>x</a>",
-    ]) {
-      await failsWith(draw(`flowchart TD\n  A["${label}"]`), "diagram-content");
-    }
-  });
-
-  test("a menu link, which shows only on a click, is left out", async () => {
-    for (const source of [
-      "sequenceDiagram\n  link A: Page @ https://example.com\n  A->>B: Hello",
-      'C4Context\n  Person(a, "Customer", $link="https://example.com")',
-    ]) {
-      assert.doesNotMatch(svgOf(await draw(source)), /example\.com|<a[\s>]/);
-    }
-  });
-
   test("an external image or style in the diagram fails the block and reaches nothing", async () => {
     const outside = `${diagrams.trap.origin}/x.png`;
     for (const source of [
@@ -149,6 +138,65 @@ suite("hostile diagram text", () => {
       } catch (error) {
         assert.ok(error instanceof DiagramError, String(error));
       }
+    }
+  });
+});
+
+suite("the links of a diagram", () => {
+  test("a click that links an element fails the block: a diagram holds no link", async () => {
+    for (const source of [
+      'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"',
+      'flowchart TD\n  A --> B\n  click A href "data:text/html,x"',
+      'flowchart TD\n  A --> B\n  click B href "https://example.com"',
+      'flowchart TD\n  A --> B\n  click B "/page"',
+      'classDiagram\n  class A\n  link A "https://example.com"',
+      'stateDiagram-v2\n  a --> b\n  click a href "https://example.com"',
+      'gantt\n  dateFormat YYYY-MM-DD\n  T :a, 2026-01-01, 3d\n  click a href "https://example.com"',
+    ]) {
+      await failsWith(draw(source), "diagram-content");
+    }
+  });
+
+  test("a link in a label prints its text and warns that the address is left out", async () => {
+    for (const address of ["https://example.com/p", "/example.com", "javascript:example.com"]) {
+      const link = `\`see [the page](${address}) now\``;
+      for (const source of [
+        `flowchart TD\n  A["${link}"]`,
+        `flowchart TD\n  A -->|"${link}"| B`,
+        `flowchart TD\n  A["see <a href='${address}'>the page</a> now"]`,
+        `mindmap\n  root["${link}"]`,
+        `erDiagram\n  A ||--o{ B : "${link}"`,
+        `block-beta\n  a["${link}"]`,
+      ]) {
+        const { svg, warnings } = await drawnWithWarnings(source);
+        assert.doesNotMatch(svg, /example\.com|<a[\s>]|underline/, source);
+        assert.match(svg.replace(/<[^>]*>/g, ""), /see\s*the page\s*now/, source);
+        assert.deepEqual(
+          warnings.map(({ code, path }) => [code, path]),
+          [["diagram-content-dropped", "/content"]],
+          source,
+        );
+        assert.doesNotMatch(warnings[0]?.message ?? "", /example\.com/);
+      }
+    }
+  });
+
+  test("an image address Mermaid refuses fails the block, unlike a link's", async () => {
+    const source = 'flowchart TD\n  A@{ img: "javascript:alert(1)", label: "x" } --> B';
+    await failsWith(draw(source), "diagram-content");
+  });
+
+  test("a diagram without a link warns of nothing", async () => {
+    const { warnings } = await drawnWithWarnings("flowchart TD\n  A[https://example.com] --> B");
+    assert.deepEqual(warnings, []);
+  });
+
+  test("a menu link, which shows only on a click, is left out", async () => {
+    for (const source of [
+      "sequenceDiagram\n  link A: Page @ https://example.com\n  A->>B: Hello",
+      'C4Context\n  Person(a, "Customer", $link="https://example.com")',
+    ]) {
+      assert.doesNotMatch(svgOf(await draw(source)), /example\.com|<a[\s>]/);
     }
   });
 });

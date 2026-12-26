@@ -179,8 +179,8 @@ export const BLOCK_CODES = inArea(
     ),
     "diagram-content": entry(
       "critical",
-      "A diagram's SVG holds something a report does not take, such as a link. Or the diagram is too large for Mermaid or the SVG check, such as over 100 levels of nesting or 50,000 pixels on a side.",
-      "Leave out links and clicks from the diagram. A diagram that large, such as a chain of 1,000 steps, is split in two; no setting raises these limits.",
+      "A diagram's SVG holds something a report does not take, such as an image from an address or a `click` that links an element. Or the diagram is too large for Mermaid or the SVG check, such as over 100 levels of nesting or 50,000 pixels on a side.",
+      "Leave out clicks and image addresses from the diagram. A diagram that large, such as a chain of 1,000 steps, is split in two; no setting raises these limits.",
       { see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do" },
     ),
     // the drawing page failed, as print-crash's print page does: Pagestone's own page, so a fault,

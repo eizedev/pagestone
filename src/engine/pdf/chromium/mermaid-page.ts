@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import type { ExtensionPlugin, InitializeConfig, MermaidError } from "mermaid";
 import type { Browser, BrowserContextOptions, Page } from "playwright-core";
 import { DiagramError } from "../../diagram/errors.ts";
+import { warning } from "../../warnings.ts";
 import { BODY_FACES, fontStylesheet } from "../../fonts/embed.ts";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { RenderMermaidOptions } from "../../diagram/renderer.ts";
@@ -78,12 +79,16 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
   timezoneId: "UTC",
 });
 
+/** A part of the parsed diagram, as Mermaid hands it to a plugin. */
+type AstNode = Parameters<NonNullable<ExtensionPlugin["postParse"]>>[0];
+
 /**
- * What the page answers: the SVG, or that the diagram holds an address Mermaid took out, or
- * Mermaid's error. Untrusted, like the source.
+ * What the page answers: the SVG and whether links in labels lost their address, or that the
+ * diagram links a whole element or names an image address Mermaid took out, or Mermaid's error.
+ * Untrusted, like the source.
  */
 type Answer =
-  | { svg: string }
+  | { svg: string; linksDropped: boolean }
   | { refused: true }
   | {
       failed: { code?: string | undefined; limit?: string | undefined; line?: number | undefined };
@@ -105,6 +110,7 @@ export async function drawInPage(input: {
 }): Promise<Answer> {
   await new Promise((resolve) => setTimeout(resolve, 0));
   const { mermaid } = globalThis as unknown as { mermaid: typeof import("mermaid").default };
+  const seen = { click: false };
   const design: ExtensionPlugin = {
     kind: "extension",
     id: "design",
@@ -115,6 +121,13 @@ export async function drawInPage(input: {
       keys: { design: "open" },
       secure: ["design"],
       aliases: input.locked.map((from) => ({ from, to: "design.locked" })),
+    },
+    // a `click` that links an element, which fails the block; Mermaid ignores one that calls code
+    postParse(ast) {
+      const linked = (node: AstNode): boolean =>
+        (node.type === "Click" && !("callback" in node)) || (node.children ?? []).some(linked);
+      seen.click = linked(ast);
+      return ast;
     },
     // a gantt chart's line at today's date draws the same chart differently each day; it stays
     // only where the diagram asks for it, with the style of a `todayMarker` statement
@@ -135,8 +148,13 @@ export async function drawInPage(input: {
     await mermaid.registerPlugins([design]);
     mermaid.initialize(input.config);
     const { svg, warnings } = await mermaid.render("diagram", input.source);
-    // a link such as `javascript:`, which Mermaid leaves out: it fails the block as any link does
-    return warnings.some(({ code }) => code === "URL_REFUSED") ? { refused: true } : { svg };
+    const refusals = warnings.filter(({ code }) => code === "URL_REFUSED");
+    // the message's start is all that tells a link's address from an image's
+    const images = refusals.some(({ message }) => !message.startsWith("The link "));
+    if (seen.click || images) return { refused: true };
+    // a link in a label to a relative address, which Mermaid writes around the label's text
+    const plain = svg.replace(/<a [^>]*>(<tspan.*?)<\/a>/gs, "<tspan>$1</tspan>");
+    return { svg: plain, linksDropped: refusals.length > 0 || plain !== svg };
   } catch (error) {
     // the message quotes the source, so it stays here
     const { code, limit, line } = error as Partial<MermaidError>;
@@ -246,13 +264,13 @@ export async function withDrawingPage<T>(
 
 /**
  * Draws one diagram in a fresh drawing page of `browser`, in `theme`, the default design's without
- * one; `signal` ends the job.
+ * one; `signal` ends the job, and `warn` takes the warning that links lost their address.
  */
 export async function drawMermaid(
   browser: Browser,
   source: string,
   limits: DiagramLimits,
-  { signal, theme = diagramTheme() }: RenderMermaidOptions = {},
+  { signal, theme = diagramTheme(), warn }: RenderMermaidOptions = {},
 ): Promise<string> {
   const answer: unknown = await withDrawingPage(
     browser,
@@ -265,5 +283,10 @@ export async function drawMermaid(
       }),
     signal,
   );
-  return svgOf(answer, limits);
+  const svg = svgOf(answer, limits);
+  if (field(answer, "linksDropped") === true) {
+    const message = "The diagram left out the address of each link in its labels; the text prints.";
+    warn?.(warning("diagram-content-dropped", message, "/content"));
+  }
+  return svg;
 }
