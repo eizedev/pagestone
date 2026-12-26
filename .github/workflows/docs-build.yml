@@ -23,8 +23,8 @@ jobs:
       # the shared design and the pinned Zensical version (eizedev/brand, docs-site/); the site lands in
       # site/. Pinned to a commit of brand's main, updated by hand when the design changes there.
       # docker/Dockerfile builds the image's docs from the same commit: move BRAND_COMMIT and the
-      # SHA-256 of its three files with it (test/repository/container.test.ts prints the commands).
-      - uses: eizedev/brand/docs-site@ae6d0e280d55fa03b45730217870275ab27d3fd5 # main
+      # SHA-256 of its files with it (test/repository/container.test.ts prints the commands).
+      - uses: eizedev/brand/docs-site@9ed6cf52f6f822a7d12b2862dcde0902696b666f # main
       # The theme writes "<page> - <site name>" into the browser tab; overrides/main.html writes the
       # site name alone on the start page, whose heading is the site name. No page repeats it.
       - name: Page titles

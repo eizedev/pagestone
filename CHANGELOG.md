@@ -14,6 +14,12 @@ All notable changes to Pagestone are listed here. The format follows
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
   [#731](https://github.com/eizedev/pagestone/issues/731)).
 
+### Changed
+
+- A click or a tap on a picture of the documentation, on the website and under `/docs/` in the
+  container image, opens it alone, with pinch zoom on a phone
+  ([eizedev/brand#43](https://github.com/eizedev/brand/pull/43)).
+
 ### Fixed
 
 - The total of an invoice keeps its amount and currency on one line in a narrow column: its column

@@ -126,7 +126,7 @@ test("the image builds its docs with the commit of the shared design the docs si
     read(".github/workflows/docs-build.yml"),
   )?.[1];
   assert.ok(image !== undefined && site !== undefined);
-  const files = ["requirements.txt", "site.css", "partials/copyright.html"];
+  const files = ["requirements.txt", "site.css", "image-zoom.js", "partials/copyright.html"];
   const fetched = (file: string) =>
     `https://raw.githubusercontent.com/eizedev/brand/${site}/docs-site/${file}`;
   assert.equal(
