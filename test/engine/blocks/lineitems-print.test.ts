@@ -4,7 +4,9 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
-import { ReportTooLargeError } from "../../../src/engine/index.ts";
+import { renderPdf, ReportTooLargeError, type RenderRequest } from "../../../src/engine/index.ts";
+import { linesOf } from "../page-lines.ts";
+import { testEngine } from "../pdf/trap.ts";
 import { cellPoints, columnPoints, rows } from "./helpers.ts";
 import { invoice, PLAIN, render } from "./lineitems-helpers.ts";
 
@@ -57,6 +59,47 @@ suite("columns", () => {
     assert.ok(first < cellPoints(description, { bold: false, tabular: false }));
     assert.ok((numbers.at(-1) ?? 0) >= cellPoints("€1,234,567.89", { bold: true, tabular: true }));
   });
+});
+
+test("a narrow invoice column keeps the total and its currency on one line", async () => {
+  const bill = invoice([
+    {
+      description: "Maintenance of the regional sites and replacement of damaged parts",
+      quantity: 1,
+      unitPrice: "400.00",
+      taxRate: 19,
+    },
+    { description: "Supplies", quantity: 1, unitPrice: "650.00", taxRate: 7 },
+    { description: "Fee", quantity: 1, unitPrice: "1.00", taxRate: 0 },
+  ]);
+  const request: RenderRequest = {
+    schemaVersion: 1,
+    template: "invoice",
+    locale: { tag: "de-DE" },
+    report: {
+      schemaVersion: 1,
+      sections: [
+        {
+          blocks: [
+            {
+              type: "columns",
+              columns: [
+                { width: 7, blocks: [bill] },
+                { width: 5, blocks: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  };
+  const engine = testEngine();
+  try {
+    const [lines] = await linesOf(await renderPdf(request, { engine }));
+    assert.ok(lines?.includes("Total1.172,50€"), JSON.stringify(lines));
+  } finally {
+    await engine.close();
+  }
 });
 
 suite("the print budget", () => {
