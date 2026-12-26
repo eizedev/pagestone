@@ -6,10 +6,11 @@
 // so the type check fails for a code without an entry.
 import { docsLink, type Branding } from "../branding.ts";
 import { BLOCK_CODES } from "./blocks.ts";
+import { DATA_CODES } from "./data.ts";
 import type { CodeEntry } from "./entry.ts";
 import { CLI_CODES, SERVER_CODES } from "./interfaces.ts";
 import { PRINTING_CODES, TEMPLATE_CODES } from "./printing.ts";
-import { DATA_CODES, REQUEST_CODES, WARNING_CODES } from "./request.ts";
+import { REQUEST_CODES, WARNING_CODES } from "./request.ts";
 
 export { CODE_AREAS, type CodeArea, type CodeEntry, type CodeLevel } from "./entry.ts";
 
