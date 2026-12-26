@@ -1,5 +1,6 @@
 // Reads a chart's SVG back as the print page's HTML parser does (parse5 follows the HTML standard's
 // parser, as Chromium and jsdom do), for tests that check what the SVG holds.
+import assert from "node:assert/strict";
 import { parseFragment, type DefaultTreeAdapterTypes } from "parse5";
 
 type Node = DefaultTreeAdapterTypes.ChildNode;
@@ -34,4 +35,14 @@ export function texts(svg: string): string[] {
   return elements(svg)
     .filter((element) => element.tag === "text" || element.tag === "tspan")
     .map((element) => element.text);
+}
+
+/** Where `text` prints: its anchor point and its anchor. */
+export function place(svg: string, text: string) {
+  const found = new RegExp(
+    `<text[^>]*text-anchor="(\\w+)"[^>]*?(?:y="(-?[\\d.]+)")?[^>]*translate\\(([\\d.]+) ([\\d.]+)\\)[^>]*>${text}<`,
+  ).exec(svg);
+  assert.ok(found, `${text} prints`);
+  const [, anchor, dy, x, y] = found;
+  return { anchor, x: Number(x), y: Number(y) + Number(dy ?? 0) };
 }

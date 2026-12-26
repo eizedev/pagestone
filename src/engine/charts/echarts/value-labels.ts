@@ -3,7 +3,7 @@
 // reads as if the others were missing. The room is measured as the axes lay the chart out.
 import { textWidth } from "../../fonts/metrics.ts";
 import type { BarChart, LineChart } from "../spec.ts";
-import { lineHeight } from "./labels.ts";
+import { labelWidth, lineHeight } from "./labels.ts";
 import { valueText, type Context } from "./options.ts";
 
 /**
@@ -34,8 +34,45 @@ export interface ValueRoom {
   readonly band: number;
   /** The length of one unit of value along the value axis. */
   readonly unit: number;
+  /** The value the value axis ends at, its highest grid line. */
+  readonly end: number;
   /** Bars along the value axis to the right, their categories down the side. */
   readonly horizontal: boolean;
+}
+
+/** The gap between a bar or a point and its value, ECharts' default, set here so the room counts it. */
+export const VALUE_DISTANCE = 5;
+
+/** How large a line chart draws the mark of a point. */
+export const pointSize = (ctx: Context): number => ctx.theme.gap.small * 1.5;
+
+/**
+ * How far the value labels under the title of the value axis reach above the plot, where the title
+ * stands: 0 where none does. The title moves up by as much, and the plot gives the room (#732). A
+ * label is taken as wide as its bar or its category, which it never leaves (cartesianLabelled).
+ */
+export function valueLabelRise(ctx: Context, chart: LineChart | BarChart, room: ValueRoom): number {
+  const { band, unit, end, horizontal } = room;
+  const title = chart.valueAxis?.title?.trim() ?? "";
+  if (title === "" || horizontal || (chart.type === "bar" && chart.stacked === true)) return 0;
+  const size = ctx.theme.size.label;
+  const titleEnd = labelWidth(title, size);
+  const bars = chart.type === "bar";
+  const height = lineHeight(size) + VALUE_DISTANCE + (bars ? 0 : pointSize(ctx) / 2);
+  let rise = 0;
+  chart.series.forEach(({ values }, k) => {
+    // where the bar of this series starts in its category; the point of a line has all of it
+    const from = bars
+      ? BAR_CATEGORY_GAP / 2 + ((1 - BAR_CATEGORY_GAP) * k) / chart.series.length
+      : 0;
+    values.forEach((value, i) => {
+      if (value === null || (i + from) * band >= titleEnd) return;
+      // a bar below zero has its label at the zero line, its upper end
+      const top = bars ? Math.max(value, 0) : value;
+      rise = Math.max(rise, height - (end - top) * unit);
+    });
+  });
+  return rise;
 }
 
 /** Whether the points of the series at one category stay a line apart, so their labels do not overlap. */

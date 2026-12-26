@@ -1,11 +1,11 @@
-// Line and bar charts: series of values over a category axis.
-import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
+// Line and bar charts: their axes, their layout and their option. series.ts draws the lines and bars.
 import { categoryKey, categoryText } from "../formats.ts";
 import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
-import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
+import { seriesMark } from "../theme.ts";
 import { axisLabels, labelWidth, type AxisLabels } from "./labels.ts";
-import { cartesianLabelled } from "./value-labels.ts";
+import { barSeries, lineSeries } from "./series.ts";
+import { cartesianLabelled, valueLabelRise } from "./value-labels.ts";
 import {
   axisTitle,
   brokenFoot,
@@ -28,114 +28,9 @@ import {
   type Extent,
   plotHeight,
   valueAxis,
-  valueText,
   type Context,
   type EChartsOption,
 } from "./options.ts";
-
-/** A line chart shows its points while there is room for them: up to this many per series. */
-const MOST_POINTS_SHOWN = 60;
-
-/**
- * The dash of series `index`, one per round of colours (seriesMark): solid, then dashed, then dotted,
- * then solid again. The lengths are those ECharts gives "dashed" and "dotted" at the width of a line,
- * written out so that a line's wider casing keeps them and its gaps stay gaps.
- */
-function dash(theme: Context["theme"], index: number): "solid" | number[] {
-  const width = theme.stroke.strong;
-  const dashes = ["solid", [4 * width, 2 * width], [width, width]] as const;
-  const kind = dashes[seriesMark(theme, index).round % dashes.length] ?? "solid";
-  return kind === "solid" ? kind : [...kind];
-}
-
-/**
- * Under each line whose colour lacks contrast against the page, a wider line in color.line.strong,
- * so it stands out from the page by 3:1 like the outline of a bar (WCAG 2.2, 1.4.11). It has no
- * name, so the legend leaves it out, and all of them lie under every line. It takes the line's dash.
- */
-function casings(ctx: Context, chart: LineChart): LineSeriesOption[] {
-  const { theme } = ctx;
-  return chart.series.flatMap((series, i) =>
-    outline(theme, seriesColour(theme, i)).borderWidth === 0
-      ? []
-      : [
-          {
-            type: "line",
-            data: [...series.values],
-            silent: true,
-            symbol: "none",
-            lineStyle: {
-              color: theme.lineStrong,
-              width: theme.stroke.strong + 2 * theme.stroke.thin,
-              type: dash(theme, i),
-            },
-          },
-        ],
-  );
-}
-
-function lineSeries(
-  ctx: Context,
-  chart: LineChart,
-  names: readonly string[],
-  labelled: boolean,
-): LineSeriesOption[] {
-  const { theme } = ctx;
-  const lines = chart.series.map((series, i): LineSeriesOption => {
-    const colour = seriesColour(theme, i);
-    const { symbol } = seriesMark(theme, i);
-    return {
-      type: "line",
-      name: names[i] ?? series.name,
-      data: [...series.values],
-      silent: true,
-      symbol,
-      symbolSize: theme.gap.small * 1.5,
-      showSymbol: chart.categories.length <= MOST_POINTS_SHOWN,
-      lineStyle: {
-        color: colour,
-        width: theme.stroke.strong,
-        type: dash(theme, i),
-      },
-      itemStyle: { color: colour, ...outline(theme, colour) },
-      ...(chart.area ? { areaStyle: { color: colour, opacity: 0.15 } } : {}),
-      label: {
-        show: labelled,
-        position: "top",
-        color: theme.text,
-        formatter: ({ value }) => valueText(ctx, value),
-      },
-    };
-  });
-  return [...casings(ctx, chart), ...lines];
-}
-
-function barSeries(
-  ctx: Context,
-  chart: BarChart,
-  names: readonly string[],
-  labelled: boolean,
-): BarSeriesOption[] {
-  const { theme } = ctx;
-  const outside = chart.horizontal ? "right" : "top";
-  return chart.series.map((series, i) => {
-    const colour = seriesColour(theme, i);
-    return {
-      type: "bar",
-      name: names[i] ?? series.name,
-      data: [...series.values],
-      silent: true,
-      ...(chart.stacked ? { stack: "total" } : {}),
-      itemStyle: { color: colour, ...outline(theme, colour) },
-      label: {
-        show: labelled,
-        position: chart.stacked ? "inside" : outside,
-        color: chart.stacked ? textOn(theme, colour) : theme.text,
-        formatter: ({ value }) => valueText(ctx, value),
-      },
-    };
-  });
-}
 
 /** The intervals ECharts divides a value axis into, about. */
 const AXIS_SPLITS = 5;
@@ -336,6 +231,7 @@ function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Ext
   return {
     band,
     broken,
+    end,
     value: {
       ...valueAxis(
         ctx,
@@ -369,22 +265,28 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   );
   const rows = legendRowsOf(ctx, names);
   const span = valueSpan(ctx, chart, extentOf(chart));
-  const { band, broken, value, category } = axes(ctx, chart, rows, span);
+  const { band, broken, end, value, category } = axes(ctx, chart, rows, span);
   const horizontal = horizontalBars(chart);
-  const unit = valueUnit(ctx, chart, rows, span);
-  const shown = cartesianLabelled(ctx, chart, { band, unit, horizontal });
+  const room = { band, unit: valueUnit(ctx, chart, rows, span), end, horizontal };
+  const rise = chart.labels === true ? valueLabelRise(ctx, chart, room) : 0;
+  const unit = room.unit * (1 - rise / plotOf(ctx, chart, rows));
+  const shown = cartesianLabelled(ctx, chart, { ...room, unit });
+  const titles = titleRoom(ctx, chart);
+  // the title of the value axis stands above the labels that would reach it
+  const raised = shown && rise > 0;
+  const upright = raised ? { ...value, nameGap: ctx.theme.gap.small + rise } : value;
   const series =
     chart.type === "line"
       ? lineSeries(ctx, chart, names, shown)
       : barSeries(ctx, chart, names, shown);
   return {
     ...base(ctx, chart.title),
-    grid: grid(ctx, chart.title, rows, titleRoom(ctx, chart)),
+    grid: grid(ctx, chart.title, rows, raised ? { ...titles, above: titles.above + rise } : titles),
     // the legend names the series with their markers; a line's casing has no name and stays out of it
     ...(rows > 0 ? { legend: { ...legend(ctx), data: legendItems(ctx, chart, names) } } : {}),
     // horizontal bars read from the top, like a table
     xAxis: horizontal ? value : category,
-    yAxis: horizontal ? category : value,
+    yAxis: horizontal ? category : upright,
     series: broken ? [...series, brokenFoot(ctx, span.min)] : series,
   };
 }
