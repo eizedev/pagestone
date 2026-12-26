@@ -55,16 +55,18 @@ export interface MeasuredText extends CellStyle {
    * in a crowded table before the numbers under it would.
    */
   readonly wraps: boolean;
+  /** Font size relative to the body size that these figures use as their unit. */
+  readonly scale?: number;
 }
 
 /** What one text needs: on one line, and its longest piece when it may wrap. */
-export function textNeed({ text, wraps, ...style }: MeasuredText): ColumnNeed {
-  const most = figures(text, style);
+export function textNeed({ text, wraps, scale = 1, ...style }: MeasuredText): ColumnNeed {
+  const most = figures(text, style) * scale;
   if (!wraps) return { least: most, most, whole: most };
   // a loop, not a spread into Math.max: a cell may hold more words than a call takes arguments
   let least = 0;
   for (const word of text.split(/\s+|(?<=-)/u)) least = Math.max(least, figures(word, style));
-  return { least, most, whole: 0 };
+  return { least: least * scale, most, whole: 0 };
 }
 
 /** What a column needs for all of these: the most of each. */
