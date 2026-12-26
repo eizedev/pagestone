@@ -28,3 +28,5 @@ jsreport
 PDFShift
 pdfmake
 pdfme
+setuid
+elkjs

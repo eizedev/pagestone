@@ -1,11 +1,11 @@
 ---
-title: The `elkjs` inside Mermaid's build is an exception to the permissive licence rule
+title: The elkjs inside Mermaid's build is an exception to the permissive licence rule
 description: Pagestone carries `elkjs`, which Mermaid's browser build holds, under EPL-2.0 with its licence and the address of its source; any other copyleft licence still needs a decision.
 status: accepted
 date: 2026-12-20
 ---
 
-# 0013 The `elkjs` inside Mermaid's build is an exception to the permissive licence rule
+# 0013 The elkjs inside Mermaid's build is an exception to the permissive licence rule
 
 Source: [#642](https://github.com/eizedev/pagestone/issues/642), built in
 [#666](https://github.com/eizedev/pagestone/pull/666).

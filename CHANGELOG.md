@@ -16,6 +16,16 @@ All notable changes to Pagestone are listed here. The format follows
 - A new page shows how to [print without a server](https://pagestone.dev/getting-started/without-a-server/):
   one command from a script, and what each way of running Pagestone needs
   ([#721](https://github.com/eizedev/pagestone/issues/721)).
+- An invoice can show the net amount of each tax rate. Write `{net}` into the label `tax` of a
+  [`lineitems`](https://pagestone.dev/reference/blocks/#line-items) block: `VAT {rate} on {net}`
+  prints "VAT 7% on €740.00". A label without it prints as before
+  ([#734](https://github.com/eizedev/pagestone/issues/734)).
+
+### Fixed
+
+- A Markdown text with an indented code block that starts like a table is no longer refused with
+  `text-table-too-large` because of the lines below it
+  ([#718](https://github.com/eizedev/pagestone/issues/718)).
 
 ## [0.1.1] - 2026-12-22
 
