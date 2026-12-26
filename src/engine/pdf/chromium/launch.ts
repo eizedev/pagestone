@@ -55,7 +55,9 @@ export const WAYS_OUT_CLOSED = [
 
 /**
  * Switches that switch off the sandbox, in part or whole. The engine refuses a browser with one.
- * Without any of them, Chromium on Linux refuses to start when it cannot sandbox itself.
+ * Without any of them, Chromium on Linux refuses to start when it cannot sandbox itself. Compared
+ * with Chromium 161's own lists, sandbox/policy/switches.cc and content_switches.cc; those only for
+ * Windows, Android or ChromeOS are left out.
  */
 const SANDBOX_OFF = [
   "--no-sandbox",
@@ -65,6 +67,13 @@ const SANDBOX_OFF = [
   "--disable-namespace-sandbox",
   "--disable-seccomp-filter-sandbox",
   "--disable-gpu-sandbox",
+  // the GPU's work inside the browser process, which has no sandbox
+  "--in-process-gpu",
+  // each renderer started by another program, on Linux outside the sandboxed process it forks from
+  "--renderer-cmd-prefix",
+  // Chromium gives it to one helper process of its own; the browser itself never needs it
+  "--no-zygote-sandbox",
+  "--disable-webnn-compiler-sandbox",
 ] as const;
 
 /**

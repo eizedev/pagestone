@@ -51,6 +51,10 @@ suite("the check of the sandbox switches", () => {
     "--disable-namespace-sandbox",
     "--disable-seccomp-filter-sandbox",
     "--disable-gpu-sandbox",
+    "--in-process-gpu",
+    "--renderer-cmd-prefix=nice",
+    "--no-zygote-sandbox",
+    "--disable-webnn-compiler-sandbox",
   ]) {
     test(`refuses a browser whose command line has ${added}`, async () => {
       const engine = testEngine({ launch: launchSaying(added) });
