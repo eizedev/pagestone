@@ -101,10 +101,13 @@ const CELLS: ReadonlySet<string> = new Set(["td", "th"]);
 /**
  * The text elements an element counts: none for a cell or a row with cells, which count as table
  * cells, so a text table keeps the reach of `tableCells`; one for any other element, a row without
- * cells included, which Chromium lays out as well.
+ * cells included, which Chromium lays out as well. A `col` that spans many columns counts each:
+ * Chromium keeps every one, also where no row has a cell in it.
  */
 function elementsOf(element: DefaultTreeAdapterTypes.Element): number {
   if (CELLS.has(element.tagName)) return 0;
+  if (element.tagName === "col" || element.tagName === "colgroup")
+    return span(element, "span", 1000);
   if (element.tagName !== "tr") return 1;
   return element.childNodes.some((child) => "tagName" in child && CELLS.has(child.tagName)) ? 0 : 1;
 }

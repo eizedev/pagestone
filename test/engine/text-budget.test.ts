@@ -72,4 +72,15 @@ suite("text elements", () => {
     };
     await edge([block], 1002, "/sections/1/blocks/0");
   });
+
+  test("a column element counts once for each column it spans", async () => {
+    // the table, its body, 3 + 1 columns, and 1,000 for a span over the most HTML allows
+    const block: Block = {
+      type: "text",
+      format: "html",
+      content: `<table><col span="3"><col><colgroup span="5000"></colgroup><tr><td>a</td></tr></table>`,
+    };
+    // the parser puts a column group of its own around the first two
+    await edge([block], 1007, "/sections/1/blocks/0");
+  });
 });

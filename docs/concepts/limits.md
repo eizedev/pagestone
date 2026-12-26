@@ -48,7 +48,8 @@ There are two layers:
   paragraphs count by their bytes (below). The cells of a text block's tables count as printed cells
   instead, and the rows that hold them count nowhere, so a text table keeps its reach of 20,000
   cells. The table itself, its body and what a cell holds, such as a bold word, count as text
-  elements, and so does a row without cells. A text block holds far more elements within its
+  elements, and so does a row without cells. A `col` or a `colgroup` counts as many
+  elements as it spans columns. A text block holds far more elements within its
   [own limits](text.md#limits) than the report may, and fails at the block that goes over.
 - **Text bytes.** Long paragraphs have few elements, but Chromium's memory still grows with their
   bytes. So each text block also counts the bytes of its sanitised HTML, the text Chromium lays
