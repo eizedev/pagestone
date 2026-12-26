@@ -117,6 +117,12 @@ a password or a token from your own settings.
   - The new page [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example
     `wide-tables` show each step.
 
+### Changed
+
+- A click or a tap on a picture of the documentation, on the website and under `/docs/` in the
+  container image, opens it alone, with pinch zoom on a phone
+  ([eizedev/brand#43](https://github.com/eizedev/brand/pull/43)).
+
 ### Fixed
 
 - An answer that a caller stops taking no longer holds its memory and its place on the server. After
