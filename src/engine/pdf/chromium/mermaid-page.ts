@@ -79,11 +79,17 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
   timezoneId: "UTC",
 });
 
+interface C4Argument {
+  name?: string;
+  value?: string;
+}
+
 /** A part of the parsed diagram, as Mermaid hands it to a plugin. A C4 one has a list of `args`,
  * a statement about a participant of a sequence diagram its `menu`. */
 type AstNode = Parameters<NonNullable<ExtensionPlugin["postParse"]>>[0] & {
   menu?: { links?: unknown };
-  args?: { name?: string } | readonly { name?: string }[];
+  macro?: string;
+  args?: C4Argument | readonly C4Argument[];
 };
 
 /**
@@ -100,8 +106,8 @@ type Answer =
 /** The page's globals: Mermaid, and what our plugin saw of the diagram that is drawn. */
 interface DrawingPage {
   mermaid: typeof import("mermaid").default;
-  /** Whether the diagram holds a link Mermaid leaves out, and the texts in it. */
-  seen: { link: boolean; texts: string[] };
+  /** Whether the diagram holds a link Mermaid leaves out, the texts in it, and its image. */
+  seen: { link: boolean; texts: string[]; svg: string };
 }
 
 /**
@@ -111,6 +117,14 @@ interface DrawingPage {
 // Stryker disable all: runs in the page (stryker.config.js)
 export async function prepareInPage(locks: ReturnType<typeof locksOf>): Promise<void> {
   const page = globalThis as unknown as DrawingPage;
+  // The place of `link` among the arguments of a C4 statement, which its macro sets: Mermaid's
+  // tables in @mermaid-js/diagram-c4, dist/parser/slots.js
+  const c4Link = ({ type, macro = "" }: AstNode): number | undefined => {
+    if (type === "Relation") return macro === "RelIndex" ? 8 : 7;
+    if (type === "Boundary") return macro === "Boundary" ? 4 : macro.endsWith("_Boundary") ? 3 : 6;
+    if (type === "Element") return /^(Container|Component)/.test(macro) ? 6 : 5;
+    return undefined;
+  };
   const design: ExtensionPlugin = {
     ...locks,
     // Mermaid leaves out some links without a word: a `click` on a subgraph or one that calls a
@@ -119,7 +133,12 @@ export async function prepareInPage(locks: ReturnType<typeof locksOf>): Promise<
       const linked = (node: AstNode): boolean =>
         node.type === "Click" ||
         node.menu?.links !== undefined ||
-        [node.args].flat().some((arg) => arg?.name === "link") ||
+        [node.args]
+          .flat()
+          .some(
+            (arg, at) =>
+              (arg?.name ?? (at === c4Link(node) && arg?.value ? "link" : "")) === "link",
+          ) ||
         (node.children ?? []).some(linked);
       // called again for each diagram inside the diagram
       page.seen.link ||= linked(ast);
@@ -170,7 +189,7 @@ export async function drawInPage(input: {
   await new Promise((resolve) => setTimeout(resolve, 0));
   const page = globalThis as unknown as DrawingPage;
   const { mermaid } = page;
-  const seen = { link: false, texts: [] as string[] };
+  const seen = { link: false, texts: [] as string[], svg: "" };
   page.seen = seen;
   try {
     mermaid.initialize(input.config);
@@ -182,20 +201,59 @@ export async function drawInPage(input: {
     const plain = svg
       .replace(/<a [^>]*>(?:<title>[^<]*<\/title>)?(<tspan.*?)<\/a>/gs, "<tspan>$1</tspan>")
       .replace(/<(\/?)a(?: [^>]*)?>/g, "<$1g>");
-    // some kinds draw a link to a relative address without a word: its address is in a label they
-    // parsed and not in what they print
-    const printed = plain.replace(/<[^>]*>/g, "");
-    const lost = seen.texts
-      .flatMap((text) => [
-        ...text.matchAll(/<a\s[^<>]*?href\s*=\s*["']?([^\s"'<>&]+)|(\]\([^\s"'<>&)]+)/g),
-      ])
-      .some(([, tag, markdown]) => !printed.includes(tag ?? markdown ?? ""));
-    return { svg: plain, linksDropped: seen.link || lost || refusals.length > 0 || plain !== svg };
+    seen.svg = plain;
+    return { svg: plain, linksDropped: seen.link || refusals.length > 0 || plain !== svg };
   } catch (error) {
     // the message quotes the source, so it stays here
     const { code, limit, line } = error as Partial<MermaidError>;
     return { failed: { code, limit, line } };
   }
+}
+// Stryker restore all
+
+/**
+ * Runs in the page after drawInPage: whether the image prints the text of a link without its
+ * address. Mermaid drops a link to a relative address so, without a word, where it cleans a text as
+ * HTML: in a quadrant chart, an xychart, a gantt chart, a wardley map and others. A link that prints
+ * as written, or whose text does not print, is no such link. This compares texts, so it is a best
+ * guess: it also warns when the text of a link that does not print stands elsewhere in the image.
+ */
+// Stryker disable all: runs in the page (stryker.config.js)
+function losesLinkInPage(source: string): boolean {
+  const { seen } = globalThis as unknown as DrawingPage;
+  // a document of its own, which loads and runs nothing
+  const image = new DOMParser().parseFromString(seen.svg, "text/html");
+  // an image shows none of these
+  for (const hidden of image.querySelectorAll("style, title, desc")) hidden.remove();
+  const decoder = image.createElement("textarea");
+  const decoded = (text: string) => {
+    decoder.innerHTML = text;
+    return decoder.value;
+  };
+  // without what differs between a source and its print: line breaks, formatting, escapes, the ~ of a
+  // generic type, which prints as < and >
+  const bare = (text: string) => text.replace(/[\s*_~`<>\\]/g, "");
+  const untagged = (text: string) => text.replace(/<[^<>]*>/g, "");
+  const printed = bare(decoded(image.body.textContent));
+  // an <a>, with quoted values that may hold a >: its href, then its text
+  const tag =
+    /<a\s(?:[^<>"']|"[^"]*"|'[^']*')*?(href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+(?=[\s>])))(?:[^<>"']|"[^"]*"|'[^']*')*>(.*?)<\/a/gis;
+  // a Markdown link: its text, which may hold brackets, then its address
+  const markdown = /\[((?:[^[\]]|\[[^[\]]*\])*)(\]\(\s*<?[^\s"'<>)]+)/g;
+  // a title in the front matter is in no parsed text; comments may stand before it
+  const frontMatter =
+    /^(?:\s*%%[^\n]*\n)*\s*---\n.*?\n\s*---/s.exec(source.replace(/\r\n?/g, "\n"))?.[0] ?? "";
+  const title = /^[ \t]*["']?title["']?[ \t]*:.*(?:\n[ \t]+.*)*/m.exec(frontMatter)?.[0] ?? "";
+  return [...seen.texts, title].map(decoded).some((text) => {
+    const links = [
+      ...[...text.matchAll(tag)].map(([, address = "", label = ""]) => ({ address, label })),
+      ...[...text.matchAll(markdown)].map(([, label = "", address = ""]) => ({ address, label })),
+    ];
+    return links.some(({ address, label }) => {
+      const words = bare(untagged(label));
+      return words !== "" && printed.includes(words) && !printed.includes(bare(address));
+    });
+  });
 }
 // Stryker restore all
 
@@ -308,17 +366,22 @@ export async function drawMermaid(
   limits: DiagramLimits,
   { signal, theme = diagramTheme(), warn }: RenderMermaidOptions = {},
 ): Promise<string> {
-  const answer: unknown = await withDrawingPage(
+  // both come from the page, so both are untrusted
+  const drawn: { answer: unknown; losesLink: unknown } = await withDrawingPage(
     browser,
     limits.timeMs,
     async (page) => {
       await page.evaluate(prepareInPage, locksOf(LOCKED_SETTINGS));
-      return page.evaluate(drawInPage, { source, config: mermaidConfig(limits, theme) });
+      const config = mermaidConfig(limits, theme);
+      const answer = await page.evaluate(drawInPage, { source, config });
+      // a failed drawing keeps its own error, and a known loss needs no second look
+      const open = typeof field(answer, "svg") === "string" && !field(answer, "linksDropped");
+      return { answer, losesLink: open && (await page.evaluate(losesLinkInPage, source)) };
     },
     signal,
   );
-  const svg = svgOf(answer, limits);
-  if (field(answer, "linksDropped") === true) {
+  const svg = svgOf(drawn.answer, limits);
+  if (field(drawn.answer, "linksDropped") === true || drawn.losesLink === true) {
     const message =
       "The diagram prints without its links, which an image does not have. The text of a link stays.";
     warn?.(warning("diagram-content-dropped", message, "/content"));
