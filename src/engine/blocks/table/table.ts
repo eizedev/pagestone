@@ -154,8 +154,11 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
   }
   // before any cell is formatted; the header and the total print too
   checkCells(1 + shown.rows.length + (block.total ? 1 : 0), shown.columns.length, context.budget);
-  // the sums first, so a value no sum can take names the total rather than its column
-  const sums = block.total && totals(block, table, shown);
-  const columns = summed(columnsOf(block, table, shown, context), sums);
+  const measure = () => {
+    // the sums first, so a value no sum can take names the total rather than its column
+    const sums = block.total && totals(block, table, shown);
+    return summed(columnsOf(block, table, shown, context), sums);
+  };
+  const columns = context.parts?.once(block, measure) ?? measure();
   return printTable(printedTable(shown.rows, columns, block.total), limits, context);
 }

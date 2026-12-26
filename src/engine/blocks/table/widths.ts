@@ -108,6 +108,8 @@ const ROUNDING_PT = 0.1;
 export function narrowColumns(needs: readonly ColumnNeed[], room: BlockRoom): number[] {
   const shares = sharesIn(needs, room);
   return needs.flatMap(({ whole }, i) => {
+    // very many columns have no room left beside their padding, also where none holds a number
+    if (whole === 0) return [];
     const text = (shares[i] ?? 0) * room.width - 2 * room.cellPadding;
     return whole * FIGURE_EM * room.textSize > text + ROUNDING_PT ? [i] : [];
   });

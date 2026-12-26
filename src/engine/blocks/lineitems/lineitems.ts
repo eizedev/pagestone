@@ -120,7 +120,7 @@ function sumRows(block: LineItemsBlock, amounts: Amounts, shown: Shown, span: nu
 /**
  * What each column needs, as a table measures it (table/measure.ts): the headings in bold, the
  * description wrapping between its words, the numbers on one line in tabular figures. The amount's
- * column also holds the sums: the net, each tax and the total, which prints in bold.
+ * column also holds the sums, the net and each tax; the total comes on top, in the size it prints in.
  */
 function columnNeeds(
   headings: readonly string[],
@@ -162,7 +162,9 @@ export function renderLineItems(block: LineItemsBlock, context: BlockContext): H
   const scale =
     room?.lineItemsTotalSize === undefined ? 1 : room.lineItemsTotalSize / room.textSize;
   const total = { text: shown.amount(amounts.total), bold: true, ...amountStyle };
-  const needsWith = (total: MeasuredText) => columnNeeds(headings, cells, [...sums, total]);
+  const needs = columnNeeds(headings, cells, sums);
+  const needsWith = (total: MeasuredText) =>
+    needs.with(-1, widestNeed([...needs.slice(-1), textNeed(total)]));
   const header = headings.map((heading, i) =>
     i === 0 ? markup`<th>${heading}</th>` : markup`<th class="ps-number">${heading}</th>`,
   );

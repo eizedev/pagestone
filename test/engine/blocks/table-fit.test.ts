@@ -160,6 +160,13 @@ suite("a table left as it is", () => {
   });
 });
 
+test("a table of plain words keeps its text and its columns, however many they are", () => {
+  const row = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [`c${String(i)}`, "word"]));
+  const html = render({ type: "table", data: "d" }, JSON.stringify([row]));
+  assert.equal(partsOf(html).length, 1);
+  assert.equal(sizeOf(html), undefined);
+});
+
 test("a pivot and line items print in smaller text, never in parts", () => {
   const json = JSON.stringify(months(12).map((month) => ({ month, n: 1234567 })));
   const view = { cols: ["month"], values: [{ field: "n", agg: "sum" }] };

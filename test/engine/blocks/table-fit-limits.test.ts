@@ -104,6 +104,22 @@ suite("the second attempt", () => {
     }
   });
 
+  test("measures the columns of a table once for both", async () => {
+    let measured = 0;
+    const first = {
+      column: "Customer",
+      get label() {
+        measured += 1;
+        return "Customer";
+      },
+    };
+    const wide = table(8) as Extract<Block, { type: "table" }>;
+    const block = { ...wide, columns: [first, ...(wide.columns ?? []).slice(1)] };
+    const [warning] = await rendered(reportOf([block], 8), { budget: { printedCells: 101 * 9 } });
+    assert.equal(warning?.code, "table-too-wide");
+    assert.equal(measured, 1);
+  });
+
   test("renders once more only for a limit the parts count towards", async () => {
     const diagram: Block = { type: "diagram", format: "mermaid", content: "flowchart LR\n  A" };
     const request = reportOf([table(8), text, diagram], 8);

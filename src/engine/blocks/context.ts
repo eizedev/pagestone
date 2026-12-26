@@ -20,6 +20,8 @@ export interface TableParts {
   readonly over?: string;
   /** Called by each table that prints in parts. */
   readonly printed: () => void;
+  /** What `work` gives for `block`, made once for both renders: the measured columns of a table. */
+  readonly once: <T>(block: object, work: () => T) => T;
 }
 
 export interface BlockContext {

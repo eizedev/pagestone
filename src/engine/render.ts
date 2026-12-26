@@ -170,13 +170,18 @@ async function withParts<T>(
   again: () => void,
 ): Promise<T> {
   const split = { some: false };
+  const made = new Map<object, unknown>();
+  const once = <T>(block: object, work: () => T): T => {
+    if (!made.has(block)) made.set(block, work());
+    return made.get(block) as T;
+  };
   try {
-    return await attempt({ printed: () => (split.some = true) });
+    return await attempt({ printed: () => (split.some = true), once });
   } catch (error) {
     const over = partsLimit(error);
     if (!split.some || over === undefined) throw error;
     again();
-    return attempt({ over, printed: () => undefined });
+    return attempt({ over, printed: () => undefined, once });
   }
 }
 
