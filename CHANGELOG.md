@@ -31,6 +31,11 @@ All notable changes to Pagestone are listed here. The format follows
   number, except in a very narrow chart ([#711](https://github.com/eizedev/pagestone/issues/711)).
 - The label of a value no longer prints over the title of the value axis, as that of a tall first
   bar did: the title moves up, and the plot gives the room ([#732](https://github.com/eizedev/pagestone/issues/732)).
+- The total of an invoice keeps its amount and currency on one line in a narrow column: its column
+  gets the room of the larger size the `invoice` template prints it in. Where even that does not
+  fit, the render warns with
+  [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide)
+  ([#741](https://github.com/eizedev/pagestone/issues/741)).
 
 ## [0.1.1] - 2026-12-22
 

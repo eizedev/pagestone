@@ -7,7 +7,7 @@ import { currencyDigits, MAX_DIGITS, type NumberFormatSpec } from "../../locale/
 import type { LineItemsBlock } from "../../schema/types.ts";
 import type { BlockContext } from "../context.ts";
 import { BLOCK_LIMITS, BlockError } from "../limits.ts";
-import { textNeed, widestNeed, type ColumnNeed } from "../table/measure.ts";
+import { textNeed, widestNeed, type ColumnNeed, type MeasuredText } from "../table/measure.ts";
 import { printTable, td } from "../table/print.ts";
 import { formatOf } from "../values.ts";
 import { amountsOf, type Amounts } from "./amounts.ts";
@@ -125,7 +125,7 @@ function sumRows(block: LineItemsBlock, amounts: Amounts, shown: Shown, span: nu
 function columnNeeds(
   headings: readonly string[],
   cells: readonly (readonly string[])[],
-  sums: readonly { readonly text: string; readonly bold: boolean }[],
+  sums: readonly MeasuredText[],
 ): ColumnNeed[] {
   const last = headings.length - 1;
   return headings.map((heading, column) => {
@@ -134,9 +134,7 @@ function columnNeeds(
     return widestNeed([
       textNeed({ text: heading, bold: true, tabular: false, wraps: true }),
       ...texts.map((text) => textNeed({ text, bold: false, tabular: numeric, wraps: !numeric })),
-      ...(column === last ? sums : []).map(({ text, bold }) =>
-        textNeed({ text, bold, tabular: true, wraps: false }),
-      ),
+      ...(column === last ? sums.map(textNeed) : []),
     ]);
   });
 }
@@ -154,11 +152,16 @@ export function renderLineItems(block: LineItemsBlock, context: BlockContext): H
     labels.amount,
   ];
   const cells = lineCells(block, amounts, shown, taxed);
-  const sums = [amounts.net, ...amounts.taxes.map(({ tax }) => tax)].map((sum) => ({
+  const amountStyle = { tabular: true, wraps: false };
+  const sums: MeasuredText[] = [amounts.net, ...amounts.taxes.map(({ tax }) => tax)].map((sum) => ({
     text: shown.amount(sum),
     bold: false,
+    ...amountStyle,
   }));
-  sums.push({ text: shown.amount(amounts.total), bold: true });
+  const room = context.room;
+  const scale =
+    room?.lineItemsTotalSize === undefined ? 1 : room.lineItemsTotalSize / room.textSize;
+  sums.push({ text: shown.amount(amounts.total), bold: true, scale, ...amountStyle });
   const widths = columnNeeds(headings, cells, sums);
   const header = headings.map((heading, i) =>
     i === 0 ? markup`<th>${heading}</th>` : markup`<th class="ps-number">${heading}</th>`,
