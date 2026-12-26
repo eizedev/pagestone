@@ -7,17 +7,14 @@ import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CARRIED } from "../../scripts/build.ts";
-import {
-  bundledPackages,
-  MERMAID_LICENCES,
-  mermaidLicences,
-} from "../../scripts/mermaid-licences.ts";
+import { bundledPackages } from "../../scripts/bundled-packages.ts";
+import { MERMAID_LICENCES, mermaidLicences } from "../../scripts/mermaid-licences.ts";
 
 const nodeModules = fileURLToPath(new URL("../../node_modules/", import.meta.url));
 
 test("the package carries the licence of each package inside Mermaid's build", () => {
   assert.ok(CARRIED.includes(MERMAID_LICENCES));
-  const bundled = bundledPackages(nodeModules);
+  const bundled = bundledPackages(nodeModules, "mermaid");
   const text = mermaidLicences(nodeModules);
   const names = bundled.map(({ name }) => name);
   assert.ok(names.includes("@mermaid-js/core") && names.includes("@mermaid-js/diagram-flowchart"));
