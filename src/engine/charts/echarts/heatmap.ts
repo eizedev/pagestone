@@ -71,8 +71,15 @@ interface Step {
 const MOST_STEPS = 6;
 const FEWEST_STEPS = 2;
 
-/** Values this close to each other, as a share of the largest, differ only by rounding: 0.3 and 0.1 + 0.2. */
-const SAME = 1e-12;
+/**
+ * The span of the scale: `extent`, or its largest value alone where the values differ only by
+ * rounding, as 0.3 and 0.1 + 0.2 do. Four units of a number's last place: whole numbers up to
+ * CHART_VALUE_MAX stay apart.
+ */
+function scaleSpan({ min, max }: Extent): Extent {
+  const rounding = 4 * Number.EPSILON * Math.max(Math.abs(min), Math.abs(max));
+  return max - min > rounding ? { min, max } : { min: max, max };
+}
 
 /** The width of a step in the legend: its swatch, the gap to its label and the gap to the next. */
 function stepWidth(ctx: Context, label: string): number {
@@ -87,9 +94,9 @@ function stepWidth(ctx: Context, label: string): number {
  * rounding share one step, as equal ones do.
  */
 function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
-  const { min, max } = extent;
-  const largest = Math.max(Math.abs(min), Math.abs(max));
-  const size = niceStep(max - min > largest * SAME ? (max - min) / count : largest || 1);
+  const span = scaleSpan(extent);
+  const { min, max } = span;
+  const size = niceStep((max - min) / count || Math.abs(max) || 1);
   const digits = Math.max(0, Math.ceil(-Math.log10(size) - 1e-9));
   const format = ctx.formats.axis(digits);
   // the shades reach as far as the values do: on both sides of 0 as far as the larger side, so
@@ -109,13 +116,13 @@ function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
     ) as [number, number];
     const middle = Math.min(high, Math.max(low, (from + to) / 2));
     const label = `${format(from)} \u2013 ${format(to)}`;
-    steps.push({ from, to, colour: shade(ctx.theme, extent, middle), label });
+    steps.push({ from, to, colour: shade(ctx.theme, span, middle), label });
   }
   // a rounded bound can lie just inside the values, and a cell outside every step would print empty
   return steps.map((step, i) => ({
     ...step,
-    from: i === 0 ? Math.min(step.from, min) : step.from,
-    to: i === steps.length - 1 ? Math.max(step.to, max) : step.to,
+    from: i === 0 ? Math.min(step.from, extent.min) : step.from,
+    to: i === steps.length - 1 ? Math.max(step.to, extent.max) : step.to,
   }));
 }
 

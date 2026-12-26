@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { Worker } from "node:worker_threads";
+import { endLabels } from "../../../src/engine/charts/echarts/axes.ts";
 import { CHART_DATE_MAX_MS, CHART_VALUE_MAX } from "../../../src/engine/charts/limits.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
 import { charts, render } from "./fixtures.ts";
@@ -122,17 +123,32 @@ suite("values that differ by almost nothing", () => {
     for (const drawn of await drawnInTime(lines)) assert.ok(drawn.length > 5);
   });
 
-  test("draw a heatmap that colours each cell with a value", async () => {
-    const maps = [heatmap(high, low), heatmap(-high, -low), heatmap(0.3, sum), heatmap(-sum, -0.3)];
-    // the reference: values a step apart
-    const drawn = await drawnInTime([heatmap(1, 2), ...maps]);
-    const [clear, ...others] = drawn.map(
-      (all) => all.filter(({ attrs }) => attrs["fill-opacity"] === "0").length,
-    );
-    assert.deepEqual(
-      others,
-      maps.map(() => clear),
-    );
+  test("number no step of the axis twice", () => {
+    // steps finer than a number holds here
+    const labels = endLabels({ min: 0.3 }, 0.3, 0.3000000000000001, 2e-17);
+    assert.deepEqual(labels, [...new Set(labels)]);
+  });
+
+  /** The fills of the cells and of the legend's swatches, in order, and the legend's texts. */
+  const heatmaps = async (maps: unknown[]) =>
+    (await drawnInTime(maps)).map((drawn) => ({
+      fills: drawn.flatMap(({ tag, attrs }) =>
+        tag === "path" && attrs.fill?.startsWith("#") ? [attrs.fill] : [],
+      ),
+      legend: drawn.filter(({ text }) => text.includes(" \u2013 ")).map(({ text }) => text),
+    }));
+
+  test("draw a heatmap as equal values do", async () => {
+    const [equal, rounded] = await heatmaps([heatmap(0.3, 0.3), heatmap(0.3, sum)]);
+    assert.deepEqual(rounded, equal);
+  });
+
+  test("keep whole numbers apart, however large", async () => {
+    const [drawn] = await heatmaps([heatmap(CHART_VALUE_MAX - 1000, CHART_VALUE_MAX)]);
+    // two cells, and a swatch for each step
+    assert.equal(new Set(drawn?.fills.slice(0, 2)).size, 2);
+    assert.match(drawn?.legend[0] ?? "", /^999\.999\.999\.999\.000 /);
+    assert.match(drawn?.legend.at(-1) ?? "", / 1\.000\.000\.000\.000\.000$/);
   });
 });
 
