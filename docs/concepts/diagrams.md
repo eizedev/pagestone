@@ -41,15 +41,14 @@ A diagram takes the report's design, and its source has limits:
 - A diagram prints without its links, since it is an image in the PDF: the text of a link in a label
   stays, and so does the element a `click` is on. The block warns once with
   [`diagram-content-dropped`](../reference/problems.md#diagram-content-dropped). That also covers a
-  `click` that calls a script, the menu links of a sequence diagram's participant, the `$link` of a
-  C4 element and the ticket link of a `kanban` card.
-- Where Mermaid reads no Markdown, a Markdown link prints as written, address included and without a
-  warning. That holds for most titles, for the plain texts of `sequenceDiagram`, `gantt`, `timeline`,
-  `journey`, `gitGraph` and `ishikawa`, and for the members of a class and the text on a line between
-  two states or classes. An `<a>` tag prints as written in fewer places, such as the id of a commit.
-  Look at the PDF where an address must not show.
-- In a few kinds, such as `quadrantChart` and `xychart`, a link to a relative address prints its text
-  without the warning.
+  `click` that calls a script, the menu links of a sequence diagram's participant, a C4 element's link
+  written as `$link=` and the ticket link of a `kanban` card.
+- Mermaid reads a Markdown link only where it reads Markdown. In most kinds that is a label in
+  backticks inside its quotes: ``A["`[Orders](https://example.com)`"]``. Anywhere else the link prints
+  as written, address included and without a warning. An `<a>` tag can print as written too, such as in
+  the id of a commit. Look at the PDF where an address must not show.
+- A link to a relative address leads nowhere from a PDF. In a few kinds, such as `gantt`,
+  `quadrantChart`, `xychart` and `wardley`, it is left out without the warning.
 - A flowchart can hold a whole diagram of another kind, with `mermaid name["Title"] { … }`. The same
   rules hold inside it, and it counts its connections for itself.
 - An animated line of a flowchart prints as a still one.
