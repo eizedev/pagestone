@@ -35,6 +35,5 @@ records and writes this list from their front matter.
 | [0011](0011-renamed-service-links.md) | A renamed service links no Pagestone docs or support by default | accepted | 2026-12-20 |
 | [0012](0012-design-token-names.md) | Design token names follow one scheme of groups and variants | accepted | 2026-12-20 |
 | [0013](0013-elkjs-licence-exception.md) | The elkjs inside Mermaid's build is an exception to the permissive licence rule | accepted | 2026-12-20 |
-| [0014](0014-permissive-licences-only.md) | Mermaid's build holds permissive code only, and the exception for elkjs ends | proposed | 2026-12-26 |
 
 <!-- End of the written table. -->

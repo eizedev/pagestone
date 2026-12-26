@@ -8,8 +8,7 @@ date: 2026-12-20
 # 0013 The elkjs inside Mermaid's build is an exception to the permissive licence rule
 
 Source: [#642](https://github.com/eizedev/pagestone/issues/642), built in
-[#666](https://github.com/eizedev/pagestone/pull/666). Mermaid 13 does not hold `elkjs`, so nothing
-needs this exception at present. [Record 0014](0014-permissive-licences-only.md) proposes to end it.
+[#666](https://github.com/eizedev/pagestone/pull/666).
 
 ## Context and Problem Statement
 
