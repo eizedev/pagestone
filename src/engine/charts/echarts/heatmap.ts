@@ -71,6 +71,9 @@ interface Step {
 const MOST_STEPS = 6;
 const FEWEST_STEPS = 2;
 
+/** Values this close to each other, as a share of the largest, differ only by rounding: 0.3 and 0.1 + 0.2. */
+const SAME = 1e-12;
+
 /** The width of a step in the legend: its swatch, the gap to its label and the gap to the next. */
 function stepWidth(ctx: Context, label: string): number {
   const size = ctx.theme.size.label;
@@ -80,11 +83,13 @@ function stepWidth(ctx: Context, label: string): number {
 /**
  * The steps of the scale: about `count` of them, at the step ECharts' axis would take, so that each
  * bound is a round number and 0 is one where the values cross it. Each step takes the shade of its
- * middle and is labelled with its bounds in the chart's number format.
+ * middle and is labelled with its bounds in the chart's number format. Values that differ only by
+ * rounding share one step, as equal ones do.
  */
 function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
   const { min, max } = extent;
-  const size = niceStep((max - min) / count || Math.abs(max) || 1);
+  const largest = Math.max(Math.abs(min), Math.abs(max));
+  const size = niceStep(max - min > largest * SAME ? (max - min) / count : largest || 1);
   const digits = Math.max(0, Math.ceil(-Math.log10(size) - 1e-9));
   const format = ctx.formats.axis(digits);
   // the shades reach as far as the values do: on both sides of 0 as far as the larger side, so
@@ -106,7 +111,12 @@ function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
     const label = `${format(from)} \u2013 ${format(to)}`;
     steps.push({ from, to, colour: shade(ctx.theme, extent, middle), label });
   }
-  return steps;
+  // a rounded bound can lie just inside the values, and a cell outside every step would print empty
+  return steps.map((step, i) => ({
+    ...step,
+    from: i === 0 ? Math.min(step.from, min) : step.from,
+    to: i === steps.length - 1 ? Math.max(step.to, max) : step.to,
+  }));
 }
 
 /** The steps of the scale, and whether their legend fits in one line under the plot. */

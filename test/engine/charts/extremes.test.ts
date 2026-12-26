@@ -2,10 +2,11 @@
 // itself cannot lay a chart out.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { Worker } from "node:worker_threads";
 import { CHART_DATE_MAX_MS, CHART_VALUE_MAX } from "../../../src/engine/charts/limits.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
 import { charts, render } from "./fixtures.ts";
-import { elements } from "./svg-tree.ts";
+import { elements, type SvgElement } from "./svg-tree.ts";
 
 const bar = (values: number[], categories: unknown[] = ["a", "b"]) => ({
   type: "bar",
@@ -31,25 +32,6 @@ suite("extreme values", () => {
   test("draws the largest values it takes", async () => {
     const svg = await render(bar([CHART_VALUE_MAX, -CHART_VALUE_MAX]));
     assert.ok(elements(svg).length > 5);
-  });
-
-  test("draws the largest values it takes where they differ by a fraction", async () => {
-    // counted in the steps of the axis, these are past the integers a number holds exactly
-    const [high, low] = [CHART_VALUE_MAX, CHART_VALUE_MAX - 0.1];
-    const line = (values: number[], valueAxis: object) => ({
-      ...bar(values),
-      type: "line",
-      valueAxis,
-    });
-    for (const chart of [
-      line([high, high], { min: low }),
-      line([-high, -high], { max: -low }),
-      line([low, low], { min: low - 0.2, max: high }),
-      { type: "heatmap", x: ["a", "b"], y: ["c"], values: [[high, low]] },
-      { type: "heatmap", x: ["a", "b"], y: ["c"], values: [[-high, -low]] },
-    ]) {
-      assert.ok(elements(await render(chart)).length > 5, JSON.stringify(chart));
-    }
   });
 
   test("refuses holes in a list", async () => {
@@ -93,6 +75,64 @@ suite("input that only JavaScript can send", () => {
     for (const design of designs) {
       await assert.rejects(render(chart, { design: design as never }), { code: "chart-design" });
     }
+  });
+});
+
+/** The elements of each chart, or an error once they take longer than any chart does. */
+async function drawnInTime(charts: unknown[]): Promise<SvgElement[][]> {
+  const worker = new Worker(new URL("render-worker.ts", import.meta.url), { workerData: charts });
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await new Promise((resolve, reject) => {
+      worker.once("message", resolve).once("error", reject);
+      timer = setTimeout(() => {
+        reject(new Error("the charts did not render in 20 s"));
+      }, 20_000);
+    });
+  } finally {
+    clearTimeout(timer);
+    await worker.terminate();
+  }
+}
+
+suite("values that differ by almost nothing", () => {
+  const line = (values: number[], valueAxis: object) => ({
+    ...bar(values),
+    type: "line",
+    valueAxis,
+  });
+  const heatmap = (...values: number[]) => ({
+    type: "heatmap",
+    x: ["a", "b"],
+    y: ["c"],
+    values: [values],
+  });
+  // counted in the steps of the axis, these are past the integers a number holds exactly
+  const [high, low] = [CHART_VALUE_MAX, CHART_VALUE_MAX - 0.1];
+  const sum = 0.1 + 0.2;
+
+  test("draw a line, with an end of the axis set", async () => {
+    const lines = [
+      line([high, high], { min: low }),
+      line([-high, -high], { max: -low }),
+      line([low, low], { min: low - 0.2, max: high }),
+      line([0.3, sum], { min: 0.3 }),
+      line([0.3, 0.3], { min: 0.3, max: sum }),
+    ];
+    for (const drawn of await drawnInTime(lines)) assert.ok(drawn.length > 5);
+  });
+
+  test("draw a heatmap that colours each cell with a value", async () => {
+    const maps = [heatmap(high, low), heatmap(-high, -low), heatmap(0.3, sum), heatmap(-sum, -0.3)];
+    // the reference: values a step apart
+    const drawn = await drawnInTime([heatmap(1, 2), ...maps]);
+    const [clear, ...others] = drawn.map(
+      (all) => all.filter(({ attrs }) => attrs["fill-opacity"] === "0").length,
+    );
+    assert.deepEqual(
+      others,
+      maps.map(() => clear),
+    );
   });
 });
 

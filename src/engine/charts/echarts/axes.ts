@@ -60,9 +60,10 @@ export function endLabels(ends: Ends, start: number, end: number, step: number):
     const at = Number(((first + k) * step).toFixed(decimals));
     if (!near(at, ends.min) && !near(at, ends.max)) steps.push(at);
   }
+  // two steps finer than a number holds can be the same number
   return [
     ...(ends.min === undefined ? [] : [ends.min]),
-    ...steps,
+    ...new Set(steps),
     ...(ends.max === undefined ? [] : [ends.max]),
   ];
 }
