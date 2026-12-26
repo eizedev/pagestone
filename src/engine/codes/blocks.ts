@@ -139,6 +139,12 @@ export const BLOCK_CODES = inArea(
       "limits.text.nestingDepth",
       { see: "concepts/text.md#limits" },
     ),
+    "text-too-complex": entry(
+      "critical",
+      "An HTML element in a text block has more than 1,000 attributes, or the text has more than 1,000 `option` and `slot` elements. The limit is fixed.",
+      "Remove what a report does not print, such as selection lists and most attributes.",
+      { see: "concepts/text.md#limits" },
+    ),
     "diagram-design": entry(
       "critical",
       "A design token a diagram cannot use: a colour with alpha, a list of font names over 200 characters, or a length beyond 1000 `px`.",

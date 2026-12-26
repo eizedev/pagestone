@@ -41,7 +41,8 @@ export type TextLimitCode =
   | "text-source-too-large"
   | "text-output-too-large"
   | "text-table-too-large"
-  | "text-nesting-too-deep";
+  | "text-nesting-too-deep"
+  | "text-too-complex";
 
 /**
  * A size as a message says it, in the unit of its limit: in KiB with one decimal and without a
@@ -81,6 +82,8 @@ const SAYS: Readonly<Record<TextLimitCode, (limit: number, counted?: number) => 
     `The tables of the text have more cells than the limit of ${String(limit)}.`,
   "text-nesting-too-deep": (limit) =>
     `The text nests its elements deeper than the limit of ${String(limit)} levels.`,
+  "text-too-complex": (limit) =>
+    `An element of the text has more attributes, or the text more option and slot elements, than the limit of ${String(limit)}.`,
 };
 
 /**
