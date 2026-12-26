@@ -207,21 +207,24 @@ export async function renderBlockInTurns(
   }
   // the layout first: it checks the widths before any block renders
   const layout = columnLayout(block, inColumn(context));
+  const limits = { ...BLOCK_LIMITS, ...context.limits };
   const rendered = new Map<string, Html>();
+  let made = 0;
   for (const [i, column] of block.columns.entries()) {
     const beside = layout.contexts[i] ?? context;
     for (const [j, inner] of column.blocks.entries()) {
       const place = `/columns/${String(i)}/blocks/${String(j)}`;
       await turn();
-      rendered.set(
-        place,
-        inBlock(place, () => renderOne(inner, warnedAt(beside, place))),
-      );
+      const html = inBlock(place, () => renderOne(inner, warnedAt(beside, place)));
+      // counted as they come, so the blocks of the columns do not fill the memory together
+      made += Buffer.byteLength(html.text);
+      checkOutput(made, limits);
+      rendered.set(place, html);
     }
   }
   // each block was rendered above, at the place renderColumns asks for
   const html = renderColumns(block, layout, (_inner, place) => rendered.get(place) ?? markup``);
-  checkOutput(Buffer.byteLength(html.text), { ...BLOCK_LIMITS, ...context.limits });
+  checkOutput(Buffer.byteLength(html.text), limits);
   return html.text;
 }
 

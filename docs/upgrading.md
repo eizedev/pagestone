@@ -103,6 +103,24 @@ docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up -
 If such a host runs the `docker run` line instead, set `PAGESTONE_IMAGE` to the older tag as above, stop
 the container and run the line again.
 
+## In the next release { #next }
+
+### A wide table warns with `table-split`
+
+A table whose columns do not fit side by side prints in
+[smaller text, then in parts](concepts/tables.md#wide-tables), instead of breaking its numbers.
+
+Who is affected: callers and scripts that look for the code `table-too-wide` in the warnings of a
+render. When the parts take a report over a limit of its cells, pages or
+HTML, its tables print as a whole, with `table-too-wide` as before. That second attempt shares the
+[time limit](reference/rest-api.md#the-time-limit) of the job.
+
+What to do:
+
+- Look for [`table-split`](reference/problems.md#table-split) as well as `table-too-wide`.
+- In a template of your own that names its `page`, keep the cells at the design's text size and
+  padding. The columns are measured with them.
+
 ## Releases
 
 No release has a breaking change yet.

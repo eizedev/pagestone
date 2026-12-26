@@ -69,8 +69,12 @@ A chart also needs room for what it shows:
 - a pie every name and figure uncut
 - a gauge its value between the arc's ends
 
-On A4 a half column is 234 points wide and a third 151 points. A pie or a gauge fits a third, a
-bar chart a half, and a table of six columns does not fit a half.
+On A4 a half column is 234 points wide and a third 151 points. A pie or a gauge fits a third, a bar
+chart a half, and a table of six columns does not fit a half. A table that fits its column by this
+rule, but not with its numbers, prints as a [wide table](../concepts/tables.md#wide-tables) there:
+in smaller text, or in parts. So in a half column, a table with names and four amounts such as
+`£1,450,000.50` prints in two parts. With five amounts the columns stack, and it prints whole. To
+print the first one whole too, place it outside the `columns` block.
 
 ## Page break
 

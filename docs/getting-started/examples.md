@@ -27,12 +27,14 @@ nothing where a file of the example or its PDF is there already.
 | `showcase` | a year of three solar parks: key figures, charts, a table and a design | [data](../assets/examples/showcase.csv), [request](../assets/examples/showcase.json) | [PDF](../assets/examples/showcase.pdf) |
 | `report` | a support report on one page | [request](../assets/examples/report.json) | [PDF](../assets/examples/report.pdf) |
 | `report-landscape` | a year of months in a pivot table, on a landscape page | [request](../assets/examples/report-landscape.json) | [PDF](../assets/examples/report-landscape.pdf) |
+| `wide-tables` | amounts by month, too wide for the page: in smaller text and in parts | [request](../assets/examples/wide-tables.json) | [PDF](../assets/examples/wide-tables.pdf) |
 | `sla` | a service level report with a cover | [request](../assets/examples/sla.json) | [PDF](../assets/examples/sla.pdf) |
 | `invoice` | an invoice with line items and tax | [request](../assets/examples/invoice.json) | [PDF](../assets/examples/invoice.pdf) |
 | `documentation` | a guide in numbered chapters | [request](../assets/examples/documentation.json) | [PDF](../assets/examples/documentation.pdf) |
 
-All but the showcase are named after the [template](../reference/templates.md) they use. That page
-shows their pages and their requests.
+All but the showcase and `wide-tables` are named after the [template](../reference/templates.md)
+they use. That page shows their pages and their requests. `wide-tables` renders with the warning
+`table-split`, which the page on [wide tables](../concepts/tables.md#wide-tables) explains.
 
 ## `showcase`
 
@@ -87,3 +89,11 @@ Every other example is one file with its data inside:
 pagestone example invoice
 curl --fail-with-body --json @invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 ```
+
+## `wide-tables`
+
+The first table prints in smaller text, the second in two parts. The page on
+[wide tables](../concepts/tables.md#wide-tables) says when a table takes which step. Open the
+[PDF](../assets/examples/wide-tables.pdf) or the [request](../assets/examples/wide-tables.json).
+
+[![Page 1 of the printed example](../assets/templates/wide-tables-1.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/wide-tables-1.png)
