@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { startServer } from "../../../src/server/index.ts";
 import { call, httpClient } from "../../mcp/client.ts";
-import { freePort, invoice, started, type Started } from "../helpers.ts";
+import { freePort, invoice, problemOf, started, type Started } from "../helpers.ts";
 import { startIssuer, type LocalIssuer } from "./issuer.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-resource-"));
@@ -67,6 +67,19 @@ suite("a server with server.publicUrl and an issuer", () => {
       answer.headers.get("www-authenticate"),
       `Bearer resource_metadata="${base}.well-known/oauth-protected-resource/mcp"`,
     );
+  });
+
+  test("refuses on the MCP endpoint a token of another audience, and one without the scope", async () => {
+    const cases = [
+      [{ aud: "another", groups: ["report-writers"] }, 401, "sign-in-required"],
+      [{ aud: `${base}mcp`, groups: ["staff"] }, 403, "insufficient-scope"],
+    ] as const;
+    for (const [claims, status, code] of cases) {
+      const token = await issuer.sign({ ...claims, groups: [...claims.groups] });
+      const headers = { authorization: `Bearer ${token}` };
+      const answer = await fetch(new URL("/mcp", base), { method: "POST", headers });
+      assert.deepEqual(await problemOf(answer), [status, code]);
+    }
   });
 
   test("takes a token for its resource on the MCP endpoint and on REST", async () => {
