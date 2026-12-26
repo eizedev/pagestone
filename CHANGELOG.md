@@ -21,7 +21,10 @@ All notable changes to Pagestone are listed here. The format follows
   other, each with the first column, and the table warns with the new code
   [`table-split`](https://pagestone.dev/reference/problems/#table-split) instead of `table-too-wide`.
   A pivot and line items print in smaller text too, but not in parts. A table that printed without a
-  warning keeps its text size. The new page
+  warning keeps its text size. This also holds for your own templates that name their `page`. The
+  parts repeat the first column, which counts towards the print budget. A table that fits the budget
+  only as a whole does not split, but a block after a split table may reach a limit sooner. If you
+  look for `table-too-wide` in the warnings of a table, look for `table-split` too. The new page
   [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example `wide-tables` show it
   ([#694](https://github.com/eizedev/pagestone/issues/694)).
 

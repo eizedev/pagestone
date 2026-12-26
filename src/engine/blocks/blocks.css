@@ -140,6 +140,12 @@ h3.ps-heading {
   font-weight: var(--ps-font-weight-bold);
   border-bottom-color: var(--ps-color-line-strong);
 }
+/* the cells too, in a template that sets a size on them: the columns were measured in this one */
+.ps-table-small table,
+.ps-table-small th,
+.ps-table-small td {
+  font-size: inherit;
+}
 .ps-table tr,
 .ps-text tr {
   break-inside: avoid;

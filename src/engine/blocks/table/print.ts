@@ -11,7 +11,7 @@ import { markup, type Html } from "../../html/html.ts";
 import type { BlockContext } from "../context.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
 import { DEFAULT_ROOM, type BlockRoom } from "../room.ts";
-import { fitTable } from "./fit.ts";
+import { fitTable, type TableFit } from "./fit.ts";
 import type { ColumnNeed } from "./measure.ts";
 import { sharesIn } from "./widths.ts";
 
@@ -81,15 +81,25 @@ export function checkCells(rows: number, columns: number, budget: BlockContext["
   }
 }
 
-/** Counts the cells of a table, its header and end rows too, against the print budget. */
-function countCells(
-  { header, rowCount, end, widths }: PrintedTable,
-  budget: BlockContext["budget"],
-) {
-  // a header repeated at the top of a chunk is not counted: one in 1,000 rows
+/**
+ * The cells of a table in the parts of `fit`, its header and end rows too. The first column counts
+ * in each part. A header repeated at the top of a chunk is not counted: one in 1,000 rows.
+ */
+function cellsIn({ header, rowCount, end }: PrintedTable, { parts }: TableFit): number {
   const rows = header.length + rowCount + (end?.length ?? 0);
-  budget?.count("printedCells", rows * widths.length);
+  return rows * parts.reduce((sum, part) => sum + part.length, 0);
 }
+
+/**
+ * Whether a table may print in the parts of a fit: the print budget holds the first column and the
+ * rows of every part. A table that only fits it as a whole prints as a whole.
+ */
+const holdsParts =
+  (table: PrintedTable, { budget, room = DEFAULT_ROOM }: Pick<BlockContext, "budget" | "room">) =>
+  (fit: TableFit): boolean =>
+    budget === undefined ||
+    (cellsIn(table, fit) <= budget.room("printedCells") &&
+      budget.hasRoomForRows(fit.parts.length * table.rowCount, room.textSize - fit.textSize));
 
 /**
  * The chunks of a table at the text size of `room`, one at least, so a table without rows still
@@ -122,14 +132,15 @@ function chunksOf(table: PrintedTable, room: BlockRoom, made: (chunk: Html, rows
 export function printTable(
   table: PrintedTable,
   limits: BlockLimits,
-  { budget, room = DEFAULT_ROOM, warn }: Pick<BlockContext, "budget" | "room" | "warn">,
+  context: Pick<BlockContext, "budget" | "room" | "warn">,
 ): Html {
+  const { budget, room = DEFAULT_ROOM, warn } = context;
   const { part } = table;
-  const fit = fitTable(table.widths, room, part !== undefined, warn);
+  const fit = fitTable(table.widths, room, part && holdsParts(table, context), warn);
   const parts =
     part === undefined || fit.parts.length === 1 ? [table] : fit.parts.map((one) => part(one));
-  // every part counts before the first is made; the first column counts in each
-  for (const one of parts) countCells(one, budget);
+  // every part counts before the first is made
+  budget?.count("printedCells", cellsIn(table, fit));
   const smaller = room.textSize - fit.textSize;
   let bytes = 0;
   const made = (chunk: Html, rows: number) => {

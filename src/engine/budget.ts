@@ -200,12 +200,14 @@ export interface BudgetCounter {
    * `smaller` is how much smaller than the body's their text prints, in points.
    */
   rows(count: number, smaller?: number): void;
+  /** Whether as many rows still fit under the limit of pages, for a block that could print fewer. */
+  hasRoomForRows(count: number, smaller?: number): boolean;
 }
 
 /**
  * The room a page gives the rows of a table, in points: the height inside its margins, and the
- * least height of a row that prints a line of text. A template sets it when its CSS prints a row
- * no lower than the design says (templates/page-room.ts). Rows never share the height of a page,
+ * least height of a row that prints a line of text in the body's size. A template sets it when its
+ * CSS prints a row no lower than the design and the size of the table's text say (templates/page-room.ts). Rows never share the height of a page,
  * so their heights together fill at least that many pages, whatever else the report prints.
  */
 export interface PageRoom {
@@ -222,6 +224,7 @@ export interface PageRoom {
 export const besideOthers = (counter: BudgetCounter): BudgetCounter => ({
   ...counter,
   rows: () => undefined,
+  hasRoomForRows: () => true,
 });
 
 /**
@@ -244,6 +247,12 @@ export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCount
   };
   const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);
   let height = 0;
+  // the pages filled with `count` more rows, rounded down: what is left of the last page may be
+  // filled by rows it does not know
+  const pagesWith = (count: number, smaller: number) =>
+    page === undefined
+      ? 0
+      : Math.floor((height + count * (page.row - smaller * page.lineHeight)) / page.height);
   return {
     count(setting, amount) {
       counted[setting] += amount;
@@ -257,10 +266,10 @@ export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCount
     },
     rows(count, smaller = 0) {
       if (page === undefined) return;
+      const pages = pagesWith(count, smaller);
       height += count * (page.row - smaller * page.lineHeight);
-      // rounded down: what is left of the last page may be filled by rows it does not know
-      const pages = Math.floor(height / page.height);
       if (pages > budget.pages) throw new ReportTooLargeError("pages", budget.pages, pages);
     },
+    hasRoomForRows: (count, smaller = 0) => pagesWith(count, smaller) <= budget.pages,
   };
 }

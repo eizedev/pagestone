@@ -8,8 +8,9 @@ import type { ColumnNeed } from "./measure.ts";
 import { leastRoom, narrowColumns, roomAcross } from "./widths.ts";
 
 /**
- * The smallest text a table prints in to fit, in points, as the captions of the default design.
- * A design whose body is smaller already keeps its size.
+ * The smallest text a table prints in to fit, in points, as the captions of the default design. It
+ * is fixed, not the design's `font.size.small`: it says what stays readable on paper, whatever size
+ * a design gives its captions. A design whose body is smaller already keeps its size.
  */
 const SMALLEST_TEXT_PT = 7.5;
 
@@ -31,12 +32,12 @@ function sizesFrom(body: number): number[] {
 
 /** `needs` at the positions of `part`. */
 const needsOf = (needs: readonly ColumnNeed[], part: readonly number[]) =>
-  needs.filter((_, i) => part.includes(i));
+  part.flatMap((i) => needs[i] ?? []);
 
 /**
  * The columns after the first in parts, each as many as fit beside the first in `room`, at least
- * one. The first counts at most half the room as it is, so a number too long for the page there
- * does not leave every other column a part of its own.
+ * one. A number in the first that is longer than half the room counts only as far as a long number
+ * does (WIDTH.most), so on a page it does not leave every other column a part of its own.
  */
 function partsIn(needs: readonly ColumnNeed[], room: BlockRoom): number[][] {
   const [first, ...rest] = needs;
@@ -96,13 +97,13 @@ function wholeFit(needs: readonly ColumnNeed[], room: BlockRoom): number | undef
 
 /**
  * How a table of columns that need `needs` prints in `room`, with its warnings to `warn`. `splits`
- * says whether the block can print its columns in parts. A room that is a guess changes nothing
- * and warns of nothing.
+ * says whether the block can print its columns in the parts of a fit; without it, it cannot. A room
+ * that is a guess changes nothing and warns of nothing.
  */
 export function fitTable(
   needs: readonly ColumnNeed[],
   room: BlockRoom,
-  splits: boolean,
+  splits: ((fit: TableFit) => boolean) | undefined,
   warn: Warn | undefined,
 ): TableFit {
   const all = [needs.map((_, i) => i)];
@@ -110,7 +111,8 @@ export function fitTable(
   const textSize = wholeFit(needs, room);
   if (textSize !== undefined) return { textSize, parts: all };
   const one = { textSize: Math.min(room.textSize, SMALLEST_TEXT_PT), parts: all };
-  const fit = (splits ? splitFit(needs, room, one) : undefined) ?? one;
+  const split = splits && splitFit(needs, room, one);
+  const fit = split && splits(split) ? split : one;
   warnOf(needs, room, fit, warn);
   return fit;
 }

@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import { after, suite, test } from "node:test";
 import {
+  builtinTemplates,
+  createCatalogue,
   jsonReader,
   renderBlock,
   renderPdf,
@@ -14,7 +16,12 @@ import {
 } from "../../../src/engine/index.ts";
 import { DEFAULT_ROOM } from "../../../src/engine/blocks/room.ts";
 import { blockRoom, pageRoom } from "../../../src/engine/templates/page-room.ts";
-import { budgetCounter, printBudget, ReportTooLargeError } from "../../../src/engine/budget.ts";
+import {
+  budgetCounter,
+  printBudget,
+  ReportTooLargeError,
+  type PrintBudget,
+} from "../../../src/engine/budget.ts";
 import { linesOf } from "../page-lines.ts";
 import { testEngine } from "../pdf/trap.ts";
 import { headers, rows } from "./helpers.ts";
@@ -35,9 +42,12 @@ const source = (count: number, names: readonly string[] = NAMES) =>
   JSON.stringify(
     names.map((name) => ({
       Customer: name,
-      ...Object.fromEntries(months(count).map((month) => [month, AMOUNT])),
+      ...one(count),
     })),
   );
+
+/** The amounts of one row over `count` months. */
+const one = (count: number) => Object.fromEntries(months(count).map((month) => [month, AMOUNT]));
 
 const table = (count: number): Block => ({
   type: "table",
@@ -91,7 +101,7 @@ suite("a table too wide for its page", () => {
   });
 });
 
-suite("a table in parts, or left as it is", () => {
+suite("the total row of a table in parts", () => {
   test("ends each part with the total row, its label in each", () => {
     const names = months(12);
     const block = { ...table(12), total: { label: "Total", columns: names } } as Block;
@@ -106,6 +116,28 @@ suite("a table in parts, or left as it is", () => {
     }
   });
 
+  test("labels the total row of a part whose columns are all added up", () => {
+    const json = JSON.stringify(NAMES.map((name) => ({ Year: 2026, ...one(12), Customer: name })));
+    const summed = ["Year", ...months(12)];
+    const columns = (first: readonly string[]) => [
+      ...first.map((column) => ({ column })),
+      ...months(12).map((column) => ({ column, number: money })),
+    ];
+    const total = { label: "Total", columns: summed };
+    const last = (first: readonly string[]) =>
+      partsOf(render({ type: "table", data: "d", columns: columns(first), total }, json)).map(
+        (part) => rows(part).at(-1)?.split("|") ?? [],
+      );
+    const [head = [], ...others] = last(["Year", "Customer"]);
+    assert.deepEqual(head.slice(0, 2), ["6,078", "Total"]);
+    assert.ok(others.length > 0);
+    for (const cells of others) assert.equal(cells[0], "Total");
+    // no column is free for a label, so no part shows one in place of a sum
+    for (const cells of last(["Year"])) assert.equal(cells[0], "6,078");
+  });
+});
+
+suite("a table left as it is", () => {
   test("keeps the size of a design whose text is smaller than that", () => {
     const room = { ...DEFAULT_ROOM, textSize: 6 };
     assert.equal(sizeOf(render(table(8), source(8), { room })), undefined);
@@ -148,11 +180,26 @@ test("a pivot and line items print in smaller text, never in parts", () => {
 suite("the print budget", () => {
   test("counts the first column in every part", () => {
     // 4 rows of 13 columns, and the first column twice more
-    const cells = 4 * (13 + 2);
-    const count = (printedCells: number) =>
-      render(table(12), source(12), { budget: budgetCounter(printBudget({ printedCells })) });
-    count(cells);
-    assert.throws(() => count(cells - 1), ReportTooLargeError);
+    const budget = budgetCounter(printBudget({ printedCells: 4 * (13 + 2) }));
+    assert.equal(partsOf(render(table(12), source(12), { budget })).length, 3);
+    assert.equal(budget.room("printedCells"), 0);
+  });
+
+  test("prints a table as a whole that only fits it as a whole", () => {
+    const page = pageRoom(undefined, "portrait");
+    const many = source(12, Array<string>(200).fill("Bluewater"));
+    const codes = (limits: Partial<PrintBudget>, json: string) => {
+      const warned: string[] = [];
+      const budget = budgetCounter(printBudget(limits), page);
+      const html = render(table(12), json, { budget, warn: ({ code }) => warned.push(code) });
+      return [partsOf(html).length, sizeOf(html), ...warned];
+    };
+    const whole = [1, 7.5, "table-too-wide"];
+    assert.deepEqual(codes({ printedCells: 4 * (13 + 2) - 1 }, source(12)), whole);
+    // 200 rows of 7.5 pt fill 4 pages, and in parts twice as many or more
+    assert.deepEqual(codes({ pages: 5 }, many), whole);
+    assert.equal(codes({ pages: 20 }, many).at(-1), "table-split");
+    assert.throws(() => codes({ printedCells: 4 * 13 - 1 }, source(12)), ReportTooLargeError);
   });
 
   test("counts rows of smaller text as lower", () => {
@@ -164,6 +211,22 @@ suite("the print budget", () => {
     assert.doesNotThrow(counted(2));
     assert.throws(counted(0), ReportTooLargeError);
   });
+});
+
+test("printed, a size a template sets on its cells gives way to the smaller text", async () => {
+  const report = builtinTemplates().report ?? assert.fail();
+  const css = `${report.files["titles.css"] ?? ""}\ntd { font-size: 14pt; }`;
+  const own = { ...report, name: "own", files: { ...report.files, "titles.css": css } };
+  const request: RenderRequest = {
+    schemaVersion: 1,
+    template: "own",
+    locale: { tag: "en-GB" },
+    data: [{ name: "d", format: "json", content: source(6, ["Bluewater"]) }],
+    report: { schemaVersion: 1, sections: [{ blocks: [table(6)] }] },
+  };
+  const pdf = await renderPdf(request, { engine, catalogue: createCatalogue([own]) });
+  const text = (await linesOf(pdf)).flat().join("\n");
+  assert.equal(text.split(PRINTED).length - 1, 6);
 });
 
 test("printed, no amount breaks with 1 to 24 months, on either page", async () => {

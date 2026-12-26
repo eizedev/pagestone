@@ -64,37 +64,46 @@ function header(columns: readonly Column[]): Html {
   return markup`<tr>${cells}</tr>`;
 }
 
-/** A column with its text in the total row, "" for none, and whether that is the row's label. */
+/** A column with its text in the total row, "" for none, and whether that is its sum or the label. */
 interface TotalColumn extends Column {
   readonly total: string;
-  readonly labels: boolean;
+  readonly holds?: "sum" | "label";
 }
 
 /**
- * The columns with their texts in the total row. That row prints in bold, so each column also
- * needs the room of its sum, on one line in tabular figures, or of the label, which wraps between
- * its words.
+ * A column with `text` in the total row. That row prints in bold, so the column also needs the room
+ * of its sum, on one line in tabular figures, or of the label, which wraps between its words.
  */
-function withTotal(
-  columns: readonly Column[],
-  total: TableTotal | undefined,
-  sums: Sums | undefined,
-): TotalColumn[] {
-  // the label stands in the first column that is not added up; with none, the row has no label
-  const at = total === undefined ? -1 : columns.findIndex((_, i) => sums?.has(i) !== true);
-  return columns.map((column, i) => {
-    const labels = i === at;
-    const sum = sums?.get(i);
-    const text = labels ? (total?.label ?? "") : sum === undefined ? "" : column.format.total(sum);
-    if (text === "") return { ...column, total: text, labels };
-    const need = textNeed({ text, bold: true, tabular: !labels, wraps: labels });
-    return { ...column, total: text, labels, width: widestNeed([column.width, need]) };
-  });
+function withText(column: Column, text: string, holds: "sum" | "label"): TotalColumn {
+  const labels = holds === "label";
+  const need = textNeed({ text, bold: true, tabular: !labels, wraps: labels });
+  return { ...column, total: text, holds, width: widestNeed([column.width, need]) };
 }
+
+/**
+ * The columns with the total row's label in the first that is not added up; with none, the row has
+ * no label. A part of a table whose columns are all added up has it in the first column, whose sum
+ * stands in another part.
+ */
+function labelled(columns: readonly TotalColumn[], total: TableTotal | undefined, part = false) {
+  if (total === undefined) return columns;
+  const free = columns.findIndex(({ holds }) => holds !== "sum");
+  const at = free === -1 && part ? 0 : free;
+  return columns.map((column, i) => (i === at ? withText(column, total.label, "label") : column));
+}
+
+/** The columns with their sums in the total row. */
+const summed = (columns: readonly Column[], sums: Sums | undefined): TotalColumn[] =>
+  columns.map((column, i) => {
+    const sum = sums?.get(i);
+    return sum === undefined
+      ? { ...column, total: "" }
+      : withText(column, column.format.total(sum), "sum");
+  });
 
 function totalRow(columns: readonly TotalColumn[]): Html {
   // the label is text, so its cell aligns left also in a column of numbers
-  const tds = columns.map(({ total, labels, numeric }) => td(total, numeric && !labels));
+  const tds = columns.map(({ total, holds, numeric }) => td(total, numeric && holds !== "label"));
   return markup`<tr class="ps-table-total">${tds}</tr>`;
 }
 
@@ -105,21 +114,24 @@ function bodyRow(cells: readonly Cell[], columns: readonly Column[]): Html {
   return markup`<tr>${tds}</tr>`;
 }
 
-/** The rows shown as a table of `columns`, or of some of them in a part. */
+/** The rows shown as a table of `given`, or of some of those columns in a part. */
 function printedTable(
   rows: Selection["rows"],
-  columns: readonly TotalColumn[],
-  hasTotal: boolean,
+  given: readonly TotalColumn[],
+  total: TableTotal | undefined,
+  part = false,
 ): PrintedTable {
+  const columns = labelled(given, total, part);
+  const hasLabel = given.some(({ holds }) => holds !== "sum");
   return {
     widths: columns.map(({ width }) => width),
     header: [header(columns)],
     rowCount: rows.length,
     rows: (start, end) => rows.slice(start, end).map((cells) => bodyRow(cells, columns)),
-    end: hasTotal ? [totalRow(columns)] : undefined,
+    end: total === undefined ? undefined : [totalRow(columns)],
     part: (shown) => {
-      const some = columns.filter((_, i) => shown.includes(i));
-      return printedTable(rows, some, hasTotal);
+      const some = given.filter((_, i) => shown.includes(i));
+      return printedTable(rows, some, total, hasLabel);
     },
   };
 }
@@ -139,6 +151,6 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
   checkCells(1 + shown.rows.length + (block.total ? 1 : 0), shown.columns.length, context.budget);
   // the sums first, so a value no sum can take names the total rather than its column
   const sums = block.total && totals(block, table, shown);
-  const columns = withTotal(columnsOf(block, table, shown, context), block.total, sums);
-  return printTable(printedTable(shown.rows, columns, block.total !== undefined), limits, context);
+  const columns = summed(columnsOf(block, table, shown, context), sums);
+  return printTable(printedTable(shown.rows, columns, block.total), limits, context);
 }
