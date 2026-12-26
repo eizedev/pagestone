@@ -168,7 +168,8 @@ export class Jobs {
   /** Refuses a new job of `owner` past a limit, with the requests `receiving` counts as waiting. */
   #checkLimits(owner: string, all: readonly JobRecord[], linked = false, receiving?: Receiving) {
     const limits = { settings: this.#settings, renderer: this.#renderer, now: this.#now() };
-    checkLimits(limits, owner, all, { linked, ...(receiving === undefined ? {} : { receiving }) });
+    const removed = this.#room.removed(all);
+    checkLimits(limits, owner, all, { linked, removed, ...(receiving && { receiving }) });
   }
 
   /**
@@ -315,7 +316,7 @@ export class Jobs {
   async result(owner: string, id: string): Promise<StoredResult> {
     const record = await this.get(owner, id);
     const stored = record.state === "succeeded" ? await this.#store.result(id) : undefined;
-    if (stored !== undefined) return stored;
+    if (stored !== undefined) return this.#room.download(id, stored);
     const unfinished = !FINISHED.has(record.state);
     throw new HttpProblem({
       code: unfinished ? "job-not-finished" : "job-no-result",

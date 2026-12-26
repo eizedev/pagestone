@@ -27,13 +27,18 @@ function untilSlot({ slots, times }: Renderer): string {
 /**
  * Refuses a new job of `owner` past a limit, with when to try again. A linked PDF counts against
  * jobs.maxLinkedPerOwner instead of jobs.maxPerOwner and not against jobs.maxQueued; the requests
- * `receiving` counts wait as jobs do once they are created.
+ * `receiving` counts wait as jobs do once they are created. `removed` are the bytes of PDFs whose
+ * job is gone while a download still reads them (room.ts).
  */
 export function checkLimits(
   { settings, renderer, now }: Limits,
   owner: string,
   all: readonly JobRecord[],
-  { linked = false, receiving }: { linked?: boolean; receiving?: Receiving } = {},
+  {
+    linked = false,
+    receiving,
+    removed = 0,
+  }: { linked?: boolean; receiving?: Receiving; removed?: number } = {},
 ): void {
   const { maxPerOwner, maxLinkedPerOwner, maxQueued, maxStoredBytes, timeoutMs } = settings;
   // a job that runs or waits frees its room at the latest after its time limit; a finished one
@@ -61,7 +66,7 @@ export function checkLimits(
     );
   }
   const stored = all.filter((job) => job.bytes !== undefined);
-  if (stored.reduce((sum, job) => sum + (job.bytes ?? 0), 0) >= maxStoredBytes) {
+  if (stored.reduce((sum, job) => sum + (job.bytes ?? 0), removed) >= maxStoredBytes) {
     throw busy(
       "The stored PDFs take all of jobs.maxStoredBytes.",
       secondsUntil(freed(stored), now),

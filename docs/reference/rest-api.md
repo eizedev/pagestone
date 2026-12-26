@@ -463,7 +463,8 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
   [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is
-  removed with `DELETE`. A new job past one of them gets 429 `server-busy` with `Retry-After`,
+  removed with `DELETE`. A download that runs then still gets the whole PDF, whose bytes count until
+  it ends. A new job past one of them gets 429 `server-busy` with `Retry-After`,
   before its body is read. A new job whose body is still being read counts as a waiting job. The
   server reads as many job bodies at once as it renders and lets wait: its slots and
   `limits.concurrency.waitList` more. Past that, a new job gets 429 too.
