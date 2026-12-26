@@ -14,8 +14,9 @@ suite("a very long number", () => {
       lengthInPixels(`${digits}!`),
       lengthInPixels(`${digits}.${digits}!`),
       lengthInPixels(`${" ".repeat(500_000)}!`),
+      lengthInPixels(`1${" ".repeat(500_000)}!`),
     ]);
-    assert.deepEqual(result, [NaN, NaN, NaN]);
+    assert.deepEqual(result, [NaN, NaN, NaN, NaN]);
     assert.ok(ms < 1000, `${String(ms)} ms`);
   });
 

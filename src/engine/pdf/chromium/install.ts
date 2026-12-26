@@ -182,10 +182,10 @@ export async function installPlan(env: NodeJS.ProcessEnv): Promise<InstallPlan> 
   const run = await runInstaller(["--dry-run"], env);
   if (run.code !== 0) throw new BrowserInstallError(run);
   const text = printable(run.stdout.trimEnd());
-  const locations = [...text.matchAll(/^\s*Install location:\s*(.+)$/gm)].map(
+  const locations = [...text.matchAll(/^[ \t]*Install location:(.+)$/gm)].map(
     ([, path]) => path?.trim() ?? "",
   );
-  const url = /^\s*Download url:\s*(\S+)/m.exec(text)?.[1];
+  const url = /^[ \t]*Download url:[ \t]*(\S+)/m.exec(text)?.[1];
   let host: string | undefined;
   try {
     host = url === undefined ? undefined : new URL(url).host;

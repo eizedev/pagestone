@@ -198,7 +198,7 @@ function checkedInteger(
  */
 function checkedUrl(given: unknown): { value: SettingValue } | { wrong: string } {
   return typeof given === "string" && (given === "" || isPublicUrl(given))
-    ? { value: given.replace(/\/+$/, "") }
+    ? { value: given.replace(/(?<!\/)\/+$/, "") }
     : { wrong: "The value is not an http or https address without a user, a query or a fragment." };
 }
 

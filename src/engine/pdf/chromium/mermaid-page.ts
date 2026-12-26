@@ -242,7 +242,7 @@ function losesLinkInPage(source: string): boolean {
   const markdown = /\[((?:[^[\]]|\[[^[\]]*\])*)(\]\(\s*<?[^\s"'<>)]+)/g;
   // a title in the front matter is in no parsed text; comments may stand before it
   const frontMatter =
-    /^(?:\s*%%[^\n]*\n)*\s*---\n.*?\n\s*---/s.exec(source.replace(/\r\n?/g, "\n"))?.[0] ?? "";
+    /^(?:\s*%%[^\n]*\n)*\s*---\n.*?\n[^\S\n]*---/s.exec(source.replace(/\r\n?/g, "\n"))?.[0] ?? "";
   const title = /^[ \t]*["']?title["']?[ \t]*:.*(?:\n[ \t]+.*)*/m.exec(frontMatter)?.[0] ?? "";
   return [...seen.texts, title].map(decoded).some((text) => {
     const links = [

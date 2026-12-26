@@ -13,7 +13,7 @@ function ipBytes(text: string): { v: 4 | 6; bytes: number[] } | null {
   let tail: number[] = [];
   let head = address;
   // a dotted IPv4 address at the end ("::ffff:169.254.169.254") is the last two groups
-  const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(address);
+  const dotted = /:(\d+\.\d+\.\d+\.\d+)$/.exec(address);
   if (dotted?.[1] !== undefined) {
     const [a = 0, b = 0, c = 0, d = 0] = dotted[1].split(".").map(Number);
     tail = [(a << 8) | b, (c << 8) | d];
