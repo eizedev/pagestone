@@ -26,12 +26,11 @@ All notable changes to Pagestone are listed here. The format follows
 - A Markdown text with an indented code block that starts like a table is no longer refused with
   `text-table-too-large` because of the lines below it
   ([#718](https://github.com/eizedev/pagestone/issues/718)).
-
-### Fixed
-
 - A line or bar chart that sets `valueAxis.min` or `valueAxis.max` numbers its outermost grid line
   also where the axis holds 0. Beside horizontal bars with long numbers, the end you set keeps its
   number, except in a very narrow chart ([#711](https://github.com/eizedev/pagestone/issues/711)).
+- The label of a value no longer prints over the title of the value axis, as that of a tall first
+  bar did: the title moves up, and the plot gives the room ([#732](https://github.com/eizedev/pagestone/issues/732)).
 
 ## [0.1.1] - 2026-12-22
 
