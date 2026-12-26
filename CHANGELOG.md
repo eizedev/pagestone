@@ -101,6 +101,9 @@ Before you update a server that others use:
   gets the room of the larger size the `invoice` template prints it in. Where that does not fit,
   the whole block prints in smaller text, the total in the same size as its other rows
   ([#741](https://github.com/eizedev/pagestone/issues/741)).
+- The cost of a drawing counts each `<style>` rule as the print browser applies it, also a rule that
+  selects the root by its size. A drawing with an element inside a `<style>` element is refused with
+  `block-image`.
 - A very long number in a drawing, such as in its `width` or a dash array, is read in one pass, so
   the drawing is checked or refused at once.
 - The limits of an HTML text block hold while its HTML is read, so a text over them is refused at

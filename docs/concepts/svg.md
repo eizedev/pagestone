@@ -33,6 +33,7 @@ A diagram or a drawing is refused, and the render fails, if it holds:
   and escapes in CSS, which could spell any of them
 - a dash array with a function such as `var()` or `calc()`: its entries could come from
   anywhere, and the cost could not count them
+- an element inside a `style` element: a browser skips it and reads only the text around it
 - `attr()` or `if()` in a `style` element or in an attribute, such as
   `filter: attr(data-f type(*))`: they take filters, mask images or shadows from where the cost
   does not read them
