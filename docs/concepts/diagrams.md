@@ -38,7 +38,8 @@ A diagram takes the report's design, and its source has limits:
   colour, font family or text size that comes from [the design](#the-design), the layout engine or the
   limits. Those settings are dropped. Others still apply, such as the curve of a flowchart's lines
   or the size of a quadrant chart's labels.
-- A link fails the block, from `click` or in a label: an image in a PDF has no links. The menu links
+- A link fails the block, from `click` or in a label: an image in a PDF has no links. A few kinds,
+  such as Gantt and journey, print a link in a label as written instead. The menu links
   of a sequence diagram's participant (`link`, `links`) and the `$link` of a C4 element are left out.
 - An animated line of a flowchart prints as a still one.
 - Formulas (`$$`) and icon names such as `fa:fa-user` print as text: the fonts and icons they need
@@ -109,7 +110,7 @@ operator's [settings](../reference/configuration.md#the-limits-of-a-render).
 | Limit | Setting | Default | Why |
 | --- | --- | --- | --- |
 | Source | `limits.diagram.sourceBytes` | 50 KiB | a flowchart with a few hundred nodes is well under it |
-| Edges | `limits.diagram.edges` | 500 | no diagram that fits a page needs more. Every connection counts, such as a message of a sequence diagram, a transition of a state diagram or a link of a `sankey-beta` diagram |
+| Edges | `limits.diagram.edges` | 500 | no diagram that fits a page needs more. The connections of other kinds count too: messages, transitions, relationships and links. The branches of a mind map or a git graph do not |
 | SVG | `limits.diagram.outputBytes` | 2 MiB | the image goes into the document the print page loads |
 | Time | `limits.diagram.timeMs` | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
 

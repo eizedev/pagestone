@@ -112,9 +112,9 @@ Every [diagram](concepts/diagrams.md) looks different, and a few that printed be
 Who is affected: reports with diagrams. A diagram fails now if it has
 
 - more than 500 connections in a kind other than a flowchart, such as the messages of a sequence
-  diagram, the transitions of a state diagram or the relationships of a class diagram. They all
-  count as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
-- a Markdown link or an `<a>` tag in a label, as one with `click` did before
+  diagram, the transitions of a state diagram or the relationships of a class diagram. These
+  connections count as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
+- a Markdown link or an `<a>` tag in a label of most kinds, as one with `click` did before
   ([`diagram-content`](reference/problems.md#diagram-content))
 - more than 100 groups inside each other (`diagram-content`).
 

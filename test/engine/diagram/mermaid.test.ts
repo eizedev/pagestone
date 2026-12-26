@@ -210,7 +210,7 @@ suite("limits", () => {
     assert.equal(error.limit, 20);
   });
 
-  test("the limit counts the connections of every kind", async () => {
+  test("the limit counts the connections of other kinds than flowcharts", async () => {
     const lines = Array.from({ length: 21 }, (_, n) => String(n));
     for (const source of [
       `sequenceDiagram\n${lines.map(() => "  A->>B: x").join("\n")}`,
