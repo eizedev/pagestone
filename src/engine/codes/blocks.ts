@@ -152,7 +152,7 @@ export const BLOCK_CODES = inArea(
       { see: "concepts/diagrams.md#limits" },
     ),
     "diagram-too-many-edges": overLimit(
-      "A diagram has more edges than its limit.",
+      "A diagram has more edges than its limit. The connections of other kinds count too, such as the messages of a sequence diagram.",
       ["Split the diagram in two"],
       "limits.diagram.edges",
       { see: "concepts/diagrams.md#limits" },
@@ -179,8 +179,8 @@ export const BLOCK_CODES = inArea(
     ),
     "diagram-content": entry(
       "critical",
-      "A diagram's SVG holds something a report does not take, such as a link, or is larger than the SVG check takes, such as more than 50,000 pixels on a side.",
-      "Leave out links and clicks from the diagram. A diagram that large, such as a chain of 1,000 steps, is split in two; no setting raises the SVG check.",
+      "A diagram's SVG holds something a report does not take, such as an image from an address. Or the diagram is too large for Mermaid or the SVG check, such as over 100 levels of nesting or 50,000 pixels on a side.",
+      "Leave out image addresses from the diagram. A diagram that large, such as a chain of 1,000 steps, is split in two; no setting raises these limits.",
       { see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do" },
     ),
     // the drawing page failed, as print-crash's print page does: Pagestone's own page, so a fault,

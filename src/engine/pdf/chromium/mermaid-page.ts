@@ -7,15 +7,16 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { MermaidConfig } from "mermaid";
+import type { ExtensionPlugin, InitializeConfig, MermaidError } from "mermaid";
 import type { Browser, BrowserContextOptions, Page } from "playwright-core";
 import { DiagramError } from "../../diagram/errors.ts";
+import { warning } from "../../warnings.ts";
 import { BODY_FACES, fontStylesheet } from "../../fonts/embed.ts";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { RenderMermaidOptions } from "../../diagram/renderer.ts";
 import { diagramTheme } from "../../diagram/theme.ts";
 import { inIsolatedPage } from "./isolated-page.ts";
-import { mermaidConfig } from "./mermaid-config.ts";
+import { LOCKED_SETTINGS, locksOf, mermaidConfig } from "./mermaid-config.ts";
 
 /**
  * Mermaid's self-contained browser build, which imports nothing and loads nothing. The package
@@ -78,11 +79,83 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
   timezoneId: "UTC",
 });
 
-/** What the page answers: the SVG as XML, or what went wrong. Untrusted, like the source. */
-type Answer = { svg: string } | { tooLarge: true } | { failed: string };
+/** A part of the parsed diagram, as Mermaid hands it to a plugin. A C4 one has a list of `args`,
+ * a statement about a participant of a sequence diagram its `menu`. */
+type AstNode = Parameters<NonNullable<ExtensionPlugin["postParse"]>>[0] & {
+  menu?: { links?: unknown };
+  args?: { name?: string } | readonly { name?: string }[];
+};
 
 /**
- * Runs in the page: draws one diagram and serialises it as XML. Exported for the tests only.
+ * What the page answers: the SVG and whether the diagram lost links, or that it names an image
+ * address Mermaid took out, or Mermaid's error. Untrusted, like the source.
+ */
+type Answer =
+  | { svg: string; linksDropped: boolean }
+  | { refused: true }
+  | {
+      failed: { code?: string | undefined; limit?: string | undefined; line?: number | undefined };
+    };
+
+/** The page's globals: Mermaid, and what our plugin saw of the diagram that is drawn. */
+interface DrawingPage {
+  mermaid: typeof import("mermaid").default;
+  /** Whether the diagram holds a link Mermaid leaves out, and the texts in it. */
+  seen: { link: boolean; texts: string[] };
+}
+
+/**
+ * Runs in the page, once before drawInPage: gives Mermaid our plugin. `locks` is its start.
+ * @internal exported for its tests
+ */
+// Stryker disable all: runs in the page (stryker.config.js)
+export async function prepareInPage(locks: ReturnType<typeof locksOf>): Promise<void> {
+  const page = globalThis as unknown as DrawingPage;
+  const design: ExtensionPlugin = {
+    ...locks,
+    // Mermaid leaves out some links without a word: a `click` on a subgraph or one that calls a
+    // script, the menu of a sequence diagram's participant and the `$link` of a C4 element
+    postParse(ast) {
+      const linked = (node: AstNode): boolean =>
+        node.type === "Click" ||
+        node.menu?.links !== undefined ||
+        [node.args].flat().some((arg) => arg?.name === "link") ||
+        (node.children ?? []).some(linked);
+      // called again for each diagram inside the diagram
+      page.seen.link ||= linked(ast);
+      // each text of the diagram, for the links in it; an id is a copy of one, written differently
+      JSON.stringify(ast, (key, value: unknown) => {
+        if (typeof value === "string" && key !== "id") page.seen.texts.push(value);
+        return value;
+      });
+      return ast;
+    },
+    // a gantt chart's line at today's date draws the same chart differently each day; it stays
+    // only where the diagram asks for it, with the style of a `todayMarker` statement
+    postLayout(laidOut) {
+      if (laidOut.kind !== "custom" || laidOut.diagram !== "gantt") return laidOut;
+      const layout = laidOut.layout as { today?: { style?: string } };
+      if (layout.today === undefined || layout.today.style !== undefined) return laidOut;
+      return { ...laidOut, layout: { ...layout, today: undefined } };
+    },
+    postRender(tree) {
+      // what scripts and screen readers find an element by, which an image has no use for; some
+      // quote the source, addresses included
+      for (const node of tree.find(() => true)) {
+        for (const name of ["data-id", "data-ast", "aria-label"] as const) {
+          tree.setAttr(node, name, undefined);
+        }
+        // paper holds still: an animated edge prints as its line
+        if (/^animate/.test(tree.tag(node) ?? "")) tree.remove(node);
+      }
+    },
+  };
+  await page.mermaid.registerPlugins([design]);
+}
+// Stryker restore all
+
+/**
+ * Runs in the page: draws one diagram. Exported for the tests only.
  *
  * It starts with a task of the page's own: code that runs within the call from Playwright, and in
  * the microtasks right after it, may use eval whatever the page's policy says, because Chromium's
@@ -92,46 +165,36 @@ type Answer = { svg: string } | { tooLarge: true } | { failed: string };
 // Stryker disable all: runs in the page (stryker.config.js)
 export async function drawInPage(input: {
   source: string;
-  config: MermaidConfig;
-  outputChars: number;
+  config: InitializeConfig;
 }): Promise<Answer> {
   await new Promise((resolve) => setTimeout(resolve, 0));
-  // the same diagram gives the same image: Mermaid draws with Math.random, such as the rough
-  // lines of a class diagram, the ids of a git diagram's commits, which print as labels, and the
-  // ids of an architecture diagram's icons. So it gets numbers from a fixed seed (mulberry32),
-  // anew for each diagram, as each draws in a page of its own.
-  let seed = 0x2f6b_4d1e;
-  Math.random = () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(seed ^ (seed >>> 15), seed | 1);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
-  };
-  const { mermaid } = globalThis as unknown as { mermaid: typeof import("mermaid").default };
+  const page = globalThis as unknown as DrawingPage;
+  const { mermaid } = page;
+  const seen = { link: false, texts: [] as string[] };
+  page.seen = seen;
   try {
     mermaid.initialize(input.config);
-    const { svg } = await mermaid.render("diagram", input.source);
-    // Mermaid's text is HTML; XML keeps the image readable (`<br>` and `&nbsp;` are not XML)
-    const root = new DOMParser().parseFromString(svg, "text/html").querySelector("svg");
-    if (root === null) return { failed: "no SVG" };
-    // a gantt chart's line at today's date draws the same chart differently each day; it stays
-    // only where the diagram asks for it with a `todayMarker` statement, any case as Mermaid reads it
-    if (!/^\s*todayMarker\s/im.test(input.source)) {
-      for (const today of root.querySelectorAll(":scope > g.today")) today.remove();
-    }
-    // the icons of an architecture diagram take ids that start with the time Mermaid loaded and
-    // count up from there; the part that changes becomes a fixed one. Read from the elements, so
-    // a label with such a word changes nothing
-    const icons = [...root.querySelectorAll('[id^="IconifyId"]')].map((icon) => icon.id);
-    let xml = new XMLSerializer().serializeToString(root);
-    if (icons.length > 0) {
-      let common = icons[0] ?? "";
-      for (const id of icons) while (!id.startsWith(common)) common = common.slice(0, -1);
-      xml = xml.replaceAll(common, "icon-");
-    }
-    return xml.length > input.outputChars ? { tooLarge: true } : { svg: xml };
+    const { svg, warnings } = await mermaid.render("diagram", input.source);
+    const refusals = warnings.filter(({ code }) => code === "URL_REFUSED");
+    // the message's start is all that tells a link's address from an image's
+    if (refusals.some(({ message }) => !message.startsWith("The link "))) return { refused: true };
+    // a link to a relative address, which Mermaid writes around a part of a label or around an element
+    const plain = svg
+      .replace(/<a [^>]*>(?:<title>[^<]*<\/title>)?(<tspan.*?)<\/a>/gs, "<tspan>$1</tspan>")
+      .replace(/<(\/?)a(?: [^>]*)?>/g, "<$1g>");
+    // some kinds draw a link to a relative address without a word: its address is in a label they
+    // parsed and not in what they print
+    const printed = plain.replace(/<[^>]*>/g, "");
+    const lost = seen.texts
+      .flatMap((text) => [
+        ...text.matchAll(/<a\s[^<>]*?href\s*=\s*["']?([^\s"'<>&]+)|(\]\([^\s"'<>&)]+)/g),
+      ])
+      .some(([, tag, markdown]) => !printed.includes(tag ?? markdown ?? ""));
+    return { svg: plain, linksDropped: seen.link || lost || refusals.length > 0 || plain !== svg };
   } catch (error) {
-    return { failed: error instanceof Error ? error.message : "unknown" };
+    // the message quotes the source, so it stays here
+    const { code, limit, line } = error as Partial<MermaidError>;
+    return { failed: { code, limit, line } };
   }
 }
 // Stryker restore all
@@ -152,13 +215,34 @@ async function openDrawingPage(page: Page): Promise<void> {
   await page.addScriptTag({ content: source });
 }
 
-/** The DiagramError of a failed drawing. Mermaid's message quotes the source: only a line number is kept. */
-function failure(message: string, limits: DiagramLimits): DiagramError {
-  if (/edge limit exceeded/i.test(message)) {
-    return new DiagramError("diagram-too-many-edges", { limit: limits.edges });
+/** The field `name` of a value from the page, which is untrusted. */
+function field(value: unknown, name: string): unknown {
+  return typeof value === "object" && value !== null && Object.hasOwn(value, name)
+    ? (value as Record<string, unknown>)[name]
+    : undefined;
+}
+
+/** The DiagramError of Mermaid's error, as the page answered it. */
+function failure(failed: unknown, limits: DiagramLimits): DiagramError {
+  const code = field(failed, "code");
+  if (code === "LIMIT") {
+    const limit = field(failed, "limit");
+    if (limit === "maxEdges") {
+      return new DiagramError("diagram-too-many-edges", { limit: limits.edges });
+    }
+    if (limit === "maxOutputLength") {
+      return new DiagramError("diagram-output-too-large", { limit: limits.outputBytes });
+    }
+    // Mermaid's own limits, such as the depth of nesting, which no setting raises
+    return new DiagramError("diagram-content");
   }
-  const line = /\bline (\d{1,6})\b/i.exec(message)?.[1];
-  return new DiagramError("diagram-syntax", line === undefined ? {} : { line: Number(line) });
+  const line = field(failed, "line");
+  // only these name a place in the source: others say line 1
+  const placed = code === "SYNTAX" || code === "SEMANTIC";
+  return new DiagramError(
+    "diagram-syntax",
+    placed && Number.isSafeInteger(line) ? { line: line as number } : {},
+  );
 }
 
 /**
@@ -166,17 +250,10 @@ function failure(message: string, limits: DiagramLimits): DiagramError {
  * script to run in the page could have changed what the page returns.
  */
 function svgOf(answer: unknown, limits: DiagramLimits): string {
-  const field = (name: string): unknown =>
-    typeof answer === "object" && answer !== null && Object.hasOwn(answer, name)
-      ? (answer as Record<string, unknown>)[name]
-      : undefined;
-  const svg = field("svg");
+  const svg = field(answer, "svg");
   if (typeof svg === "string") return svg;
-  if (field("tooLarge") === true) {
-    throw new DiagramError("diagram-output-too-large", { limit: limits.outputBytes });
-  }
-  const failed = field("failed");
-  throw failure(typeof failed === "string" ? failed : "", limits);
+  if (field(answer, "refused") === true) throw new DiagramError("diagram-content");
+  throw failure(field(answer, "failed"), limits);
 }
 
 /** `work`, or a DiagramError "diagram-timeout" once `ms` have passed. */
@@ -223,25 +300,28 @@ export async function withDrawingPage<T>(
 
 /**
  * Draws one diagram in a fresh drawing page of `browser`, in `theme`, the default design's without
- * one; `signal` ends the job.
+ * one; `signal` ends the job, and `warn` takes the warning that it lost links.
  */
 export async function drawMermaid(
   browser: Browser,
   source: string,
   limits: DiagramLimits,
-  { signal, theme = diagramTheme() }: RenderMermaidOptions = {},
+  { signal, theme = diagramTheme(), warn }: RenderMermaidOptions = {},
 ): Promise<string> {
   const answer: unknown = await withDrawingPage(
     browser,
     limits.timeMs,
-    (page) =>
-      page.evaluate(drawInPage, {
-        source,
-        config: mermaidConfig(limits, theme),
-        // a character is at least one byte, so more characters than bytes are too many
-        outputChars: limits.outputBytes,
-      }),
+    async (page) => {
+      await page.evaluate(prepareInPage, locksOf(LOCKED_SETTINGS));
+      return page.evaluate(drawInPage, { source, config: mermaidConfig(limits, theme) });
+    },
     signal,
   );
-  return svgOf(answer, limits);
+  const svg = svgOf(answer, limits);
+  if (field(answer, "linksDropped") === true) {
+    const message =
+      "The diagram prints without its links, which an image does not have. The text of a link stays.";
+    warn?.(warning("diagram-content-dropped", message, "/content"));
+  }
+  return svg;
 }

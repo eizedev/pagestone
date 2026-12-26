@@ -35,4 +35,17 @@ export const KINDS: Record<string, string> = {
   architecture:
     "architecture-beta\n  service db(database)[DB]\n  service api(server)[API]\n  db:L -- R:api",
   usecase: "usecase-beta\n  actor User\n  User --> Login",
+  treemap: 'treemap-beta\n"Costs"\n  "Staff": 3\n  "Rent": 1',
+  treeView: 'treeView-beta\n  "src"\n    "index.ts"',
+  venn: 'venn-beta\n  set A\n  set B\n  union A,B["Both"]',
+  ishikawa: "ishikawa-beta\n    Blurry\n    Process\n        Focus",
+  wardley: "wardley-beta\n  title Tea\n  component Cup [0.79, 0.61]",
+  cynefin: 'cynefin-beta\n  complex\n    "Culture"\n  clear\n    "Invoices"',
+  eventmodeling: "eventmodeling\n\ntf 01 ui Cart\ntf 02 cmd AddItem\ntf 03 evt ItemAdded",
+  railroad: 'railroad-beta\n  digit = sequence(terminal("0"), nonterminal("rest")) ;',
+  swimlane: "swimlane-beta LR\n  subgraph Sales\n    a[Offer] --> b[Order]\n  end",
+  zenuml: "zenuml\n  A.method()",
+  agentflow: "agentflow\n  A --> B",
+  yaml: "yaml\na: 1",
+  json: 'json\n{"a": [1, 2]}',
 };

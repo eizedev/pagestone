@@ -67,7 +67,7 @@ export interface PrintBudget {
    * (docs/reference/operations.md#limit-costs).
    */
   readonly totalImageBytes: number;
-  /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */
+  /** The most diagrams the report draws: 20 Mermaid diagrams took 155 to 195 MiB in a container. */
   readonly diagrams: number;
   /**
    * The most charts the report draws: 20 charts took 50 to 90 MiB in a container. Each chart has

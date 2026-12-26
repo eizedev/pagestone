@@ -109,6 +109,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "concepts/text.md",
     },
   ),
+  "diagram-content-dropped": entry(
+    "warning",
+    "A diagram has a link, in a label or on an element, or a `click` that calls a script. The diagram prints without it, since it is an image in the PDF. A diagram warns once, however many it has, and only when a render draws it: a check does not. The message names nothing of the diagram.",
+    "Put the link into a text block beside the diagram, or write the address as plain text; or leave it out of the diagram.",
+    {
+      example: "A flowchart with the label `[Orders](https://example.com)` in backticks.",
+      see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do",
+    },
+  ),
   "text-font-unavailable": entry(
     "warning",
     "The design names first a font family that not every document embeds, such as Source Sans 3, sans-serif or DejaVu Sans. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",

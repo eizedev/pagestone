@@ -28,9 +28,25 @@ All notable changes to Pagestone are listed here. The format follows
   [`lineitems`](https://pagestone.dev/reference/blocks/#line-items) block: `VAT {rate} on {net}`
   prints "VAT 7% on €740.00". A label without it prints as before
   ([#734](https://github.com/eizedev/pagestone/issues/734)).
+- A diagram can show JSON or YAML data, with `json` or `yaml` as its first line
+  ([#513](https://github.com/eizedev/pagestone/issues/513)).
+
+### Changed
+
+- **Breaking:** Diagrams are drawn with Mermaid 13 instead of 12 and look different
+  ([#513](https://github.com/eizedev/pagestone/issues/513)). Colours, font and text size still come
+  from your design, long labels fit in more kinds of diagram, and a large flowchart is drawn in
+  about a quarter of the time. A diagram is refused now if it has more than 500 connections, such
+  as the messages of a sequence diagram, or more than 100 nested groups. A diagram with links, in a
+  label or by `click`, prints without them, with the new warning
+  [`diagram-content-dropped`](https://pagestone.dev/reference/problems/#diagram-content-dropped).
+  Print one of each kind you use before you update a server:
+  [what to do](https://pagestone.dev/upgrading/#next).
 
 ### Fixed
 
+- Architecture diagrams with a group, and `swimlane-beta`, `eventmodeling` and `zenuml` diagrams, are no
+  longer refused ([#513](https://github.com/eizedev/pagestone/issues/513)).
 - A Markdown text with an indented code block that starts like a table is no longer refused with
   `text-table-too-large` because of the lines below it
   ([#718](https://github.com/eizedev/pagestone/issues/718)).

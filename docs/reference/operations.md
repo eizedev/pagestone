@@ -206,11 +206,11 @@ limits say what each one counts: [the print budget](../concepts/limits.md#the-pr
 
 ### The print budget
 
-The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
-with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
-approximate, and your server's numbers differ. The default of 20 images was not measured, only its
-[ceiling](configuration.md#ceilings). What the defaults of image pixels and bytes cost was measured
-later, on GitHub's runners, and the elements of text on a laptop (below).
+The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64, with
+Node.js 24. It took the peak memory the container's cgroup recorded. Every number is approximate,
+and your server's numbers differ. The default of 20 images was not measured, only its
+[ceiling](configuration.md#ceilings). What diagrams and the defaults of image pixels and bytes cost
+was measured later, on GitHub's runners, and the elements of text on a laptop (below).
 
 | Measured | About |
 | --- | --- |
@@ -218,7 +218,7 @@ later, on GitHub's runners, and the elements of text on a laptop (below).
 | each printed cell, in Chromium's renderer | 21 KB |
 | each printed page, in Chromium's renderer | 4.3 MiB |
 | 20 charts | 50 to 90 MiB |
-| 20 Mermaid diagrams | 185 MiB |
+| 20 Mermaid diagrams | 155 to 195 MiB |
 
 The target is one job in a slot of 512 MiB, on top of what the container takes with nothing to
 print:

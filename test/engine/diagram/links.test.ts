@@ -1,0 +1,155 @@
+// The links of a Mermaid diagram, drawn in Chromium: an image in a PDF has none, so one in a label
+// prints its text and one of an element the element, with a warning.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { renderDiagramBlock, type RenderWarning } from "../../../src/engine/index.ts";
+import { drawing, failsWith, svgOf } from "./drawing.ts";
+import { KINDS } from "./kinds.ts";
+
+const diagrams = drawing();
+
+/** The SVG of a source, with the warnings its block gave. */
+async function drawnWithWarnings(content: string) {
+  const warnings: RenderWarning[] = [];
+  const image = await renderDiagramBlock(
+    diagrams.engine,
+    { type: "diagram", format: "mermaid", content },
+    {
+      warn: (given) => {
+        warnings.push(given);
+      },
+    },
+  );
+  return { svg: svgOf(image), warnings };
+}
+
+const WARNED = [["diagram-content-dropped", "/content"]];
+const codesAt = (warnings: readonly RenderWarning[]) =>
+  warnings.map(({ code, path }) => [code, path]);
+
+test("a click prints its element without the link, and the block warns once", async () => {
+  for (const address of ["https://example.com/p", "/example.com", "javascript:example.com"]) {
+    for (const source of [
+      `flowchart TD\n  A[Order] --> B\n  click A "${address}"\n  click B href "${address}" "tip"`,
+      `flowchart TD\n  subgraph S\n  A[Order]\n  end\n  click S "${address}"`,
+      `classDiagram\n  class Order\n  link Order "${address}"`,
+      `stateDiagram-v2\n  Order --> b\n  click Order href "${address}"`,
+      `gantt\n  dateFormat YYYY-MM-DD\n  Order :a, 2026-01-01, 3d\n  click a href "${address}"`,
+    ]) {
+      const { svg, warnings } = await drawnWithWarnings(source);
+      assert.doesNotMatch(svg, /example\.com|<a[\s>]/, source);
+      assert.match(svg, />Order</, source);
+      assert.match(svg, /<(rect|path) /, source);
+      assert.deepEqual(codesAt(warnings), WARNED, source);
+    }
+  }
+});
+
+test("a click that calls a script, a menu link and a link of C4 are left out with the warning", async () => {
+  for (const source of [
+    "flowchart TD\n  A --> B\n  click A call example.com()",
+    'flowchart TD\n  A --> B\n  click A call example.com()\n  mermaid s["Share"] {\n  pie\n  "a" : 1\n  }',
+    "sequenceDiagram\n  link A: Page @ https://example.com\n  A->>B: Hello",
+    'sequenceDiagram\n  links A: {"Page": "https://example.com"}\n  A->>B: Hello',
+    'C4Context\n  Person(a, "Customer", $link="https://example.com")',
+  ]) {
+    const { svg, warnings } = await drawnWithWarnings(source);
+    assert.doesNotMatch(svg, /example\.com|<a[\s>]/, source);
+    assert.deepEqual(codesAt(warnings), WARNED, source);
+  }
+});
+
+test("a link in a label prints its text and warns that the address is left out", async () => {
+  for (const address of ["https://example.com/p", "/example.com", "javascript:example.com"]) {
+    const link = `\`see [the page](${address}) now\``;
+    for (const source of [
+      `flowchart TD\n  A["${link}"]`,
+      `flowchart TD\n  A -->|"${link}"| B`,
+      `flowchart TD\n  A["see <a href='${address}'>the page</a> now"]`,
+      `mindmap\n  root["${link}"]`,
+      `erDiagram\n  A ||--o{ B : "${link}"`,
+      `block-beta\n  a["${link}"]`,
+      `flowchart TD\n  A["see <a href='${address}' title='tip'>the page</a> now"]`,
+      `flowchart TD\n  A["${link}"]\n  click A "${address}"`,
+      // these name their elements by the source of the label
+      `pie\n  "${link}" : 40\n  "b" : 60`,
+      `quadrantChart\n  "${link}": [0.3, 0.6]`,
+      `treemap-beta\n"${link}": 10\n"b": 20`,
+      `sankey-beta\n"${link}",b,3`,
+      `usecase-beta\n  User --> a["${link}"]`,
+      `flowchart LR\n  mermaid s {\n  flowchart TD\n  A["${link}"] --> B\n  click A "${address}"\n  }\n  click s "${address}"`,
+      `flowchart LR\n  mermaid s["${link}"] {\n  pie\n  "a" : 1\n  }`,
+    ]) {
+      const { svg, warnings } = await drawnWithWarnings(source);
+      assert.doesNotMatch(svg, /example\.com|<a[\s>]|underline/, source);
+      assert.match(svg.replace(/<[^>]*>/g, ""), /see\s*the page\s*now/, source);
+      // a group inside a text does not draw
+      assert.doesNotMatch(svg, /<text[^>]*>(?:(?!<\/text>).)*<g>/s, source);
+      assert.deepEqual(codesAt(warnings), WARNED, source);
+      assert.doesNotMatch(warnings[0]?.message ?? "", /example\.com/);
+    }
+  }
+});
+
+test("an image address Mermaid refuses fails the block, unlike a link's", async () => {
+  const source = 'flowchart TD\n  A@{ img: "javascript:alert(1)", label: "x" } --> B';
+  await failsWith(diagrams.draw(source), "diagram-content");
+});
+
+test("a link to a relative address that is a whole label warns too", async () => {
+  for (const link of ["<a href='/example.com'>Order</a>", "`[Order](/example.com)`"]) {
+    for (const source of [
+      `quadrantChart\n  x-axis "${link}" --> b\n  A: [0.3, 0.6]`,
+      `quadrantChart\n  "${link}": [0.3, 0.6]`,
+      `xychart-beta\n  title "${link}"\n  bar [1, 2]`,
+      `xychart-beta\n  x-axis ["${link}", b]\n  bar [1, 2]`,
+      `wardley-beta\n  component "${link}" [0.7, 0.6]`,
+      ...(link.startsWith("<")
+        ? [`gantt\n  dateFormat YYYY-MM-DD\n  ${link} :a, 2026-01-01, 3d`, `gantt\n  title ${link}`]
+        : []),
+    ]) {
+      const { svg, warnings } = await drawnWithWarnings(source);
+      assert.doesNotMatch(svg, /example\.com/, source);
+      assert.match(svg, />Order</, source);
+      assert.deepEqual(codesAt(warnings), WARNED, source);
+    }
+  }
+});
+
+test("a link that prints as written, or stands in a comment, warns of nothing", async () => {
+  const long = `https://example.com/${"path/".repeat(30)}`;
+  for (const source of [
+    'flowchart TD\n  A["[Order](/example.com)"]',
+    `flowchart TD\n  A["[Order](${long}) and more"]`,
+    "sequenceDiagram\n  %% <a href='/example.com'>x</a>\n  A->>B: [Order](/example.com)",
+    `gitGraph\n  commit id: "<a href='#example.com'>Order</a>"`,
+    'json\n{"order": "[Order](/example.com)"}',
+    "yaml\n# [Order](/example.com)\norder: 1",
+  ]) {
+    const { warnings } = await drawnWithWarnings(source);
+    assert.deepEqual(warnings, [], source);
+  }
+});
+
+test("a ticket of a kanban card prints its number without the link", async () => {
+  for (const base of ["https://example.com/", "/example.com/"]) {
+    const { svg, warnings } = await drawnWithWarnings(
+      `---\nconfig:\n  kanban:\n    ticketBaseUrl: "${base}#TICKET#"\n---\nkanban\n  a[Open]\n    b[Task]@{ ticket: T-1 }`,
+    );
+    assert.doesNotMatch(svg, /example\.com|<a[\s>]/);
+    assert.match(svg, />T-1</);
+    assert.deepEqual(codesAt(warnings), WARNED);
+  }
+});
+
+test("a diagram without a link warns of nothing, whatever its kind", async () => {
+  const sources = {
+    ...KINDS,
+    wardley: "wardley-beta\n  component A [0.7, 0.6]\n  component B [0.4, 0.5]\n  A -> B",
+    address: "flowchart TD\n  A[https://example.com] --> B",
+  };
+  for (const [kind, source] of Object.entries(sources)) {
+    const { warnings } = await drawnWithWarnings(source);
+    assert.deepEqual(warnings, [], kind);
+  }
+});

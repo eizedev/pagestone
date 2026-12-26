@@ -23,28 +23,43 @@ needs no network and no Mermaid package.
 in a column, as the [blocks page](../reference/blocks.md#diagram) shows.
 
 The image's alternative text is the diagram's `accTitle`, written in the source as above. Without
-one, the image has an empty alternative text.
+one, the image has an empty alternative text. Six kinds do not know `accTitle`: `mindmap`,
+`block-beta`, `sankey-beta`, `venn-beta` and `eventmodeling` refuse the line, and `ishikawa-beta`
+prints it.
 
 ## What a diagram can and cannot do
 
 A diagram takes the report's design, and its source has limits:
 
-- Labels are text. HTML in a label, such as `<b>`, is printed as written or dropped; a script never
-  runs.
-- A `%%{init: ...}%%` directive or front matter cannot change the security level, HTML labels, the
-  theme, its colours, the font of any part, the body font size, CSS or the limits. Pagestone drops
-  those settings. Others, such as the direction of a flowchart's curves or the size of a quadrant
-  chart's labels, still apply.
-- `click` and links fail the block: an image in a PDF has no links.
-- An image or a style from an address fails the block. Nothing is fetched. So does a backslash in
-  a style, which could spell an address.
-- The same source gives the same image. Ids are counted, and where Mermaid draws at random, such as
-  the ids of a git diagram's commits, it draws from a fixed seed. A Gantt chart's dates are wall
-  clock: they are drawn in UTC, whatever the machine's time zone, so a chart over a change to summer
-  time shows each hour as written. A Gantt chart draws no line at today's date unless it asks for
-  one with `todayMarker`, which then changes from day to day. A task whose start or end Mermaid
-  cannot work out from its dates or other tasks starts or ends today, and changes too. Today is the
-  date in UTC.
+- Labels are text. Markdown in backticks and simple tags such as `<b>`, `<i>`, `<sub>` and `<br>`
+  format a label. Other HTML, such as `<img>` or `<script>`, is printed as written, and a script
+  never runs.
+- A `%%{init: ...}%%` directive or front matter cannot change the security level, the theme, a
+  colour, font family or text size that comes from [the design](#the-design), the layout engine or the
+  limits. Those settings are dropped. Others still apply, such as the curve of a flowchart's lines
+  or the size of a quadrant chart's labels.
+- A diagram prints without its links, since it is an image in the PDF: the text of a link in a label
+  stays, and so does the element a `click` is on. The block warns once with
+  [`diagram-content-dropped`](../reference/problems.md#diagram-content-dropped). That also covers a
+  `click` that calls a script, the menu links of a sequence diagram's participant, a C4 element's link
+  written as `$link=` and the ticket link of a `kanban` card.
+- Mermaid reads a Markdown link only where it reads Markdown. In most kinds that is a label in
+  backticks inside its quotes: ``A["`[Orders](https://example.com)`"]``. Anywhere else the link prints
+  as written, address included and without a warning. An `<a>` tag can print as written too, such as in
+  the id of a commit. Look at the PDF where an address must not show.
+- A flowchart can hold a whole diagram of another kind, with `mermaid name["Title"] { … }`. The same
+  rules and limits hold inside it.
+- An animated line of a flowchart prints as a still one.
+- Formulas (`$$`) and icon names such as `fa:fa-user` print as text: the fonts and icons they need
+  are not part of Pagestone. The icons of an architecture diagram are.
+- An image or a style from an address fails the block. A Markdown image in a label prints as written.
+  Nothing is fetched.
+- The same source gives the same image, except in a Gantt chart that uses today's date.
+- A Gantt chart's dates are wall clock: they are drawn in UTC, whatever the machine's time zone, so
+  a chart over a change to summer time shows each hour as written. A Gantt chart draws no line at
+  today's date unless it asks for one with `todayMarker`, which then changes from day to day. A task
+  whose start or end Mermaid cannot work out from its dates or other tasks starts or ends today, and
+  changes too. Today is the date in UTC.
 
 ## The design
 
@@ -61,9 +76,8 @@ as the page's are, so it matches the tables and charts beside it:
 
 Mermaid draws every part of a diagram in the body font, except a few marks it fixes itself, such as
 the step numbers of a sequence diagram (`autonumber`). A `style` or `classDef` statement in the
-diagram can still give a node another font, as it can give it another colour. The actors, messages
-and notes of a sequence diagram take the body size too. Some kinds of diagram keep Mermaid's own
-sizes for parts of their text, such as the title of a quadrant chart. Parts the table does not name,
+diagram can still give a node another font, as it can give it another colour. Some kinds of diagram
+keep Mermaid's own sizes for their text, such as Gantt, quadrant and C4 diagrams. Parts the table does not name,
 such as the notes of a sequence diagram, keep Mermaid's own colours.
 
 A diagram refuses the same values as a chart: a colour with alpha, a list of font names over 200
@@ -93,8 +107,8 @@ reaches the report.
 | The [SVG check](svg.md) takes the SVG in Node.js, after bounding its nesting and size. It takes the image's size only from its `viewBox`, and refuses comments and declarations, scripts, HTML, links, animation, event handlers, addresses other than `#` and escapes in CSS. It also refuses a drawing that would cost Chromium too much to print | markup that Mermaid let through, or a page that was taken over |
 | The SVG goes into the report as an `<img>` with a `data:` address, never inline | scripts and styles of the SVG reaching the report |
 
-Mermaid runs with its strictest security level and without HTML labels. Each layer catches something
-the others miss. The tests in `test/engine/pdf/` and `test/engine/diagram/` attack each of them.
+Mermaid runs with its strictest security level. Each layer catches something the others miss. The
+tests in `test/engine/pdf/` and `test/engine/diagram/` attack each of them.
 
 ## Limits
 
@@ -104,9 +118,12 @@ operator's [settings](../reference/configuration.md#the-limits-of-a-render).
 | Limit | Setting | Default | Why |
 | --- | --- | --- | --- |
 | Source | `limits.diagram.sourceBytes` | 50 KiB | a flowchart with a few hundred nodes is well under it |
-| Edges | `limits.diagram.edges` | 500 | layout time grows faster than the number of edges, and no diagram that fits a page needs more; Mermaid's own default |
+| Edges | `limits.diagram.edges` | 500 | no diagram that fits a page needs more. The connections of other kinds count too: messages, transitions, relationships and links. The branches of a mind map or a git graph do not |
 | SVG | `limits.diagram.outputBytes` | 2 MiB | the image goes into the document the print page loads |
 | Time | `limits.diagram.timeMs` | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
+
+Mermaid has limits of its own, which no setting raises, such as 10,000 nodes and 100 levels of
+nesting. Past one, the block fails with `diagram-content`.
 
 A report draws at most 20 diagrams, counted before the first is drawn: that is part of its
 [print budget](limits.md), the setting `limits.budget.diagrams`. The bytes of each drawn SVG count
@@ -114,11 +131,11 @@ against the budget's `totalSvgBytes` before the SVG check reads them, with those
 
 The [capacity measurement](../reference/operations.md#capacity) drew flowcharts of chained steps:
 
-- Each diagram took about 1.2 seconds, on 1 CPU and on 2 CPUs alike, since a report draws one
-  after the other. So the 20 diagrams of the budget take about 25 seconds of a render's 60.
+- Each diagram took about 0.6 seconds on 1 CPU and 0.4 seconds on 2 CPUs. So the 20 diagrams of
+  the budget take about 12 seconds of a render's 60 on 1 CPU.
 - More edges cost little memory, but the SVG check of a large diagram holds the server's thread.
-  On 1 CPU, a flowchart of 500 edges took 4.2 seconds and held the thread up to 1.2 seconds. One of
-  2,000 edges took 11 seconds, past the default time, and held it 3.1 seconds.
+  On 1 CPU, a flowchart of 500 edges took 1.7 seconds and held the thread up to 0.5 seconds. One of
+  2,000 edges took 4 seconds and held it 2.1 seconds.
 - The SVG check refuses an image larger than 50,000 pixels on a side, and bounds its elements and
   drawing cost ([SVG check](svg.md#bounds)). A chain of 500 edges passed it, and one of 1,000 did
   not: its image was taller than that. Such a diagram fails with `diagram-content`, whatever

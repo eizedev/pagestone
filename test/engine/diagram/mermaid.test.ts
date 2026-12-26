@@ -1,5 +1,6 @@
 // Mermaid diagrams drawn in Chromium: the image a block becomes, hostile diagram text, the limits
-// and the errors, drawn through the trap (drawing.ts). Every kind of diagram: kinds.test.ts.
+// and the errors, drawn through the trap (drawing.ts). Links: links.test.ts. Every kind of diagram:
+// kinds.test.ts.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
@@ -7,24 +8,14 @@ import {
   DiagramError,
   PdfEngineError,
   renderDiagramBlock,
-  type DiagramErrorCode,
   type MermaidRenderer,
 } from "../../../src/engine/index.ts";
+import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
 import { launchInto, trappedBrowser } from "../pdf/trap.ts";
-import { drawing, mermaid, PATH, svgOf } from "./drawing.ts";
+import { drawing, failsWith, mermaid, PATH, svgOf } from "./drawing.ts";
 
 const diagrams = drawing();
 const draw = diagrams.draw;
-
-/** Whether `promise` rejects with a DiagramError of `code` at the block's path. */
-async function failsWith(promise: Promise<unknown>, code: DiagramErrorCode): Promise<DiagramError> {
-  let caught: unknown;
-  await assert.rejects(promise, (error) => {
-    caught = error;
-    return error instanceof DiagramError && error.code === code && error.path === PATH;
-  });
-  return caught as DiagramError;
-}
 
 suite("a diagram becomes an image", () => {
   test("a flowchart, as an <img> with its accTitle as alternative text, never inline SVG", async () => {
@@ -35,7 +26,7 @@ suite("a diagram becomes an image", () => {
     assert.match(svg, /^<svg [^>]*\sheight="\d+"/);
     assert.match(svg, />Invoice</);
     // the labels in the body text's size, 9.5 pt
-    assert.match(svg, /font-size:\s*12\.6\d*px/);
+    assert.match(svg, /font-size="12\.67"/);
   });
 
   test("the image shows in the print page, where JavaScript is off", async () => {
@@ -77,23 +68,24 @@ suite("the check of the SVG", () => {
     for (const kind of kinds) assert.match(svgOf(await draw(kind)), /^<svg /);
   });
 
-  test("long dotted and dashed edges pass: Mermaid writes a dash entry for every 2 units", async () => {
+  test("dotted and dashed edges pass", async () => {
     const kinds = [
       "flowchart LR\n  A[Start] --> B{Ok?}\n  B -- yes --> C[Done]\n  B -. no .-> D[Retry]\n  D ==> A",
       "classDiagram\n  Animal <|-- Duck\n  Animal <|.. Fish\n  Duck ..> Fish : uses",
       "erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  CUSTOMER }|..|{ ADDRESS : uses",
+      // the frame of a group, which is dashed
+      "architecture-beta\n  group api(cloud)[API]\n  service db(database)[DB] in api",
     ];
-    for (const kind of kinds) {
-      const drawn = svgOf(await draw(kind));
-      // the lists are longer than drawings once were allowed, which refused these diagrams
-      const longest = Math.max(
-        ...[...drawn.matchAll(/stroke-dasharray:([^;"]*)/g)].map(
-          ([, list = ""]) => list.trim().split(/[\s,]+/).length,
-        ),
-      );
-      assert.ok(longest > 64, `a dash array of ${String(longest)} entries`);
-    }
+    for (const kind of kinds) assert.match(svgOf(await draw(kind)), /stroke-dasharray="/);
   });
+});
+
+test("an animated edge prints as its line", async () => {
+  for (const edge of ["animate: true", "animation: slow", "step: 1"]) {
+    const svg = svgOf(await draw(`flowchart LR\n  A e1@--> B\n  e1@{ ${edge} }`));
+    assert.doesNotMatch(svg, /<animate/);
+    assert.match(svg, />A<.*>B</s);
+  }
 });
 
 suite("hostile diagram text", () => {
@@ -104,34 +96,10 @@ suite("hostile diagram text", () => {
           "  B --> C[<b>bold</b>]",
       ),
     );
-    assert.doesNotMatch(svg, /<script|<img|onerror=|<foreignObject/i);
+    assert.doesNotMatch(svg, /<script|<img|<foreignObject|<[^>]*\sonerror=/i);
+    // as the author wrote them
+    assert.match(svg, />&lt;script&gt;alert\(1\)</);
   });
-
-  test("a click directive fails the block: a diagram holds no links", async () => {
-    for (const click of ['click A "javascript:alert(1)"', 'click B href "https://example.com"']) {
-      await failsWith(draw(`flowchart TD\n  A --> B\n  ${click}`), "diagram-content");
-    }
-  });
-
-  const loosen = {
-    securityLevel: "loose",
-    htmlLabels: true,
-    flowchart: { htmlLabels: true },
-    themeCSS: ".node rect { stroke-dasharray: 7 13 }",
-    themeVariables: { fontFamily: "Probe Sans" },
-    secure: [],
-  };
-  const label = 'A["<i>x</i>"] --> B';
-  const directives: Record<string, string> = {
-    "an init directive": `%%{init: ${JSON.stringify(loosen)}}%%\nflowchart TD\n  ${label}`,
-    "front matter": `---\nconfig: ${JSON.stringify(loosen)}\n---\nflowchart TD\n  ${label}`,
-  };
-  for (const [name, source] of Object.entries(directives)) {
-    test(`${name} cannot loosen security, bring HTML labels or change the design`, async () => {
-      const svg = svgOf(await draw(source));
-      assert.doesNotMatch(svg, /foreignObject|7 13|Probe Sans/);
-    });
-  }
 
   test("an external image or style in the diagram fails the block and reaches nothing", async () => {
     const outside = `${diagrams.trap.origin}/x.png`;
@@ -146,6 +114,39 @@ suite("hostile diagram text", () => {
       }
     }
   });
+});
+
+/** Settings that would loosen the drawing or change the design, none of which a diagram may set. */
+const LOOSEN = {
+  securityLevel: "loose",
+  htmlLabels: true,
+  flowchart: { htmlLabels: true },
+  themeCSS: ".node rect { stroke-dasharray: 7 13 }",
+  theme: "forest",
+  themeVariables: { fontFamily: "Probe Sans", primaryColor: "red" },
+  fontFamily: "Probe Sans",
+  fontSize: 2 * diagramTheme().fontSize,
+  linkSchemes: ["javascript"],
+  imageLabels: true,
+  output: { cssVariables: true },
+  maxEdges: 1e9,
+  limits: { maxDepth: 1e9 },
+  secure: [],
+  // what the drawing page moves the locked settings to
+  design: { locked: "x" },
+};
+
+suite("the settings in a diagram", () => {
+  const label = 'A["<i>x</i>"] --> B';
+  const directives: Record<string, string> = {
+    "an init directive": `%%{init: ${JSON.stringify(LOOSEN)}}%%\nflowchart TD\n  ${label}`,
+    "front matter": `---\nconfig: ${JSON.stringify(LOOSEN)}\n---\nflowchart TD\n  ${label}`,
+  };
+  for (const [name, source] of Object.entries(directives)) {
+    test(`${name} cannot loosen security, bring HTML labels or change the design`, async () => {
+      assert.equal(await draw(source), await draw(`flowchart TD\n  ${label}`));
+    });
+  }
 });
 
 suite("limits", () => {
@@ -172,6 +173,17 @@ suite("limits", () => {
     assert.equal(error.limit, 20);
   });
 
+  test("the limit counts the connections of other kinds than flowcharts", async () => {
+    const lines = Array.from({ length: 21 }, (_, n) => String(n));
+    for (const source of [
+      `sequenceDiagram\n${lines.map(() => "  A->>B: x").join("\n")}`,
+      `stateDiagram-v2\n${lines.map((n) => `  s${n} --> t${n}`).join("\n")}`,
+      `sankey-beta\n${lines.map((n) => `a,b${n},1`).join("\n")}`,
+    ]) {
+      await failsWith(draw(source, { limits: { edges: 20 } }), "diagram-too-many-edges");
+    }
+  });
+
   test("an SVG over outputBytes fails the block", async () => {
     await failsWith(
       draw("flowchart TD\n  A --> B", { limits: { outputBytes: 1000 } }),
@@ -184,18 +196,26 @@ suite("limits", () => {
     assert.match(await draw("flowchart TD\n  A --> B"), /^<img /);
   });
 
-  test("deep nesting draws or fails with a diagram error, within the time limit", async () => {
-    const depth = 60;
-    const open = Array.from({ length: depth }, (_, n) => `subgraph S${String(n)}`).join("\n");
-    const source = `flowchart TD\n${open}\nA --> B\n${"end\n".repeat(depth)}`;
-    const started = Date.now();
-    try {
-      await draw(source, { limits: { timeMs: 5000 } });
-    } catch (error) {
-      assert.ok(error instanceof DiagramError, String(error));
-    }
-    assert.ok(Date.now() - started < 8000);
+  test("nesting deeper than Mermaid takes fails the block", async () => {
+    const nested = (depth: number) => {
+      const open = Array.from({ length: depth }, (_, n) => `subgraph S${String(n)}`).join("\n");
+      return `flowchart TD\n${open}\nA --> B\n${"end\n".repeat(depth)}`;
+    };
+    assert.match(await draw(nested(20)), /^<img /);
+    await failsWith(draw(nested(150)), "diagram-content");
   });
+});
+
+test("a page that answers with more than outputBytes fails the block too", async () => {
+  // as a page that was taken over could, past Mermaid's own limit
+  const taken: MermaidRenderer = {
+    renderMermaid: () => Promise.resolve(`<svg>${"x".repeat(1000)}</svg>`),
+  };
+  const block = { type: "diagram", format: "mermaid", content: "flowchart TD" } as const;
+  await assert.rejects(
+    renderDiagramBlock(taken, block, { limits: { outputBytes: 1000 } }),
+    (error) => error instanceof DiagramError && error.code === "diagram-output-too-large",
+  );
 });
 
 suite("errors", () => {
@@ -209,7 +229,8 @@ suite("errors", () => {
   });
 
   test("text that is no diagram is a syntax error", async () => {
-    await failsWith(draw("no diagram here"), "diagram-syntax");
+    const error = await failsWith(draw("no diagram here"), "diagram-syntax");
+    assert.equal(error.line, undefined);
   });
 
   test("a crash or a navigation while drawing names the block's path", async () => {
