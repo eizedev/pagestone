@@ -8,7 +8,7 @@ description: What Pagestone guarantees about untrusted input, the print browser,
 Five answers about the server as it comes. Ask whoever will run it which
 [exceptions](#what-changes) apply.
 
-- **Your data:** the caller, the program that asks for a PDF, chooses how. A PDF
+- **Your data:** the caller, the program that asks for a PDF, chooses between two ways. A PDF
   [returned at once](#the-server) is not kept, nor is its data. For one to
   [fetch later](reference/rest-api.md#jobs), the server saves the data until printing starts and the PDF
   for an hour. Its event log holds [no report data](reference/operations.md#privacy), but the caller's
@@ -16,8 +16,8 @@ Five answers about the server as it comes. Ask whoever will run it which
 - **Connections:** the server sends no usage data. It contacts only what its operator switches on
   ([full list](network-requests.md)).
 - **Access:** only programs on the same computer reach the server. They need no
-  [sign-in](reference/tokens.md). With sign-in, printing takes a token, a digital key. The server does
-  not encrypt: across a network, put a [proxy server](reference/rest-api.md#where-it-listens) in front.
+  [sign-in](reference/tokens.md). With sign-in, printing takes a token, a digital key. Across a
+  network, use sign-in and a [proxy that encrypts](reference/rest-api.md#where-it-listens).
 - **Untrusted content:** what a caller sends never [runs as code or reads a file](#untrusted-input).
   It prints [without scripts or network, in a sandbox](#the-print-browser), a closed-off area meant to
   protect the computer.
@@ -36,13 +36,13 @@ Five answers about the server as it comes. Ask whoever will run it which
 - **Other computers can reach it [without sign-in](reference/rest-api.md#running-without-sign-in)**,
   also through a proxy: anyone there can use it without a password. Turn sign-in on first.
 - **PDFs to fetch later, without sign-in:** the ID in the log suffices to
-  [fetch one](reference/operations.md#privacy). Protect the log as well.
+  [fetch one](reference/operations.md#privacy). Protect the log like a PDF.
 - **It crashes:** saved data and PDFs stay until the
   [next start](reference/rest-api.md#jobs) with the same settings deletes them.
 - **An AI assistant uses it:** run by the assistant, Pagestone leaves PDFs
   [in a folder](reference/mcp.md#the-pdf) until someone deletes them. A server keeps each PDF up to an
   hour; whoever has its [link](reference/mcp.md#the-pdf) can open it, even with sign-in.
-- **It runs on an old computer or network storage:** the operator can allow a
+- **It runs on an old computer or a NAS** (storage appliance): the operator can allow a
   [weaker sandbox](concepts/printing.md#the-sandbox-level). Then print only content you trust.
 - **Webhooks are on**, messages about a PDF's result: they carry its ID to
   [addresses callers name](reference/webhooks.md).
@@ -76,7 +76,7 @@ the start of its title, or as its file alone where all of it counts.
 | The print page runs behind a content security policy that allows no script and only `data:` for images and fonts. | `src/engine/pdf/chromium/print-page.ts` | `test/engine/pdf/print-layers.test.ts`: `the content security policy stops scripts and requests`; for the whole page, `test/engine/pdf/print-page.test.ts`: `no internal address, cloud metadata or outside host is reached`, `no file is read` |
 | Every request of the print page except `data:` is blocked, and a navigation of its main frame fails the job. | `src/engine/pdf/chromium/isolated-page.ts` | `test/engine/pdf/mermaid-page.test.ts`, whose page has the same block: `requests of every kind reach nothing`; `test/engine/pdf/print-page.test.ts`: `a navigation of the print page fails the whole job` |
 | Chromium always runs with its sandbox. A browser with a switch that turns part of it off is refused with `browser-unsafe`. The test tries `--no-sandbox`; the other switches have no test. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/chromium-engine.test.ts`: `refuses to start a browser without its sandbox` |
-| At `browser.sandbox` `full`, the default, a browser that uses Chromium's `setuid` helper or lacks the system call filter is refused ([the sandbox level](concepts/printing.md#the-sandbox-level), decisions 0008 and 0009). | `src/engine/pdf/chromium/sandbox-level.ts` | `test/engine/pdf/sandbox-level.test.ts`: `full refuses the layers read to lack user namespaces or the filter` |
+| At `browser.sandbox` `full`, the default, a browser that uses Chromium's `setuid` helper or lacks the system call filter is refused, where its layers can be read ([the sandbox level](concepts/printing.md#the-sandbox-level), decisions 0008 and 0009). | `src/engine/pdf/chromium/sandbox-level.ts` | `test/engine/pdf/sandbox-level.test.ts`: `full refuses the layers read to lack user namespaces or the filter` |
 | Chromium gets only the few environment variables it needs for its fonts, home and temporary files, and none that names a library, a hook or a proxy, such as `LD_PRELOAD`. | `src/engine/pdf/chromium/browser-environment.ts` | `test/engine/pdf/browser-environment.test.ts`: `the running browser gets no variable of the server's own and none that steers it` |
 | Chromium's background services are off, and it contacts nobody while it starts, prints and idles. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/background-services.test.ts`: `Chromium contacts nobody while it starts, prints and idles` |
 
@@ -105,7 +105,7 @@ the start of its title, or as its file alone where all of it counts.
 | --- | --- | --- |
 | Without sign-in, the server listens only on loopback unless the operator sets `server.allowUnauthenticated` ([running without sign-in](reference/rest-api.md#running-without-sign-in)). | `src/server/open.ts` | `test/server/server.test.ts`: `refuses an address beyond loopback without sign-in` |
 | At `browser.sandbox` `setuid`, a server without sign-in that other machines can reach does not start unless the operator sets `server.allowUnauthenticatedSetuid`. | `src/server/sandbox.ts` | `test/server/sandbox.test.ts`: `an open server at setuid does not start` |
-| With sign-in, every route with a scope needs a token that has it ([routes](reference/rest-api.md#routes)), and the log names a token only by its name. | `src/server/auth/sign-in.ts` | `test/server/auth.test.ts`: `answers 401 without a token`, `answers 403 to a token without the scope`, `need a token with the scope render`, `names the token of each request by its name`; for MCP, `test/server/auth/resource.test.ts`: `points a caller without a token at the metadata`. Over MCP, only the refusal of a missing token has a test, on a server with an issuer. |
+| With sign-in, every route with a scope needs a token that has it ([routes](reference/rest-api.md#routes)), and the log names a token only by its name. | `src/server/auth/sign-in.ts` | `test/server/auth.test.ts`: `answers 401 without a token`, `answers 403 to a token without the scope`, `need a token with the scope render`, `names the token of each request by its name`; for MCP, `test/server/auth/resource.test.ts`: `points a caller without a token at the metadata`. Over MCP, the only refusal with a test is that of a missing token, on a server with an issuer. |
 | The configuration holds a static token only as its SHA-256 hash: `pagestone token new` writes the hash, and an entry with a field for the token itself is refused. | `src/engine/auth/tokens.ts`, `src/cli/token.ts` | `test/engine/auth/tokens.test.ts`: `a new token is 32 random bytes in base64url, and its hash is SHA-256`, `refuses every other entry that is not as described`; `test/cli/token.test.ts`: `prints the token and the entry with its hash` |
 | An OpenID Connect issuer is reached only over `https`, or plain `http` to loopback with `auth.allowInsecureIssuers`. | `src/server/auth/discovery.ts` | `test/server/auth/oidc.test.ts`: `refuses an issuer on plain http without auth.allowInsecureIssuers` |
 | Every route except the health probes refuses a foreign `Host` and any `Origin`, before sign-in and before the body is read. The check stands before all routes; the tests try it on some of them. | `src/server/guard.ts`, `src/mcp/http.ts` | `test/server/guard.test.ts`: `a foreign Host is refused on every route`, `an Origin is refused`; `test/server/mcp.test.ts`: `refuses a foreign Host and any Origin`; `test/server/auth.test.ts`: `a server with tokens checks the Origin before the sign-in` |
@@ -159,7 +159,7 @@ container's hardening.
 | `server.allowUnauthenticated` | A server without sign-in may listen beyond loopback ([running without sign-in](reference/rest-api.md#running-without-sign-in)). |
 | `browser.sandbox` `setuid` | Chromium may print with its `setuid` helper and without the system call filter ([the sandbox level](concepts/printing.md#the-sandbox-level)). |
 | `server.allowUnauthenticatedSetuid` | Such a server may also be reached by other machines without sign-in. |
-| `server.allowedHosts`, `server.publicUrl` | The [Host check](reference/rest-api.md#host-and-origin) takes their hosts beside loopback. Behind a proxy, which should add TLS, set `server.publicUrl` ([where it listens](reference/rest-api.md#where-it-listens)). |
+| `server.allowedHosts`, `server.publicUrl` | The [Host check](reference/rest-api.md#host-and-origin) takes their hosts beside loopback. [Behind a proxy](reference/rest-api.md#where-it-listens), set `server.publicUrl`. |
 | `templates.dir` | The server renders the operator's own templates, which are trusted code ([your own templates](concepts/templates.md#your-own-templates)). |
 | `auth.allowInsecureIssuers` | An OpenID Connect issuer may use plain `http` on loopback, for tests ([tokens](reference/tokens.md)). |
 | `webhooks.enabled` | Callers may have the server send signed messages to public `https` hosts ([webhooks](reference/webhooks.md)). |
