@@ -10,7 +10,7 @@ export interface SvgLimits {
    * nesting, and the parse blocks Node.js. Mermaid's diagrams nest about six deep.
    */
   readonly depth: number;
-  /** The most elements: a flowchart with 500 edges has about 7,000, the largest chart about 19,000. */
+  /** The most elements: a flowchart with 500 edges has about 3,000, the largest chart about 19,000. */
   readonly elements: number;
   /** The most attributes of one element: jsdom's time grows with their square. Mermaid writes under 20. */
   readonly attributes: number;

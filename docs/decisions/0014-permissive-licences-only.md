@@ -20,7 +20,7 @@ notices name.
 ## Considered Options
 
 - Update to Mermaid 13 and end the exception.
-- Stay with Mermaid 12, which gets no more updates, and keep the exception.
+- Stay with Mermaid 12 and keep the exception.
 
 ## Decision Outcome
 

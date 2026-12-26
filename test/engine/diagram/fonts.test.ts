@@ -1,10 +1,11 @@
 // The fonts of a diagram come from the design (#426): no diagram can set a font family of its
-// own, or the size of the text that prints in the body size.
+// own, or a size or colour that the design gives.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { DIAGRAM_LIMITS } from "../../../src/engine/diagram/limits.ts";
 import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
 import { LOCKED_SETTINGS, mermaidConfig } from "../../../src/engine/pdf/chromium/mermaid-config.ts";
+import { drawInPage } from "../../../src/engine/pdf/chromium/mermaid-page.ts";
 import { drawing, svgOf as svgInImage } from "./drawing.ts";
 import { KINDS } from "./kinds.ts";
 
@@ -23,15 +24,25 @@ function paths(settings: Settings, section = ""): string[] {
   );
 }
 
-suite("the font settings", () => {
+/** Mermaid's own list of its settings, which is in a package it brings along. */
+async function mermaidSettings(): Promise<string[]> {
+  const file = "../../@mermaid-js/core/dist/config/generated/keys.js";
+  const { KEY_TREE } = (await import(new URL(file, import.meta.resolve("mermaid")).href)) as {
+    KEY_TREE: Settings;
+  };
+  return paths(KEY_TREE);
+}
+
+/** `source` with a directive that gives the setting at `path` the value. */
+function withSetting(source: string, path: string, value: unknown): string {
+  const nested = path.split(".").reduceRight<unknown>((inner, key) => ({ [key]: inner }), value);
+  return `%%{init: ${JSON.stringify(nested)}}%%\n${source}`;
+}
+
+suite("the settings of a diagram's look", () => {
   test("no diagram can set a font family of any part", async () => {
-    // Mermaid exports the list from a package of its own, which it brings along
-    const file = new URL(
-      "../../@mermaid-js/core/dist/config/generated/keys.js",
-      import.meta.resolve("mermaid"),
-    );
-    const { KEY_TREE } = (await import(file.href)) as { KEY_TREE: Settings };
-    const fonts = paths(KEY_TREE).filter((path) => /Font(Family)?$|\.fontFamily$/.test(path));
+    const settings = await mermaidSettings();
+    const fonts = settings.filter((path) => /Font(Family)?$|\.fontFamily$/.test(path));
     assert.ok(fonts.includes("sequence.actorFontFamily") && fonts.includes("c4.personFontFamily"));
     // at the top level, `secure` does it
     const secure = mermaidConfig(DIAGRAM_LIMITS, diagramTheme()).secure ?? [];
@@ -41,11 +52,39 @@ suite("the font settings", () => {
       [],
     );
     // each locked setting exists: a name with a typing error would lock nothing
-    const known = new Set(paths(KEY_TREE));
     assert.deepEqual(
-      LOCKED_SETTINGS.filter((path) => !known.has(path)),
+      LOCKED_SETTINGS.filter((path) => !settings.includes(path)),
       [],
     );
+  });
+
+  test("no diagram can replace a colour of the design or the body size", async () => {
+    // drawn in Node.js, which is fast enough for every setting; only the text's widths differ
+    Object.assign(globalThis, { mermaid: (await import("mermaid")).default });
+    const theme = diagramTheme();
+    const config = mermaidConfig(DIAGRAM_LIMITS, theme);
+    const drawn = async (source: string) => {
+      const answer = await drawInPage({ source, config, locked: LOCKED_SETTINGS });
+      return "svg" in answer ? answer.svg : assert.fail(JSON.stringify(answer));
+    };
+    const design = [theme.text, theme.line, theme.fill, `font-size="${theme.fontSize.toFixed(2)}"`];
+    const uses = (svg: string) => design.map((value) => svg.split(value).length - 1);
+    const looks = (await mermaidSettings()).filter((path) =>
+      /\..*(colou?rs?|fills?|stroke|fontsize)$/i.test(path),
+    );
+    const replaced: string[] = [];
+    for (const [kind, source] of Object.entries(KINDS)) {
+      const before = uses(await drawn(source));
+      for (const path of looks.filter((name) =>
+        name.toLowerCase().startsWith(kind.toLowerCase()),
+      )) {
+        for (const value of path.endsWith("Size") ? [PROBE_SIZE] : ["red", ["red"]]) {
+          const after = uses(await drawn(withSetting(source, path, value)));
+          if (after.some((count, index) => count < (before[index] ?? 0))) replaced.push(path);
+        }
+      }
+    }
+    assert.deepEqual(replaced, []);
   });
 });
 
@@ -64,11 +103,12 @@ suite("a drawn diagram", () => {
         ? PROBE_SIZE
         : key.endsWith("Font")
           ? { fontFamily: "Probe Sans", fontSize: PROBE_SIZE }
-          : "Probe Sans";
+          : /Font/i.test(key)
+            ? "Probe Sans"
+            : "red";
     }
     const settings = JSON.stringify(init);
-    const railroad = 'railroad-beta\n  digit = terminal("0") ;';
-    for (const [kind, source] of Object.entries({ ...KINDS, railroad })) {
+    for (const [kind, source] of Object.entries(KINDS)) {
       if (!Object.hasOwn(init, kind)) continue;
       const plain = await svgOf(source);
       assert.match(plain, /'Inter'/, kind);

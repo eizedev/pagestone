@@ -129,6 +129,15 @@ suite("hostile diagram text", () => {
     }
   });
 
+  test("a menu link, which shows only on a click, is left out", async () => {
+    for (const source of [
+      "sequenceDiagram\n  link A: Page @ https://example.com\n  A->>B: Hello",
+      'C4Context\n  Person(a, "Customer", $link="https://example.com")',
+    ]) {
+      assert.doesNotMatch(svgOf(await draw(source)), /example\.com|<a[\s>]/);
+    }
+  });
+
   test("an external image or style in the diagram fails the block and reaches nothing", async () => {
     const outside = `${diagrams.trap.origin}/x.png`;
     for (const source of [

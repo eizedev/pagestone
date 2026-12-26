@@ -22,11 +22,19 @@ const C4_ELEMENTS = [
 /** The parts of a sequence diagram with a font of their own. */
 const SEQUENCE_PARTS = ["actor", "message", "note"];
 
+/** The parts of a railroad diagram with colours of their own. */
+const RAILROAD_COLOURS = [
+  ...["terminal", "nonTerminal", "comment"].flatMap((part) =>
+    ["Fill", "Stroke", "TextColor"].map((colour) => `${part}${colour}`),
+  ),
+  ...["specialFill", "specialStroke", "lineColor", "markerFill", "ruleNameColor"],
+];
+
 /**
- * The settings inside a section that a diagram cannot set: each font (#426), and the size of the
- * text that prints in the body size. Without them, every part takes the design's. The sizes of
- * other parts, such as the labels of a quadrant chart, stay open. A test checks the list against
- * Mermaid's settings.
+ * The settings inside a section that a diagram cannot set: each font (#426), and the sizes and
+ * colours that come from the design. Without them, every part takes the design's. What Mermaid
+ * fixes itself, such as the size of a quadrant chart's labels or the colours of a C4 diagram, stays
+ * open. A test checks the list against Mermaid's settings.
  */
 export const LOCKED_SETTINGS: readonly string[] = [
   ...SEQUENCE_PARTS.flatMap((part) =>
@@ -34,9 +42,11 @@ export const LOCKED_SETTINGS: readonly string[] = [
   ),
   ...C4_ELEMENTS.flatMap((part) => [`c4.${part}FontFamily`, `c4.${part}Font`]),
   ...["journey.taskFontFamily", "journey.taskFontSize", "journey.titleFontFamily"],
+  ...["journey.sectionColours", "journey.titleColor"],
   ...["timeline.taskFontFamily", "timeline.taskFontSize"],
   ...["usecase.actorFontFamily", "usecase.usecaseFontFamily"],
-  "railroad.fontFamily",
+  ...["railroad.fontFamily", "railroad.fontSize"],
+  ...RAILROAD_COLOURS.map((colour) => `railroad.${colour}`),
 ];
 
 /** The settings at the top level that a diagram cannot set, besides those Mermaid never takes from one. */

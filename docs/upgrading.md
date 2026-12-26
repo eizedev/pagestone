@@ -103,21 +103,29 @@ docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up -
 If such a host runs the `docker run` line instead, set `PAGESTONE_IMAGE` to the older tag as above, stop
 the container and run the line again.
 
+## In the next release { #next }
+
+### Diagrams are drawn with Mermaid 13
+
+Every [diagram](concepts/diagrams.md) looks different, and a few that printed before are refused.
+
+Who is affected: reports with diagrams. A diagram fails now if it has
+
+- more than 500 messages in a sequence diagram or 500 relationships in a class diagram: they count
+  as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
+- a Markdown link or an `<a>` tag in a label, as one with `click` did before
+  ([`diagram-content`](reference/problems.md#diagram-content))
+- more than 100 groups inside each other (`diagram-content`).
+
+What to do:
+
+1. Print a report with each kind of diagram you use, and look at it before you update a server others
+   use. A diagram can take more or less room, so a page may break elsewhere. The icon of a mind map
+   (`::icon`) now prints its name: take that line out.
+2. Split a diagram with too many messages or relationships, or raise
+   [`limits.diagram.edges`](concepts/diagrams.md#limits).
+3. Write an address in a label as plain text, without a link.
+
 ## Releases
 
-No release has a breaking change yet. Some change what a report looks like:
-
-### Diagrams drawn with Mermaid 13 { #new-diagram-look }
-
-The release after 0.1.1 draws [diagrams](concepts/diagrams.md) with Mermaid 13 instead of 12. If your
-reports have diagrams, print one of each kind and look at it before you update a server others use:
-
-- **The look:** shapes, lines and labels are drawn anew, and a diagram can take more or less room, so
-  a page may break elsewhere.
-- **More than 500 messages or relationships:** the messages of a sequence diagram and the
-  relationships of a class diagram now count as edges. A diagram over the limit fails with
-  [`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges). Split it, or raise
-  [`limits.diagram.edges`](concepts/diagrams.md#limits).
-- **Links in a label:** a Markdown link or an `<a>` tag in a label fails the block with
-  [`diagram-content`](reference/problems.md#diagram-content), as `click` did before. Write the
-  address as text.
+No release has a breaking change yet.

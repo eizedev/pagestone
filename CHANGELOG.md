@@ -20,11 +20,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
-- Diagrams are drawn with Mermaid 13 instead of 12 and look different: lines have smaller
+- **Breaking:** Diagrams are drawn with Mermaid 13 instead of 12 and look different: lines have smaller
   arrowheads, their labels stand in a box, and boxes have no shadow. Colours, font and text size
   still come from your design. Labels that were cut off or ran over their box now fit in more kinds
-  of diagram, and a large flowchart is drawn in about a quarter of the time. A few diagrams that
-  printed before are refused now: [what to check](https://pagestone.dev/upgrading/#new-diagram-look)
+  of diagram, and a large flowchart is drawn in about a quarter of the time. Refused now are
+  sequence and class diagrams of more than 500 messages or relationships, links in a label, and
+  more than 100 nested groups: [what to do](https://pagestone.dev/upgrading/#next)
   ([#513](https://github.com/eizedev/pagestone/issues/513)).
 
 ### Fixed

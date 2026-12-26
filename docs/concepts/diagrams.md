@@ -29,23 +29,25 @@ one, the image has an empty alternative text.
 
 A diagram takes the report's design, and its source has limits:
 
-- Labels are text. Markdown in backticks and the simple tags `<b>`, `<i>` and `<br>` format a label.
-  Any other HTML, such as `<img>` or `<script>`, is printed as written, and a script never runs.
-- A `%%{init: ...}%%` directive or front matter cannot change the security level, the theme, its
-  colours, the font of any part, the body font size, the layout engine or the limits. Those settings
-  are dropped. Others, such as the curve of a flowchart's lines or the size of a quadrant chart's
-  labels, still apply.
-- A link fails the block, from `click` or in a label: an image in a PDF has no links.
+- Labels are text. Markdown in backticks and simple tags such as `<b>`, `<i>`, `<sub>` and `<br>`
+  format a label. Other HTML, such as `<img>` or `<script>`, is printed as written, and a script
+  never runs.
+- A `%%{init: ...}%%` directive or front matter cannot change the security level, the theme, a
+  colour, font or text size that comes from [the design](#the-design), the layout engine or the
+  limits. Those settings are dropped. Others still apply, such as the curve of a flowchart's lines
+  or the size of a quadrant chart's labels.
+- A link fails the block, from `click` or in a label: an image in a PDF has no links. The menu links
+  of a sequence diagram's participant (`link`, `links`) and the `$link` of a C4 element are left out.
 - An animated line of a flowchart prints as a still one.
 - Formulas (`$$`) and icon names such as `fa:fa-user` print as text: the fonts and icons they need
   are not part of Pagestone. The icons of an architecture diagram are.
 - An image or a style from an address fails the block. Nothing is fetched.
-- The same source gives the same image. A Gantt chart's dates are wall
-  clock: they are drawn in UTC, whatever the machine's time zone, so a chart over a change to summer
-  time shows each hour as written. A Gantt chart draws no line at today's date unless it asks for
-  one with `todayMarker`, which then changes from day to day. A task whose start or end Mermaid
-  cannot work out from its dates or other tasks starts or ends today, and changes too. Today is the
-  date in UTC.
+- The same source gives the same image, except in a Gantt chart that uses today's date.
+- A Gantt chart's dates are wall clock: they are drawn in UTC, whatever the machine's time zone, so
+  a chart over a change to summer time shows each hour as written. A Gantt chart draws no line at
+  today's date unless it asks for one with `todayMarker`, which then changes from day to day. A task
+  whose start or end Mermaid cannot work out from its dates or other tasks starts or ends today, and
+  changes too. Today is the date in UTC.
 
 ## The design
 
@@ -93,8 +95,8 @@ reaches the report.
 | The [SVG check](svg.md) takes the SVG in Node.js, after bounding its nesting and size. It takes the image's size only from its `viewBox`, and refuses comments and declarations, scripts, HTML, links, animation, event handlers, addresses other than `#` and escapes in CSS. It also refuses a drawing that would cost Chromium too much to print | markup that Mermaid let through, or a page that was taken over |
 | The SVG goes into the report as an `<img>` with a `data:` address, never inline | scripts and styles of the SVG reaching the report |
 
-Mermaid runs with its strictest security level. Each layer catches something
-the others miss. The tests in `test/engine/pdf/` and `test/engine/diagram/` attack each of them.
+Mermaid runs with its strictest security level. Each layer catches something the others miss. The
+tests in `test/engine/pdf/` and `test/engine/diagram/` attack each of them.
 
 ## Limits
 
