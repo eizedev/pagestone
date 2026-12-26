@@ -6,8 +6,11 @@ import assert from "node:assert/strict";
 import { createSocket, type Socket } from "node:dgram";
 import { after, before, test } from "node:test";
 import type { Browser } from "playwright-core";
+import { DIAGRAM_LIMITS } from "../../../src/engine/diagram/limits.ts";
+import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
 import { DiagramError, PdfEngineError } from "../../../src/engine/index.ts";
 import { closeChromium, startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
+import { mermaidConfig } from "../../../src/engine/pdf/chromium/mermaid-config.ts";
 import { drawInPage, withDrawingPage } from "../../../src/engine/pdf/chromium/mermaid-page.ts";
 import { jobContexts, launchInto, startTrap, type Trap } from "./trap.ts";
 
@@ -96,12 +99,25 @@ test("Mermaid draws outside the call from Playwright, where eval is blocked", as
         } catch {
           // the page's policy
         }
-        return Promise.resolve({ svg: `<svg xmlns="http://www.w3.org/2000/svg">${result}</svg>` });
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg">${result}</svg>`;
+        return Promise.resolve({ svg, warnings: [] });
       };
     });
-    return page.evaluate(drawInPage, { source: "x", config: {}, outputChars: 1000 });
+    return page.evaluate(drawInPage, { source: "x", config: {}, locked: [] });
   });
   assert.deepEqual(answer, { svg: '<svg xmlns="http://www.w3.org/2000/svg">blocked</svg>' });
+});
+
+test("Mermaid takes every setting of ours as it is, without a warning", async () => {
+  const config = mermaidConfig(DIAGRAM_LIMITS, diagramTheme());
+  const warnings = await contained((page) =>
+    page.evaluate(async (config) => {
+      const mermaid = Reflect.get(globalThis, "mermaid") as typeof import("mermaid").default;
+      mermaid.initialize(config);
+      return (await mermaid.render("x", "flowchart LR\n  A --> B")).warnings;
+    }, config),
+  );
+  assert.deepEqual(warnings, []);
 });
 
 test("requests of every kind reach nothing", async () => {

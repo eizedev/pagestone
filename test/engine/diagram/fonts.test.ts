@@ -1,63 +1,46 @@
 // The fonts of a diagram come from the design (#426): no diagram can set a font family of its
-// own, and sequence diagrams print their text in the body size, as flowcharts do.
+// own, or the size of the text that prints in the body size.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { suite, test } from "node:test";
 import { DIAGRAM_LIMITS } from "../../../src/engine/diagram/limits.ts";
 import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
-import { mermaidConfig } from "../../../src/engine/pdf/chromium/mermaid-config.ts";
+import { LOCKED_SETTINGS, mermaidConfig } from "../../../src/engine/pdf/chromium/mermaid-config.ts";
 import { drawing, svgOf as svgInImage } from "./drawing.ts";
+import { KINDS } from "./kinds.ts";
 
-/** A font family setting in Mermaid's config type, with the key of the section that holds it. */
-interface FontFamilySetting {
-  section: string | undefined;
-  key: string;
+/** Mermaid's settings by section, as Mermaid checks a diagram's own against them. */
+interface Settings {
+  readonly [key: string]: Settings | string | number;
 }
 
-/** Every font family setting in Mermaid's config type, at any depth. */
-function mermaidFontFamilies(): FontFamilySetting[] {
-  const types = new URL("config.type.d.ts", import.meta.resolve("mermaid"));
-  const lines = readFileSync(types, "utf8").split("\n");
-  // the key each section's type has in MermaidConfig, such as `c4` for C4DiagramConfig
-  const sections = new Map<string, string>();
-  for (const line of lines) {
-    const [, key, type] = /^\s+(\w+)\?: (\w+Config);/.exec(line) ?? [];
-    if (key !== undefined && type !== undefined && !sections.has(type)) sections.set(type, key);
-  }
-  const settings: FontFamilySetting[] = [];
-  let type: string | undefined;
-  for (const line of lines) {
-    type = /^export interface (\w+)/.exec(line)?.[1] ?? type;
-    const key = /^\s+['"]?(\w*[Ff]ontFamily)['"]?\??:/.exec(line)?.[1];
-    if (key !== undefined) settings.push({ section: type && sections.get(type), key });
-  }
-  return settings;
+/** The path of every setting in `settings`, such as `sequence.actorFontFamily`. */
+function paths(settings: Settings, section = ""): string[] {
+  return Object.entries(settings).flatMap(([key, value]) =>
+    typeof value === "object" ? paths(value, `${section}${key}.`) : [`${section}${key}`],
+  );
 }
 
-suite("the font family settings", () => {
-  test("each takes the design's font, and no diagram can change one", () => {
-    const settings = mermaidFontFamilies();
-    // the type is read as expected: sequence and C4 diagrams have such settings
-    for (const [section, key] of [
-      ["sequence", "actorFontFamily"],
-      ["c4", "personFontFamily"],
-    ]) {
-      assert.ok(settings.some((setting) => setting.section === section && setting.key === key));
-    }
-    const config = mermaidConfig(DIAGRAM_LIMITS, { ...diagramTheme(), fontFamily: "Probe Sans" });
-    const secure = new Set(config.secure);
+suite("the font settings", () => {
+  test("no diagram can set a font family of any part", async () => {
+    // Mermaid exports the list from a package of its own, which it brings along
+    const file = new URL(
+      "../../@mermaid-js/core/dist/config/generated/keys.js",
+      import.meta.resolve("mermaid"),
+    );
+    const { KEY_TREE } = (await import(file.href)) as { KEY_TREE: Settings };
+    const fonts = paths(KEY_TREE).filter((path) => /Font(Family)?$|\.fontFamily$/.test(path));
+    assert.ok(fonts.includes("sequence.actorFontFamily") && fonts.includes("c4.personFontFamily"));
+    // at the top level, `secure` does it
+    const secure = mermaidConfig(DIAGRAM_LIMITS, diagramTheme()).secure ?? [];
+    const locked = new Set([...LOCKED_SETTINGS, ...secure]);
     assert.deepEqual(
-      settings.filter(({ key }) => !secure.has(key)),
+      fonts.filter((path) => !locked.has(path)),
       [],
     );
-    // the sections' own settings; `fontFamily` and `altFontFamily`, at the top or in a section
-    // such as `railroad`, are dropped from a diagram's settings at any depth
-    const sectionValue = ({ section, key }: FontFamilySetting): unknown =>
-      (config as Record<string, Record<string, unknown> | undefined>)[section ?? ""]?.[key];
+    // each locked setting exists: a name with a typing error would lock nothing
+    const known = new Set(paths(KEY_TREE));
     assert.deepEqual(
-      settings
-        .filter(({ key }) => key !== "fontFamily" && key !== "altFontFamily")
-        .filter((setting) => sectionValue(setting) !== "Probe Sans"),
+      LOCKED_SETTINGS.filter((path) => !known.has(path)),
       [],
     );
   });
@@ -69,15 +52,31 @@ suite("a drawn diagram", () => {
   /** The SVG a Mermaid source becomes. */
   const svgOf = async (content: string): Promise<string> => svgInImage(await draw(content));
 
-  test("prints in the design's font, also when its directive names another", async () => {
-    const c4 = 'C4Context\n  Person(a, "Customer")\n  System(b, "Shop")\n  Rel(a, b, "Uses")';
-    const init = { c4: { personFontFamily: "Probe Sans", systemFontFamily: "Probe Sans" } };
-    for (const source of [c4, `%%{init: ${JSON.stringify(init)}}%%\n${c4}`]) {
-      const svg = await svgOf(source);
-      assert.match(svg, />Uses</);
-      // Mermaid's own font for C4 diagrams is Open Sans, which the report does not carry
-      assert.doesNotMatch(svg, /Probe Sans|Open Sans/);
+  test("is the same with every locked setting in its directive or front matter", async () => {
+    const init: Record<string, Record<string, unknown>> = {};
+    for (const path of LOCKED_SETTINGS) {
+      const [section = "", key = ""] = path.split(".");
+      init[section] ??= {};
+      init[section][key] = key.endsWith("Size")
+        ? 31
+        : key.endsWith("Font")
+          ? { fontFamily: "Probe Sans", fontSize: 31 }
+          : "Probe Sans";
     }
+    const settings = JSON.stringify(init);
+    const railroad = 'railroad-beta\n  digit = terminal("0") ;';
+    for (const [kind, source] of Object.entries({ ...KINDS, railroad })) {
+      if (!Object.hasOwn(init, kind)) continue;
+      const plain = await svgOf(source);
+      assert.match(plain, /'Inter'/, kind);
+      assert.equal(await svgOf(`%%{init: ${settings}}%%\n${source}`), plain, kind);
+      assert.equal(await svgOf(`---\nconfig: ${settings}\n---\n${source}`), plain, kind);
+    }
+  });
+
+  test("takes another size for the labels Mermaid sizes itself", async () => {
+    const init = JSON.stringify({ quadrantChart: { pointLabelFontSize: 31 } });
+    assert.match(await svgOf(`%%{init: ${init}}%%\n${KINDS.quadrant ?? ""}`), /font-size="31"/);
   });
 
   test("takes every font name the design tokens take", async () => {
@@ -89,16 +88,12 @@ suite("a drawn diagram", () => {
     for (const name of names) assert.ok(svg.includes(name), name);
   });
 
-  test("prints a sequence diagram's actors and messages in the body size", async () => {
-    const svg = await svgOf("sequenceDiagram\n  Alice->>Bob: Hello");
-    // the body text's size, where Mermaid's own is 16px
-    const sizes = [...svg.matchAll(/font-size:\s*([\d.]+)px/g)].map(([, size]) => Number(size));
-    assert.ok(sizes.length > 0);
-    // some sizes are written rounded to four places
-    const body = diagramTheme().fontSize;
-    assert.deepEqual(
-      sizes.filter((size) => Math.abs(size - body) > 0.001),
-      [],
-    );
+  test("prints flowcharts and sequence diagrams in the body size", async () => {
+    // as Mermaid writes it, with two decimals; its own size is 16
+    const body = diagramTheme().fontSize.toFixed(2);
+    for (const source of [KINDS.flowchart ?? "", KINDS.sequence ?? ""]) {
+      const sizes = [...(await svgOf(source)).matchAll(/font-size[=:]"?([\d.]+)/g)];
+      assert.deepEqual([...new Set(sizes.map(([, size]) => size))], [body]);
+    }
   });
 });
