@@ -123,11 +123,11 @@ against the budget's `totalSvgBytes` before the SVG check reads them, with those
 
 The [capacity measurement](../reference/operations.md#capacity) drew flowcharts of chained steps:
 
-- Each diagram took about 1.2 seconds, on 1 CPU and on 2 CPUs alike, since a report draws one
-  after the other. So the 20 diagrams of the budget take about 25 seconds of a render's 60.
+- Each diagram took about 0.6 seconds on 1 CPU and 0.4 seconds on 2 CPUs. So the 20 diagrams of
+  the budget take about 12 seconds of a render's 60 on 1 CPU.
 - More edges cost little memory, but the SVG check of a large diagram holds the server's thread.
-  On 1 CPU, a flowchart of 500 edges took 4.2 seconds and held the thread up to 1.2 seconds. One of
-  2,000 edges took 11 seconds, past the default time, and held it 3.1 seconds.
+  On 1 CPU, a flowchart of 500 edges took 1.7 seconds and held the thread up to 0.5 seconds. One of
+  2,000 edges took 4 seconds and held it 2.1 seconds.
 - The SVG check refuses an image larger than 50,000 pixels on a side, and bounds its elements and
   drawing cost ([SVG check](svg.md#bounds)). A chain of 500 edges passed it, and one of 1,000 did
   not: its image was taller than that. Such a diagram fails with `diagram-content`, whatever
