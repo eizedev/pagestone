@@ -9,7 +9,8 @@
 import { checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
 import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
 import { withCodeDocs } from "./codes/index.ts";
-import { printBudget, type PrintBudget } from "./budget.ts";
+import type { TableParts } from "./blocks/context.ts";
+import { printBudget, ReportTooLargeError, type PrintBudget } from "./budget.ts";
 import { CHART_LIMITS, type ChartLimits } from "./charts/limits.ts";
 import { DATA_LIMITS, type DataLimits } from "./data/limits.ts";
 import { readDataSets, REQUEST_DATA_LIMITS, type RequestDataLimits } from "./data/sets.ts";
@@ -103,7 +104,8 @@ export interface RenderOptions {
   readonly namesInProblems?: boolean;
   /**
    * Gets the report's warnings once its blocks have rendered, before it prints: an empty list
-   * when there are none. Not called when the render stops on them.
+   * when there are none. Not called when the render stops on them. Called again with the final list
+   * when the parts of a table take the print over its pages, and the report prints without them.
    */
   readonly onWarnings?: (warnings: readonly RenderWarning[]) => void;
 }
@@ -124,6 +126,11 @@ function warningsOf(request: RenderRequest, options: CheckOptions) {
   const branding = options.branding ?? DEFAULT_BRANDING;
   return {
     warn: (warning: RenderWarning) => warnings.push(warning),
+    /** What drops the warnings after this moment, for blocks that render again. */
+    mark: () => {
+      const { length } = warnings;
+      return () => (warnings.length = length);
+    },
     /** The warnings with their docs links, or a RenderWarningsError when the render fails on them. */
     settle: (): readonly RenderWarning[] => {
       const linked = warnings.map((warning) => withCodeDocs(warning, branding));
@@ -131,6 +138,32 @@ function warningsOf(request: RenderRequest, options: CheckOptions) {
       return linked;
     },
   };
+}
+
+/** The errors of a limit that a table in parts may go over, and the same table as a whole may not. */
+function overForParts(error: unknown): boolean {
+  if (error instanceof ReportTooLargeError) return true;
+  const { code } = error as { code?: unknown };
+  return code === "block-too-large" || code === "template-output";
+}
+
+/**
+ * `attempt` with tables that may print in parts, and once more with every table as a whole when
+ * their parts took the report over a limit: a report that prints without them does not fail for
+ * them. `again` runs before the second attempt.
+ */
+async function withParts<T>(
+  attempt: (parts: TableParts) => Promise<T>,
+  again: () => void,
+): Promise<T> {
+  const split = { some: false };
+  try {
+    return await attempt({ allowed: true, printed: () => (split.some = true) });
+  } catch (error) {
+    if (!split.some || !overForParts(error)) throw error;
+  }
+  again();
+  return attempt({ allowed: false, printed: () => undefined });
 }
 
 /** `work`, whose error names its columns and data set when the options say so (problem-names.ts). */
@@ -214,20 +247,23 @@ export async function renderPdf(
         const date = new Date();
         const warnings = warningsOf(request, options);
         const context = await contextOf(request, options, limits, { job, warn: warnings.warn });
-        const html = await renderDocument(request, context, {
-          job,
-          budget,
-          ...(options.catalogue === undefined ? {} : { catalogue: options.catalogue }),
-          mermaid: options.mermaid,
-          diagramLimits: limits.diagram,
-        });
-        options.onWarnings?.(warnings.settle());
-        const title = request.report.title;
-        return job.step("print", (signal) => {
-          const producer = (options.branding ?? DEFAULT_BRANDING).pdfProducer;
-          const print = { date, signal, maxPages: budget.pages, producer };
-          return options.engine.print(html, title === undefined ? print : { ...print, title });
-        });
+        return withParts(async (parts) => {
+          const document = { ...context, parts };
+          const html = await renderDocument(request, document, {
+            job,
+            budget,
+            ...(options.catalogue === undefined ? {} : { catalogue: options.catalogue }),
+            mermaid: options.mermaid,
+            diagramLimits: limits.diagram,
+          });
+          options.onWarnings?.(warnings.settle());
+          const title = request.report.title;
+          return job.step("print", (signal) => {
+            const producer = (options.branding ?? DEFAULT_BRANDING).pdfProducer;
+            const print = { date, signal, maxPages: budget.pages, producer };
+            return options.engine.print(html, title === undefined ? print : { ...print, title });
+          });
+        }, warnings.mark());
       },
       { timeoutMs, signal: options.signal },
     );
@@ -253,7 +289,10 @@ export async function checkRender(
         const warnings = warningsOf(request, options);
         const context = await contextOf(request, options, limits, { job, warn: warnings.warn });
         const catalogue = options.catalogue === undefined ? {} : { catalogue: options.catalogue };
-        await checkDocument(request, context, { job, budget, ...catalogue });
+        await withParts(
+          (parts) => checkDocument(request, { ...context, parts }, { job, budget, ...catalogue }),
+          warnings.mark(),
+        );
         return warnings.settle();
       },
       { timeoutMs: options.timeoutMs ?? JOB_LIMITS.timeoutMs, signal: options.signal },

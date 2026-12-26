@@ -23,8 +23,7 @@ All notable changes to Pagestone are listed here. The format follows
   [`table-split`](https://pagestone.dev/reference/problems/#table-split) instead of
   `table-too-wide`. A pivot and line items print in smaller text too, but not in parts. A table that
   printed without a warning keeps its text size. This also holds for your own templates that name
-  their `page`. The parts repeat the first column and the rows, which count towards the print
-  budget, so a report close to its limits may reach one.
+  their `page`. A report whose parts would take it over the print budget prints without them.
   [Upgrading](https://pagestone.dev/upgrading/#next) says what to do. The new page [Wide and long
   tables](https://pagestone.dev/concepts/tables/) and the example `wide-tables` show it
   ([#694](https://github.com/eizedev/pagestone/issues/694)).

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { after, suite, test } from "node:test";
 import {
   builtinTemplates,
+  checkRender,
   createCatalogue,
   jsonReader,
   renderBlock,
@@ -55,6 +56,8 @@ const table = (count: number): Block => ({
   data: "d",
   columns: [{ column: "Customer" }, ...months(count).map((column) => ({ column, number: money }))],
 });
+
+const text: Block = { type: "text", format: "markdown", content: "Text" };
 
 const render = (block: Block, json: string, more: Partial<BlockContext> = {}) =>
   renderBlock(block, {
@@ -139,6 +142,28 @@ suite("the total row of a table in parts", () => {
 });
 
 suite("a table left as it is", () => {
+  test("keeps its numbers whole in a part whose first column takes a long label", async () => {
+    const columns = [
+      { column: "Year" },
+      ...months(10).map((column) => ({ column, number: money })),
+      { column: "Note" },
+    ];
+    const total = { label: "Gesamtsumme", columns: ["Year", ...months(10)] };
+    const row = { Year: 2026, ...one(10), Note: "final" };
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      locale: { tag: "en-GB" },
+      data: [{ name: "d", format: "json", content: JSON.stringify([row, row]) }],
+      report: {
+        schemaVersion: 1,
+        sections: [{ blocks: [{ type: "table", data: "d", columns, total }] }],
+      },
+    };
+    const lines = (await linesOf(await renderPdf(request, { engine }))).flat().join("\n");
+    assert.equal(lines.split(PRINTED).length - 1, 20);
+    assert.equal(lines.split("£2,900,001.00").length - 1, 10);
+  });
+
   test("keeps the size of a design whose text is smaller than that", () => {
     const room = { ...DEFAULT_ROOM, textSize: 6 };
     assert.equal(sizeOf(render(table(8), source(8), { room })), undefined);
@@ -186,23 +211,6 @@ suite("the print budget", () => {
     assert.equal(budget.room("printedCells"), 0);
   });
 
-  test("prints a table as a whole that only fits it as a whole", () => {
-    const page = pageRoom(undefined, "portrait");
-    const many = source(12, Array<string>(200).fill("Bluewater"));
-    const codes = (limits: Partial<PrintBudget>, json: string) => {
-      const warned: string[] = [];
-      const budget = budgetCounter(printBudget(limits), page);
-      const html = render(table(12), json, { budget, warn: ({ code }) => warned.push(code) });
-      return [partsOf(html).length, sizeOf(html), ...warned];
-    };
-    const whole = [1, 7.5, "table-too-wide"];
-    assert.deepEqual(codes({ printedCells: 4 * (13 + 2) - 1 }, source(12)), whole);
-    // 200 rows in 2 parts fill at least 9 pages, and a split needs room for three times as many
-    assert.deepEqual(codes({ pages: 25 }, many), whole);
-    assert.equal(codes({ pages: 50 }, many).at(-1), "table-split");
-    assert.throws(() => codes({ printedCells: 4 * 13 - 1 }, source(12)), ReportTooLargeError);
-  });
-
   test("counts rows of smaller text as lower", () => {
     const page = pageRoom(undefined, "portrait");
     const pages = Math.floor(page.height / (page.row - 2 * page.lineHeight)) + 1;
@@ -230,23 +238,48 @@ test("printed, a size a template sets on its cells gives way to the smaller text
   assert.equal(text.split(PRINTED).length - 1, 6);
 });
 
-test("printed, a table that fits the pages as a whole does not fail for its parts", async () => {
-  const codes: string[] = [];
-  for (let count = 50; count <= 200; count += 50) {
-    const names = Array<string>(count).fill("Bluewater");
+suite("a report that prints only without parts", () => {
+  const break_: Block = { type: "pagebreak" };
+  const names = Array<string>(100).fill("Bluewater");
+
+  /** The codes of the warnings of `blocks`, printed over `names` and `months` within `budget`. */
+  const warned = async (blocks: Block[], budget: Partial<PrintBudget>, count = 8) => {
     const request: RenderRequest = {
       schemaVersion: 1,
       locale: { tag: "en-GB" },
-      data: [{ name: "d", format: "json", content: source(8, names) }],
-      report: { schemaVersion: 1, sections: [{ blocks: [table(8)] }] },
+      data: [{ name: "d", format: "json", content: source(count, names) }],
+      report: { schemaVersion: 1, sections: [{ blocks }] },
     };
-    // the table as a whole fills a page with 25 rows; in parts, it needs more pages than these
-    const budget = { pages: Math.ceil(count / 25) + 1 };
-    const onWarnings = (given: readonly RenderWarning[]) =>
-      codes.push(...given.map(({ code }) => code));
+    let codes: string[] = [];
+    const onWarnings = (given: readonly RenderWarning[]) => {
+      codes = given.map(({ code }) => code);
+    };
     await renderPdf(request, { engine, budget, onWarnings });
-  }
-  assert.deepEqual(codes, Array(4).fill("table-too-wide"));
+    const checked = await checkRender(request, { budget });
+    return { codes, checked: checked.map(({ code }) => code) };
+  };
+
+  test("prints its table as a whole when the parts are over the cells", async () => {
+    // 101 rows of 9 columns; in 2 parts, the first column once more
+    const whole = { codes: ["table-too-wide"], checked: ["table-too-wide"] };
+    assert.deepEqual(await warned([table(8)], { printedCells: 101 * 9 }), whole);
+    const split = { codes: ["table-split"], checked: ["table-split"] };
+    assert.deepEqual(await warned([table(8)], { printedCells: 101 * 10 }), split);
+  });
+
+  test("prints its table as a whole when the parts are over the pages", async () => {
+    // each table fills 4 pages as a whole, and 6 in parts
+    assert.deepEqual((await warned([table(8)], { pages: 5 })).codes, ["table-too-wide"]);
+    assert.deepEqual((await warned([table(8)], { pages: 6 })).codes, ["table-split"]);
+    const after = [text, break_, text, break_, table(8)];
+    assert.deepEqual((await warned(after, { pages: 7 })).codes, ["table-too-wide"]);
+    const beside = {
+      type: "columns",
+      columns: [{ blocks: [table(4)] }, { blocks: [text] }],
+    } as Block;
+    assert.deepEqual((await warned([beside], { pages: 5 }, 4)).codes, ["table-too-wide"]);
+    await assert.rejects(warned([table(8)], { pages: 2 }), ReportTooLargeError);
+  });
 });
 
 test("printed, no amount breaks with 1 to 24 months, on either page", async () => {

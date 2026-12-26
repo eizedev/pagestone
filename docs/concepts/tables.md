@@ -22,9 +22,9 @@ too narrow for their numbers and dates changes until they fit, in this order:
    [`table-split`](../reference/problems.md#table-split).
 
 A number still breaks where it is too long for the page beside the first column. It also breaks
-where the parts could take the report over its [print budget](limits.md#the-print-budget): such a
-table stays whole, in 7.5 pt. With the default budget, a table of two parts has at most about 650 rows. Both warn with
-[`table-too-wide`](../reference/problems.md#table-too-wide).
+where the parts would take the report over a limit, such as its [print
+budget](limits.md#the-print-budget): then every table of the report stays whole, in 7.5 pt. Both
+warn with [`table-too-wide`](../reference/problems.md#table-too-wide).
 
 On an A4 page in the default design, a column of names and amounts such as `£1,450,000.50` print
 like this:
@@ -39,8 +39,8 @@ like this:
 The example [`wide-tables`](../getting-started/examples.md) shows both steps.
 
 - Put the column that names a row first: it stands in every part.
-- The repeated column and the rows of each part count towards the print budget, so they leave less of
-  it for the blocks after the table.
+- The repeated column and the rows of each part count towards the print budget, but a report that prints
+  without parts never fails for them.
 - The total row has its label in each part. In a part whose columns are all added up, it takes the
   place of the first column's sum, which stands in another part.
 - Only numbers and dates start these steps. A word that is too long for its column breaks, and the

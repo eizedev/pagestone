@@ -91,28 +91,6 @@ function cellsIn({ header, rowCount, end }: PrintedTable, { parts }: TableFit): 
 }
 
 /**
- * How many times the rows of all parts must fit the pages left before a table prints in parts. The
- * count of rows is a floor, one line each (budget.ts); names over four lines, with the headers and
- * the gaps between the parts, print up to about three times as high.
- */
-const SPARE_PAGES = 3;
-
-/**
- * Whether a table may print in the parts of a fit: the print budget holds the first column and the
- * rows of every part, with room to spare. Otherwise it prints as a whole, so a report that prints
- * does not fail for its parts.
- */
-const holdsParts =
-  (table: PrintedTable, { budget, room = DEFAULT_ROOM }: Pick<BlockContext, "budget" | "room">) =>
-  (fit: TableFit): boolean =>
-    budget === undefined ||
-    (cellsIn(table, fit) <= budget.room("printedCells") &&
-      budget.hasRoomForRows(
-        SPARE_PAGES * fit.parts.length * table.rowCount,
-        room.textSize - fit.textSize,
-      ));
-
-/**
  * The chunks of a table at the text size of `room`, one at least, so a table without rows still
  * shows its header and its end rows. `made` gets each as it is made, with its rows that print text,
  * so a table over a limit stops early.
@@ -135,6 +113,9 @@ function chunksOf(table: PrintedTable, room: BlockRoom, made: (chunk: Html, rows
   return chunks;
 }
 
+/** What printing a table takes of a block's context. */
+type PrintContext = Pick<BlockContext, "budget" | "room" | "warn" | "parts">;
+
 /**
  * The table in chunks, its cells counted against the report's budget first, and its HTML checked
  * against the byte limit as the chunks are made. A table too wide for its room prints in smaller
@@ -143,11 +124,15 @@ function chunksOf(table: PrintedTable, room: BlockRoom, made: (chunk: Html, rows
 export function printTable(
   table: PrintedTable,
   limits: BlockLimits,
-  context: Pick<BlockContext, "budget" | "room" | "warn">,
+  { budget, room = DEFAULT_ROOM, warn, parts: tableParts }: PrintContext,
 ): Html {
-  const { budget, room = DEFAULT_ROOM, warn } = context;
   const { part } = table;
-  const fit = fitTable(table.widths, room, part && holdsParts(table, context), warn);
+  const needsOf =
+    part && tableParts?.allowed !== false
+      ? (columns: readonly number[]) => part(columns).widths
+      : undefined;
+  const fit = fitTable(table.widths, room, needsOf, warn);
+  if (fit.parts.length > 1) tableParts?.printed();
   const parts =
     part === undefined || fit.parts.length === 1 ? [table] : fit.parts.map((one) => part(one));
   // every part counts before the first is made

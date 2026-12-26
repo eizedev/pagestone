@@ -11,6 +11,16 @@ import type { TextLimits } from "../text/limits.ts";
 import type { Warn } from "../warnings.ts";
 import { BlockError, type BlockLimits } from "./limits.ts";
 
+/**
+ * Whether the tables of a render may print in parts. Parts print more cells and pages than the table
+ * as a whole, so a render that goes over a limit with them runs again without (render.ts).
+ */
+export interface TableParts {
+  readonly allowed: boolean;
+  /** Called by each table that prints in parts. */
+  readonly printed: () => void;
+}
+
 export interface BlockContext {
   /** The locale every number, date and text order in the block follows (locale/resolve.ts). */
   readonly locale: ResolvedLocale;
@@ -50,6 +60,8 @@ export interface BlockContext {
    * columns block. Without it, the text width of an A4 page with the default margins.
    */
   readonly room?: BlockRoom;
+  /** Whether tables may print in parts (table/fit.ts), and which did. Without it, they may. */
+  readonly parts?: TableParts;
   /**
    * What takes the block's warnings, each with its path into the block: what prints, but looks
    * poor (warnings.ts). Without it, a block warns nobody.

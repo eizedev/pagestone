@@ -36,7 +36,7 @@ There are two layers:
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
   add up, including the blocks in a column. A table's cells are its rows times its columns, with the
   header and the total row. In a table that prints [in parts](tables.md#wide-tables), the first
-  column counts in each part. A table that fits the budget only as a whole does not split. A pivot's are the rows times the columns of its grid, headers included.
+  column counts in each part. A report that fits the budget only without parts prints without them. A pivot's are the rows times the columns of its grid, headers included.
   A cell of a text block's table that spans several columns or rows counts each of them, as its
   `colspan` and `rowspan` say, even where the table has fewer rows. A line items block's cells are
   its heading, lines and sums, times its columns.
