@@ -24,6 +24,21 @@ const pivot = (values: number): Block => ({
   },
 });
 
+/** Two groups along `axis`, whose subtotal names its group 71 times: as often as a label has room. */
+const named = (axis: "rows" | "cols", group: string): { block: Block; rows: object[] } => ({
+  block: {
+    type: "pivot",
+    data: "d",
+    labels: { total: "{label}".repeat(71) },
+    view: {
+      [axis]: ["group", "item"],
+      values: [{ field: "n", agg: "sum" }],
+      totals: { rowSubtotals: true, colSubtotals: true },
+    },
+  },
+  rows: ["x", "y"].map((item) => ({ group, item, n: 1 })),
+});
+
 /** `count` rows with `text` in the column `a`. */
 const rowsOf = (count: number, text: string) =>
   Array.from({ length: count }, (_, i) => ({
@@ -60,13 +75,25 @@ suite("a text printed many times", () => {
     assert.equal(await codeOf(pivot(12), rowsOf(90, "&".repeat(20_000))), "block-too-large");
   });
 
-  for (const [name, block] of [
-    ["table", table(3)],
-    ["pivot", pivot(2)],
-  ] as const) {
-    test(`a ${name} exactly at the byte limit prints, and fails one byte below it`, () => {
-      // the characters HTML escapes and those of several bytes count as they print
-      const data = jsonReader.read(JSON.stringify(rowsOf(4, `&<>"'ä€😀`.repeat(500))));
+  for (const axis of ["rows", "cols"] as const) {
+    test(`a pivot does so for a label its subtotals repeat, on the ${axis}`, async () => {
+      const { block, rows } = named(axis, "&".repeat(1_000_000));
+      assert.equal(await codeOf(block, rows), "block-too-large");
+    });
+  }
+});
+
+suite("the byte limit", () => {
+  // the characters HTML escapes and those of several bytes count as they print
+  const text = `&<>"'ä€😀`.repeat(500);
+  const cases: [string, { block: Block; rows: object[] }][] = [
+    ["table", { block: table(3), rows: rowsOf(4, text) }],
+    ["pivot", { block: pivot(2), rows: rowsOf(4, text) }],
+    ["pivot whose subtotals repeat a label", named("rows", text)],
+  ];
+  for (const [name, { block, rows }] of cases) {
+    test(`a ${name} exactly at it prints, and fails one byte below it`, () => {
+      const data = jsonReader.read(JSON.stringify(rows));
       const render = (outputBytes?: number) =>
         renderBlock(block, {
           locale: resolveLocale({ tag: "en-GB" }),

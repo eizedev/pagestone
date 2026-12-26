@@ -101,16 +101,20 @@ export function checkOutput(bytes: number, limits: BlockLimits): void {
   }
 }
 
+/** The UTF-8 bytes `text` prints as in HTML. */
+export const htmlBytes = (text: string): number => Buffer.byteLength(escapeHtml(text));
+
 /**
  * Fails a block whose `texts` alone make more HTML than the byte limit. For a block that can print
  * one text many times, before it measures them or makes a row: a table may name the same column
  * 200 times, so a small data set could fill the memory before its first rows are counted. Headings
- * need no such count: each stands once in a chunk, which printTable() counts.
+ * need no such count: each stands once in a chunk, which printTable() counts, and withSubtotals()
+ * counts the ones a pivot makes longer (pivot/totals.ts).
  */
 export function checkTexts(texts: Iterable<string>, limits: BlockLimits): void {
   let bytes = 0;
   for (const text of texts) {
-    bytes += Buffer.byteLength(escapeHtml(text));
+    bytes += htmlBytes(text);
     checkOutput(bytes, limits);
   }
 }

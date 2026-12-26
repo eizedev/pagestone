@@ -24,6 +24,7 @@ import { atLimit } from "../../settings/raise.ts";
 import { printTable } from "../table/print.ts";
 import { encodeTable } from "./data.ts";
 import { printedGrid } from "./grid.ts";
+import { GROUP_LABEL, withSubtotals } from "./totals.ts";
 import { checkedView, errorsOf, PivotViewError } from "./view.ts";
 
 /** The words pivotkit writes into a grid: its own in the report's language, the block's over them. */
@@ -134,7 +135,9 @@ function gridOf(
   const locale = context.locale.dates;
   // strict: an issue only the computation finds, such as a view made for another time zone, fails
   const result = computePivot(data, view, { locale, limits, strict: true });
-  return toGrid(result, { locale, labels: labelsOf(block, context.locale.language), limits });
+  const labels = labelsOf(block, context.locale.language);
+  const grid = toGrid(result, { locale, labels: { ...labels, total: GROUP_LABEL }, limits });
+  return withSubtotals(grid, labels.total, { ...BLOCK_LIMITS, ...context.limits });
 }
 
 export function renderPivot(block: PivotBlock, context: BlockContext): Html {
