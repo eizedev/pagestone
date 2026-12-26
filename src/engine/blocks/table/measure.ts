@@ -55,7 +55,7 @@ export interface MeasuredText extends CellStyle {
    * in a crowded table before the numbers under it would.
    */
   readonly wraps: boolean;
-  /** Font size relative to the body size that these figures use as their unit. */
+  /** Its font size as a multiple of the body's, the size a figure is measured at; 1 without it. */
   readonly scale?: number;
 }
 

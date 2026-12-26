@@ -131,6 +131,22 @@ suite("what counts as too narrow", () => {
   });
 });
 
+test("line items warn where only the total, in its larger size, does not fit", () => {
+  const items = invoice([{ description: "Fee", quantity: 1, unitPrice: "1450000.50" }], "GBP", {
+    ...PLAIN,
+    description: "Item",
+    quantity: "Qty",
+    unitPrice: "Price",
+  });
+  // 222 points: room for the total at the size of the body, not at that of a heading
+  const codes = (size?: string) => {
+    const room = { ...blockRoom(undefined, "portrait", size), width: 222 };
+    return warningsOf(0, { room }, () => items).map(({ code }) => code);
+  };
+  assert.deepEqual(codes(), []);
+  assert.deepEqual(codes("font.size.h3"), ["table-too-wide"]);
+});
+
 suite("a pivot's value columns", () => {
   /** The warnings of a pivot of `value` over twelve months, by `agg`. */
   function pivotOf(value: (month: number) => unknown, agg: string) {
