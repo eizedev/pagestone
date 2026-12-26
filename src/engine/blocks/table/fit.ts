@@ -5,7 +5,7 @@
 import { warning, type Warn } from "../../warnings.ts";
 import type { BlockRoom } from "../room.ts";
 import type { ColumnNeed } from "./measure.ts";
-import { leastRoom, narrowColumns, roomAcross } from "./widths.ts";
+import { crampedColumns, leastRoom, narrowColumns, roomAcross } from "./widths.ts";
 
 /**
  * The smallest text a table prints in to fit, in points, as the captions of the default design. It
@@ -144,7 +144,14 @@ export function fitTable(
   const all = [widths.map((_, i) => i)];
   if (room.guessed === true) return { textSize: room.textSize, parts: all };
   const textSize = wholeFit(table, room);
-  if (textSize !== undefined) return { textSize, parts: all };
+  if (textSize !== undefined) {
+    const cramped = crampedColumns(widths, room);
+    if (cramped > 0) {
+      const message = `The table has more columns than its width holds: ${String(cramped)} have no room for their text.`;
+      warn?.(warning("table-too-wide", message));
+    }
+    return { textSize, parts: all };
+  }
   const one = { textSize: Math.min(room.textSize, SMALLEST_TEXT_PT), parts: all };
   const needs = one.textSize < room.textSize ? smallWidths : widths;
   const narrow = narrowIn(() => needs, room, one).size;

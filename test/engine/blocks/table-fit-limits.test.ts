@@ -104,22 +104,6 @@ suite("the second attempt", () => {
     }
   });
 
-  test("measures the columns of a table once for both", async () => {
-    let measured = 0;
-    const first = {
-      column: "Customer",
-      get label() {
-        measured += 1;
-        return "Customer";
-      },
-    };
-    const wide = table(8) as Extract<Block, { type: "table" }>;
-    const block = { ...wide, columns: [first, ...(wide.columns ?? []).slice(1)] };
-    const [warning] = await rendered(reportOf([block], 8), { budget: { printedCells: 101 * 9 } });
-    assert.equal(warning?.code, "table-too-wide");
-    assert.equal(measured, 1);
-  });
-
   test("renders once more only for a limit the parts count towards", async () => {
     const diagram: Block = { type: "diagram", format: "mermaid", content: "flowchart LR\n  A" };
     const request = reportOf([table(8), text, diagram], 8);
@@ -136,7 +120,31 @@ suite("the second attempt", () => {
     const over = rendered(request, { mermaid, budget: { totalTextBytes: 1 } });
     await assert.rejects(over, ReportTooLargeError);
     assert.equal(drawn, 1);
+    // no table prints in parts here, so printing again would not help
+    drawn = 0;
+    const whole = rendered(reportOf([table(2), diagram], 2), {
+      mermaid,
+      budget: { printedCells: 9 },
+    });
+    await assert.rejects(whole, ReportTooLargeError);
+    assert.equal(drawn, 1);
   });
+});
+
+test("a second attempt takes the columns the first one measured", async () => {
+  let measured = 0;
+  const first = {
+    column: "Customer",
+    get label() {
+      measured += 1;
+      return "Customer";
+    },
+  };
+  const wide = table(8) as Extract<Block, { type: "table" }>;
+  const block = { ...wide, columns: [first, ...(wide.columns ?? []).slice(1)] };
+  const [warning] = await rendered(reportOf([block], 8), { budget: { printedCells: 101 * 9 } });
+  assert.equal(warning?.code, "table-too-wide");
+  assert.equal(measured, 1);
 });
 
 suite("the HTML of the blocks together", () => {
@@ -182,6 +190,26 @@ suite("the HTML of the blocks together", () => {
     const codes = new Set((await checkRender(request, {})).map(({ code }) => code));
     assert.deepEqual([...codes], ["table-too-wide"]);
   });
+});
+
+test("parts stop at the one that takes the block over its bytes", () => {
+  const columns = ["Name", ...Array.from({ length: 99 }, (_, i) => `M${String(i)}`)];
+  let read = 0;
+  const row = columns.map((_, i) => (i === 0 ? "x".repeat(1000) : AMOUNT));
+  Object.defineProperty(row, 0, { get: () => ((read += 1), "x".repeat(1000)) });
+  const printed = (outputBytes: number) => {
+    read = 0;
+    const limits = { outputBytes };
+    const data = () => ({ columns, rows: [row] });
+    try {
+      renderBlock({ type: "table", data: "d" }, { locale, data, limits });
+    } catch (error) {
+      assert.match(String(error), /bytes of HTML/);
+    }
+    return read;
+  };
+  const [one, all] = [printed(500), printed(10_000_000)];
+  assert.ok(one < all / 3, `${String(one)} of ${String(all)}`);
 });
 
 test("a long heading costs a table in parts about what it costs the same table as a whole", () => {

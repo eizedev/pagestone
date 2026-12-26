@@ -160,11 +160,21 @@ suite("a table left as it is", () => {
   });
 });
 
-test("a table of plain words keeps its text and its columns, however many they are", () => {
-  const row = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [`c${String(i)}`, "word"]));
-  const html = render({ type: "table", data: "d" }, JSON.stringify([row]));
-  assert.equal(partsOf(html).length, 1);
-  assert.equal(sizeOf(html), undefined);
+test("a table of plain words keeps its text and columns, and warns where they have no room", () => {
+  for (const [count, codes] of [
+    [30, []],
+    [90, ["table-too-wide"]],
+  ] as const) {
+    const row = Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [`c${String(i)}`, "word"]),
+    );
+    const warned: string[] = [];
+    const warn = ({ code }: { code: string }) => warned.push(code);
+    const html = render({ type: "table", data: "d" }, JSON.stringify([row]), { warn });
+    assert.equal(partsOf(html).length, 1);
+    assert.equal(sizeOf(html), undefined);
+    assert.deepEqual(warned, codes);
+  }
 });
 
 test("a pivot and line items print in smaller text, never in parts", () => {

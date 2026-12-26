@@ -104,13 +104,20 @@ export function sharesIn(needs: readonly ColumnNeed[], room: BlockRoom): number[
 /** What a column may lack before its number counts as broken, in points: the rounding of a share. */
 const ROUNDING_PT = 0.1;
 
+/** The width of the text in each column, in points: below 0 where not even its padding fits. */
+const textWidths = (needs: readonly ColumnNeed[], room: BlockRoom) =>
+  sharesIn(needs, room).map((share) => share * room.width - 2 * room.cellPadding);
+
 /** The columns that print narrower than the longest number or date in them needs, by position. */
 export function narrowColumns(needs: readonly ColumnNeed[], room: BlockRoom): number[] {
-  const shares = sharesIn(needs, room);
+  const widths = textWidths(needs, room);
   return needs.flatMap(({ whole }, i) => {
-    // very many columns have no room left beside their padding, also where none holds a number
+    // no smaller text and no part is for a column of words (crampedColumns)
     if (whole === 0) return [];
-    const text = (shares[i] ?? 0) * room.width - 2 * room.cellPadding;
-    return whole * FIGURE_EM * room.textSize > text + ROUNDING_PT ? [i] : [];
+    return whole * FIGURE_EM * room.textSize > (widths[i] ?? 0) + ROUNDING_PT ? [i] : [];
   });
 }
+
+/** How many columns have no room for any text, as in a table of very many columns of words. */
+export const crampedColumns = (needs: readonly ColumnNeed[], room: BlockRoom): number =>
+  textWidths(needs, room).filter((width) => width + ROUNDING_PT < 0).length;
