@@ -24,7 +24,7 @@ in a column, as the [blocks page](../reference/blocks.md#diagram) shows.
 
 The image's alternative text is the diagram's `accTitle`, written in the source as above. Without
 one, the image has an empty alternative text. A few kinds do not know `accTitle`, such as mind maps,
-block diagrams and Sankey diagrams, and most of them refuse the line.
+block diagrams and `sankey-beta`, and most of them refuse the line.
 
 ## What a diagram can and cannot do
 
