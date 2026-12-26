@@ -24,6 +24,12 @@ All notable changes to Pagestone are listed here. The format follows
   `text-table-too-large` because of the lines below it
   ([#718](https://github.com/eizedev/pagestone/issues/718)).
 
+### Fixed
+
+- A line or bar chart that sets `valueAxis.min` or `valueAxis.max` numbers its outermost grid line
+  also where the axis holds 0. Beside horizontal bars with long numbers, the end you set keeps its
+  number, except in a very narrow chart ([#711](https://github.com/eizedev/pagestone/issues/711)).
+
 ## [0.1.1] - 2026-12-22
 
 If your renders fail on warnings, with `render.failOn` set to `warning` or with

@@ -324,8 +324,8 @@ function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Ext
   const fitted = span.min > 0 || span.max < 0;
   // ECharts rounds an end it is not given out to a step: values from 0.5 still start at 0
   const step = span.max > span.min ? niceStep((span.max - span.min) / AXIS_SPLITS) : 1;
-  const start = ends.min ?? (fitted ? Math.floor(span.min / step) * step : span.min);
-  const end = ends.max ?? (fitted ? Math.ceil(span.max / step) * step : span.max);
+  const start = ends.min ?? Math.floor(span.min / step) * step;
+  const end = ends.max ?? Math.ceil(span.max / step) * step;
   const broken = start > 0 || end < 0;
   const digits = Math.max(axisDigits(span), endDigits(ends));
   const width = valueLabelWidth(ctx, span, digits);
