@@ -64,7 +64,7 @@ Every decision is measured against these.
    - a table's total row: the sum of the rows it shows
    - a key figure's deviation from its target
    - a pivot view's groups, values and totals, which pivotkit-core computes as pivotkit shows them
-   - the line amounts, tax per rate and total of line items, rounded to the currency's digits,
+   - the line amounts, net amount and tax per rate, and total of line items, rounded to the currency's digits,
      because an invoice must add up
 
    Grouping, shares and any other calculation over a data set, before it reaches a block, come later
@@ -118,14 +118,16 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
   - service: REST, command line and MCP, static tokens and OpenID Connect with several issuers,
     jobs for large reports, a limit on parallel jobs with a bounded wait list, the
     [security baseline](docs/security.md)
-- **Next:** landscape sections in a portrait report, wide tables that stay readable, and docs that
-  build Pagestone into an existing flow.
-- **Then, your own look:** a caller sends their own template, sandboxed, and the operator decides
-  per token who may. Operators add their own fonts.
-- **After that, data:** XLSX data, transforms (group, sum, percent), a table of contents with page
-  numbers.
+- **Wide content (0.2.0):** landscape sections in a portrait report, wide tables that stay readable,
+  the net amount of each tax rate on an invoice, and diagrams drawn with Mermaid 13.
+- **Next, your own look:** a caller sends their own template, sandboxed, and the operator decides
+  per token who may. Operators add their own fonts. Common wishes, such as an SVG logo on the cover,
+  become options. Docs show how to build Pagestone into an existing flow.
+- **After that, data:** XLSX data, transforms (group, sum, percent), one report for many recipients,
+  uploads for large data sets, a table of contents with page numbers, QR codes and barcodes.
 - **Later:** Kroki diagrams, e-invoices (ZUGFeRD, XRechnung), Excel output, connectors for queue,
-  storage and delivery. An invoice before that is a designed PDF, not an e-invoice.
+  storage and delivery. An invoice before that is a designed PDF, not an e-invoice; a
+  [recipe](docs/recipes/e-invoice.md) makes one from it with a script beside Pagestone.
 
 ## Promises and limits
 

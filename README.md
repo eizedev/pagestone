@@ -89,6 +89,9 @@ REST service or an MCP client, or [run it for real](https://pagestone.dev/gettin
   Linux 4.4. The browser's sandbox is weaker there, so print only content you trust.
 - Pagestone works offline and [connects only where its operator tells it to](https://pagestone.dev/network-requests/).
 - No page names Pagestone. With [your branding](https://pagestone.dev/reference/branding/), the PDF's metadata carries your name too.
+- A [table too wide for its page](https://pagestone.dev/concepts/tables/) prints in smaller text or in parts, so no
+  number breaks in two where it can fit. A section can print on
+  [landscape pages](https://pagestone.dev/reference/schemas/#landscape-sections) in a portrait report.
 - A table of 20,000 cells on 88 pages prints in 1.0 s on 1 CPU with 1 GiB of memory
   ([measured in December 2026](https://pagestone.dev/reference/operations/#the-measurement)).
 - A [pivot block](https://pagestone.dev/reference/blocks/#pivot) prints a view saved in [pivotkit](https://pivotkit.eize.dev/), the pivot

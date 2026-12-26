@@ -7,6 +7,21 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+Before you update a server that others use:
+
+- **If your reports have diagrams,** print one of each kind and look at it. They look different, and
+  one with more than 500 connections or more than 100 nested groups fails now.
+- **If your renders fail on warnings,** with `render.failOn` set to `warning` or with
+  `--fail-on warning`, a report whose diagram has a link may fail now. With 0.1.1, some links were
+  left out without a warning, such as one in a label. Now they give the new warning
+  [`diagram-content-dropped`](https://pagestone.dev/reference/problems/#diagram-content-dropped).
+  Only a render finds it: `validate` draws no diagrams.
+- **If a script looks for the warning `table-too-wide`,** let it look for the new
+  [`table-split`](https://pagestone.dev/reference/problems/#table-split) too. Some tables that
+  warned with 0.1.1 fit now, in smaller text and without a warning.
+
+[Upgrading](https://pagestone.dev/upgrading/#next) has the steps.
+
 ### Added
 
 - A section can print on landscape pages in a portrait report, such as for a wide table:
@@ -17,6 +32,12 @@ All notable changes to Pagestone are listed here. The format follows
   section prints on the template's page, with the new warning
   [`section-not-turned`](https://pagestone.dev/reference/problems/#section-not-turned)
   ([#46](https://github.com/eizedev/pagestone/issues/46)).
+- An invoice can show the net amount of each tax rate. Write `{net}` into the label `tax` of a
+  [`lineitems`](https://pagestone.dev/reference/blocks/#line-items) block: `VAT {rate} on {net}`
+  prints "VAT 7% on €740.00". A label without it prints as before
+  ([#734](https://github.com/eizedev/pagestone/issues/734)).
+- A diagram can show JSON or YAML data, with `json` or `yaml` as its first line
+  ([#513](https://github.com/eizedev/pagestone/issues/513)).
 - The documentation has a recipe that [makes an e-invoice](https://pagestone.dev/recipes/e-invoice/)
   (ZUGFeRD, Factur-X) from one file of invoice data, with a script beside Pagestone and an open
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
@@ -24,24 +45,28 @@ All notable changes to Pagestone are listed here. The format follows
 - A new page shows how to [print without a server](https://pagestone.dev/getting-started/without-a-server/):
   one command from a script, and what each way of running Pagestone needs
   ([#721](https://github.com/eizedev/pagestone/issues/721)).
-- An invoice can show the net amount of each tax rate. Write `{net}` into the label `tax` of a
-  [`lineitems`](https://pagestone.dev/reference/blocks/#line-items) block: `VAT {rate} on {net}`
-  prints "VAT 7% on €740.00". A label without it prints as before
-  ([#734](https://github.com/eizedev/pagestone/issues/734)).
-- A diagram can show JSON or YAML data, with `json` or `yaml` as its first line
-  ([#513](https://github.com/eizedev/pagestone/issues/513)).
 
 ### Changed
 
-- **Breaking:** Diagrams are drawn with Mermaid 13 instead of 12 and look different
-  ([#513](https://github.com/eizedev/pagestone/issues/513)). Colours, font and text size still come
-  from your design, long labels fit in more kinds of diagram, and a large flowchart is drawn in
-  about a quarter of the time. A diagram is refused now if it has more than 500 connections, such
-  as the messages of a sequence diagram, or more than 100 nested groups. A diagram with links, in a
-  label or by `click`, prints without them, with the new warning
-  [`diagram-content-dropped`](https://pagestone.dev/reference/problems/#diagram-content-dropped).
-  Print one of each kind you use before you update a server:
-  [what to do](https://pagestone.dev/upgrading/#next).
+- **Breaking**, for reports with diagrams: they are drawn with Mermaid 13 instead of 12 and look
+  different. Colours, font and text size still come from your design, long labels fit in more kinds
+  of diagram, and a large flowchart is drawn in about a quarter of the time. A diagram is refused now
+  if it has more than 500 connections, such as the messages of a sequence diagram, or more than 100
+  nested groups. A diagram with links prints without them and warns; a `click` with an address no
+  longer fails the render. [What to do](https://pagestone.dev/upgrading/#next)
+  ([#513](https://github.com/eizedev/pagestone/issues/513)).
+- **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
+  its page no longer breaks a number or a date that fits beside the first column. It prints in
+  smaller text, down to 7.5 pt. Where that is not enough, its columns print in several parts, one
+  below the other, each with the first column. The table then warns with `table-split` instead of
+  `table-too-wide`. [What to do](https://pagestone.dev/upgrading/#next)
+  ([#694](https://github.com/eizedev/pagestone/issues/694)).
+  - A pivot and line items print in smaller text too, but not in parts.
+  - A table that printed without a warning keeps its text size.
+  - Your own templates print wide tables this way too if they name their `page`.
+  - A report whose parts would take it over the print budget prints without them.
+  - The new page [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example
+    `wide-tables` show each step.
 
 ### Fixed
 
@@ -64,20 +89,6 @@ All notable changes to Pagestone are listed here. The format follows
 - The rows of a table count towards the [pages of a
   report](https://pagestone.dev/concepts/limits/#the-print-budget) before it prints with every page
   size a design can set.
-
-### Changed
-
-- **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
-  its page no longer breaks a number or a date that fits beside the first column. It prints in smaller text, down to 7.5 pt. Where
-  that is not enough, its columns print in several parts, one below the other, each with the first
-  column, and the table warns with the new code
-  [`table-split`](https://pagestone.dev/reference/problems/#table-split) instead of
-  `table-too-wide`. A pivot and line items print in smaller text too, but not in parts. A table that
-  printed without a warning keeps its text size. This also holds for your own templates that name
-  their `page`. A report whose parts would take it over the print budget prints without them.
-  [Upgrading](https://pagestone.dev/upgrading/#next) says what to do. The new page [Wide and long
-  tables](https://pagestone.dev/concepts/tables/) and the example `wide-tables` show it
-  ([#694](https://github.com/eizedev/pagestone/issues/694)).
 
 ## [0.1.1] - 2026-12-22
 
