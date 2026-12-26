@@ -124,7 +124,8 @@ export async function drawInPage(input: {
         node.menu?.links !== undefined ||
         [node.args].flat().some((arg) => arg?.name === "link") ||
         (node.children ?? []).some(linked);
-      seen.link = linked(ast);
+      // called once more for each diagram inside the diagram
+      seen.link ||= linked(ast);
       return ast;
     },
     // a gantt chart's line at today's date draws the same chart differently each day; it stays

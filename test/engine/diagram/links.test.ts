@@ -48,6 +48,7 @@ test("a click prints its element without the link, and the block warns once", as
 test("a click that calls a script, a menu link and a link of C4 are left out with the warning", async () => {
   for (const source of [
     "flowchart TD\n  A --> B\n  click A call example.com()",
+    'flowchart TD\n  A --> B\n  click A call example.com()\n  mermaid s["Share"] {\n  pie\n  "a" : 1\n  }',
     "sequenceDiagram\n  link A: Page @ https://example.com\n  A->>B: Hello",
     'sequenceDiagram\n  links A: {"Page": "https://example.com"}\n  A->>B: Hello',
     'C4Context\n  Person(a, "Customer", $link="https://example.com")',
@@ -76,6 +77,7 @@ test("a link in a label prints its text and warns that the address is left out",
       `treemap-beta\n"${link}": 10\n"b": 20`,
       `sankey-beta\n"${link}",b,3`,
       `usecase-beta\n  User --> a["${link}"]`,
+      `flowchart LR\n  mermaid s["${link}"] {\n  pie\n  "a" : 1\n  }`,
     ]) {
       const { svg, warnings } = await drawnWithWarnings(source);
       assert.doesNotMatch(svg, /example\.com|<a[\s>]|underline/, source);
@@ -103,7 +105,11 @@ test("a ticket of a kanban card prints its number without the link", async () =>
 });
 
 test("a diagram without a link warns of nothing, whatever its kind", async () => {
-  const sources = { ...KINDS, address: "flowchart TD\n  A[https://example.com] --> B" };
+  const sources = {
+    ...KINDS,
+    wardley: "wardley-beta\n  component A [0.7, 0.6]\n  component B [0.4, 0.5]\n  A -> B",
+    address: "flowchart TD\n  A[https://example.com] --> B",
+  };
   for (const [kind, source] of Object.entries(sources)) {
     const { warnings } = await drawnWithWarnings(source);
     assert.deepEqual(warnings, [], kind);
