@@ -19,20 +19,22 @@ Before you update a server that others use:
 - **If a script looks for the warning `table-too-wide`,** let it look for the new
   [`table-split`](https://pagestone.dev/reference/problems/#table-split) too. Some tables that
   warned with 0.1.1 fit now, in smaller text and without a warning.
-- **If you raised `limits.budget.pages`,** render your largest report once. A new limit counts its
-  text, and a report over it fails with `report-too-large`.
+- **If you raised `limits.budget.pages`, or print on pages larger than A4 or in very small type,**
+  render your largest report once. A new limit counts its text, and a report over it fails with
+  `report-too-large`.
 
 [Upgrading](https://pagestone.dev/upgrading/#next) has the steps.
 
 ### Security
 
 Update a server that takes requests from others. Some limits were checked too late, or did not count
-what a small request can cost: it could keep the server busy or end it.
+what a small request can cost: it could keep the server busy or end it. And some messages could show
+a password or a token from your own settings.
 
-- **Breaking**, for a server with a raised `limits.budget.pages`: the new limit
-  `limits.budget.totalOtherTextBytes` counts the bytes of the text outside text blocks, such as in
-  tables, over the whole report. The default is 2 MiB, more than 100 pages hold in type of 5 pt. A
-  report over it fails with `report-too-large`.
+- **Breaking**, for reports with very much text in tables: the new limit
+  `limits.budget.totalOtherTextBytes` counts the bytes of the text outside text blocks over the whole
+  report. The default is 2 MiB, more than 100 pages of A4 hold in type of 5 pt. Larger pages or a
+  raised `limits.budget.pages` can hold more. A report over it fails with `report-too-large`.
   [What to do](https://pagestone.dev/upgrading/#text-limits)
 - A heatmap whose values are nearly equal, such as 0.3 and 0.1 + 0.2, no longer keeps the render from
   ending. Nor does a line or bar chart with such values that sets an end of its value axis.
@@ -53,6 +55,9 @@ what a small request can cost: it could keep the server busy or end it.
   read in one pass, so the drawing is checked or refused at once.
 - The size of a JPEG is read from the same place as the print browser reads it. A JPEG whose header
   breaks the format before its size is refused with `block-image`.
+- The engine refuses a print browser with one of four more switches that weaken its sandbox:
+  `--in-process-gpu`, `--renderer-cmd-prefix`, `--no-zygote-sandbox` and
+  `--disable-webnn-compiler-sandbox`. This matters only if a script of yours starts the browser.
 - A text in the settings where a group such as `auth` belongs is no longer quoted in the error, since
   it may be a token.
 - `pagestone install-browser` leaves out the whole password of a mirror's or a proxy's address, also

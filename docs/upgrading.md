@@ -140,14 +140,17 @@ The [print budget](concepts/limits.md#the-print-budget) has a new limit,
 `limits.budget.totalOtherTextBytes`: the text outside text blocks, such as in tables, takes at most
 2 MiB in the whole report.
 
-Who is affected: servers and scripts with a raised `limits.budget.pages`, when a report has more
-such text. It fails with [`report-too-large`](reference/problems.md#report-too-large), and the
-message names the limit. At the default of 100 pages, a report meets the page limit first.
+Who is affected: reports with more such text. They need a raised `limits.budget.pages`, pages larger
+than A4 or very small type: 100 pages of A4 in the default design hold about a quarter of the limit.
+Such a report fails with [`report-too-large`](reference/problems.md#report-too-large), and the
+message names the limit.
 
 What to do: raise the limit, up to 8 MiB. More text takes
 [more memory](reference/operations.md#the-print-budget).
 
-Four inputs that printed before are refused now, because the print browser reads them differently
+### Some pictures, HTML texts and mirrors are refused
+
+These inputs worked before. They are refused now, because the print browser reads them differently
 from other programs, or they cost too much to check:
 
 - a JPEG whose header breaks the format before its size, and an SVG drawing with an element inside a
@@ -155,6 +158,10 @@ from other programs, or they cost too much to check:
   again with an image program, and write the style as text only.
 - an HTML text with more than 1,000 attributes on one element, or with more than 1,000 `option` and
   `slot` elements, both with [`text-too-complex`](reference/problems.md#text-too-complex).
+- an HTML text whose `col` and `colgroup` elements span very many columns: each column counts as an
+  element now, towards [`limits.budget.totalTextElements`](concepts/limits.md#the-print-budget).
+- a mirror for `pagestone install-browser` whose address does not start with `http://` or `https://`.
+  Write the whole address into [`PLAYWRIGHT_DOWNLOAD_HOST`](reference/cli.md).
 
 ### A wide table warns with `table-split`
 

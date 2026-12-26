@@ -55,11 +55,12 @@ There are two layers:
   bytes. So each text block also counts the bytes of its sanitised HTML, the text Chromium lays
   out. A block may hold up to 1 MiB of HTML, so two such blocks reach the default.
 - **Text outside text blocks.** A cell counts as one printed cell, however long its text is. So the
-  text of all blocks that are no text blocks adds up too, the blocks in a column and the text that
+  text of every other block adds up too, the blocks in a column and the text that
   a table repeats in its parts included. It is counted as it stands in the HTML, without the
   markup: `&` takes 5 bytes there, as `&amp;`. The text in charts, diagrams and drawings does not
   count here; they have limits of their own. In the default design, 100 pages held at most 0.5 MiB
-  of such text, so a report meets the page limit first. An operator who raises the pages may need
+  of such text, so a report meets the page limit first. Larger pages or smaller type hold more. An
+  operator who raises the pages may need
   to raise this limit too ([measured](../reference/operations.md#the-print-budget)).
 - **Pivots.** pivotkit's own limits on the groups it builds, the cells it aggregates and the cells
   of its table follow from the cells the budget has left. pivotkit aggregates a cell for every row
