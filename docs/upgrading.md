@@ -134,6 +134,28 @@ What to do:
    diagram.
 4. Take the `::icon` lines out of a mind map.
 
+### More of a report's text counts { #text-limits }
+
+The [print budget](concepts/limits.md#the-print-budget) has a new limit,
+`limits.budget.totalOtherTextBytes`: the text outside text blocks, such as in tables, takes at most
+2 MiB in the whole report.
+
+Who is affected: servers and scripts with a raised `limits.budget.pages`, when a report has more
+such text. It fails with [`report-too-large`](reference/problems.md#report-too-large), and the
+message names the limit. At the default of 100 pages, a report meets the page limit first.
+
+What to do: raise the limit, up to 8 MiB. More text takes
+[more memory](reference/operations.md#the-print-budget).
+
+Four inputs that printed before are refused now, because the print browser reads them differently
+from other programs, or they cost too much to check:
+
+- a JPEG whose header breaks the format before its size, and an SVG drawing with an element inside a
+  `<style>` element, both with [`block-image`](reference/problems.md#block-image). Save the picture
+  again with an image program, and write the style as text only.
+- an HTML text with more than 1,000 attributes on one element, or with more than 1,000 `option` and
+  `slot` elements, both with [`text-too-complex`](reference/problems.md#text-too-complex).
+
 ### A wide table warns with `table-split`
 
 A table whose columns do not fit side by side prints in
@@ -141,7 +163,7 @@ A table whose columns do not fit side by side prints in
 
 Who is affected: callers and scripts that look for the code `table-too-wide` in the warnings of a
 render, and templates of your own that name their `page`. A render that fails on warnings fails for `table-split` as it did for `table-too-wide`; a
-table that fits in smaller text gives no warning any more. When the parts take a report over a limit of its cells, pages or
+table that fits in smaller text gives no warning any more. When the parts take a report over a limit of its cells, text, pages or
 HTML, its tables print as a whole, with `table-too-wide` as before. That second attempt shares the
 [time limit](reference/rest-api.md#the-time-limit) of the job.
 

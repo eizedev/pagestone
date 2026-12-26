@@ -23,7 +23,9 @@ const trimmed = (publicUrl: string) => publicUrl.replace(/(?<!\/)\/+$/, "");
  * reads as an address of another host.
  */
 export const publicPathOf = ({ publicUrl }: ServerSettings): string =>
-  publicUrl === "" ? "" : new URL(publicUrl).pathname.replace(/(?<!\/)\/+$/, "").replace(/^\/+/, "/");
+  publicUrl === ""
+    ? ""
+    : new URL(publicUrl).pathname.replace(/(?<!\/)\/+$/, "").replace(/^\/+/, "/");
 
 /**
  * The address callers reach the server at, for the links in its answers: server.publicUrl, else

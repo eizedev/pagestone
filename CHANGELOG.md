@@ -19,8 +19,45 @@ Before you update a server that others use:
 - **If a script looks for the warning `table-too-wide`,** let it look for the new
   [`table-split`](https://pagestone.dev/reference/problems/#table-split) too. Some tables that
   warned with 0.1.1 fit now, in smaller text and without a warning.
+- **If you raised `limits.budget.pages`,** render your largest report once. A new limit counts its
+  text, and a report over it fails with `report-too-large`.
 
 [Upgrading](https://pagestone.dev/upgrading/#next) has the steps.
+
+### Security
+
+Update a server that takes requests from others. Some limits were checked too late, or did not count
+what a small request can cost: it could keep the server busy or end it.
+
+- **Breaking**, for a server with a raised `limits.budget.pages`: the new limit
+  `limits.budget.totalOtherTextBytes` counts the bytes of the text outside text blocks, such as in
+  tables, over the whole report. The default is 2 MiB, more than 100 pages hold in type of 5 pt. A
+  report over it fails with `report-too-large`.
+  [What to do](https://pagestone.dev/upgrading/#text-limits)
+- A heatmap whose values are nearly equal, such as 0.3 and 0.1 + 0.2, no longer keeps the render from
+  ending. Nor does a line or bar chart with such values that sets an end of its value axis.
+- The text of a table or a pivot counts towards the limit of its block before the block is built, so
+  one over it is refused at once.
+- A pivot with very many spellings of month or weekday names, or with very long text in a number
+  format, no longer holds up the server. A field with more than 500 spellings of such names sorts
+  from A to Z.
+- The limits of an HTML text block hold while its HTML is read, so a text over them is refused at
+  once. An element with more than 1,000 attributes, or a text with more than 1,000 `option` and
+  `slot` elements, is refused with `text-too-complex`.
+- A `col` or `colgroup` of an HTML text counts as many text elements as it spans columns, towards
+  `limits.budget.totalTextElements`.
+- The cost of a drawing counts each `<style>` rule as the print browser applies it, also a rule that
+  selects the root by its size. A drawing with an element inside a `<style>` element is refused with
+  `block-image`.
+- A very long number or a long run of spaces in a drawing, such as in its `width` or a dash array, is
+  read in one pass, so the drawing is checked or refused at once.
+- The size of a JPEG is read from the same place as the print browser reads it. A JPEG whose header
+  breaks the format before its size is refused with `block-image`.
+- A text in the settings where a group such as `auth` belongs is no longer quoted in the error, since
+  it may be a token.
+- `pagestone install-browser` leaves out the whole password of a mirror's or a proxy's address, also
+  one with an `@` or a `/` in it. A mirror that does not start with `http://` or `https://` is refused
+  before the install starts, with `browser-install`, and the message does not show it.
 
 ### Added
 
@@ -43,6 +80,10 @@ Before you update a server that others use:
   (ZUGFeRD, Factur-X) from one file of invoice data, with a script beside Pagestone and an open
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
   [#731](https://github.com/eizedev/pagestone/issues/731)).
+- A request can refuse blank values and too few rows, so such data stops a report that runs
+  unattended instead of printing. `required` on a column in `types` asks for a value in every row,
+  and `minRows` on a data set for a least number of rows. Both are optional; without them nothing
+  changes ([checks](https://pagestone.dev/concepts/data/#checks)).
 - A new page shows how to [print without a server](https://pagestone.dev/getting-started/without-a-server/):
   one command from a script, and what each way of running Pagestone needs
   ([#721](https://github.com/eizedev/pagestone/issues/721)).
@@ -71,25 +112,20 @@ Before you update a server that others use:
   - The new page [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example
     `wide-tables` show each step.
 
-- The text outside text blocks counts towards a limit of its own, over the whole report: tables,
-  pivots, line items, key-value pairs, addresses, headings, key figures and covers. The default is
-  2 MiB, more than the default 100 pages hold in type of 5 pt. If you raised `limits.budget.pages`, a report with
-  more such text now fails with `report-too-large`: raise the new
-  [`limits.budget.totalOtherTextBytes`](https://pagestone.dev/concepts/limits/#the-print-budget) too,
-  up to 8 MiB.
-
-- A request can refuse incomplete data, so a report that runs unattended prints no wrong total.
-  `required` on a column in `types` refuses a blank value, and `minRows` on a data set refuses too
-  few rows, such as half a file. Both are optional; without them nothing changes
-  ([checks](https://pagestone.dev/concepts/data/#checks)).
-
 ### Fixed
 
 - An answer that a caller stops taking no longer holds its memory and its place on the server. After
   60 s without any of it taken, the server closes the connection. The log line then has the `reason`
-  `stalled`. A slow download goes on as before. The new setting
+  `stalled`. A download may take longer than that as long as it goes on. The new setting
   [`server.stallTimeoutMs`](https://pagestone.dev/reference/rest-api/#connections) sets the time:
-  raise it when a program pauses longer in the middle of a download.
+  raise it for callers that pause longer.
+- A caller that leaves while its [access
+  token](https://pagestone.dev/reference/tokens/#openid-connect) is checked no longer keeps a place
+  for new jobs until the server restarts.
+- Jobs that finish at the same time no longer store more than
+  [`jobs.maxStoredBytes`](https://pagestone.dev/reference/rest-api/#jobs) together. The one without
+  room fails with `jobs-store-full`, as one that finishes later does. The PDF of a job that is
+  removed or expires during its download counts until the download ends.
 - The SBOM of the container image now also lists the packages inside the builds of Mermaid and
   ECharts, so a vulnerability scan covers them ([#674](https://github.com/eizedev/pagestone/issues/674)).
 - Architecture diagrams with a group, and `swimlane-beta`, `eventmodeling` and `zenuml` diagrams, are no
@@ -106,16 +142,6 @@ Before you update a server that others use:
   gets the room of the larger size the `invoice` template prints it in. Where that does not fit,
   the whole block prints in smaller text, the total in the same size as its other rows
   ([#741](https://github.com/eizedev/pagestone/issues/741)).
-- The cost of a drawing counts each `<style>` rule as the print browser applies it, also a rule that
-  selects the root by its size. A drawing with an element inside a `<style>` element is refused with
-  `block-image`.
-- A very long number in a drawing, such as in its `width` or a dash array, is read in one pass, so
-  the drawing is checked or refused at once.
-- The limits of an HTML text block hold while its HTML is read, so a text over them is refused at
-  once. An element with more than 1,000 attributes, or a text with more than 1,000 `option` and
-  `slot` elements, is refused with `text-too-complex`.
-- The size of a JPEG is read from the same place as the print browser reads it. A JPEG whose header
-  breaks the format before its size is refused with `block-image`.
 - The rows of a table count towards the [pages of a
   report](https://pagestone.dev/concepts/limits/#the-print-budget) before it prints with every page
   size a design can set.
