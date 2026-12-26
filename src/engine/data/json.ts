@@ -1,7 +1,7 @@
-// The JSON reader. The data is an array of objects, one per row; each key is a column, in the order
-// the keys first appear. A value is text, a number, true, false or null: a nested object or array is
-// refused, since the data comes prepared. JSON says what is a number; text becomes a number or a
-// date only where the request declares the column.
+// The JSON reader. The data is an array of objects, one per row; each key is a column. A value is
+// text, a number, true, false or null: a nested object or array is refused, since the data comes
+// prepared. JSON says what is a number; text becomes a number or a date only where the request
+// declares the column.
 import { decode } from "./decode.ts";
 import { NESTED, precheckJson, SHAPE } from "./json-scan.ts";
 import { countLineBreaks } from "./lines.ts";
@@ -16,7 +16,7 @@ import { exactNumber, typedText } from "./values.ts";
 
 /**
  * The column names in the order their keys first appear, checked against the column limit. Object.keys
- * gives keys that are whole numbers (2024) first, ascending: JSON.parse keeps no other order of them.
+ * gives plain whole numbers (2024, not 02024) first, ascending: JSON.parse keeps no other order of them.
  */
 function columnNames(rows: readonly unknown[], limits: DataLimits): string[] {
   const names = new Set<string>();

@@ -61,6 +61,11 @@ not have. A block that names a data set the request does not have fails validati
 JSON data is an array of objects, one per row. Each key is a column, in the order the keys first
 appear. A row without a key has `null` in that column.
 
+Keys that are plain whole numbers, such as the years `2024` and `2025`, are the exception: they are
+read before the other keys of their row, the smallest first. A key with a sign, a leading zero or a
+decimal point keeps its place. To print the columns in another order, list them in the table's
+[`columns`](../reference/blocks.md#table).
+
 ```json
 [
   { "service": "Mail", "uptime": 99.95, "checked": "2026-12-01" },
@@ -72,9 +77,6 @@ appear. A row without a key has `null` in that column.
   the values you want to show, flat.
 - JSON says what is a number. Text stays text, unless the request declares its column (see
   [types](#types)).
-- In each row, keys that are whole numbers, such as the years `2024` and `2025`, count as the first
-  keys, in ascending order, as in JavaScript. To print them in another place, list the table's
-  [`columns`](../reference/blocks.md#table).
 - A key such as `__proto__` or `constructor` is a column name like any other. If a row names a
   key twice, the last value counts, as in JavaScript; for the [limits](#limits) the key counts twice.
 

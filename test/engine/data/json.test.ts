@@ -138,9 +138,9 @@ suite("limits", () => {
 });
 
 suite("keys from the data", () => {
-  test("keys that are whole numbers come first in their row, ascending", () => {
-    const text = '[{"region":"North","2025":2,"2024":1},{"2023":3}]';
-    assert.deepEqual(jsonReader.read(text).columns, ["2024", "2025", "region", "2023"]);
+  test("plain whole numbers come first in their row, ascending; other keys keep their place", () => {
+    const text = '[{"region":"North","02":4,"-1":5,"2025":2,"2024":1},{"2023":3}]';
+    assert.deepEqual(jsonReader.read(text).columns, ["2024", "2025", "region", "02", "-1", "2023"]);
   });
 
   test("__proto__, constructor and prototype are column names, and nothing is polluted", () => {
