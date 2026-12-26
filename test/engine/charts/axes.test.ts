@@ -5,6 +5,7 @@ import { suite, test } from "node:test";
 import { checkChart } from "../../../src/engine/charts/check.ts";
 import { CHART_LIMITS, ChartError } from "../../../src/engine/charts/limits.ts";
 import { render } from "./fixtures.ts";
+import { place } from "./svg-tree.ts";
 
 const check = (chart: unknown) => checkChart(chart, CHART_LIMITS);
 const categories = ["a", "b", "c"];
@@ -21,16 +22,6 @@ const texts = (svg: string) => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].
 
 /** The zigzags of the break mark. */
 const zigzags = (svg: string) => svg.match(/<polyline /g)?.length ?? 0;
-
-/** Where `text` prints: its anchor point and its anchor. */
-function place(svg: string, text: string) {
-  const found = new RegExp(
-    `<text[^>]*text-anchor="(\\w+)"[^>]*?(?:y="(-?[\\d.]+)")?[^>]*translate\\(([\\d.]+) ([\\d.]+)\\)[^>]*>${text}<`,
-  ).exec(svg);
-  assert.ok(found, `${text} prints`);
-  const [, anchor, dy, x, y] = found;
-  return { anchor, x: Number(x), y: Number(y) + Number(dy ?? 0) };
-}
 
 /** The plot's edges, from its grid lines: the first and last of either direction. */
 function plotOf(svg: string) {

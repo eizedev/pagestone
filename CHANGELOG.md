@@ -13,6 +13,9 @@ All notable changes to Pagestone are listed here. The format follows
   (ZUGFeRD, Factur-X) from one file of invoice data, with a script beside Pagestone and an open
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
   [#731](https://github.com/eizedev/pagestone/issues/731)).
+- A new page shows how to [print without a server](https://pagestone.dev/getting-started/without-a-server/):
+  one command from a script, and what each way of running Pagestone needs
+  ([#721](https://github.com/eizedev/pagestone/issues/721)).
 - An invoice can show the net amount of each tax rate. Write `{net}` into the label `tax` of a
   [`lineitems`](https://pagestone.dev/reference/blocks/#line-items) block: `VAT {rate} on {net}`
   prints "VAT 7% on €740.00". A label without it prints as before
@@ -38,6 +41,8 @@ All notable changes to Pagestone are listed here. The format follows
 - A line or bar chart that sets `valueAxis.min` or `valueAxis.max` numbers its outermost grid line
   also where the axis holds 0. Beside horizontal bars with long numbers, the end you set keeps its
   number, except in a very narrow chart ([#711](https://github.com/eizedev/pagestone/issues/711)).
+- The label of a value no longer prints over the title of the value axis, as that of a tall first
+  bar did: the title moves up, and the plot gives the room ([#732](https://github.com/eizedev/pagestone/issues/732)).
 
 ## [0.1.1] - 2026-12-22
 
