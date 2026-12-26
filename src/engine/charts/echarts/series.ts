@@ -2,11 +2,13 @@
 import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
-import { pointSize, VALUE_DISTANCE, valueText, type Context } from "./options.ts";
-import { barGaps } from "./value-labels.ts";
+import { barGaps, pointSize, VALUE_DISTANCE, valueText, type Context } from "./options.ts";
 
 /** A line chart shows its points while there is room for them: up to this many per series. */
 const MOST_POINTS_SHOWN = 60;
+
+/** Whether a line chart shows its points, and with them the labels of their values. */
+export const pointsShown = (chart: LineChart) => chart.categories.length <= MOST_POINTS_SHOWN;
 
 /**
  * The dash of series `index`, one per round of colours (seriesMark): solid, then dashed, then dotted,
@@ -63,7 +65,7 @@ export function lineSeries(
       silent: true,
       symbol,
       symbolSize: pointSize(ctx),
-      showSymbol: chart.categories.length <= MOST_POINTS_SHOWN,
+      showSymbol: pointsShown(chart),
       lineStyle: {
         color: colour,
         width: theme.stroke.strong,

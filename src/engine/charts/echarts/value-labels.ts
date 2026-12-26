@@ -1,10 +1,19 @@
 // Whether a chart prints the labels of its values (`labels`): of all of them or, where one would
 // overlap its neighbour or leave its bar, of none (#283). A chart with some of its values labelled
-// reads as if the others were missing. The room is measured as the axes lay the chart out.
+// reads as if the others were missing. Where they print, the title of the value axis makes room for
+// them (#732). The room is measured as the axes lay the chart out.
 import { textWidth } from "../../fonts/metrics.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { labelWidth, lineHeight } from "./labels.ts";
-import { pointSize, VALUE_DISTANCE, valueText, type Context } from "./options.ts";
+import {
+  BAR_GAP,
+  freeOfBars,
+  pointSize,
+  VALUE_DISTANCE,
+  valueText,
+  type Context,
+} from "./options.ts";
+import { pointsShown } from "./series.ts";
 
 /**
  * Whether the label of every value fits a room `across` wide and `up` high, with half a line
@@ -28,22 +37,6 @@ export function valueLabelsFit(
 /** The share of a category kept free of value labels, so that those of two categories stay apart. */
 const CATEGORY_GAP = 0.2;
 
-/** The room between two bars side by side, as a share of a bar. */
-const BAR_GAP = 0.1;
-
-/** The share of a category that `count` bars side by side leave free: less, the more there are. */
-function freeOfBars(count: number): number {
-  return Math.max(0.35 - 0.04 * count, 0.15);
-}
-
-/** The room ECharts leaves between bars and between categories, as barMiddle reckons with it. */
-export function barGaps(count: number) {
-  return {
-    barGap: `${String(BAR_GAP * 100)}%`,
-    barCategoryGap: `${String(Math.round(freeOfBars(count) * 100))}%`,
-  };
-}
-
 /** The room of a line or bar chart's values: a category's along its axis, a unit of value along its own. */
 export interface ValueRoom {
   /** A category's share of its axis. */
@@ -64,7 +57,8 @@ function barMiddle(k: number, count: number): number {
 
 /**
  * How far the value labels at the title of the value axis reach above the plot, where the title
- * stands: 0 where none does. The title moves up by as much, and the plot gives the room (#732).
+ * stands: 0 where none does. The title moves up by as much, and the plot gives the room (#732), so
+ * the title keeps the distance to the label that it has to the plot.
  * `title` is the text as it prints, from the axis on; a label within `beside` of its end is at it.
  */
 function valueLabelRise(
@@ -149,7 +143,9 @@ export function valueLabelRoom(
   room: ValueRoom,
   { title, plot }: { readonly title: string | undefined; readonly plot: number },
 ): { readonly shown: boolean; readonly rise: number } {
-  if (chart.labels !== true) return { shown: false, rise: 0 };
+  // ECharts labels the points of a line, and none where it shows none
+  if (chart.labels !== true || (chart.type === "line" && !pointsShown(chart)))
+    return { shown: false, rise: 0 };
   for (const beside of [lineHeight(ctx.theme.size.label) / 2, 0]) {
     const rise = valueLabelRise(ctx, chart, room, title, beside);
     const unit = room.unit * (1 - rise / plot);

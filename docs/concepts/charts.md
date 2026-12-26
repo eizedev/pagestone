@@ -90,8 +90,8 @@ ellipsis where it is wider than the plot. The title of the axis that runs up the
 turned: it stands above the axis and starts at it, higher where the label of a value (`labels`)
 would reach it. The title of the axis across stands centred below its labels. Beside horizontal
 bars the categories run up the chart, so their title stands above them. Each title takes its room
-from the plot; the chart keeps its size. In a very low chart, the smaller plot can bring the values
-of a line too close for their labels, which then do not print.
+from the plot; the chart keeps its size. Where two points of a line are only just a
+line of text apart, the smaller plot can leave their labels no room, and the chart then prints none.
 
 ```json
 {

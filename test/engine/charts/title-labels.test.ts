@@ -118,6 +118,17 @@ suite("the chart keeps its layout", () => {
   }
 });
 
+test("a line of too many points for labels keeps its layout", async () => {
+  const months = Array.from({ length: 70 }, (_, i) => `m${String(i)}`);
+  const values = months.map(() => 9);
+  const spec = chart("line", [values], LONG, {
+    categories: months,
+    valueAxis: { title: LONG, max: 9 },
+  });
+  const size = { width: 1200, height: 300 };
+  assert.equal(await render(spec, size), await render({ ...spec, labels: false }, size));
+});
+
 test("a low line chart keeps the labels that stand just beside the title", async () => {
   const series = [
     [1198, 600, 600],

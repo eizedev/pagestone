@@ -166,6 +166,22 @@ export const LABEL_MARGIN = 8;
 /** The gap between a bar or a point and its value, ECharts' default, set here so the room counts it. */
 export const VALUE_DISTANCE = 5;
 
+/** The room between two bars side by side, as a share of a bar. */
+export const BAR_GAP = 0.1;
+
+/** The share of a category that `count` bars side by side leave free: less, the more there are. */
+export function freeOfBars(count: number): number {
+  return Math.max(0.35 - 0.04 * count, 0.15);
+}
+
+/** The gaps between bars and between categories, set so that a value label's place is known. */
+export function barGaps(count: number) {
+  return {
+    barGap: `${String(BAR_GAP * 100)}%`,
+    barCategoryGap: `${String(Math.round(freeOfBars(count) * 100))}%`,
+  };
+}
+
 /** How large a line chart draws the mark of a point. */
 export const pointSize = (ctx: Context): number => ctx.theme.gap.small * 1.5;
 
