@@ -30,7 +30,7 @@ suite("a very long number", () => {
   });
 
   test("is still a length with a point, an exponent or a unit", () => {
-    const lengths = ["1", "1.", "1.5", ".5", "-1.5e3", "+2E-1px", " 1in ", "1.e2"];
+    const lengths = ["1", "1.", "1.5", ".5", "-1.5e3", "+2E-1px", " 1e0in ", "1.e2"];
     assert.deepEqual(lengths.map(lengthInPixels), [1, 1, 1.5, 0.5, -1500, 0.2, 96, 100]);
     assert.deepEqual(["", ".", "e5", "1.2.3", "5%"].map(lengthInPixels), Array(5).fill(NaN));
   });

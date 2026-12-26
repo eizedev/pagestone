@@ -13,7 +13,7 @@ suite("a stylesheet the browser would read otherwise", () => {
   for (const profile of PROFILES) {
     test(`an element in a style is refused in a ${profile}`, () => {
       for (const element of ["title", "desc", "g", "style"]) {
-        const drawing = hidden("rect{filter:blur(1px)}", element);
+        const drawing = hidden("rect{filter:blur(1em)}", element);
         assert.equal(reason(drawing, profile), "an element in a style", element);
       }
       assert.equal(
@@ -30,7 +30,7 @@ suite("a stylesheet the browser would read otherwise", () => {
 
 test("a rule that selects the root by the size it prints with costs what it draws", () => {
   const cost = (selector: string) =>
-    costOf(svg(`<style>${selector}{filter:blur(1px)}</style>${RECTS}`));
+    costOf(svg(`<style>${selector}{filter:blur(1em)}</style>${RECTS}`));
   const all = cost("rect");
   // the root's viewBox is 120.5 by 40, and the image is sized to whole pixels
   assert.equal(cost('svg[width="121"] rect'), all);
