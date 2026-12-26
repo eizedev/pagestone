@@ -275,6 +275,7 @@ that release can change what a pivot prints, and the changelog names it. The rul
   not sort it: "Jan, Feb, Mar", not "Feb, Jan, Mar". Every item must be such a name, in English or
   German; pivotkit says [which names count](https://pivotkit.eize.dev/use/filters/#month-and-day-names).
   A sort in the view wins: `{ "field": "Month", "by": "label" }` keeps A to Z.
+  A field with more than 500 spellings of such names sorts A to Z too.
 - pivotkit writes a few words itself: "Grand Total", "North Total", "(blank)", and a value's name
   such as "Sum of incidents". It writes them in German for a report in German, in English for any
   other language. Give a value its name with `label` in the view, and the other words with

@@ -134,14 +134,25 @@ suite("a field of month names", () => {
   });
 
   test("prints so", () => {
-    const print = (spellings: number, sort: object[]) => {
-      const table = jsonReader.read(JSON.stringify(rowsOf(spellings)));
-      const view = { rows: ["month"], values: [{ field: "n", agg: "sum" }], sort };
-      return render({ view }, undefined, table);
-    };
     const byLabel = [{ field: "month", by: "label" }];
-    assert.notEqual(print(500, []), print(500, byLabel));
-    assert.equal(print(501, []), print(501, byLabel));
+    for (const axis of ["rows", "cols"]) {
+      const print = (spellings: number, sort: object[]) => {
+        const table = jsonReader.read(JSON.stringify(rowsOf(spellings)));
+        const view = { [axis]: ["month"], values: [{ field: "n", agg: "sum" }], sort };
+        return render({ view }, undefined, table, { limits: { pivotValueColumns: 600 } });
+      };
+      assert.notEqual(print(500, []), print(500, byLabel), axis);
+      assert.equal(print(501, []), print(501, byLabel), axis);
+    }
+  });
+
+  test("prints beside as many sorts of other fields as pivotkit takes", () => {
+    const others = Array.from({ length: 64 }, (_, i) => `f${String(i)}`);
+    const empty = Object.fromEntries(others.map((name) => [name, null]));
+    const table = jsonReader.read(JSON.stringify(rowsOf(501).map((row) => ({ ...row, ...empty }))));
+    const sort = others.map((field) => ({ field, by: "label" }));
+    const view = { rows: ["month"], values: [{ field: "n", agg: "sum" }], sort };
+    assert.match(render({ view }, undefined, table), /Jan/);
   });
 
   test("keeps a sort of its own, and is left alone where the view does not show it", () => {

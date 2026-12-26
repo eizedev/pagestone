@@ -51,13 +51,16 @@ const CALENDAR_SPELLINGS = 500;
  * spellings again for every group above it: 90,000 of them under 10,000 groups took 38 s.
  */
 export function withoutLongCalendars(view: View, data: Encoded): View {
-  const sorted = new Set(view.sort.map(({ field }) => field));
+  const shown = new Set([...view.rows, ...view.cols]);
+  // a sort of a field the pivot does not show does nothing; left in, it takes a place of pivotkit's limit
+  const sort = view.sort.filter(({ field }) => shown.has(field));
+  const sorted = new Set(sort.map(({ field }) => field));
   const long = data.schema.fields
     .filter(({ name, order = [] }) => order.length > CALENDAR_SPELLINGS && !sorted.has(name))
     .map(({ name }) => name)
-    .filter((name) => view.rows.includes(name) || view.cols.includes(name))
+    .filter((name) => shown.has(name))
     .map((field) => ({ field, by: "label" as const, order: "asc" as const }));
-  return { ...view, sort: [...view.sort, ...long] };
+  return { ...view, sort: [...sort, ...long] };
 }
 
 /**
