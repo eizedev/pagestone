@@ -18,6 +18,8 @@ export interface Example {
   readonly data: Readonly<Record<string, string>>;
   /** Each file and what it is, in the order a reader meets them. The request is `<name>.json`. */
   readonly files: Readonly<Record<string, string>>;
+  /** It shows what prints with a warning, so a render that fails on warnings refuses it. */
+  readonly warns?: true;
 }
 
 /** An example whose data stands in its request, so the request is its one file. */
@@ -41,7 +43,13 @@ export const EXAMPLES: readonly [Example, ...Example[]] = [
   },
   single("report", "a support report on one page"),
   single("report-landscape", "a year of months in a pivot table, on a landscape page"),
-  single("wide-tables", "amounts by month, too wide for the page: in smaller text and in parts"),
+  {
+    ...single(
+      "wide-tables",
+      "amounts by month, too wide for the page: in smaller text and in parts",
+    ),
+    warns: true,
+  },
   single("sla", "a service level report with a cover"),
   single("invoice", "an invoice with line items and tax"),
   single("documentation", "a guide in numbered chapters"),

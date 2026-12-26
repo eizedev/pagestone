@@ -39,7 +39,11 @@ export function pageRoom(tokens: TokenDocument | undefined, page: TemplatePage):
   const height = length(side) - length("page.margin.top") - length("page.margin.bottom");
   const lineHeight = number("font.line-height.body");
   const line = length("font.size.body") * lineHeight;
-  return { height, row: (line + 2 * length("space.2")) * ROUNDING, lineHeight };
+  return {
+    height,
+    row: (line + 2 * length("space.2")) * ROUNDING,
+    lineHeight: lineHeight * ROUNDING,
+  };
 }
 
 /**

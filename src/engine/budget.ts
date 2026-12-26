@@ -212,7 +212,10 @@ export interface BudgetCounter {
 export interface PageRoom {
   readonly height: number;
   readonly row: number;
-  /** The height of a line for each point of its text's size: a row of smaller text is lower. */
+  /**
+   * The least height of a line for each point of its text's size, rounded as `row` is: a row of
+   * smaller text is lower by it, and still higher than nothing at any size of the body.
+   */
   readonly lineHeight: number;
 }
 

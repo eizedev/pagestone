@@ -16,7 +16,12 @@ import {
 } from "../../../src/engine/index.ts";
 import { DEFAULT_ROOM } from "../../../src/engine/blocks/room.ts";
 import { blockRoom, pageRoom } from "../../../src/engine/templates/page-room.ts";
-import { budgetCounter, printBudget, ReportTooLargeError } from "../../../src/engine/budget.ts";
+import {
+  budgetCounter,
+  printBudget,
+  ReportTooLargeError,
+  type PageRoom,
+} from "../../../src/engine/budget.ts";
 import { linesOf } from "../page-lines.ts";
 import { testEngine } from "../pdf/trap.ts";
 import { headers, rows } from "./helpers.ts";
@@ -186,6 +191,18 @@ suite("the print budget", () => {
     };
     assert.doesNotThrow(counted(2));
     assert.throws(counted(0), ReportTooLargeError);
+  });
+
+  test("counts them as high as they print, however large the body's text is", () => {
+    const small = pageRoom(undefined, "portrait");
+    const size = { $type: "dimension", $value: { value: 1000, unit: "px" } } as const;
+    const large = pageRoom(
+      { schemaVersion: 1, tokens: { font: { size: { body: size } } } },
+      "portrait",
+    );
+    const body = (1000 * 72) / 96;
+    const height = (room: PageRoom, from: number) => room.row - (from - 7.5) * room.lineHeight;
+    assert.ok(Math.abs(height(large, body) - height(small, 9.5)) < 0.001);
   });
 });
 

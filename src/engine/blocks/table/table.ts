@@ -125,12 +125,17 @@ function printedTable(
   const hasLabel = given.some(({ holds }) => holds !== "sum");
   return {
     widths: columns.map(({ width }) => width),
-    header: [header(columns)],
+    // made when read: measuring the parts asks for the widths of many, and a heading can be long
+    get header() {
+      return [header(columns)];
+    },
     rowCount: rows.length,
     rows: (start, end) => rows.slice(start, end).map((cells) => bodyRow(cells, columns)),
-    end: total === undefined ? undefined : [totalRow(columns)],
+    get end() {
+      return total === undefined ? undefined : [totalRow(columns)];
+    },
     part: (shown) => {
-      const some = given.filter((_, i) => shown.includes(i));
+      const some = shown.flatMap((i) => given[i] ?? []);
       return printedTable(rows, some, total, hasLabel);
     },
   };

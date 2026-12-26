@@ -4,18 +4,22 @@ import assert from "node:assert/strict";
 import { after, suite, test } from "node:test";
 import {
   checkRender,
+  renderBlock,
   renderPdf,
+  resolveLocale,
   type Block,
   type MermaidRenderer,
   type RenderOptions,
   type RenderRequest,
   type RenderWarning,
 } from "../../../src/engine/index.ts";
+import { DEFAULT_ROOM, type BlockRoom } from "../../../src/engine/blocks/room.ts";
 import { ReportTooLargeError, type PrintBudget } from "../../../src/engine/budget.ts";
 import { testEngine } from "../pdf/trap.ts";
-import { source, table, text } from "./wide-table-helpers.ts";
+import { AMOUNT, source, table, text } from "./wide-table-helpers.ts";
 
 const engine = testEngine({});
+const locale = resolveLocale({ tag: "en-GB" });
 after(() => engine.close());
 
 const break_: Block = { type: "pagebreak" };
@@ -111,4 +115,26 @@ suite("the second attempt", () => {
     await assert.rejects(over, ReportTooLargeError);
     assert.equal(drawn, 1);
   });
+});
+
+test("a long heading costs a table in parts about what it costs the same table as a whole", () => {
+  const columns = [
+    "&".repeat(512 * 1024),
+    ...Array.from({ length: 199 }, (_, i) => `M${String(i)}`),
+  ];
+  const data = { columns, rows: [columns.map(() => AMOUNT)] };
+  /** The time a render in `room` takes, also one whose parts repeat the heading past a limit. */
+  const timed = (room: BlockRoom) => {
+    const start = performance.now();
+    try {
+      renderBlock({ type: "table", data: "d" }, { locale, data: () => data, room });
+    } catch (error) {
+      assert.match(String(error), /bytes of HTML/);
+    }
+    return performance.now() - start;
+  };
+  // measured: 4 times as long, for the parts made before the limit; 70 times when each pair of
+  // columns the fit measures made the heading's HTML too
+  const whole = timed({ ...DEFAULT_ROOM, guessed: true });
+  assert.ok(timed(DEFAULT_ROOM) < 20 * whole);
 });
