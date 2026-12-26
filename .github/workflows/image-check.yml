@@ -290,7 +290,7 @@ jobs:
         run: |
           docker compose --file docker/compose.yaml run --rm -T --no-deps --entrypoint sh pagestone -c '
             cd /tmp && pagestone example --list >&2 &&
-              for name in report report-landscape sla invoice documentation; do pagestone example "$name" >&2 || exit 1; done &&
+              for name in report report-landscape wide-tables sla invoice documentation; do pagestone example "$name" >&2 || exit 1; done &&
               pagestone example >&2 &&
               pagestone render showcase.json --data energy=showcase.csv
           ' > "$RUNNER_TEMP/example.pdf"
@@ -353,8 +353,9 @@ jobs:
       - name: Image size
         run: node scripts/growth.ts image
       - name: The scan sees the libraries the package carries
-        # Grype finds packages with Syft's catalogers; a minified build is found only by the manifest
-        # the build writes beside it (scripts/build.ts), so Syft must list each at its version
+        # Grype finds packages with Syft's catalogers; a minified build is found only by the manifests
+        # the build writes beside it, its own (scripts/build.ts) and one for each package inside it
+        # (scripts/bundled-packages.ts), so Syft must list each at its version
         env:
           SYFT_VERSION: 1.58.0
           SYFT_SHA256_AMD64: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
@@ -381,6 +382,16 @@ jobs:
             test "$found" -ge 1 || { echo "::error::The SBOM lacks $library $version in dist/vendor"; exit 1; }
             echo "The SBOM lists $library $version"
           done
+          # the weekly rebuild checks the latest release, which may be older than these manifests
+          test -e scripts/bundled-packages.ts || { echo "This version writes no manifests for the packages inside"; exit 0; }
+          node scripts/bundled-packages.ts > "$RUNNER_TEMP/packages.txt"
+          test -s "$RUNNER_TEMP/packages.txt"
+          sort --unique "$RUNNER_TEMP/packages.txt" > "$RUNNER_TEMP/bundled.txt"
+          jq --raw-output '.artifacts[] | select(any(.locations[]; .path | test("/dist/vendor/[^/]+/bundled/")))
+            | "\(.name) \(.version)"' "$RUNNER_TEMP/sbom.json" | sort --unique > "$RUNNER_TEMP/listed.txt"
+          missing="$(comm -23 "$RUNNER_TEMP/bundled.txt" "$RUNNER_TEMP/listed.txt")"
+          test -z "$missing" || { echo "::error::The SBOM lacks packages inside the carried builds: $missing"; exit 1; }
+          echo "The SBOM lists the $(wc -l < "$RUNNER_TEMP/bundled.txt") packages inside the carried builds"
       - name: Vulnerability scan
         uses: ./.github/actions/scan-image
         with:
