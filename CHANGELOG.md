@@ -14,6 +14,17 @@ All notable changes to Pagestone are listed here. The format follows
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
   [#731](https://github.com/eizedev/pagestone/issues/731)).
 
+### Changed
+
+- A table that is too wide for its page no longer breaks its numbers and dates. It prints in smaller
+  text, down to 7.5 pt. Where that is not enough, its columns print in several parts, one below the
+  other, each with the first column, and the table warns with the new code
+  [`table-split`](https://pagestone.dev/reference/problems/#table-split) instead of `table-too-wide`.
+  A pivot and line items print in smaller text too, but not in parts. A table that printed without a
+  warning keeps its text size. The new page
+  [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example `wide-tables` show it
+  ([#694](https://github.com/eizedev/pagestone/issues/694)).
+
 ## [0.1.1] - 2026-12-22
 
 If your renders fail on warnings, with `render.failOn` set to `warning` or with

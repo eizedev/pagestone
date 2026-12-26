@@ -167,10 +167,9 @@ the request does not have fails validation with `block-data-missing` at the bloc
 - Text, `true` and `false` show as the data holds them. An empty value shows empty.
 - Each column is as wide as its heading and values print, within bounds, so a long text column
   takes more of the page than a column of small numbers. Where the columns do not fit side by side,
-  text wraps between its words first, and numbers and dates keep the room they print in on one
-  line. Only where even that does not fit, every column is narrower, and a number may break. The table
-  then warns with [`table-too-wide`](problems.md#table-too-wide): show fewer columns, or print on
-  a landscape page.
+  text wraps between its words first, and numbers and dates stay on one line.
+- A table still too wide prints in smaller text, then with its columns in several parts, one below
+  the other: [wide tables](../concepts/tables.md#wide-tables).
 
 ### Sorting
 
@@ -192,25 +191,12 @@ the row has no room for its label.
 ### Long tables
 
 A table of many rows prints over many pages, with its heading on top of each page. It starts and
-ends with at least three rows on a page; its total row prints with at least two rows before it.
-Chromium lays out a table as a whole, and one of 50,000 rows does not print at all. So Pagestone
-prints the rows in chunks of 1,000, each a table with the same column widths and heading. Where a
-chunk starts in the middle of a page, the heading shows there again, with at least three rows.
-
-| Rows | Pages | Time to print | Memory of Chromium, at its peak |
-| --- | --- | --- | --- |
-| 10,000 | about 230 | under a second | about 0.8 GB |
-| 50,000 | about 1,140 | about 4 seconds | about 3.6 GB |
-| 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
-
-Measured with five short columns on a laptop, with the limits below raised; your server's numbers
-differ. A report prints at most 20,000 cells and 100 pages by default, over all its blocks
-together. Its text blocks hold at most 20,000 text elements and 2 MiB of HTML. That is the report's
-print budget, and the [limits](../concepts/limits.md) page says which blocks count and where its
-defaults come from. In the container measurement there, a table of five columns reaches the page
-limit before the cell limit. A table also prints at most 20,000 rows, and its HTML may be at most 32
-MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows as if they were
-all. Set `limit` to show the first rows only.
+ends with at least three rows on a page; its total row prints with at least two rows before it. A
+table prints at most 20,000 rows, and its HTML may be at most 32 MiB. Its cells and pages count
+towards the report's [print budget](../concepts/limits.md). A table over a limit fails as a whole:
+Pagestone never prints part of the rows as if they were all. Set `limit` to show the first rows
+only. The [tables page](../concepts/tables.md#long-tables) says how a long table prints and what it
+costs.
 
 ## Pivot
 
@@ -307,8 +293,8 @@ that release can change what a pivot prints, and the changelog names it. The rul
   landscape; five-digit values up to 9, 15 on landscape. A column header such as `2026-01` fits
   up to 7 columns, 12 on landscape; with more, a header may break at its hyphen, some of them
   and not others. Put a field with many values on the rows, or turn the page.
-  Where a number is wider than its column, the pivot warns with
-  [`table-too-wide`](problems.md#table-too-wide).
+  A pivot with wider numbers prints in [smaller text](../concepts/tables.md#wide-tables), and warns
+  with [`table-too-wide`](problems.md#table-too-wide) where that is not enough.
 - A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
   most 20,000 cells, headers included. pivotkit counts the cells while it computes the pivot and
   before it builds the table, so a pivot that cannot print stops early

@@ -41,6 +41,7 @@ export const EXAMPLES: readonly [Example, ...Example[]] = [
   },
   single("report", "a support report on one page"),
   single("report-landscape", "a year of months in a pivot table, on a landscape page"),
+  single("wide-tables", "amounts by month, too wide for the page: in smaller text and in parts"),
   single("sla", "a service level report with a cover"),
   single("invoice", "an invoice with line items and tax"),
   single("documentation", "a guide in numbered chapters"),

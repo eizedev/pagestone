@@ -8,11 +8,12 @@
 // chunk into the next. Before the first chunk is made, the table's cells count against the report's
 // print budget (budget.ts), and each chunk's rows towards its pages.
 import { markup, type Html } from "../../html/html.ts";
-import { warning, type RenderWarning } from "../../warnings.ts";
 import type { BlockContext } from "../context.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
 import { DEFAULT_ROOM, type BlockRoom } from "../room.ts";
-import { FIGURE_EM, type ColumnNeed } from "./measure.ts";
+import { fitTable } from "./fit.ts";
+import type { ColumnNeed } from "./measure.ts";
+import { sharesIn } from "./widths.ts";
 
 /**
  * Rows per printed table. Time grows with the rows either way; larger chunks took more memory
@@ -35,22 +36,6 @@ function chunkEnd(start: number, rowCount: number, endRows: number): number {
   return rowCount - stop + endRows < KEPT_ROWS ? rowCount : stop;
 }
 
-/** The width of a column in figures (measure.ts), as its text needs, within these bounds. */
-const WIDTH = { least: 4, most: 30 };
-
-/**
- * Whether a column that needs this much is as wide as a column gets, so more plain text changes
- * nothing. A number or a date is still measured: narrowColumns() warns by the longest.
- */
-export const widest = (need: ColumnNeed): boolean => need.least >= WIDTH.most;
-
-/** `need` within the bounds of a column, its least no more than its most. */
-function bounded(need: ColumnNeed): Pick<ColumnNeed, "least" | "most"> {
-  const within = (figures: number) => Math.min(Math.max(figures, WIDTH.least), WIDTH.most);
-  const most = within(need.most);
-  return { least: Math.min(within(need.least), most), most };
-}
-
 /** A cell of the body: a number aligns right. */
 export function td(text: string, numeric: boolean): Html {
   return numeric ? markup`<td class="ps-number">${text}</td>` : markup`<td>${text}</td>`;
@@ -67,74 +52,15 @@ export interface PrintedTable {
   readonly rows: (start: number, end: number) => Html[];
   /** Rows after the last one, such as a total, each a `<tr>`. */
   readonly end?: readonly Html[] | undefined;
+  /**
+   * The table with only the columns at these positions, for a block whose columns may print in
+   * parts (fit.ts). Without it, the columns always stand side by side.
+   */
+  readonly part?: (columns: readonly number[]) => PrintedTable;
 }
 
 /** Whether a row prints text, and so a line: a character other than a space after a tag. */
 const printsText = (row: Html) => />\s*[^<\s]/.test(row.text);
-
-/**
- * The width of each column in figures, from what its text needs and the room of the block. Every
- * column gets its `most` where all of them fit; else every column its `least`, and the room left
- * shared out by what each needs beyond it, so a number, a date or a word never breaks while plain
- * text can wrap instead. Only where the `least` of all do not fit, every column is short of it, in
- * proportion. The padding of the cells (`.ps-table td` in blocks.css) counts against the room, so
- * a narrow column keeps the room of its text, which a share of the text alone took from it (#447).
- * The figures are measured at the body's size (`font.size.body`), which a table prints at.
- */
-function widthsIn(
-  needs: readonly ColumnNeed[],
-  room: BlockRoom,
-): { widths: number[]; padding: number } {
-  const figure = FIGURE_EM * room.textSize;
-  const padding = (2 * room.cellPadding) / figure;
-  const across = room.width / figure - padding * needs.length;
-  const bounds = needs.map(bounded);
-  const most = bounds.reduce((sum, { most }) => sum + most, 0);
-  const least = bounds.reduce((sum, { least }) => sum + least, 0);
-  if (most <= across || least >= most) return { widths: bounds.map((b) => b.most), padding };
-  if (least >= across) return { widths: bounds.map((b) => b.least), padding };
-  const share = (across - least) / (most - least);
-  return { widths: bounds.map((b) => b.least + (b.most - b.least) * share), padding };
-}
-
-/** The share of the room each column prints at, its padding included: together they are 1. */
-function sharesIn(needs: readonly ColumnNeed[], room: BlockRoom): number[] {
-  const { widths, padding } = widthsIn(needs, room);
-  const sum = widths.reduce((all, width) => all + width + padding, 0);
-  return widths.map((width) => (width + padding) / sum);
-}
-
-/** What a column may lack before its number counts as broken, in points: the rounding of a share. */
-const ROUNDING_PT = 0.1;
-
-/** How many columns print narrower than the longest number or date in them needs. */
-function narrowColumns(needs: readonly ColumnNeed[], room: BlockRoom): number {
-  const shares = sharesIn(needs, room);
-  return needs.filter(({ whole }, i) => {
-    const text = (shares[i] ?? 0) * room.width - 2 * room.cellPadding;
-    return whole * FIGURE_EM * room.textSize > text + ROUNDING_PT;
-  }).length;
-}
-
-/**
- * The warning for a table whose numbers or dates may break in `room`, or undefined: also where the
- * room is a guess.
- */
-function narrowWarning(needs: readonly ColumnNeed[], room: BlockRoom): RenderWarning | undefined {
-  const narrow = room.guessed === true ? 0 : narrowColumns(needs, room);
-  if (narrow === 0) return undefined;
-  const { turned } = room;
-  const landscape = turned !== undefined && narrowColumns(needs, { ...room, width: turned }) === 0;
-  const columns =
-    narrow === 1
-      ? "1 column is narrower than its"
-      : `${String(narrow)} columns are narrower than their`;
-  return warning(
-    "table-too-wide",
-    `The table needs more width than it has: ${columns} longest number or date, which may break across lines` +
-      (landscape ? "; a landscape page would hold it." : "."),
-  );
-}
 
 function head(needs: readonly ColumnNeed[], room: BlockRoom, header: readonly Html[]): Html {
   const cols = sharesIn(needs, room).map(
@@ -155,39 +81,69 @@ export function checkCells(rows: number, columns: number, budget: BlockContext["
   }
 }
 
+/** Counts the cells of a table, its header and end rows too, against the print budget. */
+function countCells(
+  { header, rowCount, end, widths }: PrintedTable,
+  budget: BlockContext["budget"],
+) {
+  // a header repeated at the top of a chunk is not counted: one in 1,000 rows
+  const rows = header.length + rowCount + (end?.length ?? 0);
+  budget?.count("printedCells", rows * widths.length);
+}
+
+/**
+ * The chunks of a table at the text size of `room`, one at least, so a table without rows still
+ * shows its header and its end rows. `made` gets each as it is made, with its rows that print text,
+ * so a table over a limit stops early.
+ */
+function chunksOf(table: PrintedTable, room: BlockRoom, made: (chunk: Html, rows: number) => void) {
+  const top = head(table.widths, room, table.header);
+  const chunks: Html[] = [];
+  let start = 0;
+  do {
+    const stop = chunkEnd(start, table.rowCount, table.end?.length ?? 0);
+    const body = table.rows(start, stop);
+    // rows after the last, such as an invoice's total, may print in another font: not counted
+    const lines = body.filter(printsText).length;
+    if (stop === table.rowCount) body.push(...(table.end ?? []));
+    const chunk = markup`<table>${top}<tbody>${body}</tbody></table>`;
+    made(chunk, lines);
+    chunks.push(chunk);
+    start = stop;
+  } while (start < table.rowCount);
+  return chunks;
+}
+
 /**
  * The table in chunks, its cells counted against the report's budget first, and its HTML checked
- * against the byte limit as the chunks are made. A table whose numbers or dates have less room than
- * they need warns.
+ * against the byte limit as the chunks are made. A table too wide for its room prints in smaller
+ * text or in parts, with a warning where fit.ts gives one.
  */
 export function printTable(
   table: PrintedTable,
   limits: BlockLimits,
   { budget, room = DEFAULT_ROOM, warn }: Pick<BlockContext, "budget" | "room" | "warn">,
 ): Html {
-  const endRows = table.end?.length ?? 0;
-  // a header repeated at the top of a chunk is not counted: one in 1,000 rows
-  const rows = table.header.length + table.rowCount + endRows;
-  budget?.count("printedCells", rows * table.widths.length);
-  const narrow = narrowWarning(table.widths, room);
-  if (narrow !== undefined) warn?.(narrow);
-  const top = head(table.widths, room, table.header);
-  const chunks: Html[] = [];
+  const { part } = table;
+  const fit = fitTable(table.widths, room, part !== undefined, warn);
+  const parts =
+    part === undefined || fit.parts.length === 1 ? [table] : fit.parts.map((one) => part(one));
+  // every part counts before the first is made; the first column counts in each
+  for (const one of parts) countCells(one, budget);
+  const smaller = room.textSize - fit.textSize;
   let bytes = 0;
-  let start = 0;
-  // one chunk at least, so a table without rows still shows its header and its end rows
-  do {
-    const stop = chunkEnd(start, table.rowCount, endRows);
-    const body = table.rows(start, stop);
-    // rows after the last, such as an invoice's total, may print in another font: not counted
-    budget?.rows(body.filter(printsText).length);
-    if (stop === table.rowCount) body.push(...(table.end ?? []));
-    const printed = markup`<table>${top}<tbody>${body}</tbody></table>`;
-    // checked as the chunks are made, so a table over the limit stops early
-    bytes += Buffer.byteLength(printed.text);
+  const made = (chunk: Html, rows: number) => {
+    budget?.rows(rows, smaller);
+    bytes += Buffer.byteLength(chunk.text);
     checkOutput(bytes, limits);
-    chunks.push(printed);
-    start = stop;
-  } while (start < table.rowCount);
-  return markup`<div class="ps-table">${chunks}</div>`;
+  };
+  const attributes =
+    smaller > 0
+      ? markup`class="ps-table ps-table-small" style="font-size: ${String(fit.textSize)}pt"`
+      : markup`class="ps-table"`;
+  const printed = parts.map((one) => {
+    const chunks = chunksOf(one, { ...room, textSize: fit.textSize }, made);
+    return markup`<div ${attributes}>${chunks}</div>`;
+  });
+  return markup`${printed}`;
 }

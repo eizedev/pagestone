@@ -75,13 +75,22 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie.",
     "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
   ),
+  "table-split": entry(
+    "warning",
+    "The columns of a table do not fit side by side, also not in smaller text, so they print in several parts, one below the other. Each part repeats the first column and shows every row. The message says how many parts there are, and whether a landscape page would hold the columns side by side.",
+    "Read the parts together, or show fewer columns or a shorter number or date format, such as fewer digits; or print on a landscape page, such as with the template `report-landscape`.",
+    {
+      example: "Twelve months of amounts such as £1,450,000.50 on an A4 page.",
+      see: "concepts/tables.md#wide-tables",
+    },
+  ),
   "table-too-wide": entry(
     "warning",
-    "A table, a pivot or a list of line items needs more width than it has, so one or more columns are narrower than their longest number or date. It may break across lines, where a reader can take its parts for two values. The message says how many columns are too narrow, and whether a landscape page would hold them.",
+    "A table, a pivot or a list of line items needs more width than it has, also in smaller text, so one or more columns are narrower than their longest number or date. It may break across lines, where a reader can take its parts for two values. A table splits its columns over several parts first, so there a single value is too long. The message says how many columns are too narrow, and whether a landscape page would hold them.",
     "Show fewer columns, or a shorter number or date format, such as fewer digits; or print on a landscape page, such as with the template `report-landscape`.",
     {
-      example: "Ten columns of amounts such as £1,450,000.50 on an A4 page.",
-      see: "reference/blocks.md#rows-and-columns",
+      example: "A pivot of twelve months with amounts such as £1,450,000.50 on an A4 page.",
+      see: "concepts/tables.md#wide-tables",
     },
   ),
   "text-content-dropped": entry(

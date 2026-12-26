@@ -43,6 +43,7 @@ const PAGES: Readonly<Record<string, number>> = {
   showcase: 2,
   report: 1,
   "report-landscape": 1,
+  "wide-tables": 1,
   sla: 3,
   invoice: 1,
   documentation: 2,

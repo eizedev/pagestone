@@ -37,8 +37,9 @@ export function pageRoom(tokens: TokenDocument | undefined, page: TemplatePage):
   const { length, number } = tokenValues(tokens);
   const side = page === "portrait" ? "page.height" : "page.width";
   const height = length(side) - length("page.margin.top") - length("page.margin.bottom");
-  const line = length("font.size.body") * number("font.line-height.body");
-  return { height, row: (line + 2 * length("space.2")) * ROUNDING };
+  const lineHeight = number("font.line-height.body");
+  const line = length("font.size.body") * lineHeight;
+  return { height, row: (line + 2 * length("space.2")) * ROUNDING, lineHeight };
 }
 
 /**

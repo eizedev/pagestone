@@ -1,6 +1,7 @@
-// The warning table-too-wide (#599): the columns of a table, a pivot or line items need more than
-// the room, so a number or a date may break across lines. The message says how many columns are too
-// narrow, and whether a landscape page would hold them.
+// The warnings of a table, a pivot or line items whose columns need more than the room: table-split
+// for a table that prints in parts (#694), and table-too-wide (#599) where a number or a date may
+// break across lines even so. Each says whether a landscape page would hold the columns.
+// table-fit.test.ts checks what prints.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { roomOf } from "../../../src/engine/blocks/room.ts";
@@ -45,26 +46,27 @@ function warningsOf(count: number, more: Partial<BlockContext> = {}, wrap = (b: 
   return warnings.map(({ code, path, message }) => ({ code, path, message }));
 }
 
-/** The warning for `count` columns too narrow for a number, at `path`. */
-const narrow = (count: number, landscape: boolean, path?: string) => ({
-  code: "table-too-wide",
+/** The warning for a table in `parts` parts, at `path`. */
+const split = (parts: number, landscape: boolean, path?: string) => ({
+  code: "table-split",
   path,
   message:
-    `The table needs more width than it has: ${String(count)} columns are narrower than their ` +
-    `longest number or date, which may break across lines${landscape ? "; a landscape page would hold it" : ""}.`,
+    `The table needs more width than it has, so its columns print in ${String(parts)} parts, one below ` +
+    `the other, each with the first column${landscape ? "; a landscape page would hold them side by side" : ""}.`,
 });
 
 suite("a table of amounts with more columns than its room holds", () => {
-  test("warns at the block, and says whether a landscape page holds it", () => {
+  test("is silent in smaller text, and warns at the block once its columns split", () => {
     assert.deepEqual(warningsOf(4), []);
-    assert.deepEqual(warningsOf(8), [narrow(8, true)]);
-    assert.deepEqual(warningsOf(14), [narrow(14, false)]);
+    assert.deepEqual(warningsOf(5), []);
+    assert.deepEqual(warningsOf(8), [split(2, true)]);
+    assert.deepEqual(warningsOf(14), [split(3, false)]);
   });
 
-  test("on a landscape page, warns only where that is too narrow as well", () => {
+  test("on a landscape page, splits only where that is too narrow as well", () => {
     const room = roomOf(defaultLength, "landscape");
     assert.deepEqual(warningsOf(8, { room }), []);
-    assert.deepEqual(warningsOf(14, { room }), [narrow(14, false)]);
+    assert.deepEqual(warningsOf(14, { room }), [split(2, false)]);
   });
 
   test("in a column, measures the column's room, on a landscape page too", () => {
@@ -72,9 +74,9 @@ suite("a table of amounts with more columns than its room holds", () => {
       type: "columns",
       columns: [{ blocks: [block as ContentBlock] }, { blocks: [] }],
     });
-    // two amounts, the note and the flag need more than half a portrait page, and fit half a turned one
+    // three amounts, the note and the flag need more than half a portrait page, and fit half a turned one
     assert.deepEqual(warningsOf(1, {}, beside), []);
-    assert.deepEqual(warningsOf(2, {}, beside), [narrow(2, true, "/columns/0/blocks/0")]);
+    assert.deepEqual(warningsOf(3, {}, beside), [split(2, true, "/columns/0/blocks/0")]);
   });
 });
 
@@ -90,13 +92,38 @@ suite("what counts as too narrow", () => {
   });
 
   test("measures a number behind a text as wide as a column gets", () => {
-    const row = Object.fromEntries(["a", "b", "c", "d", "e"].map((name) => [name, "x".repeat(60)]));
-    const data = jsonReader.read(JSON.stringify([row, { ...row, a: Number.MAX_SAFE_INTEGER }]));
+    const names = Array.from({ length: 8 }, (_, i) => `c${String(i)}`);
+    const row = Object.fromEntries(names.map((name) => [name, "x".repeat(60)]));
+    const data = jsonReader.read(JSON.stringify([row, { ...row, c7: Number.MAX_SAFE_INTEGER }]));
     const [warning] = warningsOf(0, { data: () => data }, () => ({ type: "table", data: "x" }));
-    assert.equal(warning?.code, "table-too-wide");
-    assert.match(warning.message, /1 column is narrower than its/);
+    assert.equal(warning?.code, "table-split");
   });
 
+  test("a number longer than the page warns: alone too wide, and beside a split of the rest", () => {
+    const codes = (count: number) => {
+      const columns = ["name", "long", ...Array.from({ length: count }, (_, i) => `n${String(i)}`)];
+      const row = ["a", 1e200, ...Array.from({ length: count }, () => 1450000.5)];
+      return warningsOf(0, { data: () => ({ columns, rows: [row] }) }, () => ({
+        type: "table",
+        data: "x",
+        columns: columns.map((column) => ({ column, number: money })),
+      }));
+    };
+    // splitting a table in which only that number is too wide would help nothing
+    assert.deepEqual(
+      codes(1).map(({ code }) => code),
+      ["table-too-wide"],
+    );
+    const both = codes(12);
+    assert.deepEqual(
+      both.map(({ code }) => code),
+      ["table-split", "table-too-wide"],
+    );
+    assert.match(both[1]?.message ?? "", /1 column is narrower than its/);
+  });
+});
+
+suite("which tables warn", () => {
   test("a room that is a guess, of a template without its page, does not warn", () => {
     const room = blockRoom(undefined, undefined);
     assert.deepEqual(warningsOf(8, { room }), []);
