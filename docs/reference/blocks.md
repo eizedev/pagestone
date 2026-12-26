@@ -514,7 +514,7 @@ amount, the net total, the tax of each rate and the total.
     "taxRate": "VAT",
     "amount": "Amount",
     "net": "Net",
-    "tax": "VAT {rate}",
+    "tax": "VAT {rate} on {net}",
     "total": "Total"
   },
   "items": [
@@ -525,7 +525,7 @@ amount, the net total, the tax of each rate and the total.
 ```
 
 In `en-US`, this prints the lines with the amounts `€960.00` and `€1.01`, then `Net` `€961.01`,
-`VAT 7%` `€0.07`, `VAT 19%` `€182.40` and `Total` `€1,143.48`.
+`VAT 7% on €1.01` `€0.07`, `VAT 19% on €960.00` `€182.40` and `Total` `€1,143.48`.
 
 | Field | Required | What it is |
 | --- | --- | --- |
@@ -536,7 +536,13 @@ In `en-US`, this prints the lines with the amounts `€960.00` and `€1.01`, th
 | `items[].unit` | no | the unit, such as `h`, printed after the quantity |
 | `items[].unitPrice` | yes | the price of one unit, without tax |
 | `items[].taxRate` | no | the tax rate in percent, from 0 to 100, such as `19` or `"7.7"`. Without it, the line is not taxed |
-| `labels` | yes | the words the block prints: the headings `description`, `quantity`, `unitPrice` and `amount`, and the label `total`. With a taxed line, also the heading `taxRate` and the labels `net` and `tax`, in which `{rate}` stands for the rate. With more than one rate, `tax` must hold `{rate}` |
+| `labels` | yes | the words the block prints: the headings `description`, `quantity`, `unitPrice` and `amount`, and the label `total`. With a taxed line, also the heading `taxRate` and the labels `net` and `tax` |
+
+The label `tax` prints once for each rate. Two placeholders in it stand for the numbers of that rate:
+
+- `{rate}` is the rate. With more than one rate, the label must hold it.
+- `{net}` is the net amount the rate applies to. It is optional. A line without a tax rate counts in
+  the net total, but in no rate's `{net}`.
 
 How the amounts are computed:
 

@@ -125,6 +125,60 @@ suite("amounts in other currencies, and many of them", () => {
   });
 });
 
+suite("the net amount of each tax rate", () => {
+  const labels = { ...LABELS, tax: "VAT {rate} on {net}" };
+  const item = (quantity: string, unitPrice: string, taxRate?: string) => ({
+    description: "Item",
+    quantity,
+    unitPrice,
+    ...(taxRate === undefined ? {} : { taxRate }),
+  });
+
+  test("prints where the label tax holds {net}, and adds up to the net total", () => {
+    const items = [
+      item("1", "500.00", "7"),
+      item("1", "567.50", "19"),
+      item("1", "240.00", "7.0"),
+      item("1", "50.00", "0"),
+      // a credit takes from the net amount of its rate
+      item("-1", "67.50", "19"),
+    ];
+    assert.deepEqual(rows(render(invoice(items, "EUR", labels))).slice(items.length), [
+      "Net|€1,290.00",
+      "VAT 0% on €50.00|€0.00",
+      "VAT 7% on €740.00|€51.80",
+      "VAT 19% on €500.00|€95.00",
+      "Total|€1,436.80",
+    ]);
+  });
+
+  test("adds the rounded amounts of the lines, in the currency and the locale of the block", () => {
+    const thirds = [item("1", "0.335", "19"), item("1", "0.335", "19"), item("1", "0.335", "19")];
+    assert.equal(rows(render(invoice(thirds, "EUR", labels))).at(-2), "VAT 19% on €1.02|€0.19");
+    const german = { locale: resolveLocale({ tag: "de-DE" }) };
+    const words = { ...labels, tax: "{net} zu {rate}: USt. auf {net}" };
+    const html = render(invoice([item("1", "1234567.8", "7.7")], "EUR", words), german);
+    assert.equal(
+      rows(html).at(-2),
+      "1.234.567,80\u00a0€ zu 7,7\u00a0%: USt. auf 1.234.567,80\u00a0€|95.061,72\u00a0€",
+    );
+  });
+
+  test("leaves out lines without a tax rate", () => {
+    const items = [item("1", "10", "19"), item("1", "1")];
+    assert.equal(rows(render(invoice(items, "EUR", labels))).at(-2), "VAT 19% on €10.00|€1.90");
+  });
+
+  test("tells no rates apart: with several, the label still needs {rate}", () => {
+    // the same net amount at two rates would print the same label twice
+    const two = invoice([item("1", "10", "19"), item("1", "10", "7")], "EUR", {
+      ...labels,
+      tax: "VAT on {net}",
+    });
+    fails(() => render(two), "block-value", "/labels/tax");
+  });
+});
+
 suite("words", () => {
   test("without tax rates: no tax column and only the total", () => {
     const html = render(
