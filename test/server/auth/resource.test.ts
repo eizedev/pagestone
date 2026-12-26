@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { startServer } from "../../../src/server/index.ts";
 import { call, httpClient } from "../../mcp/client.ts";
-import { freePort, invoice, started, type Started } from "../helpers.ts";
+import { freePort, invoice, problemOf, started, type Started } from "../helpers.ts";
 import { startIssuer, type LocalIssuer } from "./issuer.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-resource-"));
@@ -90,6 +90,18 @@ suite("a server with server.publicUrl and an issuer", () => {
     });
     assert.equal(refused.status, 401);
   });
+});
+
+test("refuses on the MCP endpoint a token of another audience, and one without the scope", async () => {
+  const cases: [Record<string, unknown>, number, string][] = [
+    [{ aud: "another", groups: ["report-writers"] }, 401, "sign-in-required"],
+    [{ aud: `${base}mcp`, groups: ["staff"] }, 403, "insufficient-scope"],
+  ];
+  for (const [claims, status, code] of cases) {
+    const headers = { authorization: `Bearer ${await issuer.sign(claims)}` };
+    const answer = await fetch(new URL("/mcp", base), { method: "POST", headers });
+    assert.deepEqual(await problemOf(answer), [status, code]);
+  }
 });
 
 test("refuses to start with an issuer without an audience and without server.publicUrl", async () => {
