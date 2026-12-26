@@ -24,7 +24,8 @@ export interface BlockLimits {
    * add a column for each of its values, hundreds of them. The limit bounds what a pivot prints;
    * it does not promise that each number fits on one line: what fits is measured on
    * docs/reference/blocks.md#wide-and-long-pivots. A template's page can raise it:
-   * report-landscape to 18, 1.5 times as many on a page 1.5 times as wide (builtin.ts).
+   * report-landscape to 18, 1.5 times as many on a page 1.5 times as wide (PAGE_BLOCK_LIMITS in
+   * templates/section-page.ts).
    */
   readonly pivotValueColumns: number;
   /**

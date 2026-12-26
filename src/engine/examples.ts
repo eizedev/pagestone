@@ -46,7 +46,7 @@ export const EXAMPLES: readonly [Example, ...Example[]] = [
   {
     ...single(
       "wide-tables",
-      "amounts by month, too wide for the page: in smaller text and in parts",
+      "amounts by month, too wide for the page: in smaller text, in parts and on a landscape page",
     ),
     warns: true,
   },

@@ -43,6 +43,10 @@ export const QUARTERLY: Record<string, string> = {
   "quarterly.css": block("css", "`quarterly.css` takes"),
 };
 
+/** The element the templates page puts around a section, so its pages can turn. */
+export const TURNING =
+  /```liquid\n(<section\{% if section\.orientation %\}.*)\n```/.exec(PAGE)?.[1] ?? "";
+
 /** What a file holds, which no problem may show. */
 export const SECRET = "SECRET-CONTENT-7f3a";
 

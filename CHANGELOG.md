@@ -9,6 +9,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A section can print on landscape pages in a portrait report, such as for a wide table:
+  `"orientation": "landscape"` in the section. It starts on a new page, and page numbers run on. In
+  `report-landscape`, `"orientation": "portrait"` does the reverse
+  ([landscape sections](https://pagestone.dev/reference/schemas/#landscape-sections)). A template of
+  your own turns sections once its `template.json` sets the new `turnsSections`; until then, such a
+  section prints on the template's page, with the new warning
+  [`section-not-turned`](https://pagestone.dev/reference/problems/#section-not-turned)
+  ([#46](https://github.com/eizedev/pagestone/issues/46)).
 - The documentation has a recipe that [makes an e-invoice](https://pagestone.dev/recipes/e-invoice/)
   (ZUGFeRD, Factur-X) from one file of invoice data, with a script beside Pagestone and an open
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
@@ -35,6 +43,9 @@ All notable changes to Pagestone are listed here. The format follows
   gets the room of the larger size the `invoice` template prints it in. Where that does not fit,
   the whole block prints in smaller text, the total in the same size as its other rows
   ([#741](https://github.com/eizedev/pagestone/issues/741)).
+- The rows of a table count towards the [pages of a
+  report](https://pagestone.dev/concepts/limits/#the-print-budget) before it prints with every page
+  size a design can set.
 
 ### Changed
 

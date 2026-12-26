@@ -179,6 +179,34 @@ const CASES: [string, TemplateFiles, string, RegExp][] = [
     /portrait or landscape/,
   ],
   [
+    "sections it says it turns, and does not",
+    { q: quarterly({ "template.json": manifest({ page: "portrait", turnsSections: true }) }) },
+    "q/quarterly.liquid",
+    /does not give a section with an orientation the class ps-section-landscape/,
+  ],
+  [
+    "sections it turns one way only",
+    {
+      q: quarterly({
+        "template.json": manifest({ page: "portrait", turnsSections: true }),
+        "quarterly.liquid": `${QUARTERLY["quarterly.liquid"] ?? ""}<p class="ps-section-landscape"></p>`,
+      }),
+    },
+    "q/quarterly.liquid",
+    /the class ps-section-portrait, in quotes/,
+  ],
+  [
+    "sections it turns only in its CSS",
+    {
+      q: quarterly({
+        "template.json": manifest({ page: "portrait", turnsSections: true }),
+        "quarterly.css": `${QUARTERLY["quarterly.css"] ?? ""}\n.ps-section-landscape h2 { margin: 0; }`,
+      }),
+    },
+    "q/quarterly.liquid",
+    /does not give a section with an orientation the class ps-section-landscape/,
+  ],
+  [
     "a block limit of 0",
     { q: quarterly({ "template.json": manifest({ blockLimits: { pivotValueColumns: 0 } }) }) },
     "q/template.json",

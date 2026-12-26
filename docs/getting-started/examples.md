@@ -27,7 +27,7 @@ nothing where a file of the example or its PDF is there already.
 | `showcase` | a year of three solar parks: key figures, charts, a table and a design | [data](../assets/examples/showcase.csv), [request](../assets/examples/showcase.json) | [PDF](../assets/examples/showcase.pdf) |
 | `report` | a support report on one page | [request](../assets/examples/report.json) | [PDF](../assets/examples/report.pdf) |
 | `report-landscape` | a year of months in a pivot table, on a landscape page | [request](../assets/examples/report-landscape.json) | [PDF](../assets/examples/report-landscape.pdf) |
-| `wide-tables` | amounts by month, too wide for the page: in smaller text and in parts | [request](../assets/examples/wide-tables.json) | [PDF](../assets/examples/wide-tables.pdf) |
+| `wide-tables` | amounts by month, too wide for the page: in smaller text, in parts and on a landscape page | [request](../assets/examples/wide-tables.json) | [PDF](../assets/examples/wide-tables.pdf) |
 | `sla` | a service level report with a cover | [request](../assets/examples/sla.json) | [PDF](../assets/examples/sla.pdf) |
 | `invoice` | an invoice with line items and tax | [request](../assets/examples/invoice.json) | [PDF](../assets/examples/invoice.pdf) |
 | `documentation` | a guide in numbered chapters | [request](../assets/examples/documentation.json) | [PDF](../assets/examples/documentation.pdf) |

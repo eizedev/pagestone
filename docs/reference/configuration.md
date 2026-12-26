@@ -69,7 +69,7 @@ the last column links; the column before it says why the range stops at its
 [ceiling](#ceilings).
 
 Leave a block limit unset to keep a template's own value. The template `report-landscape` allows
-18 columns of values in a pivot; setting `limits.block.pivotValueColumns`, even to its default of
+18 columns of values in a pivot, and so does a landscape section of another built-in one; setting `limits.block.pivotValueColumns`, even to its default of
 12, replaces that ([templates](../concepts/templates.md#writing-a-template)).
 
 <!-- The table below is written by npm run settings. Do not edit it by hand. -->

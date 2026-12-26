@@ -13,6 +13,10 @@ import { points, type DimensionValue } from "../tokens/values.ts";
 /** The page a template prints on: the design's, or the design's turned (report-landscape). */
 export type TemplatePage = "portrait" | "landscape";
 
+/** A template's page turned. */
+export const turnedFrom = (page: TemplatePage | undefined): TemplatePage =>
+  page === "landscape" ? "portrait" : "landscape";
+
 /**
  * Below the row the tokens make, for the rounding of a layout: Chromium places rows on a grid of
  * 1/64 of a CSS pixel, 0.012 pt, and a row of the default design is 18.3 pt high.
@@ -32,16 +36,26 @@ function tokenValues(tokens: TokenDocument | undefined) {
   };
 }
 
-/** The room of the page a template prints on, with the request's design. */
+/** Which way a template's page really lies: a design's own page may be wider than it is high. */
+export function pageLies(tokens: TokenDocument | undefined, page: TemplatePage): TemplatePage {
+  const { length } = tokenValues(tokens);
+  return length("page.width") > length("page.height") ? turnedFrom(page) : page;
+}
+
+/**
+ * The room of the page a template prints on, with the request's design. Its
+ * height is always above 0: a page the design leaves none counts as high as a row.
+ */
 export function pageRoom(tokens: TokenDocument | undefined, page: TemplatePage): PageRoom {
   const { length, number } = tokenValues(tokens);
   const side = page === "portrait" ? "page.height" : "page.width";
-  const height = length(side) - length("page.margin.top") - length("page.margin.bottom");
+  const inside = length(side) - length("page.margin.top") - length("page.margin.bottom");
   const lineHeight = number("font.line-height.body");
   const line = length("font.size.body") * lineHeight;
+  const row = (line + 2 * length("space.2")) * ROUNDING;
   return {
-    height,
-    row: (line + 2 * length("space.2")) * ROUNDING,
+    height: inside > 0 ? inside : Math.max(row, 1),
+    row,
     lineHeight: lineHeight * ROUNDING,
   };
 }

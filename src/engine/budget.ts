@@ -200,6 +200,8 @@ export interface BudgetCounter {
    * `smaller` is how much smaller than the body's their text prints, in points.
    */
   rows(count: number, smaller?: number): void;
+  /** The same counter for blocks on another page, such as a turned section's. */
+  onPage(page: PageRoom | undefined): BudgetCounter;
 }
 
 /**
@@ -247,8 +249,9 @@ export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCount
     totalSvgBytes: 0,
   };
   const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);
-  let height = 0;
-  return {
+  // the pages the rows fill so far, a part of a page too
+  let filled = 0;
+  const on = (page: PageRoom | undefined): BudgetCounter => ({
     count(setting, amount) {
       counted[setting] += amount;
       if (counted[setting] > budget[setting]) {
@@ -261,10 +264,12 @@ export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCount
     },
     rows(count, smaller = 0) {
       if (page === undefined) return;
-      height += count * (page.row - smaller * page.lineHeight);
+      filled += (count * (page.row - smaller * page.lineHeight)) / page.height;
       // rounded down: what is left of the last page may be filled by rows it does not know
-      const pages = Math.floor(height / page.height);
+      const pages = Math.floor(filled);
       if (pages > budget.pages) throw new ReportTooLargeError("pages", budget.pages, pages);
     },
-  };
+    onPage: on,
+  });
+  return on(page);
 }
