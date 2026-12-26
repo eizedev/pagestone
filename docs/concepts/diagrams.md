@@ -50,7 +50,7 @@ A diagram takes the report's design, and its source has limits:
 - A link to a relative address leads nowhere from a PDF. In a few kinds, such as `gantt`,
   `quadrantChart`, `xychart` and `wardley`, it is left out without the warning.
 - A flowchart can hold a whole diagram of another kind, with `mermaid name["Title"] { … }`. The same
-  rules hold inside it, and it counts its connections for itself.
+  rules and limits hold inside it.
 - An animated line of a flowchart prints as a still one.
 - Formulas (`$$`) and icon names such as `fa:fa-user` print as text: the fonts and icons they need
   are not part of Pagestone. The icons of an architecture diagram are.

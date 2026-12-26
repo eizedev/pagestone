@@ -158,7 +158,7 @@ export async function drawInPage(input: {
     // a link to a relative address, which Mermaid writes around a part of a label or around an element
     const plain = svg
       .replace(/<a [^>]*>(?:<title>[^<]*<\/title>)?(<tspan.*?)<\/a>/gs, "<tspan>$1</tspan>")
-      .replace(/<a [^>]*>(?:<title>[^<]*<\/title>)?(<.*?)<\/a>/gs, "<g>$1</g>");
+      .replace(/<(\/?)a(?: [^>]*)?>/g, "<$1g>");
     return { svg: plain, linksDropped: seen.link || refusals.length > 0 || plain !== svg };
   } catch (error) {
     // the message quotes the source, so it stays here

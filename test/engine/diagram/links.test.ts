@@ -77,11 +77,14 @@ test("a link in a label prints its text and warns that the address is left out",
       `treemap-beta\n"${link}": 10\n"b": 20`,
       `sankey-beta\n"${link}",b,3`,
       `usecase-beta\n  User --> a["${link}"]`,
+      `flowchart LR\n  mermaid s {\n  flowchart TD\n  A["${link}"] --> B\n  click A "${address}"\n  }\n  click s "${address}"`,
       `flowchart LR\n  mermaid s["${link}"] {\n  pie\n  "a" : 1\n  }`,
     ]) {
       const { svg, warnings } = await drawnWithWarnings(source);
       assert.doesNotMatch(svg, /example\.com|<a[\s>]|underline/, source);
       assert.match(svg.replace(/<[^>]*>/g, ""), /see\s*the page\s*now/, source);
+      // a group inside a text does not draw
+      assert.doesNotMatch(svg, /<text[^>]*>(?:(?!<\/text>).)*<g>/s, source);
       assert.deepEqual(codesAt(warnings), WARNED, source);
       assert.doesNotMatch(warnings[0]?.message ?? "", /example\.com/);
     }
