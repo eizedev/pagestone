@@ -91,7 +91,7 @@
             },
             "diagrams": {
               "type": "integer",
-              "description": "The most diagram blocks of a report. The environment variable PAGESTONE_LIMITS_BUDGET_DIAGRAMS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 200 diagrams took 1555 MiB and 234 s; more were not measured.",
+              "description": "The most diagram blocks of a report. The environment variable PAGESTONE_LIMITS_BUDGET_DIAGRAMS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 200 diagrams took 1121 MiB and 72 s; more were not measured.",
               "minimum": 0,
               "maximum": 200,
               "default": 20
@@ -287,7 +287,7 @@
             },
             "edges": {
               "type": "integer",
-              "description": "The most edges one diagram may have. The environment variable PAGESTONE_LIMITS_DIAGRAM_EDGES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,000 edges held /healthz 3.1 s on 1 CPU, and 4,000 held it 5.2 s, past the image's 5 s.",
+              "description": "The most edges one diagram may have. The environment variable PAGESTONE_LIMITS_DIAGRAM_EDGES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,000 edges held /healthz 2.1 s on 1 CPU, and 4,000 held it 3.8 s, too near the image's 5 s.",
               "minimum": 1,
               "maximum": 2000,
               "default": 500
@@ -301,7 +301,7 @@
             },
             "timeMs": {
               "type": "integer",
-              "description": "How long drawing one diagram may take, in milliseconds. The environment variable PAGESTONE_LIMITS_DIAGRAM_TIME_MS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end.",
+              "description": "How long drawing one diagram may take, in milliseconds. The environment variable PAGESTONE_LIMITS_DIAGRAM_TIME_MS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 4.0 s on 1 CPU; 30 s is room above that, not a measured end.",
               "minimum": 1,
               "maximum": 30000,
               "default": 10000
