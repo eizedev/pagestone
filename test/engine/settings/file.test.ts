@@ -37,6 +37,14 @@ test("lists every wrong key and value, each with the file and the key", () => {
   assert.deepEqual(layer.values, {});
 });
 
+test("a text in the place of a group is not quoted, since it may be a token", () => {
+  const layer = settingsFromObject({ auth: "synthetic-token", jobs: "x" }, "the file");
+  assert.deepEqual(linesOf(layer), [
+    "the file, auth: a text is not an object of settings.",
+    "the file, jobs: a text is not an object of settings.",
+  ]);
+});
+
 test("a file that holds no object is one problem", () => {
   assert.deepEqual(linesOf(settingsFromObject([1], "the configuration file")), [
     "the configuration file: a list is not an object of settings.",
