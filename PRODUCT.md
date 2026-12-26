@@ -83,11 +83,12 @@ Every decision is measured against these.
    ([#214](https://github.com/eizedev/pagestone/issues/214)).
 9. **Print where possible, say what looks poor, fail only on real problems.** A report that can
    print, prints. What prints but looks poor or differs from the request, such as axis labels a
-   chart had to skip, is a warning beside the PDF. Only what cannot print as sent, or what a limit
-   stops, fails. Every answer has one of four levels: ok, warning, critical or fault, and every
-   problem a code. An operator who wants no surprises sets the strict threshold, and the render
-   fails on warnings too. This serves a person at the command line, who reads the warnings; an
-   unattended run, which checks the exit code and the codes; and an AI client, which tells the user.
+   chart had to skip, is a warning beside the PDF. Only what cannot print as sent, what a limit
+   stops, or data that breaks a rule its own request sets, fails. Every answer has one of four
+   levels: ok, warning, critical or fault, and every problem a code. An operator who wants no
+   surprises sets the strict threshold, and the render fails on warnings too. This serves a person
+   at the command line, who reads the warnings; an unattended run, which checks the exit code and
+   the codes; and an AI client, which tells the user.
    The [problems](docs/reference/problems.md) page lists every code.
 10. **Maintainable.** Each thing is defined once and reused. Every change has tests that fail without
    it and docs that describe how it works now. Parts are swappable where Pagestone uses them (the
