@@ -87,7 +87,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   "table-too-wide": entry(
     "warning",
     "A table, a pivot or a list of line items needs more width than it has, also in smaller text, so one or more columns are narrower than their longest number or date. It may break across lines, where a reader can take its parts for two values. A table splits its columns over several parts first. So there a value is too long beside the first column, or the parts would take the report over a limit, which the message names. It also says how many columns are too narrow, and whether a landscape page would hold them.",
-    "Show fewer columns, or a shorter number or date format, such as fewer digits; or print on a landscape page, such as with the template `report-landscape`.",
+    "Show fewer columns, or a shorter number or date format, such as fewer digits; or print on a landscape page, such as with the template `report-landscape`. Where the message names a limit, ask the operator to raise it.",
     {
       example: "A pivot of twelve months with amounts such as £1,450,000.50 on an A4 page.",
       see: "concepts/tables.md#wide-tables",

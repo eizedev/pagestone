@@ -61,7 +61,7 @@ export interface BlockContext {
    * columns block. Without it, the text width of an A4 page with the default margins.
    */
   readonly room?: BlockRoom;
-  /** Whether tables may print in parts (table/fit.ts), and which did. Without it, they may. */
+  /** Whether tables may print in parts (table/fit.ts), and what learns that one did. Without it, they may. */
   readonly parts?: TableParts;
   /**
    * What takes the block's warnings, each with its path into the block: what prints, but looks

@@ -22,10 +22,13 @@ too narrow for their numbers and dates changes until they fit, in this order:
    [`table-split`](../reference/problems.md#table-split).
 
 A number still breaks where it is too long for the page beside the first column. It also breaks
-where the parts would take the report over a [limit](limits.md#the-print-budget): then Pagestone
-prints the report once more, with every table whole, in 7.5 pt. Both warn with
-[`table-too-wide`](../reference/problems.md#table-too-wide). Where a limit is the reason, the
-message names it, so the operator can raise it.
+where the parts would take the report over a [limit](limits.md#the-print-budget). Pagestone then
+prints the report once more without parts: a table that would print in parts prints whole, in 7.5
+pt. Both cases warn with [`table-too-wide`](../reference/problems.md#table-too-wide). Where a limit
+is the reason, the message names it. An operator can raise every such limit but the one of the
+template's HTML, which is fixed.  A check, such as `pagestone validate` or `/v1/validate`, prints
+nothing, so it does not know the pages. For a table whose parts only the print finds to be over the
+pages, it warns with `table-split`, and the render with `table-too-wide`.
 
 On an A4 page in the default design, a column of short names, such as `Bluewater`, prints like this
 beside amounts such as `£1,450,000.50`:

@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { after, suite, test } from "node:test";
 import {
   builtinTemplates,
-  checkRender,
   createCatalogue,
   jsonReader,
   renderBlock,
@@ -13,52 +12,19 @@ import {
   resolveLocale,
   type Block,
   type BlockContext,
-  type RenderOptions,
   type RenderRequest,
-  type RenderWarning,
 } from "../../../src/engine/index.ts";
 import { DEFAULT_ROOM } from "../../../src/engine/blocks/room.ts";
 import { blockRoom, pageRoom } from "../../../src/engine/templates/page-room.ts";
-import {
-  budgetCounter,
-  printBudget,
-  ReportTooLargeError,
-  type PrintBudget,
-} from "../../../src/engine/budget.ts";
+import { budgetCounter, printBudget, ReportTooLargeError } from "../../../src/engine/budget.ts";
 import { linesOf } from "../page-lines.ts";
 import { testEngine } from "../pdf/trap.ts";
 import { headers, rows } from "./helpers.ts";
 import { invoice, PLAIN } from "./lineitems-helpers.ts";
+import { AMOUNT, money, months, NAMES, one, PRINTED, source, table } from "./wide-table-helpers.ts";
 
 const engine = testEngine({});
 after(() => engine.close());
-
-const NAMES = ["Northwind Trading Company", "Donaudampfschifffahrtsgesellschaft", "Bluewater"];
-const AMOUNT = 1450000.5;
-const PRINTED = "£1,450,000.50";
-const money = { style: "currency", currency: "GBP" } as const;
-
-const months = (count: number) => Array.from({ length: count }, (_, i) => `M${String(i + 1)}`);
-
-/** Rows of a customer and `count` months of AMOUNT, as JSON. */
-const source = (count: number, names: readonly string[] = NAMES) =>
-  JSON.stringify(
-    names.map((name) => ({
-      Customer: name,
-      ...one(count),
-    })),
-  );
-
-/** The amounts of one row over `count` months. */
-const one = (count: number) => Object.fromEntries(months(count).map((month) => [month, AMOUNT]));
-
-const table = (count: number): Block => ({
-  type: "table",
-  data: "d",
-  columns: [{ column: "Customer" }, ...months(count).map((column) => ({ column, number: money }))],
-});
-
-const text: Block = { type: "text", format: "markdown", content: "Text" };
 
 const render = (block: Block, json: string, more: Partial<BlockContext> = {}) =>
   renderBlock(block, {
@@ -142,29 +108,29 @@ suite("the total row of a table in parts", () => {
   });
 });
 
-suite("a table left as it is", () => {
-  test("keeps its numbers whole in a part whose first column takes a long label", async () => {
-    const columns = [
-      { column: "Year" },
-      ...months(10).map((column) => ({ column, number: money })),
-      { column: "Note" },
-    ];
-    const total = { label: "Gesamtsumme", columns: ["Year", ...months(10)] };
-    const row = { Year: 2026, ...one(10), Note: "final" };
-    const request: RenderRequest = {
+test("printed, a table keeps its numbers whole in a part whose first column takes a long label", async () => {
+  const columns = [
+    { column: "Year" },
+    ...months(10).map((column) => ({ column, number: money })),
+    { column: "Note" },
+  ];
+  const total = { label: "Gesamtsumme", columns: ["Year", ...months(10)] };
+  const row = { Year: 2026, ...one(10), Note: "final" };
+  const request: RenderRequest = {
+    schemaVersion: 1,
+    locale: { tag: "en-GB" },
+    data: [{ name: "d", format: "json", content: JSON.stringify([row, row]) }],
+    report: {
       schemaVersion: 1,
-      locale: { tag: "en-GB" },
-      data: [{ name: "d", format: "json", content: JSON.stringify([row, row]) }],
-      report: {
-        schemaVersion: 1,
-        sections: [{ blocks: [{ type: "table", data: "d", columns, total }] }],
-      },
-    };
-    const lines = (await linesOf(await renderPdf(request, { engine }))).flat().join("\n");
-    assert.equal(lines.split(PRINTED).length - 1, 20);
-    assert.equal(lines.split("£2,900,001.00").length - 1, 10);
-  });
+      sections: [{ blocks: [{ type: "table", data: "d", columns, total }] }],
+    },
+  };
+  const lines = (await linesOf(await renderPdf(request, { engine }))).flat().join("\n");
+  assert.equal(lines.split(PRINTED).length - 1, 20);
+  assert.equal(lines.split("£2,900,001.00").length - 1, 10);
+});
 
+suite("a table left as it is", () => {
   test("keeps the size of a design whose text is smaller than that", () => {
     const room = { ...DEFAULT_ROOM, textSize: 6 };
     assert.equal(sizeOf(render(table(8), source(8), { room })), undefined);
@@ -237,81 +203,6 @@ test("printed, a size a template sets on its cells gives way to the smaller text
   const pdf = await renderPdf(request, { engine, catalogue: createCatalogue([own]) });
   const text = (await linesOf(pdf)).flat().join("\n");
   assert.equal(text.split(PRINTED).length - 1, 6);
-});
-
-const break_: Block = { type: "pagebreak" };
-const LONG = Array<string>(100).fill("Bluewater");
-
-/** The request of `blocks` over 100 rows of `count` months. */
-const reportOf = (blocks: Block[], count: number): RenderRequest => ({
-  schemaVersion: 1,
-  locale: { tag: "en-GB" },
-  data: [
-    { name: "d", format: "json", content: source(count, LONG) },
-    { name: "zero", format: "json", content: JSON.stringify([{ a: "x", b: 0 }]) },
-  ],
-  report: { schemaVersion: 1, sections: [{ blocks }] },
-});
-
-/** The warnings of a render within `limits`. */
-const rendered = async (request: RenderRequest, limits: Partial<RenderOptions>) => {
-  let warnings: readonly RenderWarning[] = [];
-  const onWarnings = (given: readonly RenderWarning[]) => (warnings = given);
-  await renderPdf(request, { engine, ...limits, onWarnings });
-  return warnings;
-};
-
-/** The codes of the warnings of `blocks` within `budget`, from the render and from the check. */
-const warned = async (blocks: Block[], budget: Partial<PrintBudget>, count = 8) => {
-  const request = reportOf(blocks, count);
-  const codes = (given: readonly RenderWarning[]) => given.map(({ code }) => code);
-  return {
-    codes: codes(await rendered(request, { budget })),
-    checked: codes(await checkRender(request, { budget })),
-  };
-};
-
-suite("a report that prints only without parts", () => {
-  test("prints its table as a whole when the parts are over the cells", async () => {
-    // 101 rows of 9 columns; in 2 parts, the first column once more
-    const whole = { codes: ["table-too-wide"], checked: ["table-too-wide"] };
-    assert.deepEqual(await warned([table(8)], { printedCells: 101 * 9 }), whole);
-    const split = { codes: ["table-split"], checked: ["table-split"] };
-    assert.deepEqual(await warned([table(8)], { printedCells: 101 * 10 }), split);
-  });
-
-  test("prints its table as a whole when the parts are over the pages", async () => {
-    // each table fills 4 pages as a whole, and 6 in parts
-    // a check prints nothing, so it does not know the pages
-    const whole = { codes: ["table-too-wide"], checked: ["table-split"] };
-    assert.deepEqual(await warned([table(8)], { pages: 5 }), whole);
-    assert.deepEqual((await warned([table(8)], { pages: 6 })).codes, ["table-split"]);
-    const after = [text, break_, text, break_, table(8)];
-    assert.deepEqual((await warned(after, { pages: 7 })).codes, ["table-too-wide"]);
-    const beside = {
-      type: "columns",
-      columns: [{ blocks: [table(4)] }, { blocks: [text] }],
-    } as Block;
-    assert.deepEqual((await warned([beside], { pages: 5 }, 4)).codes, ["table-too-wide"]);
-    await assert.rejects(warned([table(8)], { pages: 2 }), ReportTooLargeError);
-  });
-
-  test("names the limit, and gives every other warning once", async () => {
-    const pie: Block = { type: "chart", chart: "pie", data: "zero", category: "a", value: "b" };
-    const request = reportOf([pie, table(8)], 8);
-    const limits: [Partial<RenderOptions>, string][] = [
-      [{ budget: { printedCells: 101 * 9 } }, "limits.budget.printedCells"],
-      [{ budget: { pages: 5 } }, "limits.budget.pages"],
-      [{ blockLimits: { outputBytes: 37_500 } }, "limits.block.outputBytes"],
-    ];
-    for (const [limit, name] of limits) {
-      const [zero, wide, ...more] = await rendered(request, limit);
-      assert.equal(zero?.code, "pie-all-zero", name);
-      assert.equal(wide?.code, "table-too-wide", name);
-      assert.ok(wide.message.endsWith(`the report would be over ${name}.`), wide.message);
-      assert.deepEqual(more, []);
-    }
-  });
 });
 
 test("printed, no amount breaks with 1 to 24 months, on either page", async () => {

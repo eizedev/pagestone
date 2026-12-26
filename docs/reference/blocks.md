@@ -169,7 +169,8 @@ the request does not have fails validation with `block-data-missing` at the bloc
   takes more of the page than a column of small numbers. Where the columns do not fit side by side,
   text wraps between its words first, and numbers and dates stay on one line.
 - A table still too wide prints in smaller text, then with its columns in several parts, one below
-  the other: [wide tables](../concepts/tables.md#wide-tables).
+  the other. Where a number may break even so, it warns with `table-too-wide`
+  ([wide tables](../concepts/tables.md#wide-tables)).
 
 ### Sorting
 
