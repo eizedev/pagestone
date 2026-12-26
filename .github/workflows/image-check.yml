@@ -383,9 +383,10 @@ jobs:
             echo "The SBOM lists $library $version"
           done
           # the weekly rebuild checks the latest release, which may be older than these manifests
-          test -e scripts/bundled-packages.ts || exit 0
-          node scripts/bundled-packages.ts | sort > "$RUNNER_TEMP/bundled.txt"
-          test -s "$RUNNER_TEMP/bundled.txt"
+          test -e scripts/bundled-packages.ts || { echo "This version writes no manifests for the packages inside"; exit 0; }
+          node scripts/bundled-packages.ts > "$RUNNER_TEMP/packages.txt"
+          test -s "$RUNNER_TEMP/packages.txt"
+          sort --unique "$RUNNER_TEMP/packages.txt" > "$RUNNER_TEMP/bundled.txt"
           jq --raw-output '.artifacts[] | select(any(.locations[]; .path | test("/dist/vendor/[^/]+/bundled/")))
             | "\(.name) \(.version)"' "$RUNNER_TEMP/sbom.json" | sort --unique > "$RUNNER_TEMP/listed.txt"
           missing="$(comm -23 "$RUNNER_TEMP/bundled.txt" "$RUNNER_TEMP/listed.txt")"

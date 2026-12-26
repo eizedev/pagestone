@@ -214,7 +214,8 @@ The image keeps the licence of each part it holds:
   `/opt/pagestone/site/assets/javascripts/LICENSE`.
 
 The [SBOM](#published-images) of a published image lists the Debian and npm packages, those
-inside the builds of Mermaid and ECharts among them.
+inside the builds of Mermaid and ECharts among them. Code that these libraries copied from other
+projects is no package, so only their notices name it.
 
 ## What the Compose file sets
 

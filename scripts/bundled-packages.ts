@@ -1,11 +1,12 @@
 // The packages inside the builds of Mermaid and ECharts that Pagestone carries. Each build is one
 // minified file and names none of them to a scanner. Syft and Grype list a package by its
 // package.json, so the build (scripts/build.ts) writes one for each below the file: with these, the
-// SBOM and the vulnerability scan of the image cover them. No program reads them: their folder is
-// no node_modules, so Node.js never resolves a package to it.
+// SBOM and the vulnerability scan of the image cover them. Pagestone itself never reads them, and
+// their folder is no node_modules, so Node.js resolves no package to it.
 //
 // The packages are the dependencies of the library, which npm installs with it. Both libraries name
-// exact versions, so those are the ones in the file.
+// exact versions, so those are the ones in the file. Code a library copied from another project is
+// no dependency: its notices name it, so compare them with this list on each update.
 //
 //   node scripts/bundled-packages.ts   prints each as "name version", for the check of the SBOM
 import { existsSync, readFileSync } from "node:fs";

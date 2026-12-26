@@ -3,11 +3,11 @@
 // writes their licences beside it, with the notices of those that hold code of other projects, such
 // as d3's in Mermaid's Sankey diagram.
 //
-// Which packages these are says scripts/bundled-packages.ts. The file starts with a comment, the notices of
-// Mermaid and these packages. A build tool usually keeps the licence comments of other code in its
-// output: a second one stops the build, since no list here would name that code. Code taken over
-// without such a comment is listed only as far as Mermaid's notices name it: read them again with
-// each update.
+// scripts/bundled-packages.ts says which packages these are. The file starts with a comment, the
+// notices of Mermaid and these packages. A build tool usually keeps the licence comments of other
+// code in its output: a second one stops the build, since no list here would name that code. Code
+// taken over without such a comment is listed only as far as Mermaid's notices name it: read them
+// again with each update.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Bundled, bundledPackages } from "./bundled-packages.ts";
