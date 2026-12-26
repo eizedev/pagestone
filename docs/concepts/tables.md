@@ -40,7 +40,8 @@ beside amounts such as `£1,450,000.50`:
 | 8 | 2 parts | body size |
 | 12 | 2 parts | 2 parts |
 
-The example [`wide-tables`](../getting-started/examples.md) shows both steps.
+The example [`wide-tables`](../getting-started/examples.md) shows both steps, and the same
+table in a landscape section.
 
 - Put the column that names a row first: it stands in every part.
 - The repeated column and the rows of each part count towards the print budget. A report that
@@ -59,7 +60,9 @@ The example [`wide-tables`](../getting-started/examples.md) shows both steps.
 - A template of your own takes these steps only when it names its [`page`](templates.md#writing-a-template). Without it,
   Pagestone does not know how wide the page is.
 
-To print all columns side by side, use a landscape page, such as with the template
+To print all columns side by side, print the section on
+[landscape pages](../reference/schemas.md#landscape-sections) with `"orientation": "landscape"`, or
+the whole report with the template
 [`report-landscape`](../reference/templates.md#report-landscape). Fewer digits in the
 [number format](../reference/formats.md#number-formats) help too.
 

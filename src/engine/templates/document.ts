@@ -34,7 +34,14 @@ import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
-import { blockRoom, pageRoom } from "./page-room.ts";
+import type { TemplatePage } from "./page-room.ts";
+import {
+  breaksTwice,
+  prints,
+  sectionContexts,
+  turnedSections,
+  turnedStylesheet,
+} from "./section-page.ts";
 
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
@@ -70,13 +77,23 @@ let defaultCss: string | undefined;
 
 /**
  * The CSS a template places first: the fonts, the default and the request's design, the blocks.
- * The symbol font comes along only when the document `needs` it.
+ * The symbol font comes along only when the document `needs` it, the turned page only for a section
+ * that prints on it.
  */
-function stylesheet(tokens: TokenDocument | undefined, needs: FontNeeds): string {
+function stylesheet(
+  tokens: TokenDocument | undefined,
+  needs: FontNeeds,
+  template: Template,
+  sections: readonly Section[],
+): string {
   defaultCss ??= readFileSync(new URL("../tokens/generated/default.css", import.meta.url), "utf8");
   const design = tokens === undefined ? "" : tokensToCss(tokens.tokens);
   const symbols = symbolStylesheet(needs);
-  return [fontStylesheet(), symbols, defaultCss, design, blockStylesheet()].join("\n");
+  // the template turns sections to the one way its own page does not lie
+  const orientation = sections.find((section) => section.orientation !== undefined)?.orientation;
+  const turned =
+    orientation === undefined ? "" : turnedStylesheet(template.page ?? "portrait", orientation);
+  return [fontStylesheet(), symbols, defaultCss, design, blockStylesheet(), turned].join("\n");
 }
 
 /**
@@ -107,9 +124,11 @@ function fontsOf(
 
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
 
-/** A section as the template gets it: its title and its blocks as HTML. */
+/** A section as the template gets it: its title, its orientation and its blocks as HTML. */
 interface Section {
   readonly title?: string;
+  /** Which way its pages lie, where that is not the template's page. */
+  readonly orientation?: TemplatePage;
   readonly blocks: readonly string[];
 }
 
@@ -206,10 +225,6 @@ function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
   };
 }
 
-/** Whether a section prints anything: a section without a title or a block does not. */
-const prints = (section: Report["sections"][number]) =>
-  section.title !== undefined || section.blocks.length > 0;
-
 /**
  * Whether the section at `index` ends with a page break that the report's `newPagePerSection` asks
  * for: a page break block at its end, so the next section's title starts the page in any template.
@@ -227,16 +242,18 @@ function breaksAfter(report: Report, index: number): boolean {
 
 /**
  * The blocks of the report as HTML, section by section, each counting what it prints; countReport
- * has counted what each places as a whole. A block renders on the main thread and cannot be
- * stopped while it does; between blocks the event loop runs, so the job's deadline fires and
- * `signal` stops the render at the next block, and a server serves other work meanwhile.
+ * has counted what each places as a whole. `contextOf` gives what the blocks of a section need to
+ * know, such as the room on its page. A block renders on the main thread and cannot be stopped while
+ * it does; between blocks the event loop runs, so the job's deadline fires and `signal` stops the
+ * render at the next block, and a server serves other work meanwhile.
  * docs/concepts/index.md gives the time one block takes.
  * A template places the fragments it gets, so they are over its limit once they pass `most` bytes
  * together: the render ends there, before the rest of them fill the memory.
  */
 async function renderSections(
   report: Report,
-  context: BlockContext,
+  contextOf: (section: number) => BlockContext,
+  turned: readonly (TemplatePage | undefined)[],
   most: number,
   signal: AbortSignal,
 ) {
@@ -248,7 +265,10 @@ async function renderSections(
   let made = 0;
   for (const [index, { title, blocks }] of report.sections.entries()) {
     const html: string[] = [];
+    const context = contextOf(index);
+    const twice = breaksTwice(report, turned, index);
     for (const [at, block] of blocks.entries()) {
+      if (at === 0 && twice) continue;
       const place = blockPlace(index, at);
       // a warning names its place in the request, as a caller's error does (errors.ts)
       const placed = warnedAt(context, `/report${place}`);
@@ -258,7 +278,12 @@ async function renderSections(
       html.push(fragment);
     }
     if (breaksAfter(report, index)) html.push(renderPagebreak().text);
-    sections.push(title === undefined ? { blocks: html } : { title, blocks: html });
+    const orientation = turned[index];
+    sections.push({
+      ...(title === undefined ? {} : { title }),
+      ...(orientation === undefined ? {} : { orientation }),
+      blocks: html,
+    });
   }
   return sections;
 }
@@ -282,12 +307,10 @@ async function sectionsOf(
   const job = options.job ?? untimedJob();
   const designWarnings = [...smallTextWarnings(input.tokens), ...fontFamilyWarnings(input.tokens)];
   for (const warned of designWarnings) context.warn?.(warned);
-  const page = template.page && pageRoom(input.tokens, template.page);
-  const budget = budgetCounter(printBudget(options.budget), page);
+  const budget = budgetCounter(printBudget(options.budget));
   // the blocks render only for a template that places them
   if (!Object.hasOwn(template.fields, "sections")) return { template, sections: [], job };
-  // the template's page may hold more than the defaults; a limit the operator set wins
-  const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
+  const own = checkBlockLimits(context.limits);
   // what each block places is counted first, so a report with too many diagrams draws none
   countReport(input.report, budget, context);
   const diagrams = diagramsOf(input.report);
@@ -305,11 +328,16 @@ async function sectionsOf(
     : undefined;
   const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));
   const charts = chartPlacement(input.tokens);
-  const room = blockRoom(input.tokens, template.page, template.lineItemsTotalSize);
-  const placing = { ...context, limits, budget, diagram, charts, room };
+  const turned = turnedSections(input.report, template, input.tokens, context.warn);
+  const contextOf = sectionContexts(
+    { ...context, limits: own, budget, diagram, charts },
+    template,
+    input.tokens,
+    turned,
+  );
   const most = options.limits?.outputBytes ?? TEMPLATE_LIMITS.outputBytes;
   const sections = await job.step("blocks", (signal) =>
-    renderSections(input.report, placing, most, signal),
+    renderSections(input.report, contextOf, turned, most, signal),
   );
   return { template, sections, job };
 }
@@ -350,7 +378,12 @@ export async function renderDocument(
     title: input.report.title,
     lang: context.locale.language,
     sections,
-    stylesheet: stylesheet(input.tokens, fontsOf(input.report.title, sections, template, context)),
+    stylesheet: stylesheet(
+      input.tokens,
+      fontsOf(input.report.title, sections, template, context),
+      template,
+      sections,
+    ),
   };
   const data = contractData(template.fields, offered);
   return job.step("template", (signal) =>

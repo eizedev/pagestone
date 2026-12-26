@@ -68,6 +68,7 @@ test("rows with no text, rows beside other blocks and a template without a page 
   await render([columns], 0);
   const own = { ...(builtinTemplates().report ?? assert.fail()), name: "own" };
   delete own.page;
+  delete own.turnsSections;
   const catalogue = createCatalogue([own]);
   await renderDocument({ ...report(TABLE), template: "own" }, context(table(ROWS)), {
     budget: { pages: 0 },

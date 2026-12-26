@@ -287,7 +287,8 @@ that release can change what a pivot prints, and the changelog names it. The rul
 - A field on the columns can add a column for each of its values. A pivot prints at most 12
   columns of values for the items on its columns, such as 12 months. Its row labels and its
   subtotal and grand total columns do not count. The template
-  [`report-landscape`](templates.md#report-landscape) prints up to 18.
+  [`report-landscape`](templates.md#report-landscape) and a
+  [landscape section](schemas.md#landscape-sections) print up to 18.
 - Each column is as wide as its text prints, and the columns of one value, such as its months,
   are equally wide. What fits on one line was measured on an A4 page in the default design, with
   four row labels, one value and totals. Four-digit values fit up to 11 columns, all 18 on

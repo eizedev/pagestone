@@ -2,6 +2,7 @@
 // level report, an invoice and documentation. They share the page and the titles (builtin/).
 import { readFileSync } from "node:fs";
 import { createCatalogue, type Catalogue, type Template } from "./catalogue.ts";
+import { PAGE_BLOCK_LIMITS } from "./section-page.ts";
 
 /** The template a render uses when the request names none. */
 export const DEFAULT_TEMPLATE = "report";
@@ -39,25 +40,23 @@ function builtin(
     files: files(entry, ...own, ...SHARED),
     // their CSS prints a table's rows as the design's tokens make them (page-room.ts)
     page: "portrait",
+    turnsSections: true,
     ...extra,
   };
 }
 
 /** The built-in templates, in the order the docs list them (docs/concepts/templates.md). */
 const BUILTIN = (): Template[] => [
-  builtin("report", "0.2.0", []),
-  // A landscape page is 1.5 times as wide, and fits about 1.5 times as many columns: measured, 13
-  // instead of 8 on one line (pivotValueColumns in blocks/limits.ts). So 18, 1.5 times the 12 of
-  // a portrait page.
-  builtin("report-landscape", "0.1.0", ["landscape.css"], {
-    blockLimits: { pivotValueColumns: 18 },
+  builtin("report", "0.3.0", []),
+  builtin("report-landscape", "0.2.0", ["landscape.css"], {
+    blockLimits: PAGE_BLOCK_LIMITS.landscape,
     page: "landscape",
   }),
-  builtin("sla", "0.1.0", ["sla.css"]),
-  builtin("invoice", "0.1.0", ["invoice.css"], {
+  builtin("sla", "0.2.0", ["sla.css"]),
+  builtin("invoice", "0.2.0", ["invoice.css"], {
     lineItemsTotalSize: "font.size.h3",
   }),
-  builtin("documentation", "0.1.0", ["documentation.css"]),
+  builtin("documentation", "0.2.0", ["documentation.css"]),
 ];
 
 let catalogue: Catalogue | undefined;
