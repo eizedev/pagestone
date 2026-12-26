@@ -308,10 +308,12 @@ Report-Warnings-Count: 1
 Report-Warnings: chart-labels-skipped;path="/report/sections/0/blocks/1/category"
 ```
 
-`/v1/validate` lists the same warnings in full, with their messages and hints. Every error of a
-route answers
-with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
-`Content-Type: application/problem+json`:
+`/v1/validate` lists the same warnings in full, with their messages and hints. The headers hold no
+messages, and neither does the log: the [status of a job](#jobs) does, such as which limit kept a
+table whole. For a [wide table](../concepts/tables.md#wide-tables), the check can warn with another
+code than the render. Every error of a route answers with [RFC
+9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details, `Content-Type:
+application/problem+json`:
 
 ```json
 {

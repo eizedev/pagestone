@@ -9,6 +9,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A section can print on landscape pages in a portrait report, such as for a wide table:
+  `"orientation": "landscape"` in the section. It starts on a new page, and page numbers run on. In
+  `report-landscape`, `"orientation": "portrait"` does the reverse
+  ([landscape sections](https://pagestone.dev/reference/schemas/#landscape-sections)). A template of
+  your own turns sections once its `template.json` sets the new `turnsSections`; until then, such a
+  section prints on the template's page, with the new warning
+  [`section-not-turned`](https://pagestone.dev/reference/problems/#section-not-turned)
+  ([#46](https://github.com/eizedev/pagestone/issues/46)).
 - The documentation has a recipe that [makes an e-invoice](https://pagestone.dev/recipes/e-invoice/)
   (ZUGFeRD, Factur-X) from one file of invoice data, with a script beside Pagestone and an open
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
@@ -29,8 +37,10 @@ All notable changes to Pagestone are listed here. The format follows
   ([#513](https://github.com/eizedev/pagestone/issues/513)). Colours, font and text size still come
   from your design, long labels fit in more kinds of diagram, and a large flowchart is drawn in
   about a quarter of the time. A diagram is refused now if it has more than 500 connections, such
-  as the messages of a sequence diagram, a link in a label, or more than 100 nested
-  groups. Print one of each kind you use before you update a server:
+  as the messages of a sequence diagram, or more than 100 nested groups. A diagram with links, in a
+  label or by `click`, prints without them, with the new warning
+  [`diagram-content-dropped`](https://pagestone.dev/reference/problems/#diagram-content-dropped).
+  Print one of each kind you use before you update a server:
   [what to do](https://pagestone.dev/upgrading/#next).
 
 ### Fixed
@@ -48,10 +58,26 @@ All notable changes to Pagestone are listed here. The format follows
 - The label of a value no longer prints over the title of the value axis, as that of a tall first
   bar did: the title moves up, and the plot gives the room ([#732](https://github.com/eizedev/pagestone/issues/732)).
 - The total of an invoice keeps its amount and currency on one line in a narrow column: its column
-  gets the room of the larger size the `invoice` template prints it in. Where even that does not
-  fit, the render warns with
-  [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide)
+  gets the room of the larger size the `invoice` template prints it in. Where that does not fit,
+  the whole block prints in smaller text, the total in the same size as its other rows
   ([#741](https://github.com/eizedev/pagestone/issues/741)).
+- The rows of a table count towards the [pages of a
+  report](https://pagestone.dev/concepts/limits/#the-print-budget) before it prints with every page
+  size a design can set.
+
+### Changed
+
+- **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
+  its page no longer breaks a number or a date that fits beside the first column. It prints in smaller text, down to 7.5 pt. Where
+  that is not enough, its columns print in several parts, one below the other, each with the first
+  column, and the table warns with the new code
+  [`table-split`](https://pagestone.dev/reference/problems/#table-split) instead of
+  `table-too-wide`. A pivot and line items print in smaller text too, but not in parts. A table that
+  printed without a warning keeps its text size. This also holds for your own templates that name
+  their `page`. A report whose parts would take it over the print budget prints without them.
+  [Upgrading](https://pagestone.dev/upgrading/#next) says what to do. The new page [Wide and long
+  tables](https://pagestone.dev/concepts/tables/) and the example `wide-tables` show it
+  ([#694](https://github.com/eizedev/pagestone/issues/694)).
 
 ## [0.1.1] - 2026-12-22
 

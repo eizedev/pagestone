@@ -38,9 +38,17 @@ A diagram takes the report's design, and its source has limits:
   colour, font family or text size that comes from [the design](#the-design), the layout engine or the
   limits. Those settings are dropped. Others still apply, such as the curve of a flowchart's lines
   or the size of a quadrant chart's labels.
-- A link fails the block, from `click` or in a label: an image in a PDF has no links. A few kinds,
-  such as Gantt and journey, print a link in a label as written instead. The menu links
-  of a sequence diagram's participant (`link`, `links`) and the `$link` of a C4 element are left out.
+- A diagram prints without its links, since it is an image in the PDF: the text of a link in a label
+  stays, and so does the element a `click` is on. The block warns once with
+  [`diagram-content-dropped`](../reference/problems.md#diagram-content-dropped). That also covers a
+  `click` that calls a script, the menu links of a sequence diagram's participant, a C4 element's link
+  written as `$link=` and the ticket link of a `kanban` card.
+- Mermaid reads a Markdown link only where it reads Markdown. In most kinds that is a label in
+  backticks inside its quotes: ``A["`[Orders](https://example.com)`"]``. Anywhere else the link prints
+  as written, address included and without a warning. An `<a>` tag can print as written too, such as in
+  the id of a commit. Look at the PDF where an address must not show.
+- A flowchart can hold a whole diagram of another kind, with `mermaid name["Title"] { … }`. The same
+  rules and limits hold inside it.
 - An animated line of a flowchart prints as a still one.
 - Formulas (`$$`) and icon names such as `fa:fa-user` print as text: the fonts and icons they need
   are not part of Pagestone. The icons of an architecture diagram are.

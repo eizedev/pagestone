@@ -114,9 +114,11 @@ Who is affected: reports with diagrams. A diagram fails now if it has
 - more than 500 connections in a kind other than a flowchart, such as the messages of a sequence
   diagram, the transitions of a state diagram or the relationships of a class diagram. These
   connections count as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
-- a Markdown link or an `<a>` tag in a label of most kinds, as one with `click` did before
-  ([`diagram-content`](reference/problems.md#diagram-content))
-- more than 100 groups inside each other (`diagram-content`).
+- more than 100 groups inside each other ([`diagram-content`](reference/problems.md#diagram-content)).
+
+A diagram with a link prints without it, with the warning
+[`diagram-content-dropped`](reference/problems.md#diagram-content-dropped). So a render that fails on
+warnings fails for it. Before, a `click` with an address failed every render.
 
 A mind map with `::icon` lines prints the names of the icons now.
 
@@ -126,8 +128,24 @@ What to do:
    use. A diagram can take more or less room, so a page may break elsewhere.
 2. Split a diagram with too many connections, or raise
    [`limits.diagram.edges`](concepts/diagrams.md#limits).
-3. Write an address in a label as plain text, without a link.
+3. Where readers need a link, put it into a text block beside the diagram.
 4. Take the `::icon` lines out of a mind map.
+
+### A wide table warns with `table-split`
+
+A table whose columns do not fit side by side prints in
+[smaller text, then in parts](concepts/tables.md#wide-tables), instead of breaking its numbers.
+
+Who is affected: callers and scripts that look for the code `table-too-wide` in the warnings of a
+render. When the parts take a report over a limit of its cells, pages or
+HTML, its tables print as a whole, with `table-too-wide` as before. That second attempt shares the
+[time limit](reference/rest-api.md#the-time-limit) of the job.
+
+What to do:
+
+- Look for [`table-split`](reference/problems.md#table-split) as well as `table-too-wide`.
+- In a template of your own that names its `page`, keep the cells at the design's text size and
+  padding. The columns are measured with them.
 
 ## Releases
 

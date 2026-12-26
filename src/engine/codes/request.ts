@@ -27,7 +27,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   "columns-stacked": entry(
     "warning",
     "A block needs a wider column than its columns block gives it, such as three bar charts side by side on A4, so the columns print one below the other at the full width. The message says how many columns, or whether a landscape page, would fit.",
-    "Use as many columns as the message says would fit, or a landscape page, or give the block a wider column with `width`.",
+    "Use as many columns as the message says would fit, or give the section the `orientation` `landscape`, or give the block a wider column with `width`.",
     {
       example: "Three bar charts side by side on an A4 page.",
       see: "reference/layout-blocks.md#when-columns-stack",
@@ -75,13 +75,28 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie.",
     "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
   ),
+  "section-not-turned": entry(
+    "warning",
+    "A section has an `orientation` that its template does not print, or does not say it prints. The template turns no sections, so the section prints on the template's page. Every built-in template turns sections; one of the operator's own does only when its `template.json` says so.",
+    "Name a built-in template, or ask the operator to let the template turn sections with `turnsSections` in its `template.json`.",
+    { see: "concepts/templates.md#writing-a-template" },
+  ),
+  "table-split": entry(
+    "warning",
+    "The columns of a table do not fit side by side, also not in smaller text, so they print in several parts, one below the other. Each part repeats the first column and shows every row. The message says how many parts there are, and whether a landscape page would hold the columns side by side.",
+    "Read the parts together, or show fewer columns or a shorter number or date format, such as fewer digits; or, on an upright page, give its section the `orientation` `landscape`, which every built-in template prints.",
+    {
+      example: "Twelve months of amounts such as £1,450,000.50 on an A4 page.",
+      see: "concepts/tables.md#wide-tables",
+    },
+  ),
   "table-too-wide": entry(
     "warning",
-    "A table, a pivot or a list of line items needs more width than it has, so one or more columns are narrower than their longest number or date. It may break across lines, where a reader can take its parts for two values. The message says how many columns are too narrow, and whether a landscape page would hold them.",
-    "Show fewer columns, or a shorter number or date format, such as fewer digits; or print on a landscape page, such as with the template `report-landscape`.",
+    "A table, a pivot or a list of line items needs more width than it has, also in smaller text, so one or more columns are narrower than their longest number or date. It may break across lines, where a reader can take its parts for two values. A table splits its columns over several parts first. So there a value is too long beside the first column, or the parts would take the report over a limit, which the message names. It also says how many columns are too narrow, and whether a landscape page would hold them. A table of very many columns of words warns too, once a column has no room for its text.",
+    "Show fewer columns, or a shorter number or date format, such as fewer digits; or, on an upright page, give its section the `orientation` `landscape`, which every built-in template prints. Where the message names a limit, ask the operator to raise it.",
     {
-      example: "Ten columns of amounts such as £1,450,000.50 on an A4 page.",
-      see: "reference/blocks.md#rows-and-columns",
+      example: "A pivot of twelve months with amounts such as £1,450,000.50 on an A4 page.",
+      see: "concepts/tables.md#wide-tables",
     },
   ),
   "text-content-dropped": entry(
@@ -92,6 +107,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       example:
         'A Markdown link to "http://example.com", or an HTML fragment with `style` attributes.',
       see: "concepts/text.md",
+    },
+  ),
+  "diagram-content-dropped": entry(
+    "warning",
+    "A diagram has a link, in a label or on an element, or a `click` that calls a script. The diagram prints without it, since it is an image in the PDF. A diagram warns once, however many it has, and only when a render draws it: a check does not. The message names nothing of the diagram.",
+    "Put the link into a text block beside the diagram, or write the address as plain text; or leave it out of the diagram.",
+    {
+      example: "A flowchart with the label `[Orders](https://example.com)` in backticks.",
+      see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do",
     },
   ),
   "text-font-unavailable": entry(

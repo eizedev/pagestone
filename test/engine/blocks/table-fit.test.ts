@@ -1,0 +1,257 @@
+// A table too wide for its room (#694): it prints in smaller text, down to 7.5 pt, and then with its
+// columns in several parts, each with the first column. A pivot and line items take only the first
+// step. Printed, no amount breaks inside itself, whatever the number of columns.
+import assert from "node:assert/strict";
+import { after, suite, test } from "node:test";
+import {
+  builtinTemplates,
+  createCatalogue,
+  jsonReader,
+  renderBlock,
+  renderPdf,
+  resolveLocale,
+  type Block,
+  type BlockContext,
+  type RenderRequest,
+} from "../../../src/engine/index.ts";
+import { DEFAULT_ROOM } from "../../../src/engine/blocks/room.ts";
+import { blockRoom, pageRoom } from "../../../src/engine/templates/page-room.ts";
+import {
+  budgetCounter,
+  printBudget,
+  ReportTooLargeError,
+  type PageRoom,
+} from "../../../src/engine/budget.ts";
+import { linesOf } from "../page-lines.ts";
+import { testEngine } from "../pdf/trap.ts";
+import { headers, rows } from "./helpers.ts";
+import { invoice, PLAIN } from "./lineitems-helpers.ts";
+import { AMOUNT, money, months, NAMES, one, PRINTED, source, table } from "./wide-table-helpers.ts";
+
+const engine = testEngine({});
+after(() => engine.close());
+
+const render = (block: Block, json: string, more: Partial<BlockContext> = {}) =>
+  renderBlock(block, {
+    locale: resolveLocale({ tag: "en-GB" }),
+    data: () => jsonReader.read(json),
+    ...more,
+  });
+
+/** The parts of a printed table, each its HTML. */
+const partsOf = (html: string) => html.split(/(?=<div class="ps-table)/).filter(Boolean);
+
+/** The text size of a printed table in points, or undefined for the body's. */
+const sizeOf = (html: string) => {
+  const [, size] = /class="ps-table ps-table-small" style="font-size: ([\d.]+)pt"/.exec(html) ?? [];
+  return size === undefined ? undefined : Number(size);
+};
+
+suite("a table too wide for its page", () => {
+  test("prints in the body's text while it fits, then smaller, then in parts", () => {
+    const four = render(table(4), source(4));
+    assert.equal(sizeOf(four), undefined);
+    assert.equal(partsOf(four).length, 1);
+    const six = render(table(6), source(6, ["Bluewater"]));
+    assert.equal(partsOf(six).length, 1);
+    const size = sizeOf(six) ?? 0;
+    assert.ok(size >= 7.5 && size < 9.5, String(size));
+    assert.equal(partsOf(render(table(12), source(12))).length, 3);
+  });
+
+  test("repeats the first column and every row in each part, and leaves no column out", () => {
+    const parts = partsOf(render(table(12), source(12)));
+    const heads = parts.map((part) => headers(part));
+    for (const [first] of heads) assert.equal(first, "Customer");
+    assert.deepEqual(
+      heads.flatMap(([, ...rest]) => rest),
+      months(12),
+    );
+    for (const part of parts) {
+      assert.deepEqual(
+        rows(part).map((row) => row.split("|")[0]),
+        NAMES,
+      );
+    }
+    assert.equal(new Set(parts.map(sizeOf)).size, 1, "all parts in one text size");
+  });
+});
+
+suite("the total row of a table in parts", () => {
+  test("ends each part with the total row, its label in each", () => {
+    const names = months(12);
+    const block = { ...table(12), total: { label: "Total", columns: names } } as Block;
+    for (const part of partsOf(render(block, source(12)))) {
+      const last = rows(part).at(-1)?.split("|") ?? [];
+      assert.equal(last[0], "Total");
+      assert.ok(
+        last.slice(1).every((sum) => sum === "£4,350,001.50"),
+        String(last),
+      );
+      assert.match(part, /<tr class="ps-table-total">/);
+    }
+  });
+
+  test("labels the total row of a part whose columns are all added up", () => {
+    const json = JSON.stringify(NAMES.map((name) => ({ Year: 2026, ...one(12), Customer: name })));
+    const summed = ["Year", ...months(12)];
+    const columns = (first: readonly string[]) => [
+      ...first.map((column) => ({ column })),
+      ...months(12).map((column) => ({ column, number: money })),
+    ];
+    const total = { label: "Total", columns: summed };
+    const last = (first: readonly string[]) =>
+      partsOf(render({ type: "table", data: "d", columns: columns(first), total }, json)).map(
+        (part) => rows(part).at(-1)?.split("|") ?? [],
+      );
+    const [head = [], ...others] = last(["Year", "Customer"]);
+    assert.deepEqual(head.slice(0, 2), ["6,078", "Total"]);
+    assert.ok(others.length > 0);
+    for (const cells of others) assert.equal(cells[0], "Total");
+    // no column is free for a label, so no part shows one in place of a sum
+    for (const cells of last(["Year"])) assert.equal(cells[0], "6,078");
+  });
+});
+
+test("printed, a table keeps its numbers whole in a part whose first column takes a long label", async () => {
+  const columns = [
+    { column: "Year" },
+    ...months(10).map((column) => ({ column, number: money })),
+    { column: "Note" },
+  ];
+  const total = { label: "Gesamtsumme", columns: ["Year", ...months(10)] };
+  const row = { Year: 2026, ...one(10), Note: "final" };
+  const request: RenderRequest = {
+    schemaVersion: 1,
+    locale: { tag: "en-GB" },
+    data: [{ name: "d", format: "json", content: JSON.stringify([row, row]) }],
+    report: {
+      schemaVersion: 1,
+      sections: [{ blocks: [{ type: "table", data: "d", columns, total }] }],
+    },
+  };
+  const lines = (await linesOf(await renderPdf(request, { engine }))).flat().join("\n");
+  assert.equal(lines.split(PRINTED).length - 1, 20);
+  assert.equal(lines.split("£2,900,001.00").length - 1, 10);
+});
+
+suite("a table left as it is", () => {
+  test("keeps the size of a design whose text is smaller than that", () => {
+    const room = { ...DEFAULT_ROOM, textSize: 6 };
+    assert.equal(sizeOf(render(table(8), source(8), { room })), undefined);
+  });
+
+  test("is left alone where the template does not name its page", () => {
+    const html = render(table(12), source(12), { room: blockRoom(undefined, undefined) });
+    assert.equal(partsOf(html).length, 1);
+    assert.equal(sizeOf(html), undefined);
+  });
+
+  test("lets words that break in any case give way before a number", () => {
+    const hash = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+    const json = JSON.stringify([{ id: 1, a: hash, b: hash, c: hash, total: AMOUNT }]);
+    const columns = [
+      ...["id", "a", "b", "c"].map((column) => ({ column })),
+      { column: "total", number: money },
+    ];
+    const html = render({ type: "table", data: "d", columns }, json);
+    assert.equal(partsOf(html).length, 1);
+    assert.equal(sizeOf(html), undefined);
+  });
+});
+
+test("a table of plain words keeps its text and columns, and warns where they have no room", () => {
+  for (const [count, codes] of [
+    [30, []],
+    [90, ["table-too-wide"]],
+  ] as const) {
+    const row = Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [`c${String(i)}`, "word"]),
+    );
+    const warned: string[] = [];
+    const warn = ({ code }: { code: string }) => warned.push(code);
+    const html = render({ type: "table", data: "d" }, JSON.stringify([row]), { warn });
+    assert.equal(partsOf(html).length, 1);
+    assert.equal(sizeOf(html), undefined);
+    assert.deepEqual(warned, codes);
+  }
+});
+
+test("a pivot and line items print in smaller text, never in parts", () => {
+  const json = JSON.stringify(months(12).map((month) => ({ month, n: 1234567 })));
+  const view = { cols: ["month"], values: [{ field: "n", agg: "sum" }] };
+  const pivot = render({ type: "pivot", data: "d", view }, json);
+  assert.equal(partsOf(pivot).length, 1);
+  assert.equal(sizeOf(pivot), 7.5);
+  const items = invoice(
+    [{ description: "Work", quantity: 1, unitPrice: "1450000.50" }],
+    "GBP",
+    PLAIN,
+  );
+  const room = { ...DEFAULT_ROOM, width: 150 };
+  assert.equal(sizeOf(render(items, "[]", { room })), 7.5);
+});
+
+suite("the print budget", () => {
+  test("counts the first column in every part", () => {
+    // 4 rows of 13 columns, and the first column twice more
+    const budget = budgetCounter(printBudget({ printedCells: 4 * (13 + 2) }));
+    assert.equal(partsOf(render(table(12), source(12), { budget })).length, 3);
+    assert.equal(budget.room("printedCells"), 0);
+  });
+
+  test("counts rows of smaller text as lower", () => {
+    const page = pageRoom(undefined, "portrait");
+    const pages = Math.floor(page.height / (page.row - 2 * page.lineHeight)) + 1;
+    const counted = (smaller: number) => () => {
+      budgetCounter(printBudget({ pages: 0 }), page).rows(pages - 1, smaller);
+    };
+    assert.doesNotThrow(counted(2));
+    assert.throws(counted(0), ReportTooLargeError);
+  });
+
+  test("counts them as high as they print, however large the body's text is", () => {
+    const small = pageRoom(undefined, "portrait");
+    const size = { $type: "dimension", $value: { value: 1000, unit: "px" } } as const;
+    const large = pageRoom(
+      { schemaVersion: 1, tokens: { font: { size: { body: size } } } },
+      "portrait",
+    );
+    const body = (1000 * 72) / 96;
+    const height = (room: PageRoom, from: number) => room.row - (from - 7.5) * room.lineHeight;
+    assert.ok(Math.abs(height(large, body) - height(small, 9.5)) < 0.001);
+  });
+});
+
+test("printed, a size a template sets on its cells gives way to the smaller text", async () => {
+  const report = builtinTemplates().report ?? assert.fail();
+  const css = `${report.files["titles.css"] ?? ""}\n.own td, body .ps-table table tr td { font-size: calc(var(--ps-font-size-body) * 1.5); }`;
+  const own = { ...report, name: "own", files: { ...report.files, "titles.css": css } };
+  const request: RenderRequest = {
+    schemaVersion: 1,
+    template: "own",
+    locale: { tag: "en-GB" },
+    data: [{ name: "d", format: "json", content: source(6, ["Bluewater"]) }],
+    report: { schemaVersion: 1, sections: [{ blocks: [table(6)] }] },
+  };
+  const pdf = await renderPdf(request, { engine, catalogue: createCatalogue([own]) });
+  const text = (await linesOf(pdf)).flat().join("\n");
+  assert.equal(text.split(PRINTED).length - 1, 6);
+});
+
+test("printed, no amount breaks with 1 to 24 months, on either page", async () => {
+  for (const template of ["report", "report-landscape"]) {
+    for (let count = 1; count <= 24; count += 1) {
+      const request: RenderRequest = {
+        schemaVersion: 1,
+        template,
+        locale: { tag: "en-GB" },
+        data: [{ name: "d", format: "json", content: source(count) }],
+        report: { schemaVersion: 1, sections: [{ blocks: [table(count)] }] },
+      };
+      const text = (await linesOf(await renderPdf(request, { engine }))).flat().join("\n");
+      const whole = text.split(PRINTED).length - 1;
+      assert.equal(whole, count * NAMES.length, `${template}, ${String(count)} months`);
+    }
+  }
+});

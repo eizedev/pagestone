@@ -103,9 +103,10 @@ test("Mermaid draws outside the call from Playwright, where eval is blocked", as
         return Promise.resolve({ svg, warnings: [] });
       };
     });
-    return page.evaluate(drawInPage, { source: "x", config: {}, locked: [] });
+    return page.evaluate(drawInPage, { source: "x", config: {} });
   });
-  assert.deepEqual(answer, { svg: '<svg xmlns="http://www.w3.org/2000/svg">blocked</svg>' });
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg">blocked</svg>';
+  assert.deepEqual(answer, { svg, linksDropped: false });
 });
 
 test("Mermaid takes every setting of ours as it is, without a warning", async () => {

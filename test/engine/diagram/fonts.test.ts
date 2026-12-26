@@ -4,8 +4,12 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { DIAGRAM_LIMITS } from "../../../src/engine/diagram/limits.ts";
 import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
-import { LOCKED_SETTINGS, mermaidConfig } from "../../../src/engine/pdf/chromium/mermaid-config.ts";
-import { drawInPage } from "../../../src/engine/pdf/chromium/mermaid-page.ts";
+import {
+  LOCKED_SETTINGS,
+  locksOf,
+  mermaidConfig,
+} from "../../../src/engine/pdf/chromium/mermaid-config.ts";
+import { drawInPage, prepareInPage } from "../../../src/engine/pdf/chromium/mermaid-page.ts";
 import { drawing, svgOf as svgInImage } from "./drawing.ts";
 import { KINDS } from "./kinds.ts";
 
@@ -39,6 +43,12 @@ function withSetting(source: string, path: string, value: unknown): string {
   return `%%{init: ${JSON.stringify(nested)}}%%\n${source}`;
 }
 
+/** Sets Mermaid up in Node.js as the drawing page does. */
+async function mermaidInNode(): Promise<void> {
+  Object.assign(globalThis, { mermaid: (await import("mermaid")).default });
+  await prepareInPage(locksOf(LOCKED_SETTINGS));
+}
+
 suite("the settings of a diagram's look", () => {
   test("no diagram can set a font family of any part", async () => {
     const settings = await mermaidSettings();
@@ -60,11 +70,11 @@ suite("the settings of a diagram's look", () => {
 
   test("no diagram can replace a colour of the design or a size that follows the body size", async () => {
     // drawn in Node.js, which is fast enough for every setting; only the text's widths differ
-    Object.assign(globalThis, { mermaid: (await import("mermaid")).default });
+    await mermaidInNode();
     const theme = diagramTheme();
     const drawn = async (source: string, fontSize = theme.fontSize) => {
       const config = mermaidConfig(DIAGRAM_LIMITS, { ...theme, fontSize });
-      const answer = await drawInPage({ source, config, locked: LOCKED_SETTINGS });
+      const answer = await drawInPage({ source, config });
       return "svg" in answer ? answer.svg : assert.fail(JSON.stringify(answer));
     };
     const sizes = (svg: string): string[] => svg.match(/font-size[=:]"?[\d.]+/g) ?? [];

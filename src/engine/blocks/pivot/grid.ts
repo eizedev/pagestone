@@ -7,7 +7,8 @@ import { formatter, type Formatter, type Grid, type GridCell } from "pivotkit-co
 import { markup, type Html } from "../../html/html.ts";
 import type { ResolvedLocale } from "../../locale/resolve.ts";
 import { NO_NEED, textNeed, widestNeed, type ColumnNeed } from "../table/measure.ts";
-import { widest, type PrintedTable } from "../table/print.ts";
+import type { PrintedTable } from "../table/print.ts";
+import { widest } from "../table/widths.ts";
 
 const DATE_FORMATS: readonly string[] = ["date", "datetime", "time"];
 

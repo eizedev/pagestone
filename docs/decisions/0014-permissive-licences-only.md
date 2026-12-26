@@ -1,14 +1,14 @@
 ---
 title: Mermaid's build holds permissive code only, and the exception for elkjs ends
-description: With Mermaid 13, no part of the browser build Pagestone carries is under a copyleft licence, so the permissive licence rule has no exception.
-status: accepted
+description: With Mermaid 13, no part of the browser build Pagestone carries is under a copyleft licence, so the permissive licence rule needs no exception.
+status: proposed
 date: 2026-12-26
 ---
 
 # 0014 Mermaid's build holds permissive code only, and the exception for elkjs ends
 
-Source: [#513](https://github.com/eizedev/pagestone/issues/513). Supersedes
-[0013](0013-elkjs-licence-exception.md).
+Source: [#513](https://github.com/eizedev/pagestone/issues/513). Proposes to supersede
+[0013](0013-elkjs-licence-exception.md), which holds until this record is accepted.
 
 ## Context and Problem Statement
 
@@ -19,14 +19,14 @@ notices name.
 
 ## Considered Options
 
-- Update to Mermaid 13 and end the exception.
-- Stay with Mermaid 12 and keep the exception.
+- End the exception, now that Mermaid 13 does not need it.
+- Keep it, in case a later Mermaid build holds `elkjs` again.
 
 ## Decision Outcome
 
-Chosen option: update to Mermaid 13 and end the exception. The rule in
+Proposed option: end the exception. The rule in
 [CONTRIBUTING.md](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#dependencies)
-holds for every dependency again, those inside a carried build too.
+would hold for every dependency again, those inside a carried build too.
 
 - `scripts/mermaid-licences.ts` writes the licence and the notices of each package in Mermaid's
   build into `dist/vendor/mermaid/THIRD_PARTY_LICENSES.txt`. A package without a licence stops the
@@ -36,5 +36,4 @@ holds for every dependency again, those inside a carried build too.
 
 - Good: contributors need to know no exception.
 - Good: the list of licences comes from the installed packages, with no texts kept by hand.
-- Bad: a diagram cannot use the ELK layout. Pagestone never let a diagram choose its layout engine,
-  so none that printed before loses it.
+- Bad: a later build of Mermaid that holds `elkjs` again would need a new decision.

@@ -15,7 +15,7 @@ import {
   TemplateFolderError,
 } from "../../../src/engine/templates/folder.ts";
 import { TEMPLATE_LIMITS } from "../../../src/engine/templates/limits.ts";
-import { QUARTERLY, quarterly, SECRET, templateFolder } from "./own.ts";
+import { QUARTERLY, quarterly, SECRET, templateFolder, TURNING } from "./own.ts";
 
 const CONTEXT = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
 const REPORT: Report = {
@@ -38,6 +38,29 @@ test("the example of the templates page renders as written, beside the built-in 
     assert.match(html, /<h1>Q3<\/h1>/);
     assert.match(html, /<h2>Overview<\/h2>/);
     assert.match(html, /font-size: var\(--ps-font-size-h1\)/);
+  } finally {
+    folder.remove();
+  }
+});
+
+test("the templates page's section element turns the pages of an own template", async () => {
+  const liquid = (QUARTERLY["quarterly.liquid"] ?? "")
+    .replace("{% for section in sections %}", `{% for section in sections %}${TURNING}`)
+    .replace("{% endfor %}\n{% endfor %}", "{% endfor %}</section>\n{% endfor %}");
+  const manifest = JSON.parse(QUARTERLY["template.json"] ?? "") as object;
+  const turning = JSON.stringify({ ...manifest, page: "portrait", turnsSections: true });
+  const folder = templateFolder({
+    q: quarterly({ "template.json": turning, "quarterly.liquid": liquid }),
+  });
+  try {
+    const catalogue = await readTemplateFolder(folder.dir);
+    const report: Report = {
+      ...REPORT,
+      sections: [...REPORT.sections, { title: "Wide", orientation: "landscape", blocks: [] }],
+    };
+    const html = await renderDocument({ report, template: "q" }, CONTEXT, { catalogue });
+    assert.equal(html.match(/<section class="ps-section-landscape">/g)?.length, 1);
+    assert.match(html, /@page ps-landscape/);
   } finally {
     folder.remove();
   }

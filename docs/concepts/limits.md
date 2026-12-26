@@ -35,10 +35,11 @@ There are two layers:
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
   add up, including the blocks in a column. A table's cells are its rows times its columns, with the
-  header and the total row. A pivot's are the rows times the columns of its grid, headers included.
-  A cell of a text block's table that spans several columns or rows counts each of them, as its
-  `colspan` and `rowspan` say, even where the table has fewer rows. A line items block's cells are
-  its heading, lines and sums, times its columns.
+  header and the total row. In a table that prints [in parts](tables.md#wide-tables), the first
+  column counts in each part. A pivot's are the rows times the columns of its grid, headers
+  included. A cell of a text block's table that spans several columns or rows counts each of them,
+  as its `colspan` and `rowspan` say, even where the table has fewer rows. A line items block's
+  cells are its heading, lines and sums, times its columns.
 - **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
   item, link and bold word. They are counted in the block's HTML, after any Markdown conversion and
   before sanitising, so an element the sanitiser then removes counts too. Laying out text costs
@@ -58,13 +59,17 @@ There are two layers:
   builds its table. A view that collapses groups counts as if it showed them all.
 - **Pages.** Pagestone knows the pages of a report exactly only once Chromium has laid it out, and
   laying them out takes the memory the limit protects. So the rows of tables and pivots count
-  first. Each row that prints text is at least one line of the design's body text high, with its
-  padding. So the rows together fill at least so many pages of the template's page. A report
+  first. Each row that prints text is at least one line high, in the size the table's text prints in,
+  with its padding. So the rows together fill at least so many pages of the template's page. A report
   whose rows alone fill more than the limit fails at the table that took it over, before Chromium
   is touched. Rows without text, a total row and rows in a `columns` block do not count, nor does
   anything else of the report, so the count never says more than the report prints. A report
   under it is checked again while printing: Chromium prints at most one page past the limit, and
   the job fails.
+- **Tables in parts.** A [wide table](tables.md#wide-tables) may print in parts, which repeat cells
+  and rows. When a report with such parts goes over its cells, its pages or the bytes of its HTML,
+  Pagestone renders it once more without parts. Both attempts share the job's time limit. So one
+  request does at most twice the work.
 - **Images, diagrams and charts.** These limits count the blocks that place an image or draw a
   diagram or a chart: `image` and `svg` count as images, `diagram` as a diagram and `chart` as a
   chart. Blocks in a column of a `columns` block count too. A cover with a logo, its own or the

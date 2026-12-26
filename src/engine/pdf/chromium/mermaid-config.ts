@@ -5,7 +5,7 @@
 // level. LOCKED_SETTINGS names the settings inside a section, such as `sequence.actorFontSize`,
 // that the drawing page drops as well (mermaid-page.ts). So a diagram cannot loosen the security
 // level or change the design.
-import type { InitializeConfig } from "mermaid";
+import type { ExtensionPlugin, InitializeConfig } from "mermaid";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { DiagramTheme } from "../../diagram/theme.ts";
 
@@ -49,6 +49,23 @@ export const LOCKED_SETTINGS: readonly string[] = [
   ...RAILROAD_COLOURS.map((colour) => `railroad.${colour}`),
 ];
 
+/**
+ * The start of the drawing page's plugin, which makes Mermaid drop `settings` from a diagram: they
+ * move to a key of our own that no diagram may set, since Mermaid's own list of such keys does not
+ * reach into sections.
+ */
+export const locksOf = (settings: readonly string[]) =>
+  ({
+    kind: "extension",
+    id: "design",
+    config: {
+      id: "design",
+      keys: { design: "open" },
+      secure: ["design"],
+      aliases: settings.map((from) => ({ from, to: "design.locked" })),
+    },
+  }) satisfies ExtensionPlugin;
+
 /** The settings at the top level that a diagram cannot set, besides those Mermaid never takes from one. */
 const SECURE = [
   // the design: it comes from the design tokens
@@ -68,6 +85,9 @@ export function mermaidConfig(limits: DiagramLimits, theme: DiagramTheme): Initi
   return {
     startOnLoad: false,
     securityLevel: "strict",
+    // no scheme is a link's: Mermaid draws what a link is on and says that it left the address out.
+    // Only a relative address still makes a link (drawInPage in mermaid-page.ts)
+    linkSchemes: [],
     // colours as values: an image does not take over the page's CSS variables
     output: { cssVariables: false },
     // renderDiagramBlock checks the byte limit first; a character is at least one byte

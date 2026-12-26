@@ -12,6 +12,7 @@ import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import type { DiagramBlock, Report } from "../../../src/engine/schema/types.ts";
 import { createCatalogue } from "../../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../../src/engine/templates/document.ts";
+import { warning, type RenderWarning } from "../../../src/engine/warnings.ts";
 
 const CONTEXT = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
 
@@ -217,5 +218,26 @@ test("a diagram over totalSvgBytes is not checked: its markup would be refused",
   await assert.rejects(
     renderDocument({ report: REPORT }, CONTEXT, { mermaid: refused, budget: { totalSvgBytes: 5 } }),
     { code: "report-too-large", setting: "totalSvgBytes", path: "/sections/0/blocks/0" },
+  );
+});
+
+test("a diagram's warning names its place in the request", async () => {
+  const warnings: RenderWarning[] = [];
+  const renderer: MermaidRenderer = {
+    renderMermaid(source, limits, options) {
+      options?.warn?.(warning("diagram-content-dropped", "x", "/content"));
+      return recording().renderer.renderMermaid(source, limits);
+    },
+  };
+  const warn = (given: RenderWarning) => {
+    warnings.push(given);
+  };
+  await renderDocument({ report: REPORT }, { ...CONTEXT, warn }, { mermaid: renderer });
+  assert.deepEqual(
+    warnings.map(({ path }) => path),
+    [
+      "/report/sections/0/blocks/0/content",
+      "/report/sections/0/blocks/1/columns/1/blocks/0/content",
+    ],
   );
 });

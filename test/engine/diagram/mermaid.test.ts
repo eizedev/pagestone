@@ -1,5 +1,6 @@
 // Mermaid diagrams drawn in Chromium: the image a block becomes, hostile diagram text, the limits
-// and the errors, drawn through the trap (drawing.ts). Every kind of diagram: kinds.test.ts.
+// and the errors, drawn through the trap (drawing.ts). Links: links.test.ts. Every kind of diagram:
+// kinds.test.ts.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
@@ -7,25 +8,14 @@ import {
   DiagramError,
   PdfEngineError,
   renderDiagramBlock,
-  type DiagramErrorCode,
   type MermaidRenderer,
 } from "../../../src/engine/index.ts";
 import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
 import { launchInto, trappedBrowser } from "../pdf/trap.ts";
-import { drawing, mermaid, PATH, svgOf } from "./drawing.ts";
+import { drawing, failsWith, mermaid, PATH, svgOf } from "./drawing.ts";
 
 const diagrams = drawing();
 const draw = diagrams.draw;
-
-/** Whether `promise` rejects with a DiagramError of `code` at the block's path. */
-async function failsWith(promise: Promise<unknown>, code: DiagramErrorCode): Promise<DiagramError> {
-  let caught: unknown;
-  await assert.rejects(promise, (error) => {
-    caught = error;
-    return error instanceof DiagramError && error.code === code && error.path === PATH;
-  });
-  return caught as DiagramError;
-}
 
 suite("a diagram becomes an image", () => {
   test("a flowchart, as an <img> with its accTitle as alternative text, never inline SVG", async () => {
@@ -109,33 +99,6 @@ suite("hostile diagram text", () => {
     assert.doesNotMatch(svg, /<script|<img|<foreignObject|<[^>]*\sonerror=/i);
     // as the author wrote them
     assert.match(svg, />&lt;script&gt;alert\(1\)</);
-  });
-
-  test("a link fails the block: a diagram holds none", async () => {
-    for (const click of [
-      'click A "javascript:alert(1)"',
-      'click A href "data:text/html,x"',
-      'click B href "https://example.com"',
-    ]) {
-      await failsWith(draw(`flowchart TD\n  A --> B\n  ${click}`), "diagram-content");
-    }
-    // Mermaid makes links of these too
-    for (const label of [
-      "`[x](https://example.com)`",
-      "`[x](javascript:alert(1))`",
-      "<a href='https://example.com'>x</a>",
-    ]) {
-      await failsWith(draw(`flowchart TD\n  A["${label}"]`), "diagram-content");
-    }
-  });
-
-  test("a menu link, which shows only on a click, is left out", async () => {
-    for (const source of [
-      "sequenceDiagram\n  link A: Page @ https://example.com\n  A->>B: Hello",
-      'C4Context\n  Person(a, "Customer", $link="https://example.com")',
-    ]) {
-      assert.doesNotMatch(svgOf(await draw(source)), /example\.com|<a[\s>]/);
-    }
   });
 
   test("an external image or style in the diagram fails the block and reaches nothing", async () => {
