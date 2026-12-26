@@ -73,7 +73,7 @@ const FEWEST_STEPS = 2;
 
 /**
  * The span of the scale: `extent`, or its largest value alone where the values differ only by
- * rounding, as 0.3 and 0.1 + 0.2 do. Four units of a number's last place: whole numbers up to
+ * rounding, as 0.3 and 0.1 + 0.2 do. Up to eight units of a number's last place: whole numbers up to
  * CHART_VALUE_MAX stay apart.
  */
 function scaleSpan({ min, max }: Extent): Extent {

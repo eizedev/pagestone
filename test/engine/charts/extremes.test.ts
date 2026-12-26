@@ -96,22 +96,16 @@ async function drawnInTime(charts: unknown[]): Promise<SvgElement[][]> {
   }
 }
 
-suite("values that differ by almost nothing", () => {
+// counted in the steps of the axis, these are past the integers a number holds exactly
+const [high, low] = [CHART_VALUE_MAX, CHART_VALUE_MAX - 0.1];
+const sum = 0.1 + 0.2;
+
+suite("a line whose values differ by almost nothing", () => {
   const line = (values: number[], valueAxis: object) => ({
     ...bar(values),
     type: "line",
     valueAxis,
   });
-  const heatmap = (...values: number[]) => ({
-    type: "heatmap",
-    x: ["a", "b"],
-    y: ["c"],
-    values: [values],
-  });
-  // counted in the steps of the axis, these are past the integers a number holds exactly
-  const [high, low] = [CHART_VALUE_MAX, CHART_VALUE_MAX - 0.1];
-  const sum = 0.1 + 0.2;
-
   test("draw a line, with an end of the axis set", async () => {
     const lines = [
       line([high, high], { min: low }),
@@ -128,6 +122,15 @@ suite("values that differ by almost nothing", () => {
     const labels = endLabels({ min: 0.3 }, 0.3, 0.3000000000000001, 2e-17);
     assert.deepEqual(labels, [...new Set(labels)]);
   });
+});
+
+suite("a heatmap whose values differ by almost nothing", () => {
+  const heatmap = (...values: number[]) => ({
+    type: "heatmap",
+    x: ["a", "b"],
+    y: ["c"],
+    values: [values],
+  });
 
   /** The fills of the cells and of the legend's swatches, in order, and the legend's texts. */
   const heatmaps = async (maps: unknown[]) =>
@@ -141,6 +144,27 @@ suite("values that differ by almost nothing", () => {
   test("draw a heatmap as equal values do", async () => {
     const [equal, rounded] = await heatmaps([heatmap(0.3, 0.3), heatmap(0.3, sum)]);
     assert.deepEqual(rounded, equal);
+  });
+
+  test("draw a heatmap that colours each cell with a value", async () => {
+    const maps = [
+      heatmap(high, low),
+      heatmap(-high, -low),
+      heatmap(-sum, -0.3),
+      // just past rounding, where a step is hardly wider than the numbers are apart
+      heatmap(4.547471235127883e-13, 4.547471235127887e-13),
+      // the first and the last bound, once rounded, lie inside the values
+      heatmap(CHART_VALUE_MAX - 1, CHART_VALUE_MAX - 0.5),
+      heatmap(0, sum),
+    ];
+    // ECharts paints a cell outside every step, and the legend's ground, with no opacity
+    const clear = (await drawnInTime([heatmap(1, 2), ...maps])).map(
+      (drawn) => drawn.filter(({ attrs }) => attrs["fill-opacity"] === "0").length,
+    );
+    assert.deepEqual(
+      clear,
+      clear.map(() => clear[0]),
+    );
   });
 
   test("keep whole numbers apart, however large", async () => {
