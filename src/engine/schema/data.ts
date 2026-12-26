@@ -28,6 +28,28 @@ export function dataSetName<const D extends string>(description: D) {
 
 const ONLY_CSV = "Only for CSV data.";
 
+const TYPE =
+  "`text`, `number`, `date` or `datetime`. Only a `required` column may leave it out; its values then stay as the format gives them.";
+
+const COLUMN = {
+  ...object(
+    "A column, the type its values are read as, and whether each must be there.",
+    {
+      column: columnName("The column's name in the data."),
+      type: { description: TYPE, enum: COLUMN_TYPES },
+      required: {
+        type: "boolean",
+        description:
+          "Whether every row must have a value in this column. Default false. With true, a blank value, a JSON null or a missing key fails the request, and nothing prints.",
+      },
+    },
+    ["column"],
+  ),
+  // an entry with neither would ask for nothing: more likely, its type was forgotten
+  if: { required: ["required"], properties: { required: { const: true } } },
+  else: { required: ["type"], properties: { type: { description: TYPE } } },
+} as const;
+
 const DATA_SET = {
   ...object(
     "A data set: its name, its format, how to read it and, optionally, its content.",
@@ -56,19 +78,7 @@ const DATA_SET = {
         type: "array",
         description: `How single columns are read, at most ${String(LIMITS.columns)}: the type of each one that is not to stay as the format gives it, and whether every row must have a value there. A column named here must be in the data.`,
         maxItems: LIMITS.columns,
-        items: object(
-          "A column, the type its values are read as, and whether each must be there.",
-          {
-            column: columnName("The column's name in the data."),
-            type: { description: "`text`, `number`, `date` or `datetime`.", enum: COLUMN_TYPES },
-            required: {
-              type: "boolean",
-              description:
-                "Whether every row must have a value in this column. Default false. With true, a blank value, a JSON null or a missing key fails the request, and nothing prints.",
-            },
-          },
-          ["column", "type"],
-        ),
+        items: COLUMN,
       },
       delimiter: {
         description: 'The character between values: ",", ";", a tab or "|". Default ",". CSV only.',

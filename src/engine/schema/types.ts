@@ -228,7 +228,7 @@ export interface DataSet {
   content?: string;
   decimal?: "." | ",";
   minRows?: number;
-  types?: { column: string; type: ColumnType; required?: boolean }[];
+  types?: { column: string; type?: ColumnType; required?: boolean }[];
   delimiter?: CsvDelimiter;
   header?: boolean;
 }

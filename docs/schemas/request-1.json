@@ -76,7 +76,7 @@
                   "minLength": 1
                 },
                 "type": {
-                  "description": "`text`, `number`, `date` or `datetime`.",
+                  "description": "`text`, `number`, `date` or `datetime`. Only a `required` column may leave it out; its values then stay as the format gives them.",
                   "enum": ["text", "number", "date", "datetime"]
                 },
                 "required": {
@@ -84,7 +84,16 @@
                   "description": "Whether every row must have a value in this column. Default false. With true, a blank value, a JSON null or a missing key fails the request, and nothing prints."
                 }
               },
-              "required": ["column", "type"]
+              "required": ["column"],
+              "if": { "required": ["required"], "properties": { "required": { "const": true } } },
+              "else": {
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "description": "`text`, `number`, `date` or `datetime`. Only a `required` column may leave it out; its values then stay as the format gives them."
+                  }
+                }
+              }
             }
           },
           "delimiter": {

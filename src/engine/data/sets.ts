@@ -80,7 +80,7 @@ export interface DataSetOptions {
 /** The reading options of a data set: what the request declares, and the resolved time zone. */
 function optionsOf(set: DataSet, timeZone: string): CsvOptions {
   const types: Record<string, ColumnType> = Object.fromEntries(
-    (set.types ?? []).map(({ column, type }) => [column, type]),
+    (set.types ?? []).flatMap(({ column, type }) => (type === undefined ? [] : [[column, type]])),
   );
   const required = (set.types ?? []).filter((entry) => entry.required).map(({ column }) => column);
   return {

@@ -72,6 +72,23 @@ suite("a required column", () => {
     ]);
   });
 
+  test("without a type keeps its values as the format gives them, and refuses a blank one", () => {
+    const types: Types = [{ column: "met", required: true }];
+    const json = (text: string) => ({ format: "json", types, content: text }) as const;
+    assert.deepEqual(read(json('[{"met":false},{"met":0},{"met":"x"}]'))?.rows, [
+      [false],
+      [0],
+      ["x"],
+    ]);
+    assert.deepEqual(read({ format: "csv", types, content: "met\n 01\n" })?.rows, [[" 01"]]);
+    assert.equal(refusal(json('[{"met":null}]')).code, "data-value-missing");
+    assert.equal(
+      refusal({ format: "csv", types, content: "a,met\n1,\n" }).code,
+      "data-value-missing",
+    );
+    assert.equal(refusal(json('[{"other":1}]')).code, "data-option");
+  });
+
   test("is missing from rows without any key, while data without rows lacks nothing", () => {
     const { code, path } = refusal({ format: "json", types: amount, content: "[{},{}]" });
     assert.deepEqual([code, path], ["data-option", "/data/0/types/0"]);
@@ -141,6 +158,11 @@ test("the schema takes a whole number of rows from 1 to the ceiling, and true or
   assert.deepEqual(found({ minRows: 0 }), ["/data/0/minRows minimum"]);
   assert.deepEqual(found({ minRows: most + 1 }), ["/data/0/minRows maximum"]);
   assert.deepEqual(found({ minRows: 1.5 }), ["/data/0/minRows type"]);
+  assert.deepEqual(found({ types: [{ column: "amount", required: true }] }), []);
+  for (const entry of [{}, { required: false }]) {
+    const types = [{ column: "amount", ...entry }];
+    assert.deepEqual(found({ types }), ["/data/0/types/0/type required"]);
+  }
   const types = [{ column: "amount", type: "number", required: "yes" }];
   assert.deepEqual(found({ types }), ["/data/0/types/0/required type"]);
 });

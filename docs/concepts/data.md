@@ -35,7 +35,7 @@ page describes:
 | `format` | yes | `json` or `csv` |
 | `content` | no | the data as text: JSON text or CSV text |
 | `decimal` | no | the decimal mark of numbers in text, `.` (the default) or `,` |
-| `types` | no | the [type](#types) of each column that is to be read as one, as `column` and `type`; `required` asks for [a value in every row](#checks). A column named here must be in the data, unless the data has no columns at all |
+| `types` | no | the columns to read as a [type](#types), each as `column` and `type`, and those that need [a value in every row](#checks) |
 | `minRows` | no | the fewest rows the data may have, from 1 to 1,000,000 ([checks](#checks)) |
 | `delimiter` | no | [CSV](#csv) only: `,` (the default), `;`, a tab or `\|` |
 | `header` | no | [CSV](#csv) only: whether the first row names the columns, default `true` |
@@ -107,8 +107,11 @@ splits into more values, the `data-shape` error names the delimiter the first ro
 
 A column keeps the values as its format gives them, unless the data set declares its type in `types`.
 Then each value must have the one form of its type. Anything else is an error that names the row
-and the column. A blank value is `null` in a `number`, `date` or `datetime` column. Without a
-declared type, a blank CSV value is empty text, and a JSON `null` or a missing key is `null`.
+and the column. So is a column in `types` that the data does not have; only data without any columns
+passes, unless it has rows and the column is [`required`](#checks).
+
+A blank value is `null` in a `number`, `date` or `datetime` column. Without a declared type, a blank
+CSV value is empty text, and a JSON `null` or a missing key is `null`.
 
 | Type | Form | Examples |
 | --- | --- | --- |
@@ -138,14 +141,13 @@ request refuse such data. Two fields do that. Without them, nothing is checked.
 
 - **`required`**, in an entry of `types`: every row must have a value in this column. A blank value
   is refused, and so is a JSON `null` or a missing key. White space alone is blank, also in a `text`
-  column. A 0 is a value. Data with rows but no columns, such as `[{}, {}]`, lacks the column. Data
-  without rows passes, so add `minRows` to refuse it.
+  column. A 0 is a value. Data without rows passes, so add `minRows` to refuse it.
 - **`minRows`**, on the data set: the data has at least this many rows. Take the smallest number that
-  can be right, such as 28 for a month with one row per day. A row of blank values counts too; a
-  `required` column refuses it.
+  can be right, such as 28 for a month with one row per day. Above the
+  server's [row limit](#limits), no data can meet it. A row of blank values counts too; a `required`
+  column refuses it.
 
-An entry needs its `type` with `required` too. For a CSV column that stays as it is, that is `text`.
-In JSON data, `text` also turns a number or `true` into text.
+An entry with `required` can leave out its `type`. The values then print as they do without the entry.
 
 This data set, one entry of `data` in the request `report.json`, is for a monthly file. It holds no
 `content`, so the request stays the same every month:
@@ -168,7 +170,7 @@ pagestone render report.json --data sales=2026-11.csv --output report.pdf
 
 | What is wrong with the file | What happens |
 | --- | --- |
-| a column has a new name | `data-option`, as for every column in `types` |
+| a column has a new name | `data-option` |
 | an amount is blank | `data-value-missing`, with its row and column |
 | the file holds 15 rows | `data-too-few-rows`, with both numbers |
 
