@@ -24,6 +24,19 @@ const START_OF_FRAME = new Set([
   ...[0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf],
 ]);
 
+/**
+ * JPEG markers of the segments that may stand before the frame, each followed by its length: the
+ * tables (DHT, DAC, DQT, DNL, DRI), the application segments (APP0 to APP15), such as EXIF and
+ * colour profiles, and a comment (COM). ITU-T T.81, table B.1.
+ */
+const BEFORE_FRAME = new Set([
+  ...[0xc4, 0xcc, 0xdb, 0xdc, 0xdd, 0xfe],
+  ...Array.from({ length: 16 }, (_, i) => 0xe0 + i),
+]);
+
+/** JPEG markers that stand alone, without a length: TEM and the restarts RST0 to RST7. */
+const ALONE = new Set([0x01, ...Array.from({ length: 8 }, (_, i) => 0xd0 + i)]);
+
 const refuse = (reason: string) =>
   new BlockError("block-image", `The image ${reason}.`, "/content");
 
@@ -37,25 +50,31 @@ function pngSize(bytes: Buffer): PixelSize | undefined {
 /** A JPEG's start of image, and the marker of its first segment. */
 const startsJpeg = (bytes: Buffer) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
 
-/** JPEG: the start of image, then segments up to the first start of frame. */
+/**
+ * JPEG: the start of image, then segments up to the first start of frame, whose size is the
+ * picture's: Chromium's decoder, libjpeg-turbo, fails at a second one. The walk must take the same
+ * steps as that decoder, or a file could show each of them another frame. So it takes only what
+ * T.81 allows here, and refuses anything else: bytes between two segments, which the decoder skips
+ * until it finds the next marker, and markers it knows no length for.
+ */
 function jpegSize(bytes: Buffer): PixelSize | undefined {
   if (bytes.length < 4 || !startsJpeg(bytes)) return undefined;
-  // every step moves forward by at least two bytes, so the walk ends within the file
+  // every step moves forward, so the walk ends within the file
   for (let at = 2; at + 4 <= bytes.length;) {
     if (bytes[at] !== 0xff) break;
     const marker = bytes[at + 1] ?? 0;
-    // fill bytes and markers without a segment: restart (D0-D7) and TEM (01)
-    if (marker === 0xff || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-      at += marker === 0xff ? 1 : 2;
-      continue;
-    }
-    if (marker === 0xd9 || marker === 0xda) break; // end of image or start of scan: no frame first
-    const length = bytes.readUInt16BE(at + 2);
-    if (START_OF_FRAME.has(marker) && at + 9 <= bytes.length) {
+    if (marker === 0xff) {
+      at += 1; // a fill byte: any number of them may stand before a marker
+    } else if (ALONE.has(marker)) {
+      at += 2;
+    } else if (START_OF_FRAME.has(marker) && at + 9 <= bytes.length) {
       return { width: bytes.readUInt16BE(at + 7), height: bytes.readUInt16BE(at + 5) };
+    } else {
+      const length = bytes.readUInt16BE(at + 2);
+      // the length counts its own two bytes
+      if (!BEFORE_FRAME.has(marker) || length < 2) break;
+      at += 2 + length;
     }
-    if (length < 2) break;
-    at += 2 + length;
   }
   throw refuse("has no JPEG frame with its size");
 }

@@ -89,6 +89,8 @@ Before you update a server that others use:
   gets the room of the larger size the `invoice` template prints it in. Where that does not fit,
   the whole block prints in smaller text, the total in the same size as its other rows
   ([#741](https://github.com/eizedev/pagestone/issues/741)).
+- The size of a JPEG is read from the same place as the print browser reads it. A JPEG whose header
+  breaks the format before its size is refused with `block-image`.
 - The rows of a table count towards the [pages of a
   report](https://pagestone.dev/concepts/limits/#the-print-budget) before it prints with every page
   size a design can set.
