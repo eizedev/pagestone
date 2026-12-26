@@ -41,8 +41,8 @@ A diagram takes the report's design, and its source has limits:
 - A diagram prints without its links, since it is an image in the PDF: the text of a link in a label
   stays, and so does the element a `click` is on. The block warns once with
   [`diagram-content-dropped`](../reference/problems.md#diagram-content-dropped). That also covers a
-  `click` that calls a script, the menu links of a sequence diagram's participant, a C4 element's link
-  written as `$link=` and the ticket link of a `kanban` card.
+  `click` that calls a script, the menu links of a sequence diagram's participant, the link of a C4
+  element and the ticket link of a `kanban` card.
 - Mermaid reads a Markdown link only where it reads Markdown. In most kinds that is a label in
   backticks inside its quotes: ``A["`[Orders](https://example.com)`"]``. Anywhere else the link prints
   as written, address included and without a warning. An `<a>` tag can print as written too, such as in

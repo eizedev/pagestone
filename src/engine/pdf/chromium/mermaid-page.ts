@@ -79,11 +79,17 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
   timezoneId: "UTC",
 });
 
+interface C4Argument {
+  name?: string;
+  value?: string;
+}
+
 /** A part of the parsed diagram, as Mermaid hands it to a plugin. A C4 one has a list of `args`,
  * a statement about a participant of a sequence diagram its `menu`. */
 type AstNode = Parameters<NonNullable<ExtensionPlugin["postParse"]>>[0] & {
   menu?: { links?: unknown };
-  args?: { name?: string } | readonly { name?: string }[];
+  macro?: string;
+  args?: C4Argument | readonly C4Argument[];
 };
 
 /**
@@ -111,6 +117,13 @@ interface DrawingPage {
 // Stryker disable all: runs in the page (stryker.config.js)
 export async function prepareInPage(locks: ReturnType<typeof locksOf>): Promise<void> {
   const page = globalThis as unknown as DrawingPage;
+  /** The place of `link` among the arguments of a C4 statement, which its macro sets. */
+  const c4Link = ({ type, macro = "" }: AstNode): number | undefined => {
+    if (type === "Relation") return macro === "RelIndex" ? 8 : 7;
+    if (type === "Boundary") return macro === "Boundary" ? 4 : macro.endsWith("_Boundary") ? 3 : 6;
+    if (type === "Element") return /^(Container|Component)/.test(macro) ? 6 : 5;
+    return undefined;
+  };
   const design: ExtensionPlugin = {
     ...locks,
     // Mermaid leaves out some links without a word: a `click` on a subgraph or one that calls a
@@ -119,7 +132,9 @@ export async function prepareInPage(locks: ReturnType<typeof locksOf>): Promise<
       const linked = (node: AstNode): boolean =>
         node.type === "Click" ||
         node.menu?.links !== undefined ||
-        [node.args].flat().some((arg) => arg?.name === "link") ||
+        [node.args]
+          .flat()
+          .some((arg, at) => arg?.name === "link" || (at === c4Link(node) && !!arg?.value)) ||
         (node.children ?? []).some(linked);
       // called again for each diagram inside the diagram
       page.seen.link ||= linked(ast);

@@ -96,6 +96,33 @@ test("an image address Mermaid refuses fails the block, unlike a link's", async 
   await failsWith(diagrams.draw(source), "diagram-content");
 });
 
+test("a link of C4 warns by its place too, and no other argument does", async () => {
+  // each statement with every argument before the link
+  const statements = {
+    Person: ["a", "Customer", "text", "sprite", "tag"],
+    SystemDb_Ext: ["a", "Customer", "text", "sprite", "tag"],
+    Container: ["a", "Customer", "tech", "text", "sprite", "tag"],
+    ComponentQueue: ["a", "Customer", "tech", "text", "sprite", "tag"],
+    Boundary: ["a", "Customer", "type", "tag"],
+    System_Boundary: ["a", "Customer", "tag"],
+    Deployment_Node: ["a", "Customer", "type", "text", "sprite", "tag"],
+    Rel: ["p", "q", "Customer", "tech", "text", "sprite", "tag"],
+    RelIndex: ["1", "p", "q", "Customer", "tech", "text", "sprite", "tag"],
+  };
+  for (const [macro, before] of Object.entries(statements)) {
+    const source = (args: string[]) => {
+      const body = /Boundary|_Node$/.test(macro) ? ' {\n  System(in, "In")\n  }' : "";
+      const written = `${macro}(${args.map((arg) => `"${arg}"`).join(", ")})${body}`;
+      return `C4Context\n  Person(p, "P")\n  Person(q, "Q")\n  ${written}`;
+    };
+    const plain = await drawnWithWarnings(source(before));
+    assert.deepEqual(plain.warnings, [], macro);
+    const linked = await drawnWithWarnings(source([...before, "https://example.com"]));
+    assert.deepEqual(codesAt(linked.warnings), WARNED, macro);
+    assert.equal(linked.svg, plain.svg, macro);
+  }
+});
+
 test("a link to a relative address that is a whole label warns too", async () => {
   for (const link of ["<a href='/example.com'>Order</a>", "`[Order](/example.com)`"]) {
     for (const source of [
