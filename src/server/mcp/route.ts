@@ -6,12 +6,12 @@
 // sessions answers. A call ends when its caller goes away or cancels it with
 // notifications/cancelled, and its render with it, so its place in the wait list comes free.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { pipeline, Readable } from "node:stream";
+import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { packageVersion, unreadableText } from "../../engine/index.ts";
 import { warningCodes } from "../warnings.ts";
 import { createMcpHttp, ENVELOPE, ENVELOPE_BYTES, TOOL_SCOPE, TOOLS } from "../../mcp/index.ts";
-import { COMMON_HEADERS, json } from "../answer.ts";
+import { COMMON_HEADERS, json, send } from "../answer.ts";
 import { readBody } from "../body.ts";
 import { noteProblem } from "../requests.ts";
 import { busy, HttpProblem } from "../problem.ts";
@@ -167,8 +167,7 @@ function write(response: ServerResponse, answer: Response): void {
     response.end();
     return;
   }
-  // pipeline ends the stream when the caller goes away, and takes its errors
-  pipeline(Readable.fromWeb(body as NodeReadableStream<Uint8Array>), response, () => undefined);
+  send(response, Readable.fromWeb(body as NodeReadableStream<Uint8Array>));
 }
 
 /**

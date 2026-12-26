@@ -196,24 +196,31 @@ a Kubernetes pod.
 
 ## Connections
 
-Three settings keep callers from holding the server's connections. A caller could otherwise send a
-request slowly, or open many connections, until the server runs out of sockets or memory.
+Four settings keep callers from holding the server's connections. A caller could otherwise send a
+request slowly, leave an answer unread, or open many connections, until the server runs out of
+sockets or memory.
 
 | Setting | Default | What it protects |
 | --- | --- | --- |
 | `server.headersTimeoutMs` | 15 s | A request's headers must arrive within it. A caller that sends them a byte at a time cannot hold a connection. |
 | `server.requestTimeoutMs` | 120 s | The whole request, body included, must arrive within it. At this default, the largest body `limits.requestBytes` allows, 64 MiB, needs about 4.5 Mbit/s. |
+| `server.stallTimeoutMs` | 60 s | A caller must take some of its answer within it. An answer nobody takes would hold its memory and its place. Each part taken starts the time anew, so a slow download gets the whole answer, however long it takes. |
 | `server.maxConnections` | 1024 | The server holds at most this many connections at once. It closes a new one past them at once, without an answer. |
 
-A request past either time limit gets 408 without a body, from Node.js rather than the server's
-routes, and its connection closes. The server checks once a second, so the answer may come up to a
-second late. Neither limit can be turned off. The time limits end once the request has arrived:
-the render then has its own [time limit](#the-time-limit). `server.headersTimeoutMs` may not be
+A request past `server.headersTimeoutMs` or `server.requestTimeoutMs` gets 408 without a body, from
+Node.js rather than the server's routes, and its connection closes. Both limits end once the
+request has arrived: the render then has its own [time limit](#the-time-limit). An answer past
+`server.stallTimeoutMs` breaks off, since its status is sent already; its
+[log line](operations.md#lines) has the `reason` `stalled`. That limit holds for every answer: a
+PDF, a job's result, `/mcp` and the docs. The server checks once a second, so each limit may act up
+to a second late. None can be turned off. `server.headersTimeoutMs` may not be
 longer than `server.requestTimeoutMs`, since the headers are part of the request; the server does
 not start with such settings.
 
 - Raise `server.requestTimeoutMs` when callers send large bodies over slow links, or when you raise
   `limits.requestBytes`.
+- Raise `server.stallTimeoutMs` when a caller, or a proxy that passes answers on as its own caller
+  reads them, pauses longer than a minute in the middle of a download.
 - Raise `server.maxConnections` when many callers reach the server directly rather than through a
   proxy. Each connection takes one of the open files the system allows the process.
 - The cap counts every connection: a proxy's idle ones and the health probes too. Leave room for

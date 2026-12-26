@@ -400,7 +400,7 @@ The line of a request adds:
 | `path` | Where in the request's body the problem is: its `path`, or for `request-invalid` the first error's. A field name of the [schemas](rest-api.md#the-schemas) stays, and a number stays where it counts the items of a list; anything else the caller chose, such as a token group's name, is `*`: `/tokens/tokens/*/$value` |
 | `step` | For `job-timeout`: the step that ran out of time, as the problem's `step` |
 | `warnings` | The codes of the report's [warnings](problems.md#how-warnings-arrive), each once, comma-separated: of a render, a check or a tool call that had any, also of one that failed on them |
-| `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the connection ended before the answer, by the caller or by a stop past its grace period; `broken`, the server broke its answer off |
+| `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the connection ended before the answer, by the caller or by a stop past its grace period; `stalled`, the caller took nothing of its answer for [`server.stallTimeoutMs`](rest-api.md#connections); `broken`, the server broke its answer off |
 | `error` | With `jobs-store-full`: the system's code, such as `ENOSPC` or `EACCES`, when `jobs.dir` did not take a new job's request or the [linked PDF](mcp.md#the-pdf) of a tool call; never a path |
 | `ms` | The time from the request's first byte to its answer, in milliseconds |
 
@@ -408,7 +408,7 @@ The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `err
 call that failed answers 200, and its line takes the level of its problem's status over REST, so
 `report-too-large` is `warn`; a code no REST answer carries, such as `schema-block-unknown`, is
 `warn` too. A JSON-RPC error of the protocol, such as an unknown tool or method, is no failed
-tool call: its line is `info`. A caller that went away is `warn`, an answer the server broke off
+tool call: its line is `info`. A caller that went away or stopped taking its answer is `warn`, an answer the server broke off
 `error`. A text on a line is cut to 500 characters.
 
 ## Events { #events }

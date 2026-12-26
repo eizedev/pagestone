@@ -148,6 +148,7 @@ test("the server listens on loopback at port 8080 without sign-in, and limits re
     examples: "on",
     headersTimeoutMs: 15_000,
     requestTimeoutMs: 120_000,
+    stallTimeoutMs: 60_000,
     maxConnections: 1024,
   });
   assert.equal(settingsWith().auth.tokens, null);

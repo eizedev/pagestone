@@ -12,6 +12,7 @@ import { problemFields } from "./log-path.ts";
 import { HttpProblem } from "./problem.ts";
 import type { AuthReason } from "./auth/refusal.ts";
 import { onClose } from "./closed.ts";
+import { hasStalled } from "./connections.ts";
 
 /** A request as the log knows it, from its first byte to its answer. */
 export interface RequestScope {
@@ -130,11 +131,22 @@ export function noteProblem(
   said.systemError = error instanceof HttpProblem ? error.systemError : undefined;
 }
 
+/** What the line of a request without a whole answer says, by its reason. */
+const UNANSWERED: Readonly<Record<string, string>> & { readonly gone: string } = {
+  broken: "the answer broke off",
+  stalled: "the caller stopped taking the answer",
+  gone: "the caller went away",
+};
+
+/** Why `response` closed before all of it was taken, where the server did not break it off. */
+const unanswered = ({ req }: ServerResponse) => (hasStalled(req.socket) ? "stalled" : "gone");
+
 /**
  * Writes the line of a request once its answer is written or its connection closed: `request` for
  * one that reached a route, `refused` for one that did not, at debug for a path or method nobody
  * serves. A caller that went away before its answer ended gets `outcome` `error`, no status and
- * the reason `gone` at warn; an answer the server broke off, the reason `broken` at error.
+ * the reason `gone` at warn; one that stopped taking its answer, the reason `stalled`; an answer the
+ * server broke off, the reason `broken` at error.
  * `outcome` gives undefined for a request that writes no line: a health probe.
  */
 export function logOnClose(
@@ -146,12 +158,12 @@ export function logOnClose(
   onClose(response, () => {
     const said = outcome();
     if (said === undefined) return;
-    const { route, code, path, step, reason, authReason, caller, issuer, subject, jobId, tool } =
-      said;
+    const { route, code, path, step, authReason, caller, issuer, subject, jobId, tool } = said;
     const { warnings } = said;
     const error = said.systemError;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
+    const reason = finished ? said.reason : (said.reason ?? unanswered(response));
     // a tool call that failed answers 200 with its problem in the result
     const failed =
       status === undefined || status >= 400 || (tool !== undefined && code !== undefined);
@@ -160,7 +172,7 @@ export function logOnClose(
     const what = route ?? "request refused";
     const msg = finished
       ? `${what}: ${String(status)}${code === undefined ? "" : ` ${code}`}`
-      : `${what}: ${reason === "broken" ? "the answer broke off" : "the caller went away"}`;
+      : `${what}: ${UNANSWERED[reason ?? ""] ?? UNANSWERED.gone}`;
     log.write(level, event, msg, {
       ...scopeFields(scope),
       route,
@@ -173,7 +185,7 @@ export function logOnClose(
       outcome: failed ? "error" : "ok",
       ...(failed ? { code, path, step, error } : {}),
       warnings,
-      reason: finished ? reason : (reason ?? "gone"),
+      reason,
       authReason,
       ms: Math.round(performance.now() - scope.start),
     });

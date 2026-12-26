@@ -186,7 +186,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     SERVER_DEFAULTS.examples,
     "reference/mcp.md#examples-on-the-start-page",
   ),
-  ...(["headersTimeoutMs", "requestTimeoutMs"] as const).map((name) =>
+  ...(["headersTimeoutMs", "requestTimeoutMs", "stallTimeoutMs"] as const).map((name) =>
     setting(`server.${name}`, SERVER_DEFAULTS[name], 1, CONNECTIONS_DOCS),
   ),
   setting("server.maxConnections", SERVER_DEFAULTS.maxConnections, 1, CONNECTIONS_DOCS),

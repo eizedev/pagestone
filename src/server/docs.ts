@@ -13,7 +13,7 @@ import type { ServerResponse } from "node:http";
 import { extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DocsSettings } from "../engine/index.ts";
-import { COMMON_HEADERS } from "./answer.ts";
+import { COMMON_HEADERS, send } from "./answer.ts";
 import { problem } from "./openapi-answers.ts";
 import { HttpProblem } from "./problem.ts";
 
@@ -163,7 +163,7 @@ export async function answerDocs(
     "content-length": body.byteLength,
     "content-security-policy": site.policy,
   });
-  response.end(body);
+  send(response, body);
 }
 
 /** The answer to a path the site has no file for. */

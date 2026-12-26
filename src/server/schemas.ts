@@ -9,7 +9,7 @@
 import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildSchemas } from "../engine/index.ts";
-import { COMMON_HEADERS } from "./answer.ts";
+import { COMMON_HEADERS, send } from "./answer.ts";
 import { jsonAnswer, problem } from "./openapi-answers.ts";
 
 /** The path the schemas are served under. */
@@ -75,7 +75,7 @@ export function answerServed(
     "content-type": `${answer.type}; charset=utf-8`,
     "content-length": Buffer.byteLength(answer.text),
   });
-  response.end(answer.text);
+  send(response, answer.text);
 }
 
 /** The answer 304: the caller's copy, named by its If-None-Match, is still current. */

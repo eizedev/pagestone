@@ -89,6 +89,8 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "How long a caller may take to send a request's headers, in milliseconds, before the server answers 408.",
   "server.requestTimeoutMs":
     "How long a caller may take to send a whole request, its body too, in milliseconds, before the server answers 408.",
+  "server.stallTimeoutMs":
+    "How long a caller may take nothing of an answer, in milliseconds, before the server closes the connection.",
   "server.maxConnections":
     "How many connections the server holds at once; it closes a new one past them at once.",
   "jobs.timeoutMs":

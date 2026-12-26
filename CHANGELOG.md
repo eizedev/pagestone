@@ -73,6 +73,11 @@ Before you update a server that others use:
 
 ### Fixed
 
+- An answer that a caller stops taking no longer holds its memory and its place on the server. After
+  60 s without any of it taken, the server closes the connection. The log line then has the `reason`
+  `stalled`. A slow download goes on as before. The new setting
+  [`server.stallTimeoutMs`](https://pagestone.dev/reference/rest-api/#connections) sets the time:
+  raise it when a program pauses longer in the middle of a download.
 - The SBOM of the container image now also lists the packages inside the builds of Mermaid and
   ECharts, so a vulnerability scan covers them ([#674](https://github.com/eizedev/pagestone/issues/674)).
 - Architecture diagrams with a group, and `swimlane-beta`, `eventmodeling` and `zenuml` diagrams, are no

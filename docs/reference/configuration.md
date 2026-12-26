@@ -161,7 +161,8 @@ capacity workflow's `ceilings` set. Ceilings that grow with the container's memo
 
 ## The server's settings
 
-How the REST server listens, how long it waits for a request and how many connections it holds.
+How the REST server listens, how long it waits for a request and for a caller to take its answer,
+and how many connections it holds.
 Without sign-in, it refuses to start on an address beyond loopback unless
 `server.allowUnauthenticated` is `true` ([running without sign-in](rest-api.md#running-without-sign-in)).
 The examples are on the start page, so `server.startPage` set to `off` takes them away too.
@@ -180,6 +181,7 @@ The examples are on the start page, so `server.startPage` set to `off` takes the
 | `server.examples` | `PAGESTONE_SERVER_EXAMPLES` | `on` | `on`, `off` | [why](../reference/mcp.md#examples-on-the-start-page) |
 | `server.headersTimeoutMs` | `PAGESTONE_SERVER_HEADERS_TIMEOUT_MS` | 15000 | 1 or more | [why](../reference/rest-api.md#connections) |
 | `server.requestTimeoutMs` | `PAGESTONE_SERVER_REQUEST_TIMEOUT_MS` | 120000 | 1 or more | [why](../reference/rest-api.md#connections) |
+| `server.stallTimeoutMs` | `PAGESTONE_SERVER_STALL_TIMEOUT_MS` | 60000 | 1 or more | [why](../reference/rest-api.md#connections) |
 | `server.maxConnections` | `PAGESTONE_SERVER_MAX_CONNECTIONS` | 1024 | 1 or more | [why](../reference/rest-api.md#connections) |
 
 <!-- End of the written table. -->

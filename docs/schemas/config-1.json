@@ -443,6 +443,12 @@
           "minimum": 1,
           "default": 120000
         },
+        "stallTimeoutMs": {
+          "type": "integer",
+          "description": "How long a caller may take nothing of an answer, in milliseconds, before the server closes the connection. The environment variable PAGESTONE_SERVER_STALL_TIMEOUT_MS wins over this file.",
+          "minimum": 1,
+          "default": 60000
+        },
         "maxConnections": {
           "type": "integer",
           "description": "How many connections the server holds at once; it closes a new one past them at once. The environment variable PAGESTONE_SERVER_MAX_CONNECTIONS wins over this file.",

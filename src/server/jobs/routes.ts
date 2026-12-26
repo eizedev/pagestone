@@ -2,8 +2,7 @@
 // its PDF, and cancel or remove it. Every route of a job answers 404 for a job that is not the
 // caller's, the same as for one that does not exist, so an id tells nobody else anything.
 import type { ServerResponse } from "node:http";
-import { pipeline } from "node:stream";
-import { COMMON_HEADERS, json } from "../answer.ts";
+import { COMMON_HEADERS, json, send } from "../answer.ts";
 import { publicPathOf } from "../auth/resource.ts";
 import { readSent } from "../body.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
@@ -77,8 +76,7 @@ function answerPdf(
     "content-length": bytes,
     ...headers,
   });
-  // pipeline closes the file when the caller goes away mid-download, too
-  pipeline(stream, response, () => undefined);
+  send(response, stream);
 }
 
 const result: Handler = async (_message, response, routes, { id, said }) => {
