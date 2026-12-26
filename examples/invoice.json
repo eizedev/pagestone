@@ -79,7 +79,7 @@
               "taxRate": "VAT",
               "amount": "Amount",
               "net": "Net",
-              "tax": "VAT {rate}",
+              "tax": "VAT {rate} on {net}",
               "total": "Total due"
             },
             "items": [
