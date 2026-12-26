@@ -42,12 +42,15 @@ A diagram takes the report's design, and its source has limits:
   stays, and so does the element a `click` is on. The block warns once with
   [`diagram-content-dropped`](../reference/problems.md#diagram-content-dropped). That also covers a
   `click` that calls a script, the menu links of a sequence diagram's participant, the link of a C4
-  element and the ticket link of a `kanban` card.
+  element, boundary or relation, and the ticket link of a `kanban` card.
 - Mermaid reads a Markdown link only where it reads Markdown. In most kinds that is a label in
   backticks inside its quotes: ``A["`[Orders](https://example.com)`"]``. A few, such as `kanban` and
   `erDiagram`, read it in any label. Where Mermaid does not read it, the link prints as written,
   address included and without a warning. An `<a>` tag can print as written too, such as in the id of
   a commit. Look at the PDF where an address must not show.
+- Mermaid drops some links without saying so, such as one to a relative address in the title of a
+  `quadrantChart`. Pagestone finds them by comparing the source with the printed text. That can miss
+  a link in an unusual spelling, or warn about one whose text does not print.
 - A flowchart can hold a whole diagram of another kind, with `mermaid name["Title"] { … }`. The same
   rules and limits hold inside it.
 - An animated line of a flowchart prints as a still one.

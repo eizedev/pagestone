@@ -157,6 +157,9 @@ test("a dropped link warns however it is written, and when its address prints el
     `quadrantChart\n  title <a title='a>b' href='/example.com'>Order</a>\n  A: [0.3, 0.6]`,
     'quadrantChart\n  "`[Order]( /example.com )`": [0.3, 0.6]',
     "quadrantChart\n  title <a href='/new'>Order</a>\n  see /new/list: [0.3, 0.6]",
+    // line endings of Windows, and a comment before the front matter
+    `---\r\ntitle: "<a href='/example.com'>Order</a>"\r\n---\r\nquadrantChart\r\n  A: [0.3, 0.6]`,
+    `%% x\n---\n"title": "<a href='/example.com'>Order</a>"\n---\nquadrantChart\n  A: [0.3, 0.6]`,
     // the alternative text does not print
     `quadrantChart\n  accDescr: <a href='/x'>Order</a>\n  title <a href='/x'>Order</a>\n  A: [0.3, 0.6]`,
     // an address in angle brackets
@@ -192,6 +195,11 @@ test("a link that prints as written, or stands in a comment, warns of nothing", 
     // a comment in the front matter, and a member of a class that reads like a link
     "---\ntitle: Orders\n# [Order](https://example.com)\n---\nflowchart LR\n  A[Order]",
     "classDiagram\n  class A {\n    +handlers[name](List~int~ a)\n  }",
+    // named arguments of C4 at the place of its link
+    'C4Context\n  Person(a, "A", $bgColor="red", $fontColor="white", $borderColor="red", $legendText="t")',
+    'C4Context\n  Person(a, "A")\n  Person(b, "B")\n  Rel(a, b, "uses", $techn="a", $descr="b", $textColor="red", $lineColor="red", $tags="x")',
+    // a link without a text shows nothing to lose
+    'quadrantChart\n  "`A[](/example.com)`": [0.3, 0.6]',
     // the label does not print at all: a cell too small for it, a section without tasks
     'treemap-beta\n"Big": 1000\n"See [Order](https://example.com)": 1',
     "gantt\n  dateFormat YYYY-MM-DD\n  section <a href='/example.com'>Order</a>\n  section B\n  T :a, 2026-01-01, 3d",

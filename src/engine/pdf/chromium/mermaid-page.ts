@@ -135,7 +135,10 @@ export async function prepareInPage(locks: ReturnType<typeof locksOf>): Promise<
         node.menu?.links !== undefined ||
         [node.args]
           .flat()
-          .some((arg, at) => arg?.name === "link" || (at === c4Link(node) && !!arg?.value)) ||
+          .some(
+            (arg, at) =>
+              (arg?.name ?? (at === c4Link(node) && arg?.value ? "link" : "")) === "link",
+          ) ||
         (node.children ?? []).some(linked);
       // called again for each diagram inside the diagram
       page.seen.link ||= linked(ast);
@@ -227,9 +230,9 @@ function losesLinkInPage(source: string): boolean {
     decoder.innerHTML = text;
     return decoder.value;
   };
-  // without what differs between a source and its print: line breaks, formatting, the ~ of a
+  // without what differs between a source and its print: line breaks, formatting, escapes, the ~ of a
   // generic type, which prints as < and >
-  const bare = (text: string) => text.replace(/[\s*_~`<>]/g, "");
+  const bare = (text: string) => text.replace(/[\s*_~`<>\\]/g, "");
   const untagged = (text: string) => text.replace(/<[^<>]*>/g, "");
   const printed = bare(decoded(image.body.textContent));
   // an <a>, with quoted values that may hold a >: its href, then its text
@@ -237,9 +240,10 @@ function losesLinkInPage(source: string): boolean {
     /<a\s(?:[^<>"']|"[^"]*"|'[^']*')*?(href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+(?=[\s>])))(?:[^<>"']|"[^"]*"|'[^']*')*>(.*?)<\/a/gis;
   // a Markdown link: its text, which may hold brackets, then its address
   const markdown = /\[((?:[^[\]]|\[[^[\]]*\])*)(\]\(\s*<?[^\s"'<>)]+)/g;
-  // a title in the front matter is in no parsed text
-  const frontMatter = /^\s*---\n.*?\n\s*---/s.exec(source)?.[0] ?? "";
-  const title = /^[ \t]*title:.*(?:\n[ \t]+.*)*/m.exec(frontMatter)?.[0] ?? "";
+  // a title in the front matter is in no parsed text; comments may stand before it
+  const frontMatter =
+    /^(?:\s*%%[^\n]*\n)*\s*---\n.*?\n\s*---/s.exec(source.replace(/\r\n?/g, "\n"))?.[0] ?? "";
+  const title = /^[ \t]*["']?title["']?[ \t]*:.*(?:\n[ \t]+.*)*/m.exec(frontMatter)?.[0] ?? "";
   return [...seen.texts, title].map(decoded).some((text) => {
     const links = [
       ...[...text.matchAll(tag)].map(([, address = "", label = ""]) => ({ address, label })),
