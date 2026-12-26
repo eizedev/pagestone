@@ -2,9 +2,11 @@
 // made. pivotkit bounds how many cells a grid has, not how long their texts are, and two of them
 // repeat a text of the data: the value of a cell, which `listUnique` joins from all the texts of its
 // rows, again in every subtotal; and the label of a subtotal, whose template `labels.total` may name
-// the group many times. The other labels stand once for each group, so the data bounds them.
+// the group many times. The other labels stand once for each group, so the data bounds them. Work
+// pivotkit repeats for each group or cell of long or many texts is taken out of its way here too.
 import {
   toGrid,
+  type Encoded,
   type Grid,
   type GridCell,
   type Labels,
@@ -40,10 +42,41 @@ export function withoutListSorts(view: View): View {
   return { ...view, sort };
 }
 
+/** The most spellings of month or day names a field sorts by the calendar with. */
+const CALENDAR_SPELLINGS = 500;
+
 /**
- * The result with its texts counted as toGrid() asks for them, once for each cell it prints. A text
- * counts as it prints: the format of a number may leave little of it. A list counts as it is made,
- * since it takes that memory also where its format prints nothing of it.
+ * The view with a sort by label for each field of month or day names in more spellings than a report
+ * has, and without a sort of its own. pivotkit sorts such a field by the calendar and lists all the
+ * spellings again for every group above it: 90,000 of them under 10,000 groups took 38 s.
+ */
+export function withoutLongCalendars(view: View, data: Encoded): View {
+  const sorted = new Set(view.sort.map(({ field }) => field));
+  const long = data.schema.fields
+    .filter(({ name, order = [] }) => order.length > CALENDAR_SPELLINGS && !sorted.has(name))
+    .map(({ name }) => name)
+    .filter((name) => view.rows.includes(name) || view.cols.includes(name))
+    .map((field) => ({ field, by: "label" as const, order: "asc" as const }));
+  return { ...view, sort: [...view.sort, ...long] };
+}
+
+/**
+ * More characters than the exact decimal digits of any number JavaScript has (at most 1,077). A
+ * longer text prints as a text that is no number: read as one, it would be read again in every cell.
+ */
+const LONGEST_NUMBER = 1100;
+
+/** How a text prints in `format`, which may be one of numbers or dates. */
+function textFormat(format: string, locale: ResolvedLocale): (text: string) => string {
+  const print = valueFormat(format, locale);
+  // a text that is no number prints as it is, or not at all, such as in the format "bytes"
+  const printsText = print("x") === "x";
+  return (text) => (text.length <= LONGEST_NUMBER ? print(text) : printsText ? text : "");
+}
+
+/**
+ * The result with its texts as they print, counted as toGrid() asks for them, once for each cell. A
+ * list counts as it is made, since it takes that memory also where its format prints nothing of it.
  */
 function countedValues(
   result: PivotResult,
@@ -51,18 +84,26 @@ function countedValues(
   limits: BlockLimits,
 ): PivotResult {
   const count = byteCounter(limits);
-  // as toGrid() formats a text; numbers and dates print a few characters
-  const formats = result.values.map(({ agg, format }, i) => {
-    if (result.valueTypes[i] !== "text") return undefined;
-    return agg === LISTS ? String : valueFormat(format ?? "text", locale);
-  });
+  const isText = (valueIndex: number) => result.valueTypes[valueIndex] === "text";
+  const formats = result.values.map(({ format }, i) =>
+    isText(i) ? textFormat(format ?? "text", locale) : undefined,
+  );
+  // a text stands in the grid as it prints, so toGrid() has nothing left to format
+  const values = result.values.map((value, i) =>
+    isText(i) ? { ...value, format: "text" } : value,
+  );
   return {
     ...result,
+    values,
+    view: { ...result.view, values },
     display(row, col, valueIndex) {
       const value = result.display(row, col, valueIndex);
       const format = formats[valueIndex];
-      if (value !== null && format !== undefined) count(htmlBytes(format(value)));
-      return value;
+      if (value === null || format === undefined) return value;
+      const text = String(value);
+      const printed = format(text);
+      count(htmlBytes(result.values[valueIndex]?.agg === LISTS ? text : printed));
+      return printed;
     },
   };
 }

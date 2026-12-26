@@ -3,7 +3,11 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { computePivot, encode, normalize, toGrid, type View } from "pivotkit-core";
-import { withoutListSorts } from "../../../src/engine/blocks/pivot/counted.ts";
+import {
+  withoutListSorts,
+  withoutLongCalendars,
+} from "../../../src/engine/blocks/pivot/counted.ts";
+import { jsonReader } from "../../../src/engine/index.ts";
 import { fails } from "./helpers.ts";
 import { render, sales } from "./pivot-helpers.ts";
 
@@ -82,4 +86,68 @@ test("a text counts as its format prints it", () => {
   // a number of bytes prints nothing for a text
   assert.doesNotMatch(pivot("bytes")(), /yy/);
   fails(pivot("text"), "block-too-large");
+});
+
+suite("a long text in a format of numbers", () => {
+  const print = (text: string, format: string) => {
+    const rows = sales.rows.map((row) => [text, ...row.slice(1)]);
+    const view = { rows: ["product"], values: [{ field: "region", agg: "first", format }] };
+    return render({ view }, undefined, { ...sales, rows });
+  };
+
+  test("the longest exact decimals of a number still read as one", () => {
+    // the smallest number JavaScript has, with all its digits
+    const digits = `0.${"0".repeat(323)}${"4940656458412465".padEnd(751, "1")}`;
+    assert.equal(print(digits, "integer"), print("0", "integer"));
+    assert.equal(print(digits, "bytes"), print("0", "bytes"));
+  });
+
+  test("a longer one prints as a text that is no number", () => {
+    const zeros = "0".repeat(1101);
+    assert.ok(print(zeros, "number:2").includes(zeros));
+    assert.ok(print(zeros, "date").includes(zeros));
+    assert.equal(print(zeros, "bytes"), print("no number", "bytes"));
+    assert.equal(print(zeros, "duration"), print("no number", "duration"));
+  });
+});
+
+suite("a field of month names", () => {
+  /** Rows with `spellings` of three months. */
+  const rowsOf = (spellings: number) =>
+    Array.from({ length: spellings }, (_, i) => ({
+      month: `${" ".repeat(Math.floor(i / 3))}${String(["Mar", "Jan", "Feb"][i % 3])}`,
+      n: 1,
+    }));
+  /** The view of a pivot by `month` of such rows, and the data. */
+  const pivotOf = (spellings: number, sort: object[] = []) => {
+    const data = encode(rowsOf(spellings));
+    const given = { rows: ["month"], values: [{ field: "n", agg: "sum" }], sort };
+    return { view: normalize(given, data).view, data };
+  };
+
+  test("sorts by the calendar with 500 spellings, and by label with more", () => {
+    const some = pivotOf(500);
+    assert.deepEqual(withoutLongCalendars(some.view, some.data), some.view);
+    const many = pivotOf(501);
+    const { sort } = withoutLongCalendars(many.view, many.data);
+    assert.deepEqual(sort, [{ field: "month", by: "label", order: "asc" }]);
+  });
+
+  test("prints so", () => {
+    const print = (spellings: number, sort: object[]) => {
+      const table = jsonReader.read(JSON.stringify(rowsOf(spellings)));
+      const view = { rows: ["month"], values: [{ field: "n", agg: "sum" }], sort };
+      return render({ view }, undefined, table);
+    };
+    const byLabel = [{ field: "month", by: "label" }];
+    assert.notEqual(print(500, []), print(500, byLabel));
+    assert.equal(print(501, []), print(501, byLabel));
+  });
+
+  test("keeps a sort of its own, and is left alone where the view does not show it", () => {
+    const sorted = pivotOf(501, [{ field: "month", by: "label", order: "desc" }]);
+    assert.deepEqual(withoutLongCalendars(sorted.view, sorted.data), sorted.view);
+    const hidden = { ...pivotOf(501).view, rows: ["n"] };
+    assert.deepEqual(withoutLongCalendars(hidden, sorted.data), hidden);
+  });
 });

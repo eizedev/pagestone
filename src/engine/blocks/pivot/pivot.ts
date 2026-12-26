@@ -21,7 +21,7 @@ import { dataOf, type BlockContext } from "../context.ts";
 import { BLOCK_LIMITS, BlockError, overBlock, type BlockLimits } from "../limits.ts";
 import { atLimit } from "../../settings/raise.ts";
 import { printTable } from "../table/print.ts";
-import { countedGrid, withoutListSorts } from "./counted.ts";
+import { countedGrid, withoutListSorts, withoutLongCalendars } from "./counted.ts";
 import { encodeTable } from "./data.ts";
 import { printedGrid } from "./grid.ts";
 import { checkedView, errorsOf, PivotViewError } from "./view.ts";
@@ -150,7 +150,7 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
     const data = encodeTable(table, context.locale.timeZone, pivotLimits);
     const checked = checkedView(block.view, data, pivotLimits, table.columnAdvice);
     const formatting = { ...checked.formatting, locale: null };
-    const view = withoutListSorts({ ...checked, formatting });
+    const view = withoutLongCalendars(withoutListSorts({ ...checked, formatting }), data);
     const aggregated = aggregatedFor(view, cells);
     if (aggregated.byCells) byCells.push("pivotCells");
     const pivotCells = aggregated.pivotCells;
