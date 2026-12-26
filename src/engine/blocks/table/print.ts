@@ -79,7 +79,8 @@ const printsText = (row: Html) => />\s*[^<\s]/.test(row.text);
  * text can wrap instead. Only where the `least` of all do not fit, every column is short of it, in
  * proportion. The padding of the cells (`.ps-table td` in blocks.css) counts against the room, so
  * a narrow column keeps the room of its text, which a share of the text alone took from it (#447).
- * The figures are measured at the body's size (`font.size.body`), which a table prints at.
+ * The figures are measured at the body's size (`font.size.body`), which a table prints at; a text in
+ * another size comes scaled to it (`scale` in measure.ts).
  */
 function widthsIn(
   needs: readonly ColumnNeed[],

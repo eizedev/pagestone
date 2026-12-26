@@ -58,6 +58,8 @@ export interface Template {
    * (templates/page-room.ts); without it, only the print counts them.
    */
   readonly page?: TemplatePage;
+  /** The font-size token for a built-in template's line items total when it differs from the body. */
+  readonly lineItemsTotalSize?: "font.size.h3";
 }
 
 /** The block limits a template may set: those its page decides. */
@@ -166,6 +168,10 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
     }
     if (template.page !== undefined && !["portrait", "landscape"].includes(template.page)) {
       invalid(name, "its page is portrait or landscape");
+    }
+    const totalSize: unknown = template.lineItemsTotalSize;
+    if (totalSize !== undefined && totalSize !== "font.size.h3") {
+      invalid(name, "its line items total size is font.size.h3");
     }
     catalogue[name] = Object.freeze({
       ...template,
