@@ -49,9 +49,13 @@ export function fixedEnds(chart: Cartesian, values: Extent): Ends {
 export function endLabels(ends: Ends, start: number, end: number, step: number): number[] {
   const near = (value: number, to: number | undefined) =>
     to !== undefined && Math.abs(value - to) < step / 2;
+  // rounded to the step's decimals, as ECharts rounds its ends: 6 * 0.2 is just above 1.2, and
+  // ECharts drops a label outside its axis
+  const decimals = Math.max(0, -Math.floor(Math.log10(step)));
   const steps: number[] = [];
   for (let k = Math.ceil(start / step - 1e-9); k * step <= end + step * 1e-9; k += 1) {
-    if (!near(k * step, ends.min) && !near(k * step, ends.max)) steps.push(k * step);
+    const at = Number((k * step).toFixed(decimals));
+    if (!near(at, ends.min) && !near(at, ends.max)) steps.push(at);
   }
   return [
     ...(ends.min === undefined ? [] : [ends.min]),

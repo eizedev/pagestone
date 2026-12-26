@@ -187,6 +187,29 @@ suite("the ends of the value axis", () => {
   });
 });
 
+suite("the numbers of an axis with one end set", () => {
+  test("reaches the outermost grid line where the axis holds 0", async () => {
+    for (const [values, valueAxis, outermost] of [
+      [[930, 970, 1430], { min: 0 }, "1.500"],
+      [[930, 970, 1430], { min: -100 }, "1.500"],
+      [[-930, 970, 1430], { max: 1500 }, "-1.000"],
+      [[-930, -970, -1430], { max: 0 }, "-1.500"],
+      [[0.0012, 0.0031, 0.0143], { min: 0 }, "0,015"],
+      // in floating point, six steps of 0.2 end just above 1.2
+      [[1.1, 0.3, 0.2], { min: 0 }, "1,2"],
+    ] as const) {
+      for (const chart of [
+        line([...values], { valueAxis }),
+        bar([...values], { valueAxis }),
+        bar([...values], { valueAxis, horizontal: true }),
+      ]) {
+        const shown = texts(await render(chart));
+        assert.ok(shown.includes(outermost), `${JSON.stringify(chart)}: ${shown.join(", ")}`);
+      }
+    }
+  });
+});
+
 suite("the break mark", () => {
   test("stands at the foot of a value axis that does not start at 0, in place of the base line", async () => {
     assert.equal(zigzags(await render(line([99.7, 100, 99.9]))), 2);
