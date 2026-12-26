@@ -4,10 +4,12 @@
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
 import {
+  DiagramError,
   renderDiagramBlock,
   type ChromiumEngine,
   type DiagramBlock,
   type DiagramBlockOptions,
+  type DiagramErrorCode,
 } from "../../../src/engine/index.ts";
 import { launchInto, startTrap, testEngine, type Trap } from "../pdf/trap.ts";
 
@@ -73,4 +75,17 @@ export function drawing(): Drawing {
       }
     },
   };
+}
+
+/** Whether `promise` rejects with a DiagramError of `code` at the block's path. */
+export async function failsWith(
+  promise: Promise<unknown>,
+  code: DiagramErrorCode,
+): Promise<DiagramError> {
+  let caught: unknown;
+  await assert.rejects(promise, (error) => {
+    caught = error;
+    return error instanceof DiagramError && error.code === code && error.path === PATH;
+  });
+  return caught as DiagramError;
 }
