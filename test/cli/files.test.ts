@@ -3,10 +3,20 @@
 // folder or a file over its limit.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import fsPromises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { afterEach, beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test, type TestContext } from "node:test";
 import {
   openRoot,
   readGivenFile,
@@ -127,6 +137,51 @@ test("refuses a file over its limit before reading it, and a stream once it pass
     readLimited(Readable.from(["x".repeat(60), "x".repeat(60)]), 100, "input"),
     "file-too-large",
   );
+});
+
+/** Runs `change` right after the command looked at a file and before it opens it, and counts opens. */
+function betweenLookAndOpen(t: TestContext, change: () => void): { opened: () => number } {
+  const look = fsPromises.stat;
+  t.mock.method(fsPromises, "stat", async (path: string) => {
+    const info = await look(path);
+    change();
+    return info;
+  });
+  const open = t.mock.method(fsPromises, "open");
+  syncBuiltinESMExports();
+  t.after(() => {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+  return { opened: () => open.mock.callCount() };
+}
+
+test(
+  "a link put in a file's place while it is read is not followed",
+  { skip: !posix },
+  async (t) => {
+    const path = join(rootDir, "data.csv");
+    betweenLookAndOpen(t, () => {
+      rmSync(path);
+      symlinkSync(join(outside, "secret.csv"), path);
+    });
+    await refused(readUnderRoot(root, path, 100), "file-unreadable");
+  },
+);
+
+test("a file over its limit is not opened, and one that grew before it opened is not read", async (t) => {
+  const path = join(rootDir, "data.csv");
+  const { opened } = betweenLookAndOpen(t, () => {
+    writeFileSync(path, "x".repeat(200));
+  });
+  await assert.rejects(
+    readUnderRoot(root, path, 5),
+    /has 8 bytes; the limit is 5\. Nothing was read/,
+  );
+  assert.equal(opened(), 0);
+  writeFileSync(path, "a,b\n1,2\n");
+  await assert.rejects(readUnderRoot(root, path, 100), /has 200 bytes; the limit is 100\. Nothing/);
+  assert.equal(opened(), 1);
 });
 
 test("says a file does not exist, and a root that is no folder", async () => {
