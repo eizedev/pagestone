@@ -1,5 +1,5 @@
 // The links of a Mermaid diagram, drawn in Chromium: an image in a PDF has none, so one in a label
-// prints its text with a warning, and one of a whole element fails the block.
+// prints its text and one of an element the element, with a warning.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderDiagramBlock, type RenderWarning } from "../../../src/engine/index.ts";
@@ -22,17 +22,38 @@ async function drawnWithWarnings(content: string) {
   return { svg: svgOf(image), warnings };
 }
 
-test("a click that links an element fails the block: a diagram holds no link", async () => {
+const WARNED = [["diagram-content-dropped", "/content"]];
+const codesAt = (warnings: readonly RenderWarning[]) =>
+  warnings.map(({ code, path }) => [code, path]);
+
+test("a click prints its element without the link, and the block warns once", async () => {
+  for (const address of ["https://example.com/p", "/example.com", "javascript:example.com"]) {
+    for (const source of [
+      `flowchart TD\n  A[Order] --> B\n  click A "${address}"\n  click B href "${address}" "tip"`,
+      `flowchart TD\n  subgraph S\n  A[Order]\n  end\n  click S "${address}"`,
+      `classDiagram\n  class Order\n  link Order "${address}"`,
+      `stateDiagram-v2\n  Order --> b\n  click Order href "${address}"`,
+      `gantt\n  dateFormat YYYY-MM-DD\n  Order :a, 2026-01-01, 3d\n  click a href "${address}"`,
+    ]) {
+      const { svg, warnings } = await drawnWithWarnings(source);
+      assert.doesNotMatch(svg, /example\.com|<a[\s>]/, source);
+      assert.match(svg, />Order</, source);
+      assert.match(svg, /<(rect|path) /, source);
+      assert.deepEqual(codesAt(warnings), WARNED, source);
+    }
+  }
+});
+
+test("a click that calls a script, a menu link and a link of C4 are left out with the warning", async () => {
   for (const source of [
-    'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"',
-    'flowchart TD\n  A --> B\n  click A href "data:text/html,x"',
-    'flowchart TD\n  A --> B\n  click B href "https://example.com"',
-    'flowchart TD\n  A --> B\n  click B "/page"',
-    'classDiagram\n  class A\n  link A "https://example.com"',
-    'stateDiagram-v2\n  a --> b\n  click a href "https://example.com"',
-    'gantt\n  dateFormat YYYY-MM-DD\n  T :a, 2026-01-01, 3d\n  click a href "https://example.com"',
+    "flowchart TD\n  A --> B\n  click A call example.com()",
+    "sequenceDiagram\n  link A: Page @ https://example.com\n  A->>B: Hello",
+    'sequenceDiagram\n  links A: {"Page": "https://example.com"}\n  A->>B: Hello',
+    'C4Context\n  Person(a, "Customer", $link="https://example.com")',
   ]) {
-    await failsWith(diagrams.draw(source), "diagram-content");
+    const { svg, warnings } = await drawnWithWarnings(source);
+    assert.doesNotMatch(svg, /example\.com|<a[\s>]/, source);
+    assert.deepEqual(codesAt(warnings), WARNED, source);
   }
 });
 
@@ -50,11 +71,7 @@ test("a link in a label prints its text and warns that the address is left out",
       const { svg, warnings } = await drawnWithWarnings(source);
       assert.doesNotMatch(svg, /example\.com|<a[\s>]|underline/, source);
       assert.match(svg.replace(/<[^>]*>/g, ""), /see\s*the page\s*now/, source);
-      assert.deepEqual(
-        warnings.map(({ code, path }) => [code, path]),
-        [["diagram-content-dropped", "/content"]],
-        source,
-      );
+      assert.deepEqual(codesAt(warnings), WARNED, source);
       assert.doesNotMatch(warnings[0]?.message ?? "", /example\.com/);
     }
   }
@@ -65,16 +82,18 @@ test("an image address Mermaid refuses fails the block, unlike a link's", async 
   await failsWith(diagrams.draw(source), "diagram-content");
 });
 
+test("a ticket of a kanban card prints its number without the link", async () => {
+  for (const base of ["https://example.com/", "/example.com/"]) {
+    const { svg, warnings } = await drawnWithWarnings(
+      `---\nconfig:\n  kanban:\n    ticketBaseUrl: "${base}#TICKET#"\n---\nkanban\n  a[Open]\n    b[Task]@{ ticket: T-1 }`,
+    );
+    assert.doesNotMatch(svg, /example\.com|<a[\s>]/);
+    assert.match(svg, />T-1</);
+    assert.deepEqual(codesAt(warnings), WARNED);
+  }
+});
+
 test("a diagram without a link warns of nothing", async () => {
   const { warnings } = await drawnWithWarnings("flowchart TD\n  A[https://example.com] --> B");
   assert.deepEqual(warnings, []);
-});
-
-test("a menu link, which shows only on a click, is left out", async () => {
-  for (const source of [
-    "sequenceDiagram\n  link A: Page @ https://example.com\n  A->>B: Hello",
-    'C4Context\n  Person(a, "Customer", $link="https://example.com")',
-  ]) {
-    assert.doesNotMatch(svgOf(await diagrams.draw(source)), /example\.com|<a[\s>]/);
-  }
 });

@@ -96,8 +96,8 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "diagram-content-dropped": entry(
     "warning",
-    "A diagram has a link in a label. Its text prints without the address, since an image in a PDF has no links. The message names nothing of the diagram.",
-    "Write the address as plain text where readers need it, or put the link into a text block beside the diagram.",
+    "A diagram has a link, in a label or on an element, or a `click` that calls a script. The diagram prints without it, since it is an image in the PDF. A diagram warns once, however many it has, and the message names nothing of it.",
+    "Put the link into a text block beside the diagram, or write the address as plain text; or leave it out of the diagram.",
     {
       example: "A flowchart with the label `[Orders](https://example.com)` in backticks.",
       see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do",

@@ -16,7 +16,7 @@ import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { RenderMermaidOptions } from "../../diagram/renderer.ts";
 import { diagramTheme } from "../../diagram/theme.ts";
 import { inIsolatedPage } from "./isolated-page.ts";
-import { LOCKED_SETTINGS, mermaidConfig } from "./mermaid-config.ts";
+import { LOCKED_SETTINGS, locksOf, mermaidConfig } from "./mermaid-config.ts";
 
 /**
  * Mermaid's self-contained browser build, which imports nothing and loads nothing. The package
@@ -79,13 +79,14 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
   timezoneId: "UTC",
 });
 
-/** A part of the parsed diagram, as Mermaid hands it to a plugin. */
-type AstNode = Parameters<NonNullable<ExtensionPlugin["postParse"]>>[0];
+/** A part of the parsed diagram, as Mermaid hands it to a plugin. A C4 one has a list of `args`. */
+type AstNode = Parameters<NonNullable<ExtensionPlugin["postParse"]>>[0] & {
+  args?: { name?: string } | readonly { name?: string }[];
+};
 
 /**
- * What the page answers: the SVG and whether links in labels lost their address, or that the
- * diagram links a whole element or names an image address Mermaid took out, or Mermaid's error.
- * Untrusted, like the source.
+ * What the page answers: the SVG and whether the diagram lost links, or that it names an image
+ * address Mermaid took out, or Mermaid's error. Untrusted, like the source.
  */
 type Answer =
   | { svg: string; linksDropped: boolean }
@@ -106,27 +107,23 @@ type Answer =
 export async function drawInPage(input: {
   source: string;
   config: InitializeConfig;
-  locked: readonly string[];
+  locks: NonNullable<ExtensionPlugin["config"]>;
 }): Promise<Answer> {
   await new Promise((resolve) => setTimeout(resolve, 0));
   const { mermaid } = globalThis as unknown as { mermaid: typeof import("mermaid").default };
-  const seen = { click: false };
+  const seen = { link: false };
   const design: ExtensionPlugin = {
     kind: "extension",
     id: "design",
-    // a diagram's locked settings move to a key of our own that no diagram may set, so Mermaid
-    // drops them: its own list of such keys does not reach into sections
-    config: {
-      id: "design",
-      keys: { design: "open" },
-      secure: ["design"],
-      aliases: input.locked.map((from) => ({ from, to: "design.locked" })),
-    },
-    // a `click` that links an element, which fails the block; Mermaid ignores one that calls code
+    config: input.locks,
+    // Mermaid leaves out some links without a word: a `click` on a subgraph or one that calls a
+    // script, the menu of a sequence diagram's participant and the `$link` of a C4 element
     postParse(ast) {
       const linked = (node: AstNode): boolean =>
-        (node.type === "Click" && !("callback" in node)) || (node.children ?? []).some(linked);
-      seen.click = linked(ast);
+        ["Click", "Link", "Links"].includes(node.type) ||
+        [node.args].flat().some((arg) => arg?.name === "link") ||
+        (node.children ?? []).some(linked);
+      seen.link = linked(ast);
       return ast;
     },
     // a gantt chart's line at today's date draws the same chart differently each day; it stays
@@ -137,10 +134,13 @@ export async function drawInPage(input: {
       if (layout.today === undefined || layout.today.style !== undefined) return laidOut;
       return { ...laidOut, layout: { ...layout, today: undefined } };
     },
-    // paper holds still: an animated edge prints as its line
     postRender(tree) {
-      for (const tag of ["animate", "animateMotion"] as const) {
-        for (const node of tree.find({ tag })) tree.remove(node);
+      // the names by which a script finds an element; some quote the source, addresses included
+      for (const node of tree.find(() => true)) {
+        tree.setAttr(node, "data-id", undefined);
+        tree.setAttr(node, "data-ast", undefined);
+        // paper holds still: an animated edge prints as its line
+        if (/^animate/.test(tree.tag(node) ?? "")) tree.remove(node);
       }
     },
   };
@@ -150,11 +150,12 @@ export async function drawInPage(input: {
     const { svg, warnings } = await mermaid.render("diagram", input.source);
     const refusals = warnings.filter(({ code }) => code === "URL_REFUSED");
     // the message's start is all that tells a link's address from an image's
-    const images = refusals.some(({ message }) => !message.startsWith("The link "));
-    if (seen.click || images) return { refused: true };
-    // a link in a label to a relative address, which Mermaid writes around the label's text
-    const plain = svg.replace(/<a [^>]*>(<tspan.*?)<\/a>/gs, "<tspan>$1</tspan>");
-    return { svg: plain, linksDropped: refusals.length > 0 || plain !== svg };
+    if (refusals.some(({ message }) => !message.startsWith("The link "))) return { refused: true };
+    // a link to a relative address, which Mermaid writes around a part of a label or around an element
+    const plain = svg
+      .replace(/<a [^>]*>(?:<title>[^<]*<\/title>)?(<tspan.*?)<\/a>/gs, "<tspan>$1</tspan>")
+      .replace(/<a [^>]*>(?:<title>[^<]*<\/title>)?(<.*?)<\/a>/gs, "<g>$1</g>");
+    return { svg: plain, linksDropped: seen.link || refusals.length > 0 || plain !== svg };
   } catch (error) {
     // the message quotes the source, so it stays here
     const { code, limit, line } = error as Partial<MermaidError>;
@@ -264,7 +265,7 @@ export async function withDrawingPage<T>(
 
 /**
  * Draws one diagram in a fresh drawing page of `browser`, in `theme`, the default design's without
- * one; `signal` ends the job, and `warn` takes the warning that links lost their address.
+ * one; `signal` ends the job, and `warn` takes the warning that it lost links.
  */
 export async function drawMermaid(
   browser: Browser,
@@ -279,13 +280,14 @@ export async function drawMermaid(
       page.evaluate(drawInPage, {
         source,
         config: mermaidConfig(limits, theme),
-        locked: LOCKED_SETTINGS,
+        locks: locksOf(LOCKED_SETTINGS),
       }),
     signal,
   );
   const svg = svgOf(answer, limits);
   if (field(answer, "linksDropped") === true) {
-    const message = "The diagram left out the address of each link in its labels; the text prints.";
+    const message =
+      "The diagram left out its links and clicks, which an image does not have; the rest of it prints.";
     warn?.(warning("diagram-content-dropped", message, "/content"));
   }
   return svg;

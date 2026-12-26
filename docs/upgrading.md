@@ -116,9 +116,9 @@ Who is affected: reports with diagrams. A diagram fails now if it has
   connections count as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
 - more than 100 groups inside each other ([`diagram-content`](reference/problems.md#diagram-content)).
 
-A link in a label prints its text without the address, with the warning
+A diagram with a link prints without it, with the warning
 [`diagram-content-dropped`](reference/problems.md#diagram-content-dropped). So a render that fails on
-warnings fails for it.
+warnings fails for it. Before, a `click` with an address failed every render.
 
 A mind map with `::icon` lines prints the names of the icons now.
 
@@ -128,7 +128,7 @@ What to do:
    use. A diagram can take more or less room, so a page may break elsewhere.
 2. Split a diagram with too many connections, or raise
    [`limits.diagram.edges`](concepts/diagrams.md#limits).
-3. Where readers need the address of a link in a label, write it as plain text.
+3. Where readers need a link, put it into a text block beside the diagram.
 4. Take the `::icon` lines out of a mind map.
 
 ## Releases
