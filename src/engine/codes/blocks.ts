@@ -126,7 +126,10 @@ export const BLOCK_CODES = inArea(
     ),
     "text-table-too-large": overLimit(
       "A table in a text block is over its limit.",
-      ["Show the table as a table block of a data set"],
+      [
+        "Show the table as a table block of a data set",
+        "leave a blank line after a Markdown table, since text right below it counts as rows",
+      ],
       "limits.text.tableCells",
       { see: "concepts/text.md#limits" },
     ),
