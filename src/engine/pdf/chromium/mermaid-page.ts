@@ -210,37 +210,45 @@ export async function drawInPage(input: {
 
 /**
  * Runs in the page after drawInPage: whether the image prints the text of a link without its
- * address. Some kinds draw a link to a relative address so, without a word. A link that prints as
- * written, or whose label does not print at all, is no such link.
+ * address. Mermaid drops a link to a relative address so, without a word, where it cleans a text as
+ * HTML: in a quadrant chart, an xychart, a gantt chart, a wardley map and others. A link that prints
+ * as written, or whose text does not print, is no such link. This compares texts, so it is a best
+ * guess: it also warns when the text of a link that does not print stands elsewhere in the image.
  */
 // Stryker disable all: runs in the page (stryker.config.js)
 function losesLinkInPage(source: string): boolean {
   const { seen } = globalThis as unknown as DrawingPage;
-  // without what differs between a source and its print: tags, line breaks, formatting, escapes
-  const bare = (text: string) =>
-    text
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&(?:#39|apos);/g, "'")
-      .replace(/&amp;/g, "&")
-      .replace(/[\s*_~`]/g, "");
-  const untagged = (text: string) => text.replace(/<[^>]*>/g, "");
-  const printed = bare(untagged(seen.svg.replace(/<style[^>]*>.*?<\/style>/gs, "")));
+  // a document of its own, which loads and runs nothing
+  const image = new DOMParser().parseFromString(seen.svg, "text/html");
+  // an image shows none of these
+  for (const hidden of image.querySelectorAll("style, title, desc")) hidden.remove();
+  const decoder = image.createElement("textarea");
+  const decoded = (text: string) => {
+    decoder.innerHTML = text;
+    return decoder.value;
+  };
+  // without what differs between a source and its print: line breaks, formatting, the ~ of a
+  // generic type, which prints as < and >
+  const bare = (text: string) => text.replace(/[\s*_~`<>]/g, "");
+  const untagged = (text: string) => text.replace(/<[^<>]*>/g, "");
+  const printed = bare(decoded(image.body.textContent));
+  // an <a>, with quoted values that may hold a >: its href, then its text
   const tag =
-    /<a\s(?:[^<>"']|"[^"]*"|'[^']*')*?(href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))(?:[^<>"']|"[^"]*"|'[^']*')*>(.*?)<\/a/gis;
-  const markdown = /\[([^[\]]*)(\]\(\s*[^\s"'<>)]+)/g;
+    /<a\s(?:[^<>"']|"[^"]*"|'[^']*')*?(href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+(?=[\s>])))(?:[^<>"']|"[^"]*"|'[^']*')*>(.*?)<\/a/gis;
+  // a Markdown link: its text, which may hold brackets, then its address
+  const markdown = /\[((?:[^[\]]|\[[^[\]]*\])*)(\]\(\s*<?[^\s"'<>)]+)/g;
   // a title in the front matter is in no parsed text
-  const title = /^\s*---\n.*?\n\s*---/s.exec(source)?.[0] ?? "";
-  return [...seen.texts, title].some((text) => {
+  const frontMatter = /^\s*---\n.*?\n\s*---/s.exec(source)?.[0] ?? "";
+  const title = /^[ \t]*title:.*(?:\n[ \t]+.*)*/m.exec(frontMatter)?.[0] ?? "";
+  return [...seen.texts, title].map(decoded).some((text) => {
     const links = [
       ...[...text.matchAll(tag)].map(([, address = "", label = ""]) => ({ address, label })),
       ...[...text.matchAll(markdown)].map(([, label = "", address = ""]) => ({ address, label })),
     ];
-    return links.some(
-      ({ address, label }) =>
-        !printed.includes(bare(address)) && printed.includes(bare(untagged(label))),
-    );
+    return links.some(({ address, label }) => {
+      const words = bare(untagged(label));
+      return words !== "" && printed.includes(words) && !printed.includes(bare(address));
+    });
   });
 }
 // Stryker restore all
@@ -362,7 +370,9 @@ export async function drawMermaid(
       await page.evaluate(prepareInPage, locksOf(LOCKED_SETTINGS));
       const config = mermaidConfig(limits, theme);
       const answer = await page.evaluate(drawInPage, { source, config });
-      return { answer, losesLink: await page.evaluate(losesLinkInPage, source) };
+      // a failed drawing keeps its own error, and a known loss needs no second look
+      const open = typeof field(answer, "svg") === "string" && !field(answer, "linksDropped");
+      return { answer, losesLink: open && (await page.evaluate(losesLinkInPage, source)) };
     },
     signal,
   );

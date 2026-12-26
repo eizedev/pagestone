@@ -157,10 +157,25 @@ test("a dropped link warns however it is written, and when its address prints el
     `quadrantChart\n  title <a title='a>b' href='/example.com'>Order</a>\n  A: [0.3, 0.6]`,
     'quadrantChart\n  "`[Order]( /example.com )`": [0.3, 0.6]',
     "quadrantChart\n  title <a href='/new'>Order</a>\n  see /new/list: [0.3, 0.6]",
+    // the alternative text does not print
+    `quadrantChart\n  accDescr: <a href='/x'>Order</a>\n  title <a href='/x'>Order</a>\n  A: [0.3, 0.6]`,
+    // an address in angle brackets
+    'quadrantChart\n  "`[Order](</example.com>)`": [0.3, 0.6]',
   ]) {
     const { svg, warnings } = await drawnWithWarnings(source);
     assert.doesNotMatch(svg, /example\.com/i, source);
     assert.match(svg, />Order</, source);
+    assert.deepEqual(codesAt(warnings), WARNED, source);
+  }
+});
+
+test("a dropped link whose text holds brackets or an entity warns", async () => {
+  for (const source of [
+    'quadrantChart\n  "`[Order [v2]](/example.com)`": [0.3, 0.6]',
+    "quadrantChart\n  title <a href='/example.com'>Net&nbsp;total</a>\n  A: [0.3, 0.6]",
+  ]) {
+    const { svg, warnings } = await drawnWithWarnings(source);
+    assert.doesNotMatch(svg, /example\.com/, source);
     assert.deepEqual(codesAt(warnings), WARNED, source);
   }
 });
@@ -174,6 +189,9 @@ test("a link that prints as written, or stands in a comment, warns of nothing", 
     `gitGraph\n  commit id: "<a href='#example.com'>Order</a>"`,
     'json\n{"order": "[Order](/example.com)"}',
     "yaml\n# [Order](/example.com)\norder: 1",
+    // a comment in the front matter, and a member of a class that reads like a link
+    "---\ntitle: Orders\n# [Order](https://example.com)\n---\nflowchart LR\n  A[Order]",
+    "classDiagram\n  class A {\n    +handlers[name](List~int~ a)\n  }",
     // the label does not print at all: a cell too small for it, a section without tasks
     'treemap-beta\n"Big": 1000\n"See [Order](https://example.com)": 1',
     "gantt\n  dateFormat YYYY-MM-DD\n  section <a href='/example.com'>Order</a>\n  section B\n  T :a, 2026-01-01, 3d",
