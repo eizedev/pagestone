@@ -13,6 +13,7 @@ import {
   resolveLocale,
   type Block,
   type BlockContext,
+  type RenderOptions,
   type RenderRequest,
   type RenderWarning,
 } from "../../../src/engine/index.ts";
@@ -238,27 +239,39 @@ test("printed, a size a template sets on its cells gives way to the smaller text
   assert.equal(text.split(PRINTED).length - 1, 6);
 });
 
-suite("a report that prints only without parts", () => {
-  const break_: Block = { type: "pagebreak" };
-  const names = Array<string>(100).fill("Bluewater");
+const break_: Block = { type: "pagebreak" };
+const LONG = Array<string>(100).fill("Bluewater");
 
-  /** The codes of the warnings of `blocks`, printed over `names` and `months` within `budget`. */
-  const warned = async (blocks: Block[], budget: Partial<PrintBudget>, count = 8) => {
-    const request: RenderRequest = {
-      schemaVersion: 1,
-      locale: { tag: "en-GB" },
-      data: [{ name: "d", format: "json", content: source(count, names) }],
-      report: { schemaVersion: 1, sections: [{ blocks }] },
-    };
-    let codes: string[] = [];
-    const onWarnings = (given: readonly RenderWarning[]) => {
-      codes = given.map(({ code }) => code);
-    };
-    await renderPdf(request, { engine, budget, onWarnings });
-    const checked = await checkRender(request, { budget });
-    return { codes, checked: checked.map(({ code }) => code) };
+/** The request of `blocks` over 100 rows of `count` months. */
+const reportOf = (blocks: Block[], count: number): RenderRequest => ({
+  schemaVersion: 1,
+  locale: { tag: "en-GB" },
+  data: [
+    { name: "d", format: "json", content: source(count, LONG) },
+    { name: "zero", format: "json", content: JSON.stringify([{ a: "x", b: 0 }]) },
+  ],
+  report: { schemaVersion: 1, sections: [{ blocks }] },
+});
+
+/** The warnings of a render within `limits`. */
+const rendered = async (request: RenderRequest, limits: Partial<RenderOptions>) => {
+  let warnings: readonly RenderWarning[] = [];
+  const onWarnings = (given: readonly RenderWarning[]) => (warnings = given);
+  await renderPdf(request, { engine, ...limits, onWarnings });
+  return warnings;
+};
+
+/** The codes of the warnings of `blocks` within `budget`, from the render and from the check. */
+const warned = async (blocks: Block[], budget: Partial<PrintBudget>, count = 8) => {
+  const request = reportOf(blocks, count);
+  const codes = (given: readonly RenderWarning[]) => given.map(({ code }) => code);
+  return {
+    codes: codes(await rendered(request, { budget })),
+    checked: codes(await checkRender(request, { budget })),
   };
+};
 
+suite("a report that prints only without parts", () => {
   test("prints its table as a whole when the parts are over the cells", async () => {
     // 101 rows of 9 columns; in 2 parts, the first column once more
     const whole = { codes: ["table-too-wide"], checked: ["table-too-wide"] };
@@ -269,7 +282,9 @@ suite("a report that prints only without parts", () => {
 
   test("prints its table as a whole when the parts are over the pages", async () => {
     // each table fills 4 pages as a whole, and 6 in parts
-    assert.deepEqual((await warned([table(8)], { pages: 5 })).codes, ["table-too-wide"]);
+    // a check prints nothing, so it does not know the pages
+    const whole = { codes: ["table-too-wide"], checked: ["table-split"] };
+    assert.deepEqual(await warned([table(8)], { pages: 5 }), whole);
     assert.deepEqual((await warned([table(8)], { pages: 6 })).codes, ["table-split"]);
     const after = [text, break_, text, break_, table(8)];
     assert.deepEqual((await warned(after, { pages: 7 })).codes, ["table-too-wide"]);
@@ -279,6 +294,23 @@ suite("a report that prints only without parts", () => {
     } as Block;
     assert.deepEqual((await warned([beside], { pages: 5 }, 4)).codes, ["table-too-wide"]);
     await assert.rejects(warned([table(8)], { pages: 2 }), ReportTooLargeError);
+  });
+
+  test("names the limit, and gives every other warning once", async () => {
+    const pie: Block = { type: "chart", chart: "pie", data: "zero", category: "a", value: "b" };
+    const request = reportOf([pie, table(8)], 8);
+    const limits: [Partial<RenderOptions>, string][] = [
+      [{ budget: { printedCells: 101 * 9 } }, "limits.budget.printedCells"],
+      [{ budget: { pages: 5 } }, "limits.budget.pages"],
+      [{ blockLimits: { outputBytes: 37_500 } }, "limits.block.outputBytes"],
+    ];
+    for (const [limit, name] of limits) {
+      const [zero, wide, ...more] = await rendered(request, limit);
+      assert.equal(zero?.code, "pie-all-zero", name);
+      assert.equal(wide?.code, "table-too-wide", name);
+      assert.ok(wide.message.endsWith(`the report would be over ${name}.`), wide.message);
+      assert.deepEqual(more, []);
+    }
   });
 });
 

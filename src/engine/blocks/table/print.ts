@@ -127,11 +127,11 @@ export function printTable(
   { budget, room = DEFAULT_ROOM, warn, parts: tableParts }: PrintContext,
 ): Html {
   const { part } = table;
-  const needsOf =
-    part && tableParts?.allowed !== false
-      ? (columns: readonly number[]) => part(columns).widths
-      : undefined;
-  const fit = fitTable(table.widths, room, needsOf, warn);
+  const splitting = part && {
+    needsOf: (columns: readonly number[]) => part(columns).widths,
+    over: tableParts?.over,
+  };
+  const fit = fitTable(table.widths, room, splitting, warn);
   if (fit.parts.length > 1) tableParts?.printed();
   const parts =
     part === undefined || fit.parts.length === 1 ? [table] : fit.parts.map((one) => part(one));

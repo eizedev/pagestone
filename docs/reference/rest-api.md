@@ -308,7 +308,9 @@ Report-Warnings-Count: 1
 Report-Warnings: chart-labels-skipped;path="/report/sections/0/blocks/1/category"
 ```
 
-`/v1/validate` lists the same warnings in full, with their messages and hints. Every error of a
+`/v1/validate` lists the same warnings in full, with their messages and hints. One can differ: a
+[wide table](../concepts/tables.md#wide-tables) whose parts are over the pages only in print warns
+with `table-split` there and with `table-too-wide` in the render. Every error of a
 route answers
 with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
 `Content-Type: application/problem+json`:

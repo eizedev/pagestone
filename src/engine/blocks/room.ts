@@ -15,7 +15,7 @@ export interface BlockRoom {
   readonly cellPadding: number;
   /** On a portrait page, the width on the same page turned: what a landscape template gives. */
   readonly turned?: number;
-  /** The template names no page, so `width` is a guess: no `table-too-wide` for it. */
+  /** The template names no page, so `width` is a guess: tables keep their text size and columns. */
   readonly guessed?: true;
 }
 

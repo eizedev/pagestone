@@ -106,15 +106,23 @@ function wholeFit(needs: readonly ColumnNeed[], room: BlockRoom): number | undef
   );
 }
 
+/** How a block prints in parts. */
+interface Splitting {
+  /** What the columns of a part need. */
+  readonly needsOf: NeedsOf;
+  /** The limit the parts would take the report over: the table prints as a whole and says so. */
+  readonly over?: string | undefined;
+}
+
 /**
- * How a table of columns that need `needs` prints in `room`, with its warnings to `warn`. `needsOf`
- * gives what the columns of a part need, for a block that can print in parts; without it, it
- * cannot. A room that is a guess changes nothing and warns of nothing.
+ * How a table of columns that need `needs` prints in `room`, with its warnings to `warn`. A block
+ * without `splitting` cannot print in parts. A room that is a guess changes nothing and warns of
+ * nothing.
  */
 export function fitTable(
   needs: readonly ColumnNeed[],
   room: BlockRoom,
-  needsOf: NeedsOf | undefined,
+  splitting: Splitting | undefined,
   warn: Warn | undefined,
 ): TableFit {
   const all = [needs.map((_, i) => i)];
@@ -123,9 +131,10 @@ export function fitTable(
   if (textSize !== undefined) return { textSize, parts: all };
   const one = { textSize: Math.min(room.textSize, SMALLEST_TEXT_PT), parts: all };
   const narrow = narrowIn(() => needs, room, one).size;
-  const split = needsOf && splitFit(needs.length, needsOf, room, narrow);
-  const { fit, left } = split ?? { fit: one, left: narrow };
-  warnOf(needs, room, { parts: fit.parts.length, narrow: left }, warn);
+  const split = splitting && splitFit(needs.length, splitting.needsOf, room, narrow);
+  const over = split && splitting.over;
+  const { fit, left } = split && over === undefined ? split : { fit: one, left: narrow };
+  warnOf(needs, room, { parts: fit.parts.length, narrow: left, over }, warn);
   return fit;
 }
 
@@ -133,7 +142,7 @@ export function fitTable(
 function warnOf(
   needs: readonly ColumnNeed[],
   room: BlockRoom,
-  { parts, narrow }: { parts: number; narrow: number },
+  { parts, narrow, over }: { parts: number; narrow: number; over: string | undefined },
   warn: Warn | undefined,
 ): void {
   const { turned } = room;
@@ -154,7 +163,7 @@ function warnOf(
   const message =
     `The table needs more width than it has: ${columns} longest number or date, which may break ` +
     "across lines";
-  warn?.(
-    warning("table-too-wide", message + (landscape ? "; a landscape page would hold it." : ".")),
-  );
+  const instead = landscape ? "; a landscape page would hold it." : ".";
+  const why = over === undefined ? "" : ` Printed in parts, the report would be over ${over}.`;
+  warn?.(warning("table-too-wide", message + instead + why));
 }

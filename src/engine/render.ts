@@ -6,7 +6,7 @@
 // of it: the blocks count against it before the engine is touched, and the engine prints no more
 // than its pages. What prints but looks poor is a warning (warnings.ts): the blocks collect them,
 // and the render stops on them before it prints when its level says so.
-import { checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
+import { BlockError, checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
 import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
 import { withCodeDocs } from "./codes/index.ts";
 import type { TableParts } from "./blocks/context.ts";
@@ -23,6 +23,7 @@ import type { PdfEngine } from "./pdf/pdf-engine.ts";
 import type { Picture, RenderRequest } from "./schema/types.ts";
 import type { Catalogue } from "./templates/catalogue.ts";
 import { checkDocument, renderDocument } from "./templates/document.ts";
+import { TemplateError } from "./templates/limits.ts";
 import { TEXT_LIMITS, type TextLimits } from "./text/limits.ts";
 import { limitsWith } from "./util/limits.ts";
 import { failOnOf, stopOnWarnings, type FailOn, type RenderWarning } from "./warnings.ts";
@@ -140,17 +141,29 @@ function warningsOf(request: RenderRequest, options: CheckOptions) {
   };
 }
 
-/** The errors of a limit that a table in parts may go over, and the same table as a whole may not. */
-function overForParts(error: unknown): boolean {
-  if (error instanceof ReportTooLargeError) return true;
-  const { code } = error as { code?: unknown };
-  return code === "block-too-large" || code === "template-output";
+/**
+ * The limit of `error` when a table in parts can go over it and the same table as a whole may not:
+ * the parts repeat cells and rows. Undefined for any other error, which printing again cannot help.
+ */
+function partsLimit(error: unknown): string | undefined {
+  if (error instanceof ReportTooLargeError) {
+    const { setting } = error;
+    return setting === "printedCells" || setting === "pages"
+      ? `limits.budget.${setting}`
+      : undefined;
+  }
+  if (error instanceof BlockError) {
+    const setting = error.met?.setting;
+    return setting === "limits.block.outputBytes" ? setting : undefined;
+  }
+  const output = error instanceof TemplateError && error.code === "template-output";
+  return output ? "the most HTML a template may make" : undefined;
 }
 
 /**
  * `attempt` with tables that may print in parts, and once more with every table as a whole when
- * their parts took the report over a limit: a report that prints without them does not fail for
- * them. `again` runs before the second attempt.
+ * their parts took the report over a limit: the parts are no reason to be over it. Both attempts
+ * share the job's time limit. `again` runs before the second one.
  */
 async function withParts<T>(
   attempt: (parts: TableParts) => Promise<T>,
@@ -158,12 +171,13 @@ async function withParts<T>(
 ): Promise<T> {
   const split = { some: false };
   try {
-    return await attempt({ allowed: true, printed: () => (split.some = true) });
+    return await attempt({ printed: () => (split.some = true) });
   } catch (error) {
-    if (!split.some || !overForParts(error)) throw error;
+    const over = partsLimit(error);
+    if (!split.some || over === undefined) throw error;
+    again();
+    return attempt({ over, printed: () => undefined });
   }
-  again();
-  return attempt({ allowed: false, printed: () => undefined });
 }
 
 /** `work`, whose error names its columns and data set when the options say so (problem-names.ts). */

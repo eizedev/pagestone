@@ -22,12 +22,13 @@ too narrow for their numbers and dates changes until they fit, in this order:
    [`table-split`](../reference/problems.md#table-split).
 
 A number still breaks where it is too long for the page beside the first column. It also breaks
-where the parts would take the report over a limit, such as its [print
-budget](limits.md#the-print-budget): then every table of the report stays whole, in 7.5 pt. Both
-warn with [`table-too-wide`](../reference/problems.md#table-too-wide).
+where the parts would take the report over a [limit](limits.md#the-print-budget): then Pagestone
+prints the report once more, with every table whole, in 7.5 pt. Both warn with
+[`table-too-wide`](../reference/problems.md#table-too-wide). Where a limit is the reason, the
+message names it, so the operator can raise it.
 
-On an A4 page in the default design, a column of names and amounts such as `£1,450,000.50` print
-like this:
+On an A4 page in the default design, a column of short names, such as `Bluewater`, prints like this
+beside amounts such as `£1,450,000.50`:
 
 | Amounts beside the names | Portrait | Landscape |
 | --- | --- | --- |
@@ -39,8 +40,9 @@ like this:
 The example [`wide-tables`](../getting-started/examples.md) shows both steps.
 
 - Put the column that names a row first: it stands in every part.
-- The repeated column and the rows of each part count towards the print budget, but a report that prints
-  without parts never fails for them.
+- The repeated column and the rows of each part count towards the print budget. A report never goes
+  over a size limit because of its parts, since it prints without them then.
+- Longer names need more room, so their table splits earlier.
 - The total row has its label in each part. In a part whose columns are all added up, it takes the
   place of the first column's sum, which stands in another part.
 - Only numbers and dates start these steps. A word that is too long for its column breaks, and the

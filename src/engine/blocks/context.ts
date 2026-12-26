@@ -16,7 +16,8 @@ import { BlockError, type BlockLimits } from "./limits.ts";
  * as a whole, so a render that goes over a limit with them runs again without (render.ts).
  */
 export interface TableParts {
-  readonly allowed: boolean;
+  /** The limit the parts took the report over, so every table prints as a whole. */
+  readonly over?: string;
   /** Called by each table that prints in parts. */
   readonly printed: () => void;
 }

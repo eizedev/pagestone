@@ -1,7 +1,8 @@
 // A columns block as HTML: its columns side by side in a CSS grid, each with its blocks rendered
 // as they would be in a section. A column's width is its share against the others'. When a block
 // does not fit its column (fit.ts), the columns stack, each at the full width, and the block
-// that did not fit is reported as a warning: a block is never scaled down to fit (#283).
+// that did not fit is reported as a warning: a chart is never scaled down to fit (#283), and a table that
+// passes that check may still print in smaller text or in parts (table/fit.ts).
 import { markup, type Html } from "../html/html.ts";
 import type { ColumnsBlock, ContentBlock } from "../schema/types.ts";
 import { warning, type RenderWarning } from "../warnings.ts";

@@ -33,7 +33,7 @@ All notable changes to Pagestone are listed here. The format follows
 ### Changed
 
 - **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
-  its page no longer breaks its numbers and dates. It prints in smaller text, down to 7.5 pt. Where
+  its page no longer breaks a number or a date that fits beside the first column. It prints in smaller text, down to 7.5 pt. Where
   that is not enough, its columns print in several parts, one below the other, each with the first
   column, and the table warns with the new code
   [`table-split`](https://pagestone.dev/reference/problems/#table-split) instead of

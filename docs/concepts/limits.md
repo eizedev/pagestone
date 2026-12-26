@@ -36,10 +36,10 @@ There are two layers:
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
   add up, including the blocks in a column. A table's cells are its rows times its columns, with the
   header and the total row. In a table that prints [in parts](tables.md#wide-tables), the first
-  column counts in each part. A report that fits the budget only without parts prints without them. A pivot's are the rows times the columns of its grid, headers included.
-  A cell of a text block's table that spans several columns or rows counts each of them, as its
-  `colspan` and `rowspan` say, even where the table has fewer rows. A line items block's cells are
-  its heading, lines and sums, times its columns.
+  column counts in each part. A pivot's are the rows times the columns of its grid, headers
+  included. A cell of a text block's table that spans several columns or rows counts each of them,
+  as its `colspan` and `rowspan` say, even where the table has fewer rows. A line items block's
+  cells are its heading, lines and sums, times its columns.
 - **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
   item, link and bold word. They are counted in the block's HTML, after any Markdown conversion and
   before sanitising, so an element the sanitiser then removes counts too. Laying out text costs
@@ -66,6 +66,10 @@ There are two layers:
   anything else of the report, so the count never says more than the report prints. A report
   under it is checked again while printing: Chromium prints at most one page past the limit, and
   the job fails.
+- **Tables in parts.** A [wide table](tables.md#wide-tables) may print in parts, which repeat cells
+  and rows. When a report with such parts goes over its cells, its pages or the bytes of its HTML,
+  Pagestone renders it once more without parts. Both attempts share the job's time limit. So one
+  request does at most twice the work.
 - **Images, diagrams and charts.** These limits count the blocks that place an image or draw a
   diagram or a chart: `image` and `svg` count as images, `diagram` as a diagram and `chart` as a
   chart. Blocks in a column of a `columns` block count too. A cover with a logo, its own or the
