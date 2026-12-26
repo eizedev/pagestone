@@ -117,8 +117,9 @@ Who is affected: reports with diagrams. A diagram fails now if it has
 - more than 100 groups inside each other ([`diagram-content`](reference/problems.md#diagram-content)).
 
 A diagram with a link prints without it, with the warning
-[`diagram-content-dropped`](reference/problems.md#diagram-content-dropped). So a render that fails on
-warnings fails for it. Before, a `click` with an address failed every render.
+[`diagram-content-dropped`](reference/problems.md#diagram-content-dropped). So a render that
+[fails on warnings](reference/problems.md#failing-on-warnings) fails for it, also where 0.1.1 left the
+link out without a warning, such as in a label. Before, a `click` with an address failed every render.
 
 A mind map with `::icon` lines prints the names of the icons now.
 
@@ -128,7 +129,9 @@ What to do:
    use. A diagram can take more or less room, so a page may break elsewhere.
 2. Split a diagram with too many connections, or raise
    [`limits.diagram.edges`](concepts/diagrams.md#limits).
-3. Where readers need a link, put it into a text block beside the diagram.
+3. If your renders fail on warnings, take the links out of your diagrams. `validate` does not find
+   them, since it draws no diagrams. Where readers need a link, put it into a text block beside the
+   diagram.
 4. Take the `::icon` lines out of a mind map.
 
 ### A wide table warns with `table-split`
@@ -137,7 +140,8 @@ A table whose columns do not fit side by side prints in
 [smaller text, then in parts](concepts/tables.md#wide-tables), instead of breaking its numbers.
 
 Who is affected: callers and scripts that look for the code `table-too-wide` in the warnings of a
-render. When the parts take a report over a limit of its cells, pages or
+render, and templates of your own that name their `page`. A render that fails on warnings fails for `table-split` as it did for `table-too-wide`; a
+table that fits in smaller text gives no warning any more. When the parts take a report over a limit of its cells, pages or
 HTML, its tables print as a whole, with `table-too-wide` as before. That second attempt shares the
 [time limit](reference/rest-api.md#the-time-limit) of the job.
 
