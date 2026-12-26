@@ -13,6 +13,9 @@ All notable changes to Pagestone are listed here. The format follows
   (ZUGFeRD, Factur-X) from one file of invoice data, with a script beside Pagestone and an open
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
   [#731](https://github.com/eizedev/pagestone/issues/731)).
+- A new page shows how to [print without a server](https://pagestone.dev/getting-started/without-a-server/):
+  one command from a script, and what each way of running Pagestone needs
+  ([#721](https://github.com/eizedev/pagestone/issues/721)).
 
 ## [0.1.1] - 2026-12-22
 
