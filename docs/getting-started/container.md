@@ -257,6 +257,8 @@ docker run --rm --user 10001:10001 --read-only \
   --entrypoint pagestone "${PAGESTONE_IMAGE:-pagestone}" render /reports/report.json > report.pdf
 ```
 
+[Print without a server](without-a-server.md) has a command that needs no checkout and no folder.
+
 ## The jobs' folder
 
 The PDFs of [jobs](../reference/rest-api.md#jobs), and the requests of the jobs that wait, are
