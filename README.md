@@ -77,6 +77,7 @@ Other ways to a first PDF:
 - [npm](https://pagestone.dev/getting-started/#npm), with Node.js 24 from 24.15, or Node.js 26 or
   later: `npm install --global pagestone`. Then `pagestone example` writes an example
   and names the command that prints it. The first print offers to download the browser
+- [One command, without a server](https://pagestone.dev/getting-started/without-a-server/), from a script
 - [Kubernetes](https://pagestone.dev/getting-started/kubernetes/), an untested example
 
 Then write [a request of your own](https://pagestone.dev/getting-started/quick-start/), for the command line, the
@@ -89,7 +90,7 @@ REST service or an MCP client, or [run it for real](https://pagestone.dev/gettin
   Linux 4.4. The browser's sandbox is weaker there, so print only content you trust.
 - Pagestone works offline and [connects only where its operator tells it to](https://pagestone.dev/network-requests/).
 - No page names Pagestone. With [your branding](https://pagestone.dev/reference/branding/), the PDF's metadata carries your name too.
-- A [table too wide for its page](https://pagestone.dev/concepts/tables/) prints in smaller text or in parts, so no
+- A [table block too wide for its page](https://pagestone.dev/concepts/tables/) prints in smaller text or in parts, so no
   number breaks in two where it can fit. A section can print on
   [landscape pages](https://pagestone.dev/reference/schemas/#landscape-sections) in a portrait report.
 - A table of 20,000 cells on 88 pages prints in 1.0 s on 1 CPU with 1 GiB of memory

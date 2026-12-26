@@ -58,7 +58,7 @@ Compose and npm.
   Linux 4.4. The browser's sandbox is weaker there, so print only content you trust.
 - Pagestone works offline and [connects only where its operator tells it to](network-requests.md).
 - No page names Pagestone. With [your branding](reference/branding.md), the PDF's metadata carries your name too.
-- A [table too wide for its page](concepts/tables.md) prints in smaller text or in parts, so no number breaks
+- A [table block too wide for its page](concepts/tables.md) prints in smaller text or in parts, so no number breaks
   in two where it can fit. A section can print on
   [landscape pages](reference/schemas.md#landscape-sections) in a portrait report.
 - A table of 20,000 cells on 88 pages prints in 1.0 s on 1 CPU with 1 GiB of memory

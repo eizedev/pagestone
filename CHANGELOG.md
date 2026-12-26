@@ -28,8 +28,9 @@ Before you update a server that others use:
   `"orientation": "landscape"` in the section. It starts on a new page, and page numbers run on. In
   `report-landscape`, `"orientation": "portrait"` does the reverse
   ([landscape sections](https://pagestone.dev/reference/schemas/#landscape-sections)). A template of
-  your own turns sections once its `template.json` sets the new `turnsSections`; until then, such a
-  section prints on the template's page, with the new warning
+  your own turns sections once it marks them and sets the new `turnsSections`
+  ([how](https://pagestone.dev/concepts/templates/#writing-a-template)); until then, such a section
+  prints on the template's page, with the new warning
   [`section-not-turned`](https://pagestone.dev/reference/problems/#section-not-turned)
   ([#46](https://github.com/eizedev/pagestone/issues/46)).
 - An invoice can show the net amount of each tax rate. Write `{net}` into the label `tax` of a
@@ -50,21 +51,23 @@ Before you update a server that others use:
 
 - **Breaking**, for reports with diagrams: they are drawn with Mermaid 13 instead of 12 and look
   different. Colours, font and text size still come from your design, long labels fit in more kinds
-  of diagram, and a large flowchart is drawn in about a quarter of the time. A diagram is refused now
-  if it has more than 500 connections, such as the messages of a sequence diagram, or more than 100
-  nested groups. A diagram with links prints without them and warns; a `click` with an address no
-  longer fails the render. [What to do](https://pagestone.dev/upgrading/#next)
+  of diagram, and a large flowchart is drawn in less than half the time
   ([#513](https://github.com/eizedev/pagestone/issues/513)).
+  [What to do](https://pagestone.dev/upgrading/#next)
+  - A diagram with more than 500 connections, such as the messages of a sequence diagram, or with more
+    than 100 nested groups is refused.
+  - A link that Mermaid reads prints without its address, with a warning. A `click` with an address
+    no longer fails the render.
+  - A mind map with `::icon` lines prints the names of the icons.
 - **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
-  its page no longer breaks a number or a date that fits beside the first column. It prints in
-  smaller text, down to 7.5 pt. Where that is not enough, its columns print in several parts, one
-  below the other, each with the first column. The table then warns with `table-split` instead of
-  `table-too-wide`. [What to do](https://pagestone.dev/upgrading/#next)
-  ([#694](https://github.com/eizedev/pagestone/issues/694)).
+  its page prints in smaller text, down to 7.5 pt, instead of breaking a number or a date. Where that
+  is not enough, its columns print in several parts, one below the other, and it warns with
+  `table-split` ([#694](https://github.com/eizedev/pagestone/issues/694)).
+  [What to do](https://pagestone.dev/upgrading/#next)
   - A pivot and line items print in smaller text too, but not in parts.
-  - A table that printed without a warning keeps its text size.
-  - Your own templates print wide tables this way too if they name their `page`.
-  - A report whose parts would take it over the print budget prints without them.
+  - A table block that printed without a warning keeps its text size.
+  - Your own templates print wide tables this way too if they
+    [name their `page`](https://pagestone.dev/concepts/templates/#writing-a-template).
   - The new page [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example
     `wide-tables` show each step.
 

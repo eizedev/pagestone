@@ -73,6 +73,16 @@ order:
 --8<-- "examples/showcase.json"
 ```
 
+## `wide-tables`
+
+The first table prints in smaller text, the second in two parts, and the third on a
+[landscape page](../reference/schemas.md#landscape-sections) of its own. The page on
+[wide tables](../concepts/tables.md#wide-tables) says when a table takes which step. Open the
+[PDF](../assets/examples/wide-tables.pdf) or the [request](../assets/examples/wide-tables.json).
+
+[![Page 1 of the printed example](../assets/templates/wide-tables-1.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/wide-tables-1.png)
+[![Page 2 of the printed example](../assets/templates/wide-tables-2.png){ .page-preview width="400" height="283" loading="lazy" }](../assets/templates/wide-tables-2.png)
+
 ## Send an example to the server { #server }
 
 The [REST service](../reference/rest-api.md) takes the same two files as the parts of one
@@ -89,13 +99,3 @@ Every other example is one file with its data inside:
 pagestone example invoice
 curl --fail-with-body --json @invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 ```
-
-## `wide-tables`
-
-The first table prints in smaller text, the second in two parts, and the third on a
-[landscape page](../reference/schemas.md#landscape-sections) of its own. The page on
-[wide tables](../concepts/tables.md#wide-tables) says when a table takes which step. Open the
-[PDF](../assets/examples/wide-tables.pdf) or the [request](../assets/examples/wide-tables.json).
-
-[![Page 1 of the printed example](../assets/templates/wide-tables-1.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/wide-tables-1.png)
-[![Page 2 of the printed example](../assets/templates/wide-tables-2.png){ .page-preview width="400" height="283" loading="lazy" }](../assets/templates/wide-tables-2.png)
