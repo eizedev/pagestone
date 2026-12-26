@@ -144,6 +144,38 @@ const launchSaying =
     return context;
   };
 
+test("refuses each switch that turns a part of the sandbox off, also with a value", async () => {
+  for (const added of [
+    "--no-sandbox",
+    "--no-sandbox=1",
+    "--single-process",
+    "--no-zygote",
+    "--disable-setuid-sandbox",
+    "--disable-namespace-sandbox",
+    "--disable-seccomp-filter-sandbox",
+    "--disable-gpu-sandbox",
+  ]) {
+    const engine = testEngine({ launch: launchSaying(added) });
+    try {
+      await assert.rejects(
+        engine.start(),
+        // the message names the switch, so another refusal does not pass for this one
+        (error) =>
+          error instanceof PdfEngineError &&
+          error.code === "browser-unsafe" &&
+          error.message.includes(added.split("=", 1)[0] ?? added),
+        added,
+      );
+    } finally {
+      await engine.close();
+    }
+  }
+  // the control: a switch that turns nothing off starts
+  const engine = testEngine({ launch: launchSaying("--mute-audio") });
+  await engine.start();
+  await engine.close();
+});
+
 suite("the check at start", () => {
   test("the running browser has its sandbox on and every background service off", async () => {
     const launched: Browser[] = [];
@@ -165,38 +197,6 @@ suite("the check at start", () => {
 
   test("refuses to start a browser without its sandbox, and closes it", async () => {
     await refusesLaunch((options) => ({ ...options, chromiumSandbox: false }));
-  });
-
-  test("refuses each switch that turns a part of the sandbox off, also with a value", async () => {
-    for (const added of [
-      "--no-sandbox",
-      "--no-sandbox=1",
-      "--single-process",
-      "--no-zygote",
-      "--disable-setuid-sandbox",
-      "--disable-namespace-sandbox",
-      "--disable-seccomp-filter-sandbox",
-      "--disable-gpu-sandbox",
-    ]) {
-      const engine = testEngine({ launch: launchSaying(added) });
-      try {
-        await assert.rejects(
-          engine.start(),
-          // the message names the switch, so another refusal does not pass for this one
-          (error) =>
-            error instanceof PdfEngineError &&
-            error.code === "browser-unsafe" &&
-            error.message.includes(added.split("=", 1)[0] ?? added),
-          added,
-        );
-      } finally {
-        await engine.close();
-      }
-    }
-    // the control: a switch that turns nothing off starts
-    const engine = testEngine({ launch: launchSaying("--mute-audio") });
-    await engine.start();
-    await engine.close();
   });
 
   test("refuses a browser that lacks a switch for a background service", async () => {

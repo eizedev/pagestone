@@ -69,19 +69,6 @@ suite("a server with server.publicUrl and an issuer", () => {
     );
   });
 
-  test("refuses on the MCP endpoint a token of another audience, and one without the scope", async () => {
-    const cases = [
-      [{ aud: "another", groups: ["report-writers"] }, 401, "sign-in-required"],
-      [{ aud: `${base}mcp`, groups: ["staff"] }, 403, "insufficient-scope"],
-    ] as const;
-    for (const [claims, status, code] of cases) {
-      const token = await issuer.sign({ ...claims, groups: [...claims.groups] });
-      const headers = { authorization: `Bearer ${token}` };
-      const answer = await fetch(new URL("/mcp", base), { method: "POST", headers });
-      assert.deepEqual(await problemOf(answer), [status, code]);
-    }
-  });
-
   test("takes a token for its resource on the MCP endpoint and on REST", async () => {
     const token = await issuer.sign({ aud: `${base}mcp`, groups: ["report-writers"] });
     const headers = { authorization: `Bearer ${token}` };
@@ -103,6 +90,19 @@ suite("a server with server.publicUrl and an issuer", () => {
     });
     assert.equal(refused.status, 401);
   });
+});
+
+test("refuses on the MCP endpoint a token of another audience, and one without the scope", async () => {
+  const cases = [
+    [{ aud: "another", groups: ["report-writers"] }, 401, "sign-in-required"],
+    [{ aud: `${base}mcp`, groups: ["staff"] }, 403, "insufficient-scope"],
+  ] as const;
+  for (const [claims, status, code] of cases) {
+    const token = await issuer.sign({ ...claims, groups: [...claims.groups] });
+    const headers = { authorization: `Bearer ${token}` };
+    const answer = await fetch(new URL("/mcp", base), { method: "POST", headers });
+    assert.deepEqual(await problemOf(answer), [status, code]);
+  }
 });
 
 test("refuses to start with an issuer without an audience and without server.publicUrl", async () => {
