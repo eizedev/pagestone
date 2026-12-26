@@ -31,16 +31,11 @@ interface Row {
 }
 
 /**
- * The text of each value column: numbers in the numbers locale and dates in the dates locale,
- * through pivotkit's format of the column, so a number prints as pivotkit shows it.
+ * How a value column of pivotkit's `format` prints: numbers in the numbers locale and dates in the
+ * dates locale, so a number prints as pivotkit shows it.
  */
-function valueFormats(grid: Grid, locale: ResolvedLocale): Formatter[] {
-  return grid.formats.map((format) =>
-    formatter(format, {
-      locale: DATE_FORMATS.includes(format) ? locale.dates : locale.numbers,
-    }),
-  );
-}
+export const valueFormat = (format: string, locale: ResolvedLocale): Formatter =>
+  formatter(format, { locale: DATE_FORMATS.includes(format) ? locale.dates : locale.numbers });
 
 function textOf(cell: GridCell, formats: readonly Formatter[]): string {
   if (cell.kind !== "value") return cell.text;
@@ -186,7 +181,7 @@ function evenValueColumns(grid: Grid, needs: readonly ColumnNeed[]): ColumnNeed[
 
 /** The grid as a table to print, its value cells in the report's locale. */
 export function printedGrid(grid: Grid, locale: ResolvedLocale): PrintedTable {
-  const formats = valueFormats(grid, locale);
+  const formats = grid.formats.map((format) => valueFormat(format, locale));
   const rows = bodyRows(grid, formats);
   return {
     widths: widths(grid, rows),

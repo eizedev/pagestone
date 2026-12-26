@@ -21,7 +21,7 @@ import { dataOf, type BlockContext } from "../context.ts";
 import { BLOCK_LIMITS, BlockError, overBlock, type BlockLimits } from "../limits.ts";
 import { atLimit } from "../../settings/raise.ts";
 import { printTable } from "../table/print.ts";
-import { countedGrid } from "./counted.ts";
+import { countedGrid, withoutListSorts } from "./counted.ts";
 import { encodeTable } from "./data.ts";
 import { printedGrid } from "./grid.ts";
 import { checkedView, errorsOf, PivotViewError } from "./view.ts";
@@ -131,10 +131,10 @@ function gridOf(
   context: BlockContext,
   limits: Partial<Limits>,
 ): Grid {
-  const locale = context.locale.dates;
+  const { locale } = context;
   // strict: an issue only the computation finds, such as a view made for another time zone, fails
-  const result = computePivot(data, view, { locale, limits, strict: true });
-  const labels = labelsOf(block, context.locale.language);
+  const result = computePivot(data, view, { locale: locale.dates, limits, strict: true });
+  const labels = labelsOf(block, locale.language);
   return countedGrid(result, { locale, labels, limits }, { ...BLOCK_LIMITS, ...context.limits });
 }
 
@@ -149,7 +149,8 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
     const table = dataOf(block, context);
     const data = encodeTable(table, context.locale.timeZone, pivotLimits);
     const checked = checkedView(block.view, data, pivotLimits, table.columnAdvice);
-    const view = { ...checked, formatting: { ...checked.formatting, locale: null } };
+    const formatting = { ...checked.formatting, locale: null };
+    const view = withoutListSorts({ ...checked, formatting });
     const aggregated = aggregatedFor(view, cells);
     if (aggregated.byCells) byCells.push("pivotCells");
     const pivotCells = aggregated.pivotCells;

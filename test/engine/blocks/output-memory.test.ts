@@ -65,9 +65,9 @@ const rowsOf = (count: number, text: string) =>
   }));
 
 /** The code of the error `block` ends with in a process of little memory, "" for none. */
-async function codeOf(block: Block, rows: object[]): Promise<unknown> {
+async function codeOf(block: Block, rows: object[], turns = false): Promise<unknown> {
   const worker = new Worker(new URL("render-worker.ts", import.meta.url), {
-    workerData: { block, rows },
+    workerData: { block, rows, turns },
     resourceLimits: { maxOldGenerationSizeMb: 256 },
   });
   try {
@@ -97,11 +97,27 @@ suite("a text printed many times", () => {
     assert.equal(await codeOf(block, rows), "block-too-large");
   });
 
-  test("the blocks of a columns block do so together", async () => {
-    const column = { blocks: Array.from({ length: 30 }, () => table(1)) };
-    const block = { type: "columns", columns: [column, column] } as Block;
-    assert.equal(await codeOf(block, rowsOf(1, "&".repeat(1_000_000))), "block-too-large");
+  test("a pivot sorted by such lists prints without making them", async () => {
+    // one character outside Latin-1: each of the others takes two bytes of memory
+    const { block, rows } = listed(`€${"x".repeat(180_000)}`);
+    const { view } = block as Block & { type: "pivot" };
+    const value = { field: "t", agg: "listUnique" };
+    const sort = Object.keys(rows[0] ?? {})
+      .filter((field) => field !== "t")
+      .map((field) => ({ field, by: "value", value }));
+    const values = [{ field: "t", agg: "count" }];
+    const sorted = { ...block, view: { ...view, values, sort } } as Block;
+    assert.equal(await codeOf(sorted, rows), "");
   });
+
+  for (const turns of [false, true]) {
+    test(`the blocks of a columns block do so together, ${turns ? "in turns" : "at once"}`, async () => {
+      const column = { blocks: Array.from({ length: 30 }, () => table(1)) };
+      const block = { type: "columns", columns: [column, column] } as Block;
+      const rows = rowsOf(1, "&".repeat(1_000_000));
+      assert.equal(await codeOf(block, rows, turns), "block-too-large");
+    });
+  }
 
   for (const axis of ["rows", "cols"] as const) {
     test(`a pivot does so for a label its subtotals repeat, on the ${axis}`, async () => {
