@@ -213,7 +213,8 @@ The image keeps the licence of each part it holds:
 - The docs site the server serves under `/docs/`: its theme's third-party licences in
   `/opt/pagestone/site/assets/javascripts/LICENSE`.
 
-The [SBOM](#published-images) of a published image lists the Debian and npm packages.
+The [SBOM](#published-images) of a published image lists the Debian and npm packages, those
+inside the builds of Mermaid and ECharts among them.
 
 ## What the Compose file sets
 

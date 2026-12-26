@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { plainNames } from "../src/engine/charts/echarts/plain-names.ts";
 import { BUNDLED_LIBRARIES } from "../src/engine/version.ts";
+import { bundledManifests } from "./bundled-packages.ts";
 import { MERMAID_LICENCES, mermaidLicences } from "./mermaid-licences.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -65,11 +66,14 @@ export const VENDORED: readonly {
   { from: "zrender/LICENSE", to: "dist/vendor/echarts/zrender-LICENSE" },
 ];
 
+/** The manifests of the packages inside the carried libraries, by their path in the package. */
+const BUNDLED_MANIFESTS = bundledManifests(join(root, "node_modules"));
+
 /**
  * The manifest of each carried library beside its files: its name, version and licence, from the
  * installed devDependency. The server's started line reads the version (engine/version.ts), and
  * SBOM tools and scanners such as Syft and Grype find the library by it, which they cannot in a
- * minified file.
+ * minified file. The packages inside a library get one each too (scripts/bundled-packages.ts).
  */
 function writeManifests(): void {
   for (const name of BUNDLED_LIBRARIES) {
@@ -82,12 +86,14 @@ function writeManifests(): void {
       throw new Error(`${installed} names no version or no licence as text`);
     }
     const description = `The build of ${name} that Pagestone carries; no package of its own.`;
-    const manifest = { name, version, license, description };
-    writeFileSync(
-      join(dist, "vendor", name, "package.json"),
-      `${JSON.stringify(manifest, null, 2)}\n`,
-    );
+    writeManifest(`dist/vendor/${name}/package.json`, { name, version, license, description });
   }
+  for (const [path, manifest] of BUNDLED_MANIFESTS) writeManifest(path, manifest);
+}
+
+function writeManifest(path: string, manifest: object): void {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 /**
@@ -97,6 +103,7 @@ function writeManifests(): void {
 export const CARRIED: readonly string[] = [
   ...VENDORED.map(({ to }) => to),
   ...BUNDLED_LIBRARIES.map((name) => `dist/vendor/${name}/package.json`),
+  ...BUNDLED_MANIFESTS.keys(),
   MERMAID_LICENCES,
 ];
 

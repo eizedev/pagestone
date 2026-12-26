@@ -35,6 +35,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The SBOM of the container image lists the packages inside the builds of Mermaid and ECharts too, so
+  a vulnerability scan covers them ([#674](https://github.com/eizedev/pagestone/issues/674)).
 - Architecture diagrams with a group, and `swimlane-beta`, `eventmodeling` and `zenuml` diagrams, are no
   longer refused ([#513](https://github.com/eizedev/pagestone/issues/513)).
 - A Markdown text with an indented code block that starts like a table is no longer refused with
