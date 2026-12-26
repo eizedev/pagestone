@@ -13,8 +13,12 @@ const PX_PER_UNIT: Readonly<Record<string, number>> = {
   q: 96 / 101.6,
 };
 
-/** A number as SVG and CSS write one, with a sign and an exponent: `-1.5e3`. */
-export const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
+/**
+ * A number as SVG and CSS write one, with a sign and an exponent: `-1.5e3`. Its digits can be read
+ * in one way only: `\d+\.?\d*` could split a long number anywhere, and trying every split takes
+ * time with the square of its length.
+ */
+export const NUMBER = /[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/gi;
 const LENGTH = new RegExp(`^\\s*(${NUMBER.source})\\s*([a-z]*)\\s*$`, "i");
 
 /**
