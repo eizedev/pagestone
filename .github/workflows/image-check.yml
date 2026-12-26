@@ -290,7 +290,7 @@ jobs:
         run: |
           docker compose --file docker/compose.yaml run --rm -T --no-deps --entrypoint sh pagestone -c '
             cd /tmp && pagestone example --list >&2 &&
-              for name in report report-landscape sla invoice documentation; do pagestone example "$name" >&2 || exit 1; done &&
+              for name in report report-landscape wide-tables sla invoice documentation; do pagestone example "$name" >&2 || exit 1; done &&
               pagestone example >&2 &&
               pagestone render showcase.json --data energy=showcase.csv
           ' > "$RUNNER_TEMP/example.pdf"
