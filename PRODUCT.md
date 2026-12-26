@@ -118,9 +118,12 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
   - service: REST, command line and MCP, static tokens and OpenID Connect with several issuers,
     jobs for large reports, a limit on parallel jobs with a bounded wait list, the
     [security baseline](docs/security.md)
-- **Own templates (0.2.0):** a caller sends their own template, sandboxed, and the operator decides
-  per token who may.
-- **Second step:** XLSX data, transforms (group, sum, percent), a table of contents with page numbers.
+- **Next:** landscape sections in a portrait report, wide tables that stay readable, and docs that
+  build Pagestone into an existing flow.
+- **Then, your own look:** a caller sends their own template, sandboxed, and the operator decides
+  per token who may. Operators add their own fonts.
+- **After that, data:** XLSX data, transforms (group, sum, percent), a table of contents with page
+  numbers.
 - **Later:** Kroki diagrams, e-invoices (ZUGFeRD, XRechnung), Excel output, connectors for queue,
   storage and delivery. An invoice before that is a designed PDF, not an e-invoice.
 
