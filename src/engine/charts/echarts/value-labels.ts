@@ -4,7 +4,7 @@
 import { textWidth } from "../../fonts/metrics.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { labelWidth, lineHeight } from "./labels.ts";
-import { valueText, type Context } from "./options.ts";
+import { pointSize, VALUE_DISTANCE, valueText, type Context } from "./options.ts";
 
 /**
  * Whether the label of every value fits a room `across` wide and `up` high, with half a line
@@ -25,8 +25,8 @@ export function valueLabelsFit(
   );
 }
 
-/** The share of a category ECharts leaves free between bars of two categories: its default, 20%. */
-const BAR_CATEGORY_GAP = 0.2;
+/** The share of a category kept free of value labels, so that those of two categories stay apart. */
+const CATEGORY_GAP = 0.2;
 
 /** The room of a line or bar chart's values: a category's along its axis, a unit of value along its own. */
 export interface ValueRoom {
@@ -40,33 +40,41 @@ export interface ValueRoom {
   readonly horizontal: boolean;
 }
 
-/** The gap between a bar or a point and its value, ECharts' default, set here so the room counts it. */
-export const VALUE_DISTANCE = 5;
-
-/** How large a line chart draws the mark of a point. */
-export const pointSize = (ctx: Context): number => ctx.theme.gap.small * 1.5;
+/**
+ * The middle of the bar of series `k` of `count`, in categories from the middle of its own: ECharts
+ * leaves a share of the category free, less the more series there are, and a tenth of a bar between two.
+ */
+function barMiddle(k: number, count: number): number {
+  const free = Math.max(0.35 - 0.04 * count, 0.15);
+  const width = (1 - free) / (count + 0.1 * (count - 1));
+  return (k - (count - 1) / 2) * 1.1 * width;
+}
 
 /**
- * How far the value labels under the title of the value axis reach above the plot, where the title
- * stands: 0 where none does. The title moves up by as much, and the plot gives the room (#732). A
- * label is taken as wide as its bar or its category, which it never leaves (cartesianLabelled).
+ * How far the value labels at the title of the value axis reach above the plot, where the title
+ * stands: 0 where none does. The title moves up by as much, and the plot gives the room (#732).
+ * `title` is the text as it prints, from the axis on.
  */
-export function valueLabelRise(ctx: Context, chart: LineChart | BarChart, room: ValueRoom): number {
-  const { band, unit, end, horizontal } = room;
-  const title = chart.valueAxis?.title?.trim() ?? "";
-  if (title === "" || horizontal || (chart.type === "bar" && chart.stacked === true)) return 0;
+export function valueLabelRise(
+  ctx: Context,
+  chart: LineChart | BarChart,
+  { band, unit, end, horizontal }: ValueRoom,
+  title: string | undefined,
+): number {
+  if (title === undefined || horizontal || (chart.type === "bar" && chart.stacked === true))
+    return 0;
   const size = ctx.theme.size.label;
-  const titleEnd = labelWidth(title, size);
+  // half a line apart, as two labels side by side
+  const titleEnd = labelWidth(title, size) + lineHeight(size) / 2;
   const bars = chart.type === "bar";
   const height = lineHeight(size) + VALUE_DISTANCE + (bars ? 0 : pointSize(ctx) / 2);
   let rise = 0;
   chart.series.forEach(({ values }, k) => {
-    // where the bar of this series starts in its category; the point of a line has all of it
-    const from = bars
-      ? BAR_CATEGORY_GAP / 2 + ((1 - BAR_CATEGORY_GAP) * k) / chart.series.length
-      : 0;
+    const middle = bars ? barMiddle(k, chart.series.length) : 0;
     values.forEach((value, i) => {
-      if (value === null || (i + from) * band >= titleEnd) return;
+      if (value === null) return;
+      const width = textWidth(valueText(ctx, value), size, "regular");
+      if ((i + 0.5 + middle) * band - width / 2 >= titleEnd) return;
       // a bar below zero has its label at the zero line, its upper end
       const top = bars ? Math.max(value, 0) : value;
       rise = Math.max(rise, height - (end - top) * unit);
@@ -111,8 +119,7 @@ export function cartesianLabelled(
 ): boolean {
   if (chart.labels !== true) return false;
   const stacked = chart.type === "bar" && chart.stacked === true;
-  // ECharts leaves a fifth of each category free around its bars (barCategoryGap), which touch
-  const bars = chart.type === "bar" ? room.band * (1 - BAR_CATEGORY_GAP) : room.band;
+  const bars = chart.type === "bar" ? room.band * (1 - CATEGORY_GAP) : room.band;
   const each = chart.type === "bar" && !stacked ? bars / chart.series.length : bars;
   const values = chart.series.flatMap((series) => series.values);
   // beside horizontal bars a label runs along the bar, and needs a bar's height

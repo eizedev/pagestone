@@ -268,7 +268,7 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   const { band, broken, end, value, category } = axes(ctx, chart, rows, span);
   const horizontal = horizontalBars(chart);
   const room = { band, unit: valueUnit(ctx, chart, rows, span), end, horizontal };
-  const rise = chart.labels === true ? valueLabelRise(ctx, chart, room) : 0;
+  const rise = chart.labels === true ? valueLabelRise(ctx, chart, room, value.name) : 0;
   const unit = room.unit * (1 - rise / plotOf(ctx, chart, rows));
   const shown = cartesianLabelled(ctx, chart, { ...room, unit });
   const titles = titleRoom(ctx, chart);

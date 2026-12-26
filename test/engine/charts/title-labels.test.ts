@@ -1,37 +1,39 @@
 // The title of the value axis and the labels of the values never share a place: the title stands above
-// a label that would reach it, and stays where it is above one that would not (#732).
+// a label that would reach it, and the chart keeps its layout where none does (#732).
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { textWidth } from "../../../src/engine/fonts/metrics.ts";
 import { render } from "./fixtures.ts";
 import { place } from "./svg-tree.ts";
 
-const TITLE = "Net amount";
-const chart = (type: string, values: number[][], more: object = {}) => ({
+const LONG = "Net amount (EUR), without tax";
+const chart = (type: string, values: number[][], title = LONG, more: object = {}) => ({
   type,
   categories: ["North", "Cloud", "Print"],
   series: values.map((of, i) => ({ name: `s${String(i)}`, values: of })),
   labels: true,
-  valueAxis: { title: TITLE },
+  valueAxis: { title },
   ...more,
 });
 
-/** How far the middle of the title is above that of `label`, and the size both print at. */
-async function above(spec: unknown, label: string, title = TITLE, width = 480) {
-  const svg = await render(spec, { width });
-  const size = Number(/font-size:([\d.]+)px[^>]*>Net amount/.exec(svg)?.[1]);
-  return { up: place(svg, label).y - place(svg, title).y, size };
+/** The size every text here prints at. */
+const SIZE = 10;
+
+/** The box `text` prints in: its sides, and its middle up the chart. */
+function box(svg: string, text: string) {
+  const { anchor, x, y } = place(svg, text);
+  const width = textWidth(text, SIZE, "regular");
+  const left = anchor === "middle" ? x - width / 2 : x;
+  return { left, right: left + width, y };
 }
 
-suite("the title of the value axis stands a line above the labels", () => {
+suite("the title of the value axis stands above the labels it would cross", () => {
   const cases: [string, unknown, string][] = [
     ["a first bar just below the highest value", chart("bar", [[1198, 430, 150]]), "1.198"],
-    ["a first bar at the highest value", chart("bar", [[1200, 430, 150]]), "1.200"],
+    ["a first bar at the highest value", chart("bar", [[1201, 430, 150]]), "1.201"],
     [
       "a first bar just below an end the caller set",
-      {
-        ...chart("bar", [[1198, 430, 150]]),
-        valueAxis: { title: TITLE, max: 1199 },
-      },
+      chart("bar", [[1198, 430, 150]], LONG, { valueAxis: { title: LONG, max: 1199 } }),
       "1.198",
     ],
     ["bars below zero, labelled at the zero line", chart("bar", [[-1198, -430, -150]]), "-1.198"],
@@ -44,43 +46,45 @@ suite("the title of the value axis stands a line above the labels", () => {
       "1.198",
     ],
     ["a point of a line", chart("line", [[1198, 430, 150]]), "1.198"],
+    [
+      "a later bar the title runs over",
+      chart(
+        "bar",
+        [[430, 1198, 150]],
+        `${LONG} and before any discount, for the suppliers of the year`,
+      ),
+      "1.198",
+    ],
   ];
   for (const [name, spec, label] of cases) {
     test(name, async () => {
-      const { up, size } = await above(spec, label);
-      assert.ok(up >= size, `${String(up)} at ${String(size)}`);
+      const svg = await render(spec);
+      const title = (spec as { valueAxis: { title: string } }).valueAxis.title;
+      const [above, below] = [box(svg, title), box(svg, label)];
+      assert.ok(
+        below.left < above.right && below.right > above.left,
+        "the title is over the label",
+      );
+      assert.ok(below.y - above.y >= SIZE, `${String(above.y)} over ${String(below.y)}`);
     });
   }
-
-  test("a later bar in a narrow chart, where the title runs over it", async () => {
-    const title = "Net amount in thousands";
-    const spec = chart("bar", [[430, 1198, 150]], { valueAxis: { title } });
-    const { up, size } = await above(spec, "1.198", title, 240);
-    assert.ok(up >= size, `${String(up)} at ${String(size)}`);
-  });
 });
 
-suite("the title of the value axis stays in its place", () => {
-  const titleAt = async (spec: unknown) => place(await render(spec), TITLE).y;
-
-  test("above labels that do not reach it: the plot keeps its height", async () => {
-    const low = chart("bar", [[430, 150, 1198]]);
-    const plain = { ...low, labels: false };
-    assert.equal(
-      await render(low).then((svg) => place(svg, "1.000").y),
-      await render(plain).then((svg) => place(svg, "1.000").y),
-    );
-    assert.equal(await titleAt(low), await titleAt(plain));
-  });
-
-  test("beside horizontal bars, and above stacked ones, whose labels stand inside", async () => {
-    for (const more of [{ horizontal: true }, { stacked: true }]) {
-      const spec = chart("bar", [[1198, 430, 350]], more);
-      assert.equal(
-        await titleAt(spec),
-        await titleAt({ ...spec, labels: false }),
-        JSON.stringify(more),
-      );
-    }
-  });
+suite("the chart keeps its layout", () => {
+  /** Where the title, the highest and the lowest label of the value axis stand. */
+  const layout = async (spec: ReturnType<typeof chart>) => {
+    const svg = await render(spec);
+    return [spec.valueAxis.title, "1.000", "0"].map((text) => place(svg, text));
+  };
+  const cases: [string, ReturnType<typeof chart>][] = [
+    ["beside a short title", chart("bar", [[1198, 430, 150]], "EUR")],
+    ["where the bars under the title are low", chart("bar", [[430, 150, 1198]])],
+    ["beside horizontal bars", chart("bar", [[1198, 430, 350]], LONG, { horizontal: true })],
+    ["above stacked bars", chart("bar", [[1198, 430, 350]], LONG, { stacked: true })],
+  ];
+  for (const [name, spec] of cases) {
+    test(name, async () => {
+      assert.deepEqual(await layout(spec), await layout({ ...spec, labels: false }));
+    });
+  }
 });

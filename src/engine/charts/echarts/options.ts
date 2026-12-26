@@ -163,6 +163,12 @@ export function legendRoom(ctx: Context, rows: number): number {
 /** The gap between an axis and its labels, ECharts' default, set here so the room counts it. */
 export const LABEL_MARGIN = 8;
 
+/** The gap between a bar or a point and its value, ECharts' default, set here so the room counts it. */
+export const VALUE_DISTANCE = 5;
+
+/** How large a line chart draws the mark of a point. */
+export const pointSize = (ctx: Context): number => ctx.theme.gap.small * 1.5;
+
 /**
  * An axis of categories with its labels as axisLabels fitted them, at their interval, so ECharts
  * neither shortens nor leaves out any.

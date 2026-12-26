@@ -173,7 +173,7 @@ const SYMBOLS = ["circle", "rect", "triangle", "diamond"] as const;
  * How series `index` is told apart beyond its colour, which repeats after the last: the round of
  * colours it is in, from 0, and its marker shape. The shapes take turns, one step further in each
  * round, so series that share a colour differ in shape for four rounds: up to 24 series with six
- * colours or more. A line of a later round also takes another dash (cartesian.ts).
+ * colours or more. A line of a later round also takes another dash (series.ts).
  */
 export function seriesMark(
   theme: ChartTheme,

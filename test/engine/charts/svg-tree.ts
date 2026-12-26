@@ -37,10 +37,10 @@ export function texts(svg: string): string[] {
     .map((element) => element.text);
 }
 
-/** Where `text` prints: its anchor point and its anchor. */
+/** Where `text` prints, read from the markup ECharts writes: its anchor point and its anchor. */
 export function place(svg: string, text: string) {
   const found = new RegExp(
-    `<text[^>]*text-anchor="(\\w+)"[^>]*?(?:y="(-?[\\d.]+)")?[^>]*translate\\(([\\d.]+) ([\\d.]+)\\)[^>]*>${text}<`,
+    `<text[^>]*text-anchor="(\\w+)"[^>]*?(?:y="(-?[\\d.]+)")?[^>]*translate\\(([\\d.]+) ([\\d.]+)\\)[^>]*>${text.replaceAll(/[$().*+?[\]\\^{|}]/g, "\\$&")}<`,
   ).exec(svg);
   assert.ok(found, `${text} prints`);
   const [, anchor, dy, x, y] = found;

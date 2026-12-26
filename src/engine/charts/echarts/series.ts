@@ -2,8 +2,7 @@
 import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
-import { valueText, type Context } from "./options.ts";
-import { pointSize, VALUE_DISTANCE } from "./value-labels.ts";
+import { pointSize, VALUE_DISTANCE, valueText, type Context } from "./options.ts";
 
 /** A line chart shows its points while there is room for them: up to this many per series. */
 const MOST_POINTS_SHOWN = 60;
