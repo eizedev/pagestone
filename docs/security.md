@@ -5,50 +5,50 @@ description: What Pagestone guarantees about untrusted input, the print browser,
 
 # Security baseline
 
-Five answers for whoever decides whether Pagestone may run. They describe the server as it comes;
-[what changes these answers](#what-changes) follows.
+Five answers for whoever decides whether Pagestone may run, about the server as it comes. Ask
+whoever will run it which of [the exceptions](#what-changes) apply.
 
-- **Your data:** the server keeps neither the data it gets nor the PDF it
-  [returns right away](#the-server). For a report to be
-  [fetched later](reference/rest-api.md#jobs), it saves the data until the printing starts and the
-  PDF for an hour, then deletes them. The log holds
-  [no content of a request](reference/operations.md#privacy), but the caller's address and, with
-  sign-in, the name of the token or the account.
-- **Connections:** there is no telemetry and no update check. The server contacts only what the
-  operator configures or switches on, such as a sign-in provider
-  ([every connection](network-requests.md)).
-- **Access:** only programs on the same computer reach the server, and
-  [sign-in](reference/tokens.md) is off. With sign-in, only callers whose token allows it can print.
-- **Untrusted content:** nothing a caller sends [runs as code or reads a file](#untrusted-input). The
-  page made from it is printed [without scripts, cut off from the network and inside the browser's
-  sandbox](#the-print-browser), a closed-off area meant to keep it away from the rest of the computer.
+- **Your data:** a PDF [returned at once](#the-server) is not kept, nor is its data. For a PDF to
+  [fetch later](reference/rest-api.md#jobs), the server saves the data until printing starts and the
+  PDF for an hour. Its log, the record of what it did, holds
+  [no report data](reference/operations.md#privacy), but the caller's address, the ID of each such PDF
+  and, with sign-in, the caller's name.
+- **Connections:** the server sends no usage data and looks for no updates. It contacts only what its
+  operator sets up or switches on, such as a sign-in service
+  ([the full list](network-requests.md)).
+- **Access:** only programs on the same computer reach the server, and they need no
+  [sign-in](reference/tokens.md). With sign-in, a caller needs a token, a digital key that says what it
+  may do.
+- **Untrusted content:** nothing a caller sends [runs as code or reads a file](#untrusted-input).
+  Pagestone's own browser prints it [without scripts or network, in a sandbox](#the-print-browser), a
+  closed-off area meant to protect the computer.
 - **Weaknesses:** report one [in private](https://github.com/eizedev/pagestone/blob/main/SECURITY.md#reporting-a-vulnerability).
-  The fix comes in a new release or a rebuilt image. An
-  [advisory](https://github.com/eizedev/pagestone/security/advisories) and the changelog then name a
-  weakness of Pagestone itself. Only the
-  [latest release](https://github.com/eizedev/pagestone/blob/main/SECURITY.md#supported-versions) gets
-  fixes.
+  Only the [latest release](https://github.com/eizedev/pagestone/blob/main/SECURITY.md#supported-versions)
+  and its Docker image get fixes, so someone has to install updates. A
+  [public notice](https://github.com/eizedev/pagestone/security/advisories) and the changelog name each
+  fixed weakness of Pagestone itself.
 
 ### What changes these answers { #what-changes }
 
-- **Docker:** other containers on the same computer
-  [may reach the server too](getting-started/container.md#the-server-in-the-image), and with a Docker
-  older than 28 the local network.
-- **A proxy in front, or a setting that opens the server:** whoever reaches it can print. Turn
-  [sign-in](reference/tokens.md) on first.
-- **No sign-in, and reports fetched later:** whoever reads the log can
-  [fetch these PDFs](reference/operations.md#privacy) until they are deleted. Protect it like the PDFs.
-- **A crash:** what waited to be printed or fetched stays on the disk until the
-  [server starts again](reference/rest-api.md#jobs).
-- **An AI client that starts Pagestone itself:** its PDFs [stay in the output folder](reference/mcp.md#the-pdf)
-  until you delete them.
-- **An AI client on another computer:** it gets a [link to the PDF](reference/mcp.md#the-pdf) that opens for
-  whoever has it, for up to an hour, also with sign-in.
-- **An older host or NAS:** the operator can allow a
+- **It runs in Docker:** other containers there
+  [can reach it](getting-started/container.md#the-server-in-the-image). Before Docker 28, so can the local
+  network.
+- **Other computers can reach it**, through a proxy or
+  [`server.allowUnauthenticated`](reference/rest-api.md#running-without-sign-in): all of them can print,
+  so turn sign-in on first.
+- **PDFs to fetch later, without sign-in:** the ID in the log is enough to
+  [fetch one](reference/operations.md#privacy). Protect the log like the PDFs.
+- **It crashes:** saved data and PDFs stay until its [next start](reference/rest-api.md#jobs) deletes
+  them.
+- **An AI assistant runs its own Pagestone:** the PDFs [stay in a folder](reference/mcp.md#the-pdf) until
+  someone deletes them.
+- **An AI assistant uses the server:** it gets a [link](reference/mcp.md#the-pdf) that opens the PDF for
+  anyone who has it, without sign-in, for up to an hour.
+- **It runs on an old computer or a NAS** (network storage): the operator can allow a
   [weaker sandbox](concepts/printing.md#the-sandbox-level). Then print only content you trust.
-- **Webhooks**, messages when a report is ready, are off. Switched on, they go to
+- **Webhooks are on**, messages that a PDF is ready: they carry its ID to
   [addresses the callers name](reference/webhooks.md).
-- **The log level `debug`:** an error message may quote a request.
+- **The log is set to `debug`**, to find faults: an error message may quote report data.
 
 ## How to read this page { #how-to-read }
 
