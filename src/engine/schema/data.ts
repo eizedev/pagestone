@@ -54,7 +54,7 @@ const DATA_SET = {
       },
       types: {
         type: "array",
-        description: `The type of each column that is not to stay as the format gives it, at most ${String(LIMITS.columns)}. A column named here must be in the data.`,
+        description: `How single columns are read, at most ${String(LIMITS.columns)}: the type of each one that is not to stay as the format gives it, and whether every row must have a value there. A column named here must be in the data.`,
         maxItems: LIMITS.columns,
         items: object(
           "A column, the type its values are read as, and whether each must be there.",

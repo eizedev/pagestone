@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
+  csvReader,
   DataError,
   readDataSets,
   validateRequest,
@@ -32,8 +33,8 @@ function refusal(set: Omit<DataSet, "name">) {
 const amount: Types = [{ column: "amount", type: "number", required: true }];
 const optional: Types = [{ column: "amount", type: "number" }];
 
-suite("a required column", () => {
-  test("refuses a blank CSV value of each type, with its row, line and column", () => {
+suite("a required column refuses", () => {
+  test("a blank CSV value of each type, with its row, line and column", () => {
     for (const type of ["text", "number", "date", "datetime"] as const) {
       const types: Types = [{ column: "b", type, required: true }];
       for (const blank of ["", "  ", "\u00a0", '"\n"']) {
@@ -50,14 +51,16 @@ suite("a required column", () => {
     }
   });
 
-  test("refuses a JSON null, a missing key and blank text", () => {
+  test("a JSON null, a missing key and blank text", () => {
     for (const row of ['{"amount":null}', '{"other":1}', '{"amount":" "}']) {
       const content = `[{"amount":1},${row}]`;
       const { code, place } = refusal({ format: "json", types: amount, content });
       assert.deepEqual([code, place], ["data-value-missing", { row: 2, column: 1 }], row);
     }
   });
+});
 
+suite("a required column", () => {
   test("takes 0 and false, and says nothing about the other columns", () => {
     const csv = read({ format: "csv", types: amount, content: "amount,note\n0,\n" });
     assert.deepEqual(csv?.rows, [[0, ""]]);
@@ -74,6 +77,13 @@ suite("a required column", () => {
     assert.deepEqual([code, path], ["data-option", "/data/0/types/0"]);
     assert.deepEqual(read({ format: "json", types: amount, content: "[]" })?.rows, []);
     assert.deepEqual(read({ format: "csv", types: amount, content: "amount\n" })?.rows, []);
+  });
+
+  test("is given to a reader as a list of names", () => {
+    for (const required of ["amount", [1], {}]) {
+      const options = { required } as unknown as { required: string[] };
+      assert.throws(() => csvReader.read("amount\n1\n", options), { code: "data-option" });
+    }
   });
 
   test("not asked for, or set to false, leaves a blank value as null", () => {
