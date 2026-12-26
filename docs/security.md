@@ -5,57 +5,60 @@ description: What Pagestone guarantees about untrusted input, the print browser,
 
 # Security baseline
 
-Five answers for whoever decides whether Pagestone may run, about the server as it comes. Ask
-whoever will run it which of [the exceptions](#what-changes) apply.
+Five answers about the server as it comes. Ask whoever will run it which
+[exceptions](#what-changes) apply.
 
-- **Your data:** a PDF [returned at once](#the-server) is not kept, nor is its data. For a PDF to
-  [fetch later](reference/rest-api.md#jobs), the server saves the data until printing starts and the
-  PDF for an hour. Its log, the record of what it did, holds
-  [no report data](reference/operations.md#privacy), but the caller's address, the ID of each such PDF
-  and, with sign-in, the caller's name.
-- **Connections:** the server sends no usage data and looks for no updates. It contacts only what its
-  operator switches on, such as a sign-in service ([the full list](network-requests.md)).
-- **Access:** only programs on the same computer reach the server, and they need no
-  [sign-in](reference/tokens.md). With sign-in, only callers with a token, a digital key, that
-  allows it can print.
-- **Untrusted content:** nothing a caller sends [runs as code or reads a file](#untrusted-input).
-  The page made from it prints [without scripts or network, in a sandbox](#the-print-browser), a
-  closed-off area meant to protect the computer.
+- **Your data:** the caller, the program that asks for a PDF, chooses between two ways. A PDF
+  [returned at once](#the-server) is not kept, nor is its data. For one to
+  [fetch later](reference/rest-api.md#jobs), the server saves the data until printing starts and the PDF
+  for an hour. Its event log holds [no report data](reference/operations.md#privacy), but the caller's
+  address, each saved PDF's ID and, with sign-in, the caller's name.
+- **Connections:** the server sends no usage data. It contacts only what its operator switches on
+  ([full list](network-requests.md)).
+- **Access:** only programs on the same computer reach the server. They need no
+  [sign-in](reference/tokens.md). With sign-in, printing takes a token, a digital key. Across a
+  network, use sign-in and a [proxy that encrypts](reference/rest-api.md#where-it-listens).
+- **Untrusted content:** what a caller sends never [runs as code or reads a file](#untrusted-input).
+  It prints [without scripts or network, in a sandbox](#the-print-browser), a closed-off area meant to
+  protect the computer.
 - **Weaknesses:** report one [in private](https://github.com/eizedev/pagestone/blob/main/SECURITY.md#reporting-a-vulnerability).
   Only the [latest release](https://github.com/eizedev/pagestone/blob/main/SECURITY.md#supported-versions)
-  gets fixes: someone has to install each new release or rebuilt Docker image. A
-  [public notice](https://github.com/eizedev/pagestone/security/advisories) and the changelog name each
-  fixed weakness of Pagestone itself.
+  gets fixes. Pagestone looks for no updates: watch for and install new releases and rebuilt Docker
+  images. A [public notice](https://github.com/eizedev/pagestone/security/advisories) and the
+  changelog name Pagestone's own fixed weaknesses.
 
 ### What changes these answers { #what-changes }
 
-- **It runs in Docker:** other containers [can reach it](getting-started/container.md#the-server-in-the-image).
-  Before Docker 28, so can the local network.
-- **Other computers can reach it [without sign-in](reference/rest-api.md#running-without-sign-in)**, such
-  as through a proxy: all of them can print, so turn sign-in on first.
-- **PDFs to fetch later, without sign-in:** the ID in the log is enough to
-  [fetch one](reference/operations.md#privacy). Protect the log like the PDFs.
-- **It crashes:** saved data and PDFs stay, at least until a [restart](reference/rest-api.md#jobs).
-- **An AI assistant runs its own Pagestone:** the PDFs [stay in a folder](reference/mcp.md#the-pdf) until
-  someone deletes them.
-- **An AI assistant uses the server:** it gets a [link](reference/mcp.md#the-pdf) that opens the PDF for
-  anyone who has it, even with sign-in, for up to an hour.
-- **It runs on an old computer or a NAS** (network storage): the operator can allow a
+- **It runs in Docker:** the image alone
+  [refuses to start](getting-started/container.md#the-server-in-the-image) without sign-in, unless a
+  setting allows it. The ready-made Compose file sets that: the same computer, other containers and,
+  before Docker 28, the local network can print without sign-in.
+- **Other computers can reach it [without sign-in](reference/rest-api.md#running-without-sign-in)**,
+  also through a proxy: anyone there can use it without a password. Turn sign-in on first.
+- **PDFs to fetch later, without sign-in:** the ID in the log suffices to
+  [fetch one](reference/operations.md#privacy). Protect the log like a PDF.
+- **It crashes:** saved data and PDFs stay until the
+  [next start](reference/rest-api.md#jobs) with the same settings deletes them.
+- **An AI assistant uses it:** run by the assistant, Pagestone leaves PDFs
+  [in a folder](reference/mcp.md#the-pdf) until someone deletes them. A server keeps each PDF up to an
+  hour; whoever has its [link](reference/mcp.md#the-pdf) can open it, even with sign-in.
+- **It runs on an old computer or a NAS** (storage appliance): the operator can allow a
   [weaker sandbox](concepts/printing.md#the-sandbox-level). Then print only content you trust.
-- **Webhooks are on**, messages that a PDF is ready or failed: they carry its ID to
-  [addresses the callers name](reference/webhooks.md).
-- **The log is set to `debug`**, to find faults: an error message may quote report data.
+- **Webhooks are on**, messages about a PDF's result: they carry its ID to
+  [addresses callers name](reference/webhooks.md).
+- **The log is set to `debug`:** an error message may quote report data.
 
 ## How to read this page { #how-to-read }
 
 This page lists what Pagestone guarantees, one promise per row. Each row names the code that
-enforces the promise and a test that fails when it breaks. It is for operators who must answer for
-what Pagestone can do, and for reviewers who check a release against it. A promise that loses its
-code or its test is a defect. A way around one is a vulnerability: report it as
+enforces the promise and tests that check it. A test tries examples, not every case; where a part is
+known to have no test, the row says so. The page is for operators who must answer for what Pagestone
+can do, and for reviewers who check a release against it. A promise that loses its code or its test
+is a defect. A way around one is a vulnerability: report it as
 [SECURITY.md](https://github.com/eizedev/pagestone/blob/main/SECURITY.md) says.
 
 Paths are in the [repository](https://github.com/eizedev/pagestone). A test is named as its file and
-the start of its title.
+the start of its title, or as its file alone where all of it counts.
 
 ## What Pagestone trusts
 
@@ -70,10 +73,10 @@ the start of its title.
 
 | Promise | Enforced in | Proved by |
 | --- | --- | --- |
-| The print page runs behind a content security policy that allows no script and only `data:` for images and fonts. | `src/engine/pdf/chromium/print-page.ts` | `test/engine/pdf/print-layers.test.ts`: `the content security policy stops scripts and requests` |
-| Every request of the print page except `data:` is blocked, and a navigation of its main frame fails the job. | `src/engine/pdf/chromium/isolated-page.ts` | `test/engine/pdf/print-page.test.ts`: `a navigation of the print page fails the whole job` |
-| Chromium always runs with its sandbox. A browser with a switch that turns part of it off is refused with `browser-unsafe`. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/chromium-engine.test.ts`: `refuses to start a browser without its sandbox` |
-| At `browser.sandbox` `full`, the default, a browser that uses Chromium's `setuid` helper or lacks the system call filter is refused ([the sandbox level](concepts/printing.md#the-sandbox-level), decisions 0008 and 0009). | `src/engine/pdf/chromium/sandbox-level.ts` | `test/engine/pdf/sandbox-level.test.ts`: `full refuses the layers read to lack user namespaces or the filter` |
+| The print page runs behind a content security policy that allows no script and only `data:` for images and fonts. | `src/engine/pdf/chromium/print-page.ts` | `test/engine/pdf/print-layers.test.ts`: `the content security policy stops scripts and requests`; for the whole page, `test/engine/pdf/print-page.test.ts`: `no internal address, cloud metadata or outside host is reached`, `no file is read` |
+| Every request of the print page except `data:` is blocked, and a navigation of its main frame fails the job. | `src/engine/pdf/chromium/isolated-page.ts` | `test/engine/pdf/mermaid-page.test.ts`, whose page has the same block: `requests of every kind reach nothing`; `test/engine/pdf/print-page.test.ts`: `a navigation of the print page fails the whole job` |
+| Chromium always runs with its sandbox. A browser with a switch that turns part of it off is refused with `browser-unsafe`. The test tries `--no-sandbox`; the other switches have no test. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/chromium-engine.test.ts`: `refuses to start a browser without its sandbox` |
+| At `browser.sandbox` `full`, the default, a browser that uses Chromium's `setuid` helper or lacks the system call filter is refused, where its layers can be read ([the sandbox level](concepts/printing.md#the-sandbox-level), decisions 0008 and 0009). | `src/engine/pdf/chromium/sandbox-level.ts` | `test/engine/pdf/sandbox-level.test.ts`: `full refuses the layers read to lack user namespaces or the filter` |
 | Chromium gets only the few environment variables it needs for its fonts, home and temporary files, and none that names a library, a hook or a proxy, such as `LD_PRELOAD`. | `src/engine/pdf/chromium/browser-environment.ts` | `test/engine/pdf/browser-environment.test.ts`: `the running browser gets no variable of the server's own and none that steers it` |
 | Chromium's background services are off, and it contacts nobody while it starts, prints and idles. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/background-services.test.ts`: `Chromium contacts nobody while it starts, prints and idles` |
 
@@ -85,13 +88,13 @@ the start of its title.
 | --- | --- | --- |
 | Markdown and HTML pass one sanitising path with a fixed allowlist: no scripts, styles, forms, frames or images, and links only to `https`, `mailto` and `#`. | `src/engine/text/sanitise.ts` | `test/engine/text/sanitise.test.ts`: `known bypasses` |
 | Charts are drawn on the server as SVG, without a browser, and pass an allowlist without scripts, links, images or event handlers. | `src/engine/charts/echarts/renderer.ts`, `src/engine/svg/chart.ts` | `test/engine/svg/chart.test.ts`: `svg sanitiser`; `test/engine/charts/hostile.test.ts`: `stay text in every chart type` |
-| Diagrams and caller drawings pass one SVG check: nothing that runs, links out or loads, within limits of size and drawing cost ([SVG check](concepts/svg.md)). | `src/engine/svg/check.ts` | `test/engine/diagram/mermaid.test.ts`: `an external image or style in the diagram fails the block and reaches nothing` |
+| Diagrams and caller drawings pass one SVG check: nothing that runs, links out or loads, within limits of size and drawing cost ([SVG check](concepts/svg.md)). | `src/engine/svg/check.ts` | `test/engine/diagram/mermaid.test.ts`: `an external image or style in the diagram fails the block and reaches nothing`; `test/engine/blocks/image.test.ts`: `scripts, HTML, links, event handlers and loaded styles are refused`; `test/engine/svg/cost.test.ts`: `the cost limit holds for one drawing`; `test/engine/svg/check.test.ts` |
 | Mermaid draws in a page of its own that runs only the bundled Mermaid. Caller text reaches it only as diagram source and as checked values of the design, and an `init` directive cannot loosen it. | `src/engine/pdf/chromium/mermaid-page.ts` | `test/engine/pdf/mermaid-page.test.ts`: `Mermaid is loaded, and the page runs no other script`; `test/engine/diagram/mermaid.test.ts`: `cannot loosen security, bring HTML labels or change the design` |
-| A template renders in a fresh worker without environment variables, ended at its limits of time, memory and output. | `src/engine/templates/host.ts`, `src/engine/templates/limits.ts` | `test/engine/templates/containment.test.ts`: `the timeout, the output cap and an abort end a render`, `the worker sees no environment variable` |
+| A template renders in a fresh worker without environment variables, ended at its limits of time, memory and output. | `src/engine/templates/host.ts`, `src/engine/templates/limits.ts` | `test/engine/templates/containment.test.ts`: `the timeout, the output cap and an abort end a render`, `the worker's heap ends a render`, `the worker sees no environment variable` |
 | A template reads no file: LiquidJS takes partials only from the template's own files, held in memory, and data cannot name one. | `src/engine/templates/setup.ts` | `test/engine/templates/containment.test.ts`: `a template reaches no file` |
 | One time limit covers the whole render, also a step that ignores its signal. | `src/engine/job.ts` | `test/engine/job.test.ts`: `a step that does not end on its signal still ends the job at the limit` |
-| Input counts against limits before it is used: the request body, data, text, pictures, SVG and pages ([limits](concepts/limits.md)). | `src/server/body.ts`, `src/engine/schema/limits.ts`, `src/engine/budget.ts` | `test/server/bodies.test.ts`: `a body over limits.requestBytes is request-too-large`; `test/engine/text-bytes-budget.test.ts` |
-| REST and MCP take no file paths. The command line reads only the files it is given, under its root folder, and refuses a link that leaves it. | `src/cli/files.ts` | `test/cli/files.test.ts`: `refuses a path with ".."`, `refuses an absolute path outside the root` |
+| Input counts against limits before it is used: the request body, data, text, pictures, SVG and pages ([limits](concepts/limits.md)). | `src/server/body.ts`, `src/engine/schema/limits.ts`, `src/engine/budget.ts` | `test/server/bodies.test.ts`: `a body over limits.requestBytes is request-too-large`; `test/engine/request-data.test.ts`: `all data sets of a request together`; `test/engine/text-bytes-budget.test.ts`; `test/engine/image-bytes-budget.test.ts`; `test/engine/drawing-budget.test.ts`; `test/engine/budget-pages.test.ts` |
+| REST and MCP take no file paths. The command line reads only the files it is given, under its root folder, and refuses a link that leaves it. | `src/cli/files.ts` | `test/cli/files.test.ts`: `refuses a path with ".."`, `refuses an absolute path outside the root`, `refuses a symbolic link that leads outside` |
 | Every finished PDF is checked before it leaves: no JavaScript, forms, attachments or launch actions, and links only to `https`, `mailto` and in-document targets. | `src/engine/pdf/finished-engine.ts`, `src/engine/pdf/finish/check.ts` | `test/engine/pdf/factories.test.ts`: `every engine factory index.ts exports returns an engine wrapped in finished()`; `test/engine/pdf/finish.test.ts`: `the check refuses` |
 | A PDF names no browser, user, host or path of the machine that printed it. | `src/engine/pdf/finish/metadata.ts` | `test/engine/pdf/finished-print.test.ts`: `the engine's PDFs name no user, host or path of the machine that printed them` |
 | An error holds no value of the request: no data, text, column or data set name, only a path into the request. The operator's setting `render.namesInProblems` adds names ([problems](reference/problems.md)). | `src/engine/errors.ts` | `test/engine/error-privacy.test.ts`: `the error holds no value of the request` |
@@ -102,15 +105,15 @@ the start of its title.
 | --- | --- | --- |
 | Without sign-in, the server listens only on loopback unless the operator sets `server.allowUnauthenticated` ([running without sign-in](reference/rest-api.md#running-without-sign-in)). | `src/server/open.ts` | `test/server/server.test.ts`: `refuses an address beyond loopback without sign-in` |
 | At `browser.sandbox` `setuid`, a server without sign-in that other machines can reach does not start unless the operator sets `server.allowUnauthenticatedSetuid`. | `src/server/sandbox.ts` | `test/server/sandbox.test.ts`: `an open server at setuid does not start` |
-| With sign-in, every route with a scope needs a token that has it ([routes](reference/rest-api.md#routes)), and the log names a token only by its name. | `src/server/auth/sign-in.ts` | `test/server/auth.test.ts`: `names the token of each request by its name` |
-| A static token is kept only as its SHA-256 hash. | `src/engine/auth/tokens.ts` | `test/engine/auth/tokens.test.ts`: `a new token is 32 random bytes in base64url, and its hash is SHA-256` |
+| With sign-in, every route with a scope needs a token that has it ([routes](reference/rest-api.md#routes)), and the log names a token only by its name. | `src/server/auth/sign-in.ts` | `test/server/auth.test.ts`: `answers 401 without a token`, `answers 403 to a token without the scope`, `need a token with the scope render`, `names the token of each request by its name`; for MCP, `test/server/auth/resource.test.ts`: `points a caller without a token at the metadata`. Over MCP, the only refusal with a test is that of a missing token, on a server with an issuer. |
+| The configuration holds a static token only as its SHA-256 hash: `pagestone token new` writes the hash, and an entry with a field for the token itself is refused. | `src/engine/auth/tokens.ts`, `src/cli/token.ts` | `test/engine/auth/tokens.test.ts`: `a new token is 32 random bytes in base64url, and its hash is SHA-256`, `refuses every other entry that is not as described`; `test/cli/token.test.ts`: `prints the token and the entry with its hash` |
 | An OpenID Connect issuer is reached only over `https`, or plain `http` to loopback with `auth.allowInsecureIssuers`. | `src/server/auth/discovery.ts` | `test/server/auth/oidc.test.ts`: `refuses an issuer on plain http without auth.allowInsecureIssuers` |
-| Every route except the health probes refuses a foreign `Host` and any `Origin`, before sign-in and before the body is read. | `src/server/guard.ts`, `src/mcp/http.ts` | `test/server/guard.test.ts`: `a foreign Host is refused on every route`, `an Origin is refused` |
+| Every route except the health probes refuses a foreign `Host` and any `Origin`, before sign-in and before the body is read. The check stands before all routes; the tests try it on some of them. | `src/server/guard.ts`, `src/mcp/http.ts` | `test/server/guard.test.ts`: `a foreign Host is refused on every route`, `an Origin is refused`; `test/server/mcp.test.ts`: `refuses a foreign Host and any Origin`; `test/server/auth.test.ts`: `a server with tokens checks the Origin before the sign-in` |
 | With sign-in, a job belongs to the token that created it; another token gets 404. A job and its PDF are gone after `jobs.ttlMs`. | `src/server/jobs/store.ts`, `src/server/jobs/jobs.ts` | `test/server/auth.test.ts`: `belong to the token that created them: another token gets 404 for each`; `test/server/jobs.test.ts`: `a job past its time to live answers 404 and its PDF is gone` |
 | A render that `/v1/render` answers leaves neither its request nor its PDF in the server's temporary folder, home folder or `jobs.dir`. | `src/server/render.ts`, `src/engine/pdf/chromium/pdf-stream.ts` | `test/server/nothing-kept.test.ts`: `a render answered at once leaves neither its request nor its PDF on the disk` |
-| The PDFs of jobs are readable by the server's user only. | `src/server/jobs/store.ts` | `test/server/jobs-store.test.ts`: `the PDFs are readable by the server's user only` |
+| On Linux and macOS, the PDFs of jobs are readable by the server's user only. | `src/server/jobs/store.ts` | `test/server/jobs-store.test.ts`: `the PDFs are readable by the server's user only` |
 | Parallel renders, the wait list, the request bodies read at once and each caller's jobs are bounded; past a bound the answer is 429 at once. | `src/server/slots.ts`, `src/server/reading.ts`, `src/server/jobs/admission.ts` | `test/server/concurrency.test.ts`: `past limits.concurrency.waitList gets 429 at once`, `the render routes read as many bodies at once as the server renders and lets wait`; `test/server/jobs-limits.test.ts`; `test/server/mcp-limits.test.ts` |
-| The log holds no path, query, header value or body of a request. [What is never logged](reference/operations.md#privacy) names the exceptions, such as the caller's address. | `src/server/log.ts`, `src/server/requests.ts` | `test/server/request-log.test.ts`: `nothing a caller sent reaches the log` |
+| The log holds no path, query, header value or body of a request. At `log.level` `debug`, though, the message of an unexpected error may quote one. [What is never logged](reference/operations.md#privacy) names every exception, such as the caller's address. | `src/server/log.ts`, `src/server/requests.ts` | `test/server/request-log.test.ts`: `nothing a caller sent reaches the log`, `writes an error line with its kind` |
 | The examples of the start page exist only without sign-in, print only what comes with Pagestone, and a failed print is not repeated within a minute. A browser that says another site sent it, or that it fetches ahead, is refused; browsers say so only over `https` and to loopback ([their limits](reference/mcp.md#examples-on-the-start-page)). | `src/server/examples.ts` | `test/server/examples.test.ts`: `an example is printed once, also for callers that ask at the same time`, `a failed example answers for a minute, then prints again`, `a page of another site gets nothing and starts no render`, `with sign-in` |
 | The docs the server serves load nothing from another host. | `src/server/docs.ts` | `test/server/docs.test.ts`: `answers a page with a policy of the server's own origin and the page's inline script` |
 | Webhooks are off by default. On, they go only to `https`, to port 443 unless the host is in `webhooks.allowedHosts`, and never reach loopback, private, link-local or metadata addresses, checked again on the connected socket. Two cases are in [what it does not promise](#what-it-does-not-promise). | `src/server/webhooks/target.ts`, `src/server/webhooks/address.ts` | `test/server/webhooks-server.test.ts`: `without webhooks, a job that names one gets 422`, `refuses a webhook address it never sends to, before the job is created`, `with a list of hosts, only those hosts, on any port`; `test/server/webhook-send.test.ts`: `the socket's address is checked once more after it connects` |
@@ -121,7 +124,7 @@ the start of its title.
 
 | Promise | Enforced in | Proved by |
 | --- | --- | --- |
-| No telemetry, update check or error reporting. A default render makes no connection ([network requests](network-requests.md)). | the absence of such code; `src/engine/pdf/chromium/launch.ts` for Chromium | `test/engine/offline.test.ts`: `every block type and each template's example render without a connection from the main thread`; the image's check without a network in `.github/workflows/image-check.yml` |
+| No telemetry, update check or error reporting. A default render makes no connection ([network requests](network-requests.md)). The tests watch renders and the browser; no test watches the server between renders. | the absence of such code; `src/engine/pdf/chromium/launch.ts` for Chromium | `test/engine/offline.test.ts`: `every block type and each template's example render without a connection from the main thread`; `test/engine/pdf/background-services.test.ts`: `Chromium contacts nobody while it starts, prints and idles`; the image's check without a network in `.github/workflows/image-check.yml` |
 | The print browser is downloaded only with consent: a yes in a terminal, `browser.autoInstall` or `pagestone install-browser`, never during a request ([decision 0007](decisions/0007-browser-consent.md)). | `src/cli/browser.ts`, `src/server/browser.ts`, `src/engine/pdf/chromium/install.ts` | `test/cli/ensure-browser.test.ts`: `without a terminal or the setting it downloads nothing`; `test/server/browser.test.ts`: `without browser.autoInstall, a missing browser stops the server with the ways to install it` |
 
 ## The container image
@@ -145,14 +148,18 @@ the start of its title.
 ## Settings that loosen it
 
 Each of these is off or at its strict value by default. An operator sets one on purpose, and the
-page that owns it says what it opens.
+page that owns it says what it opens. The [Compose file](getting-started/container.md#the-server-in-the-image)
+sets two of them: `server.allowUnauthenticated`, and `server.allowedHosts` to the name `pagestone`.
+On a [host without user namespaces](getting-started/host.md#a-host-without-user-namespaces), a second
+file laid over it asks for sign-in again, but sets `browser.sandbox` to `setuid` and lowers the
+container's hardening.
 
 | Setting | What it loosens |
 | --- | --- |
 | `server.allowUnauthenticated` | A server without sign-in may listen beyond loopback ([running without sign-in](reference/rest-api.md#running-without-sign-in)). |
 | `browser.sandbox` `setuid` | Chromium may print with its `setuid` helper and without the system call filter ([the sandbox level](concepts/printing.md#the-sandbox-level)). |
 | `server.allowUnauthenticatedSetuid` | Such a server may also be reached by other machines without sign-in. |
-| `server.allowedHosts`, `server.publicUrl` | The [Host check](reference/rest-api.md#host-and-origin) takes their hosts beside loopback. |
+| `server.allowedHosts`, `server.publicUrl` | The [Host check](reference/rest-api.md#host-and-origin) takes their hosts beside loopback. [Behind a proxy](reference/rest-api.md#where-it-listens), set `server.publicUrl`. |
 | `templates.dir` | The server renders the operator's own templates, which are trusted code ([your own templates](concepts/templates.md#your-own-templates)). |
 | `auth.allowInsecureIssuers` | An OpenID Connect issuer may use plain `http` on loopback, for tests ([tokens](reference/tokens.md)). |
 | `webhooks.enabled` | Callers may have the server send signed messages to public `https` hosts ([webhooks](reference/webhooks.md)). |
