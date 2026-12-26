@@ -1,5 +1,6 @@
 // Reads a chart's SVG back as the print page's HTML parser does (parse5 follows the HTML standard's
-// parser, as Chromium and jsdom do), for tests that check what the SVG holds.
+// parser, as Chromium and jsdom do), for tests that check what the SVG holds
+// and where its texts stand.
 import assert from "node:assert/strict";
 import { parseFragment, type DefaultTreeAdapterTypes } from "parse5";
 
@@ -37,12 +38,12 @@ export function texts(svg: string): string[] {
     .map((element) => element.text);
 }
 
-/** Where `text` prints, read from the markup ECharts writes: its anchor point and its anchor. */
+/** Where `text` prints: its anchor point and its anchor. */
 export function place(svg: string, text: string) {
-  const found = new RegExp(
-    `<text[^>]*text-anchor="(\\w+)"[^>]*?(?:y="(-?[\\d.]+)")?[^>]*translate\\(([\\d.]+) ([\\d.]+)\\)[^>]*>${text.replaceAll(/[$().*+?[\]\\^{|}]/g, "\\$&")}<`,
-  ).exec(svg);
+  const found = elements(svg).find((element) => element.tag === "text" && element.text === text);
   assert.ok(found, `${text} prints`);
-  const [, anchor, dy, x, y] = found;
-  return { anchor, x: Number(x), y: Number(y) + Number(dy ?? 0) };
+  const { "text-anchor": anchor, transform = "", y = "0" } = found.attrs;
+  const moved = /translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(transform);
+  assert.ok(moved, `${text} is placed by a translation`);
+  return { anchor, x: Number(moved[1]), y: Number(moved[2]) + Number(y) };
 }

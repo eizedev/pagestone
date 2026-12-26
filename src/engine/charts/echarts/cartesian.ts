@@ -5,7 +5,7 @@ import type { BarChart, LineChart } from "../spec.ts";
 import { seriesMark } from "../theme.ts";
 import { axisLabels, labelWidth, type AxisLabels } from "./labels.ts";
 import { barSeries, lineSeries } from "./series.ts";
-import { cartesianLabelled, valueLabelRise } from "./value-labels.ts";
+import { valueLabelRoom } from "./value-labels.ts";
 import {
   axisTitle,
   brokenFoot,
@@ -268,12 +268,13 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   const { band, broken, end, value, category } = axes(ctx, chart, rows, span);
   const horizontal = horizontalBars(chart);
   const room = { band, unit: valueUnit(ctx, chart, rows, span), end, horizontal };
-  const rise = chart.labels === true ? valueLabelRise(ctx, chart, room, value.name) : 0;
-  const unit = room.unit * (1 - rise / plotOf(ctx, chart, rows));
-  const shown = cartesianLabelled(ctx, chart, { ...room, unit });
+  const { shown, rise } = valueLabelRoom(ctx, chart, room, {
+    title: value.name,
+    plot: plotOf(ctx, chart, rows),
+  });
   const titles = titleRoom(ctx, chart);
   // the title of the value axis stands above the labels that would reach it
-  const raised = shown && rise > 0;
+  const raised = rise > 0;
   const upright = raised ? { ...value, nameGap: ctx.theme.gap.small + rise } : value;
   const series =
     chart.type === "line"

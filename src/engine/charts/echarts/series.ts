@@ -3,6 +3,7 @@ import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
 import { pointSize, VALUE_DISTANCE, valueText, type Context } from "./options.ts";
+import { barGaps } from "./value-labels.ts";
 
 /** A line chart shows its points while there is room for them: up to this many per series. */
 const MOST_POINTS_SHOWN = 60;
@@ -98,6 +99,7 @@ export function barSeries(
       data: [...series.values],
       silent: true,
       ...(chart.stacked ? { stack: "total" } : {}),
+      ...barGaps(chart.stacked ? 1 : chart.series.length),
       itemStyle: { color: colour, ...outline(theme, colour) },
       label: {
         show: labelled,

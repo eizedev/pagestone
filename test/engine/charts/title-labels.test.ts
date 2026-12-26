@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { textWidth } from "../../../src/engine/fonts/metrics.ts";
 import { render } from "./fixtures.ts";
-import { place } from "./svg-tree.ts";
+import { place, texts } from "./svg-tree.ts";
 
 const LONG = "Net amount (EUR), without tax";
 const chart = (type: string, values: number[][], title = LONG, more: object = {}) => ({
@@ -27,36 +27,54 @@ function box(svg: string, text: string) {
   return { left, right: left + width, y };
 }
 
-suite("the title of the value axis stands above the labels it would cross", () => {
-  const cases: [string, unknown, string][] = [
-    ["a first bar just below the highest value", chart("bar", [[1198, 430, 150]]), "1.198"],
-    ["a first bar at the highest value", chart("bar", [[1201, 430, 150]]), "1.201"],
-    [
-      "a first bar just below an end the caller set",
-      chart("bar", [[1198, 430, 150]], LONG, { valueAxis: { title: LONG, max: 1199 } }),
-      "1.198",
-    ],
-    ["bars below zero, labelled at the zero line", chart("bar", [[-1198, -430, -150]]), "-1.198"],
-    [
-      "the first of two bars",
-      chart("bar", [
+/** Each chart with the label its title runs over. */
+const CROSSED: [string, unknown, string][] = [
+  ["a first bar just below the highest value", chart("bar", [[1198, 430, 150]]), "1.198"],
+  ["a first bar at the highest value", chart("bar", [[1201, 430, 150]]), "1.201"],
+  [
+    "a first bar just below an end the caller set",
+    chart("bar", [[1198, 430, 150]], LONG, { valueAxis: { title: LONG, max: 1199 } }),
+    "1.198",
+  ],
+  ["bars below zero, labelled at the zero line", chart("bar", [[-1198, -430, -150]]), "-1.198"],
+  [
+    "the first of two bars",
+    chart(
+      "bar",
+      [
         [1198, 430, 150],
         [90, 20, 30],
-      ]),
-      "1.198",
-    ],
-    ["a point of a line", chart("line", [[1198, 430, 150]]), "1.198"],
-    [
-      "a later bar the title runs over",
-      chart(
-        "bar",
-        [[430, 1198, 150]],
-        `${LONG} and before any discount, for the suppliers of the year`,
-      ),
-      "1.198",
-    ],
-  ];
-  for (const [name, spec, label] of cases) {
+      ],
+      "Net amount",
+    ),
+    "1.198",
+  ],
+  [
+    "the second of two bars",
+    chart(
+      "bar",
+      [
+        [90, 20, 30],
+        [1198, 430, 150],
+      ],
+      "Net amount in euros, without tax",
+    ),
+    "1.198",
+  ],
+  ["a point of a line", chart("line", [[1198, 430, 150]]), "1.198"],
+  [
+    "a later bar the title runs over",
+    chart(
+      "bar",
+      [[430, 1198, 150]],
+      `${LONG} and before any discount, for the suppliers of the year`,
+    ),
+    "1.198",
+  ],
+];
+
+suite("the title of the value axis stands above the labels it would cross", () => {
+  for (const [name, spec, label] of CROSSED) {
     test(name, async () => {
       const svg = await render(spec);
       const title = (spec as { valueAxis: { title: string } }).valueAxis.title;
@@ -78,6 +96,17 @@ suite("the chart keeps its layout", () => {
   };
   const cases: [string, ReturnType<typeof chart>][] = [
     ["beside a short title", chart("bar", [[1198, 430, 150]], "EUR")],
+    [
+      "beside a title that ends before the second of two bars",
+      chart(
+        "bar",
+        [
+          [90, 20, 30],
+          [1198, 430, 150],
+        ],
+        "Net amount in euros",
+      ),
+    ],
     ["where the bars under the title are low", chart("bar", [[430, 150, 1198]])],
     ["beside horizontal bars", chart("bar", [[1198, 430, 350]], LONG, { horizontal: true })],
     ["above stacked bars", chart("bar", [[1198, 430, 350]], LONG, { stacked: true })],
@@ -87,4 +116,25 @@ suite("the chart keeps its layout", () => {
       assert.deepEqual(await layout(spec), await layout({ ...spec, labels: false }));
     });
   }
+});
+
+test("a low line chart keeps the labels that stand just beside the title", async () => {
+  const series = [
+    [1198, 600, 600],
+    [100, 500, 500],
+  ];
+  const spec = chart("line", series, "Net amount (EUR)");
+  const svg = await render(spec, { width: 480, height: 150 });
+  assert.ok(box(svg, "1.198").left >= box(svg, "Net amount (EUR)").right);
+});
+
+test("a low line chart prints no labels where the plot under the raised title is too low", async () => {
+  const series = [
+    [1198, 600, 600],
+    [100, 500, 500],
+  ];
+  const low = await render(chart("line", series), { width: 480, height: 150 });
+  assert.ok(!texts(low).includes("1.198"));
+  const high = await render(chart("line", series), { width: 480, height: 220 });
+  assert.ok(texts(high).includes("1.198"));
 });
