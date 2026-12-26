@@ -64,13 +64,30 @@ const printable = (text: string) =>
  */
 function withoutCredentials(env: NodeJS.ProcessEnv): (text: string) => string {
   const credentials = Object.values(env).flatMap((value = "") => {
-    const given = /^[a-z][\w+.-]*:\/\/(.+)@/is.exec(value)?.[1];
+    const given = /^\s*[a-z][\w+.-]*:\/\/(.+)@/is.exec(value)?.[1];
     if (given === undefined) return [];
     return [given, given.replace(/^[^:]*:/, ""), URL.parse(value)?.password ?? ""];
   });
   // one of three characters or fewer would also match the words of a message
   const known = credentials.filter(({ length }) => length > 3).sort((a, b) => b.length - a.length);
   return (text) => known.reduce((left, one) => left.replaceAll(one, ""), text);
+}
+
+/** The variables Playwright reads a mirror from, also as npm sets them from its own settings. */
+const MIRROR = /^(?:npm_(?:package_)?config_)?playwright_(?:chromium_)?download_host$/i;
+
+/**
+ * Throws a BrowserInstallError when a mirror in `env` is no http or https address. Playwright's
+ * messages would show it as it is, with a password `withoutCredentials` cannot tell from the rest.
+ */
+function checkMirrors(env: NodeJS.ProcessEnv): void {
+  for (const [name, value = ""] of Object.entries(env)) {
+    if (!MIRROR.test(name) || value.trim() === "" || /^\s*https?:\/\//i.test(value)) continue;
+    // the name only: the value may hold the password
+    throw new BrowserInstallError(
+      `The mirror in ${name} is no address that starts with http:// or https://. Correct the variable, or unset it to download from Playwright's own servers.`,
+    );
+  }
 }
 
 /**
@@ -113,11 +130,12 @@ function stopWith(child: ChildProcess): () => void {
  * line by line, without the lines of a stack trace, so the progress and the size of each download
  * show while it runs.
  */
-function runInstaller(
+async function runInstaller(
   args: readonly string[],
   env: NodeJS.ProcessEnv,
   pass?: NodeJS.WritableStream,
 ): Promise<InstallerRun> {
+  checkMirrors(env);
   const child = spawn(process.execPath, [installer(), "install", ...args, BROWSER], {
     env: installerEnv(env),
     stdio: ["ignore", "pipe", "pipe"],
@@ -160,14 +178,18 @@ function runInstaller(
   });
 }
 
-/** An install of the print browser that failed, with Playwright's own reason in its hint. */
+/** An install of the print browser that failed, with the reason in its hint: Playwright's, or ours. */
 export class BrowserInstallError extends Error {
   readonly code = "browser-install";
   readonly hint: string;
 
-  constructor(run: InstallerRun) {
+  constructor(run: InstallerRun | string) {
     super("The print browser could not be installed.");
     this.name = "BrowserInstallError";
+    if (typeof run === "string") {
+      this.hint = run;
+      return;
+    }
     // Playwright writes its errors to standard output, a cause to standard error
     const said = printable(`${run.stderr}\n${run.stdout}`)
       .split("\n")

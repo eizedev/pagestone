@@ -143,7 +143,8 @@ to, as Playwright reports them. A file installed already is listed but not downl
 Playwright installs FFmpeg with the browser, and shows the size of each download as it starts.
 The output leaves out the user and password of a mirror's address.
 [Network requests](../network-requests.md#installing) names the hosts. A proxy is set with
-`HTTPS_PROXY`, a mirror with `PLAYWRIGHT_DOWNLOAD_HOST`; both are Playwright's.
+`HTTPS_PROXY`, a mirror with `PLAYWRIGHT_DOWNLOAD_HOST`; both are Playwright's. A mirror has to start
+with `http://` or `https://`, otherwise the command fails with `browser-install` and starts nothing.
 
 Pagestone keeps the browser in a folder of its own: `~/.cache/pagestone/browsers` on Linux (or
 under `XDG_CACHE_HOME`), `~/Library/Caches/pagestone/browsers` on macOS and

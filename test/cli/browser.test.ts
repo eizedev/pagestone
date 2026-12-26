@@ -52,6 +52,27 @@ test("the plan leaves out a mirror's user and password", async () => {
   }
 });
 
+test("a mirror that is no web address is refused before the start, without its password", async () => {
+  for (const name of ["PLAYWRIGHT_DOWNLOAD_HOST", "npm_config_playwright_chromium_download_host"]) {
+    for (const mirror of ["user:secret@127.0.0.1:9", "ftp://user:secret@127.0.0.1:9"]) {
+      const env = { ...CLOSED, [name]: mirror };
+      for (const flags of [["--dry-run"], []]) {
+        const result = await pagestone(["install-browser", ...flags], { env });
+        assert.equal(result.code, EXIT_CODES.engine);
+        assert.match(result.stderr, new RegExp(`\\(browser-install\\)[^]*${name}.*https?://`));
+        assert.doesNotMatch(`${result.stdout.toString()}${result.stderr}`, /secret|user:/);
+      }
+    }
+  }
+  const spaced = {
+    ...CLOSED,
+    PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST: " http://user:sec/ret@127.0.0.1:9",
+  };
+  const result = await pagestone(["install-browser", "--dry-run"], { env: spaced });
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+  assert.doesNotMatch(result.stdout.toString(), /sec|ret@/);
+});
+
 test("an installed browser needs no download, and starts with its sandbox", async () => {
   const result = await pagestone(["install-browser"], { env: CLOSED });
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
