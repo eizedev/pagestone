@@ -151,7 +151,16 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           for platform in linux/amd64 linux/arm64; do
-            printed="$(docker run --rm --platform "$platform" --entrypoint pagestone "$IMAGE@$DIGEST" --version)"
+            # A failed pull is tried again, such as after a broken connection; what the image itself
+            # does runs once. The loop stands in each step of this workflow and image-check.yml that
+            # pulls the image, not in scripts/: a rebuild runs these jobs on an older release's
+            # checkout, which may lack the script.
+            for attempt in 1 2 3; do
+              if docker pull --platform "$platform" "$IMAGE@$DIGEST"; then break; fi
+              if [ "$attempt" = 3 ]; then echo "::error::Three pulls of $IMAGE@$DIGEST for $platform failed"; exit 1; fi
+              sleep "$((attempt * 10))"
+            done
+            printed="$(docker run --rm --pull never --platform "$platform" --entrypoint pagestone "$IMAGE@$DIGEST" --version)"
             grep -qF "$VERSION" <<< "$printed" || { echo "::error::$platform printed '$printed', not $VERSION"; exit 1; }
           done
 
@@ -255,7 +264,13 @@ jobs:
       - name: Pull the pushed image for this runner's platform
         env:
           DIGEST: ${{ needs.publish.outputs.digest }}
-        run: docker pull "$IMAGE@$DIGEST"
+        run: |
+          # tried again as in the job publish
+          for attempt in 1 2 3; do
+            if docker pull "$IMAGE@$DIGEST"; then break; fi
+            if [ "$attempt" = 3 ]; then echo "::error::Three pulls of $IMAGE@$DIGEST failed"; exit 1; fi
+            sleep "$((attempt * 10))"
+          done
       - name: Vulnerability scan
         # a finding here means a patch release or a rebuild
         uses: ./.github/actions/scan-image

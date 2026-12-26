@@ -187,6 +187,44 @@ suite("the ends of the value axis", () => {
   });
 });
 
+suite("the numbers of an axis with one end set", () => {
+  test("reaches the outermost grid line where the axis holds 0", async () => {
+    for (const [values, valueAxis, end, outermost] of [
+      [[930, 970, 1430], { min: 0 }, "0", "1.500"],
+      [[930, 970, 1430], { min: -100 }, "-100", "1.500"],
+      [[-930, 970, 1430], { max: 1500 }, "1.500", "-1.000"],
+      [[-930, -970, -1430], { max: 0 }, "0", "-1.500"],
+      [[0.0012, 0.0031, 0.0143], { min: 0 }, "0,000", "0,015"],
+      // a value passes the end the caller set, and extends the axis to the next step
+      [[930, 970, 2430], { min: 0, max: 1500 }, "0", "2.500"],
+      // in floating point, six steps of 0.2 end just above 1.2
+      [[1.1, 0.3, 0.2], { min: 0 }, "0,0", "1,2"],
+    ] as const) {
+      for (const chart of [
+        line([...values], { valueAxis }),
+        bar([...values], { valueAxis }),
+        bar([...values], { valueAxis, horizontal: true }),
+      ]) {
+        const shown = texts(await render(chart));
+        for (const label of [end, outermost])
+          assert.ok(shown.includes(label), `${label}: ${shown.join(", ")}`);
+      }
+    }
+  });
+
+  test("keeps that of the set end where long numbers crowd beside horizontal bars", async () => {
+    for (const [valueAxis, ends] of [
+      [{ min: -2_000_000_000 }, ["-2.000.000.000", "1.500.000.000"]],
+      [{ min: -1_139_625_026 }, ["-1.139.625.026", "1.500.000.000"]],
+      [{ max: 1_712_345_678 }, ["0", "1.712.345.678"]],
+    ] as const) {
+      const values = [1_241_956_418, 1_478_277_066, 1_412_276_035];
+      const shown = texts(await render(bar(values, { valueAxis, horizontal: true })));
+      for (const end of ends) assert.ok(shown.includes(end), `${end}: ${shown.join(", ")}`);
+    }
+  });
+});
+
 suite("the break mark", () => {
   test("stands at the foot of a value axis that does not start at 0, in place of the base line", async () => {
     assert.equal(zigzags(await render(line([99.7, 100, 99.9]))), 2);

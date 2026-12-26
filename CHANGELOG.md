@@ -13,6 +13,22 @@ All notable changes to Pagestone are listed here. The format follows
   (ZUGFeRD, Factur-X) from one file of invoice data, with a script beside Pagestone and an open
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
   [#731](https://github.com/eizedev/pagestone/issues/731)).
+- An invoice can show the net amount of each tax rate. Write `{net}` into the label `tax` of a
+  [`lineitems`](https://pagestone.dev/reference/blocks/#line-items) block: `VAT {rate} on {net}`
+  prints "VAT 7% on €740.00". A label without it prints as before
+  ([#734](https://github.com/eizedev/pagestone/issues/734)).
+
+### Fixed
+
+- A Markdown text with an indented code block that starts like a table is no longer refused with
+  `text-table-too-large` because of the lines below it
+  ([#718](https://github.com/eizedev/pagestone/issues/718)).
+
+### Fixed
+
+- A line or bar chart that sets `valueAxis.min` or `valueAxis.max` numbers its outermost grid line
+  also where the axis holds 0. Beside horizontal bars with long numbers, the end you set keeps its
+  number, except in a very narrow chart ([#711](https://github.com/eizedev/pagestone/issues/711)).
 
 ## [0.1.1] - 2026-12-22
 

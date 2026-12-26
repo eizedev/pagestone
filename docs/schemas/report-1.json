@@ -602,7 +602,7 @@
                   },
                   "tax": {
                     "type": "string",
-                    "description": "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate, with {rate} when the lines have several.",
+                    "description": "The label of the tax of one rate; {rate} stands for the rate and {net} for the net amount it applies to, such as VAT {rate} on {net}. Needed when a line has a tax rate, with {rate} when the lines have several.",
                     "maxLength": 500,
                     "minLength": 1
                   },
@@ -1677,7 +1677,7 @@
                           },
                           "tax": {
                             "type": "string",
-                            "description": "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate, with {rate} when the lines have several.",
+                            "description": "The label of the tax of one rate; {rate} stands for the rate and {net} for the net amount it applies to, such as VAT {rate} on {net}. Needed when a line has a tax rate, with {rate} when the lines have several.",
                             "maxLength": 500,
                             "minLength": 1
                           },

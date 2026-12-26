@@ -91,6 +91,13 @@ function lineCells(block: LineItemsBlock, amounts: Amounts, shown: Shown, taxed:
   });
 }
 
+/** The label of one rate's tax: `text` with the rate for {rate} and the net amount taxed for {net}. */
+function taxLabel(text: string, { rate, base }: Amounts["taxes"][number], shown: Shown): string {
+  return text
+    .replaceAll("{rate}", () => shown.rate(rate))
+    .replaceAll("{net}", () => shown.amount(base));
+}
+
 /** The rows after the lines: with taxes the net total and each rate's tax, then the total. */
 function sumRows(block: LineItemsBlock, amounts: Amounts, shown: Shown, span: number): Html[] {
   const total = sumRow(block.labels.total, shown.amount(amounts.total), span, "total");
@@ -104,13 +111,8 @@ function sumRows(block: LineItemsBlock, amounts: Amounts, shown: Shown, span: nu
       "/labels/tax",
     );
   }
-  const taxes = amounts.taxes.map(({ rate, tax }) =>
-    sumRow(
-      words.tax.replaceAll("{rate}", () => shown.rate(rate)),
-      shown.amount(tax),
-      span,
-      "tax",
-    ),
+  const taxes = amounts.taxes.map((tax) =>
+    sumRow(taxLabel(words.tax, tax, shown), shown.amount(tax.tax), span, "tax"),
   );
   return [sumRow(words.net, shown.amount(amounts.net), span, "net"), ...taxes, total];
 }
