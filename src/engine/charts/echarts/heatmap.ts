@@ -95,13 +95,13 @@ function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
   // the steps' count of the bounds, rounded first, as 0.3 / 0.05 is 5.999999999999999
   const index = (value: number) => Number((value / size).toFixed(9));
   const first = Math.floor(index(min));
-  const last = Math.max(first + 1, Math.ceil(index(max)));
-  for (let k = first; k < last; k += 1) {
+  // counted from 0, not from `first`: past the integers a number holds exactly, adding 1 changes nothing
+  const spanned = Math.max(1, Math.ceil(index(max)) - first);
+  for (let k = 0; k < spanned; k += 1) {
     // rounded to the step's digits, so that 3 * 0.1 is the bound 0.3 the legend prints
-    const [from, to] = [k, k + 1].map((n) => Number((n * size).toFixed(digits))) as [
-      number,
-      number,
-    ];
+    const [from, to] = [first + k, first + k + 1].map((n) =>
+      Number((n * size).toFixed(digits)),
+    ) as [number, number];
     const middle = Math.min(high, Math.max(low, (from + to) / 2));
     const label = `${format(from)} \u2013 ${format(to)}`;
     steps.push({ from, to, colour: shade(ctx.theme, extent, middle), label });

@@ -53,8 +53,11 @@ export function endLabels(ends: Ends, start: number, end: number, step: number):
   // ECharts drops a label outside its axis
   const decimals = Math.max(0, -Math.floor(Math.log10(step)));
   const steps: number[] = [];
-  for (let k = Math.ceil(start / step - 1e-9); k * step <= end + step * 1e-9; k += 1) {
-    const at = Number((k * step).toFixed(decimals));
+  const first = Math.ceil(start / step - 1e-9);
+  // counted from 0, not from `first`: past the integers a number holds exactly, adding 1 changes nothing
+  const count = Math.floor(end / step + 1e-9) - first;
+  for (let k = 0; k <= count; k += 1) {
+    const at = Number(((first + k) * step).toFixed(decimals));
     if (!near(at, ends.min) && !near(at, ends.max)) steps.push(at);
   }
   return [

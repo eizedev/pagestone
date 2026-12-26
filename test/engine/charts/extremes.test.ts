@@ -33,6 +33,25 @@ suite("extreme values", () => {
     assert.ok(elements(svg).length > 5);
   });
 
+  test("draws the largest values it takes where they differ by a fraction", async () => {
+    // counted in the steps of the axis, these are past the integers a number holds exactly
+    const [high, low] = [CHART_VALUE_MAX, CHART_VALUE_MAX - 0.1];
+    const line = (values: number[], valueAxis: object) => ({
+      ...bar(values),
+      type: "line",
+      valueAxis,
+    });
+    for (const chart of [
+      line([high, high], { min: low }),
+      line([-high, -high], { max: -low }),
+      line([low, low], { min: low - 0.2, max: high }),
+      { type: "heatmap", x: ["a", "b"], y: ["c"], values: [[high, low]] },
+      { type: "heatmap", x: ["a", "b"], y: ["c"], values: [[-high, -low]] },
+    ]) {
+      assert.ok(elements(await render(chart)).length > 5, JSON.stringify(chart));
+    }
+  });
+
   test("refuses holes in a list", async () => {
     const categories: unknown[] = ["a"];
     categories.length = 2;

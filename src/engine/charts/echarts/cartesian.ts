@@ -98,10 +98,11 @@ function valueLabelWidth(ctx: Context, { min: low, max: high }: Extent, digits: 
   if (!(high > low)) return labelWidth(format(high), size);
   const step = niceStep((high - low) / AXIS_SPLITS);
   const first = Math.floor(low / step);
-  const last = Math.min(Math.ceil(high / step), first + 2 * AXIS_SPLITS);
+  // counted from 0, as fitsValues() does
+  const count = Math.min(Math.ceil(high / step) - first, 2 * AXIS_SPLITS);
   let widest = 0;
-  for (let k = first; k <= last; k += 1)
-    widest = Math.max(widest, labelWidth(format(k * step), size));
+  for (let k = 0; k <= count; k += 1)
+    widest = Math.max(widest, labelWidth(format((first + k) * step), size));
   return widest;
 }
 
