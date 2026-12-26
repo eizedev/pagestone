@@ -35,7 +35,9 @@ function tooLarge(limit: number): HttpProblem {
 /**
  * The bytes of the body, at most `limit`; refused unread when its Content-Length says more. A body
  * that grows past the limit is refused at once, and the rest of it flows on unread: stopping it
- * would reset the connection, and the caller would never see the answer (drain ends it).
+ * would reset the connection, and the caller would never see the answer (drain ends it). A caller
+ * that left before, such as while it was signed in, ends the reading at once: its request sends no
+ * event any more, so what waits for the body would wait for ever.
  */
 export function readBody(
   message: IncomingMessage,
@@ -43,6 +45,7 @@ export function readBody(
 ): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(message.headers["content-length"] ?? Number.NaN);
   if (declared > limit) return Promise.reject(tooLarge(limit));
+  if (message.destroyed) return Promise.reject(new Error("The caller went away."));
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
