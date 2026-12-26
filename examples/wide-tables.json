@@ -200,6 +200,139 @@
             }
           }
         ]
+      },
+      {
+        "title": "The whole year, side by side",
+        "orientation": "landscape",
+        "blocks": [
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "A section can lie on landscape pages of its own. Without the pennies, all twelve months fit beside the names."
+          },
+          {
+            "type": "table",
+            "data": "revenue",
+            "columns": [
+              {
+                "column": "Customer"
+              },
+              {
+                "column": "Jan",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Feb",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Mar",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Apr",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "May",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Jun",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Jul",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Aug",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Sep",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Oct",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Nov",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              },
+              {
+                "column": "Dec",
+                "number": {
+                  "style": "currency",
+                  "currency": "GBP",
+                  "digits": 0
+                }
+              }
+            ],
+            "total": {
+              "label": "Total",
+              "columns": [
+                "Jan",
+                "Feb",
+                "Mar",
+                "Apr",
+                "May",
+                "Jun",
+                "Jul",
+                "Aug",
+                "Sep",
+                "Oct",
+                "Nov",
+                "Dec"
+              ]
+            }
+          }
+        ]
       }
     ]
   }

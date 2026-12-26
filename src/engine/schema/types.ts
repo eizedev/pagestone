@@ -201,6 +201,7 @@ export type Block = ContentBlock | ColumnsBlock | PagebreakBlock | CoverBlock;
 
 export interface Section {
   title?: string;
+  orientation?: "portrait" | "landscape";
   blocks: Block[];
 }
 

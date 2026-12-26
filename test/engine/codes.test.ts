@@ -60,7 +60,7 @@ suite("the catalogue of codes", () => {
     const prefixes: Partial<Record<string, RegExp>> = {
       data: /^data-/,
       blocks: /^(?:block|chart|text|diagram)-/,
-      warnings: /^(?:data|chart|text|diagram|pie|gauge|table|columns)-/,
+      warnings: /^(?:data|chart|text|diagram|pie|gauge|table|columns|section)-/,
       templates: /^template-/,
       printing: /^(?:print|browser|pdf)-/,
     };

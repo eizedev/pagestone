@@ -206,7 +206,7 @@ h3.ps-heading {
 .ps-image img {
   display: block;
   max-width: 100%;
-  max-height: 100vh;
+  max-height: var(--ps-page-room, 100vh);
   height: auto;
   object-fit: contain;
 }
@@ -326,7 +326,7 @@ h3.ps-heading {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 100vh;
+  min-height: var(--ps-page-room, 100vh);
   box-sizing: border-box;
   padding: var(--ps-space-6) 0;
   break-after: page;
