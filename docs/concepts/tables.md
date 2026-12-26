@@ -43,8 +43,9 @@ beside amounts such as `£1,450,000.50`:
 The example [`wide-tables`](../getting-started/examples.md) shows both steps.
 
 - Put the column that names a row first: it stands in every part.
-- The repeated column and the rows of each part count towards the print budget. A report never goes
-  over a size limit because of its parts, since it prints without them then.
+- The repeated column and the rows of each part count towards the print budget. A report that
+  they take over its cells, its pages or the bytes of its HTML prints once more without them, within
+  the same [time limit](../reference/rest-api.md#the-time-limit).
 - Longer names need more room, so their table splits earlier.
 - The total row has its label in each part. In a part whose columns are all added up, it takes the
   place of the first column's sum, which stands in another part.

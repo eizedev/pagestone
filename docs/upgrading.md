@@ -111,8 +111,9 @@ A table whose columns do not fit side by side prints in
 [smaller text, then in parts](concepts/tables.md#wide-tables), instead of breaking its numbers.
 
 Who is affected: callers and scripts that look for the code `table-too-wide` in the warnings of a
-render. Reports still print within the time limit of a job: when the parts take one over a limit, its tables print as a whole, with
-`table-too-wide` as before.
+render. When the parts take a report over a limit of its cells, pages or
+HTML, its tables print as a whole, with `table-too-wide` as before. That second attempt shares the
+[time limit](reference/rest-api.md#the-time-limit) of the job.
 
 What to do:
 

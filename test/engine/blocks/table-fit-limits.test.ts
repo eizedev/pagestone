@@ -5,6 +5,7 @@ import { after, suite, test } from "node:test";
 import {
   checkRender,
   renderBlock,
+  renderDocument,
   renderPdf,
   resolveLocale,
   type Block,
@@ -15,6 +16,7 @@ import {
 } from "../../../src/engine/index.ts";
 import { DEFAULT_ROOM, type BlockRoom } from "../../../src/engine/blocks/room.ts";
 import { ReportTooLargeError, type PrintBudget } from "../../../src/engine/budget.ts";
+import { checkDocument } from "../../../src/engine/templates/document.ts";
 import { testEngine } from "../pdf/trap.ts";
 import { AMOUNT, source, table, text } from "./wide-table-helpers.ts";
 
@@ -23,6 +25,10 @@ const locale = resolveLocale({ tag: "en-GB" });
 after(() => engine.close());
 
 const break_: Block = { type: "pagebreak" };
+const MONTHS: [string, number][] = Array.from({ length: 20 }, (_, i) => [
+  `m${String(i)}`,
+  123456789012345,
+]);
 const LONG = Array<string>(100).fill("Bluewater");
 
 /** The request of `blocks` over 100 rows of `count` months. */
@@ -114,6 +120,51 @@ suite("the second attempt", () => {
     const over = rendered(request, { mermaid, budget: { totalTextBytes: 1 } });
     await assert.rejects(over, ReportTooLargeError);
     assert.equal(drawn, 1);
+  });
+});
+
+suite("the HTML of the blocks together", () => {
+  const missing: Block = { type: "table", data: "missing" };
+  const context = {
+    locale,
+    data: (name: string) =>
+      name === "d" ? { columns: ["a", "b"], rows: [["x".repeat(50_000), 1]] } : undefined,
+  };
+  const one: Block = { type: "table", data: "d" };
+
+  test("ends the render at the block that takes it over the limit of a template", async () => {
+    const report = { schemaVersion: 1 as const, sections: [{ blocks: [one, one, missing] }] };
+    const options = { limits: { outputBytes: 75_000 } };
+    // the third block fails too, and is not reached
+    for (const run of [renderDocument, checkDocument]) {
+      await assert.rejects(run({ report }, context, options), { code: "template-output" });
+      await assert.rejects(run({ report }, context), { code: "block-data-missing" });
+    }
+  });
+
+  test("ends a columns block at the block that takes it over the limit of a block", async () => {
+    const columns = [{ blocks: [one] }, { blocks: [one, missing] }];
+    const report = {
+      schemaVersion: 1 as const,
+      sections: [{ blocks: [{ type: "columns", columns } as Block] }],
+    };
+    const limited = { ...context, limits: { outputBytes: 75_000 } };
+    await assert.rejects(renderDocument({ report }, limited), { code: "block-too-large" });
+    await assert.rejects(renderDocument({ report }, context), { code: "block-data-missing" });
+  });
+
+  test("prints many tables as a whole when their parts are over it", async () => {
+    // 0.5 MB of HTML in each first cell, which every part repeats
+    const row = Object.fromEntries<unknown>([["name", "&".repeat(100_000)], ...MONTHS]);
+    const request: RenderRequest = {
+      ...reportOf(
+        Array.from({ length: 60 }, () => one),
+        8,
+      ),
+      data: [{ name: "d", format: "json", content: JSON.stringify([row]) }],
+    };
+    const codes = new Set((await checkRender(request, {})).map(({ code }) => code));
+    assert.deepEqual([...codes], ["table-too-wide"]);
   });
 });
 
