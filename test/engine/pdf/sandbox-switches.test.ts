@@ -41,6 +41,7 @@ const launchSaying =
   };
 
 suite("the check of the sandbox switches", () => {
+  // written out, not taken from launch.ts, so that a switch missing there fails here
   for (const added of [
     "--no-sandbox",
     "--no-sandbox=1",
