@@ -235,9 +235,10 @@ function losesLinkInPage(source: string): boolean {
   const bare = (text: string) => text.replace(/[\s*_~`<>\\]/g, "");
   const untagged = (text: string) => text.replace(/<[^<>]*>/g, "");
   const printed = bare(decoded(image.body.textContent));
-  // an <a>, with quoted values that may hold a >: its href, then its text
+  // an <a>, with quoted values that may hold a >: its href, then its text up to its end. One that
+  // never ends matches with an empty end, so the text is read once
   const tag =
-    /<a\s(?:[^<>"']|"[^"]*"|'[^']*')*?(href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+(?=[\s>])))(?:[^<>"']|"[^"]*"|'[^']*')*>(.*?)<\/a/gis;
+    /<a\s(?:[^<>"']|"[^"]*"|'[^']*')*?(href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+(?=[\s>])))(?:[^<>"']|"[^"]*"|'[^']*')*>(.*?)(<\/a|$)/gis;
   // a Markdown link: its text, which may hold brackets, then its address
   const markdown = /\[((?:[^[\]]|\[[^[\]]*\])*)(\]\(\s*<?[^\s"'<>)]+)/g;
   // a title in the front matter is in no parsed text; comments may stand before it
@@ -246,7 +247,9 @@ function losesLinkInPage(source: string): boolean {
   const title = /^[ \t]*["']?title["']?[ \t]*:.*(?:\n[ \t]+.*)*/m.exec(frontMatter)?.[0] ?? "";
   return [...seen.texts, title].map(decoded).some((text) => {
     const links = [
-      ...[...text.matchAll(tag)].map(([, address = "", label = ""]) => ({ address, label })),
+      ...[...text.matchAll(tag)]
+        .filter(([, , , end]) => end !== "")
+        .map(([, address = "", label = ""]) => ({ address, label })),
       ...[...text.matchAll(markdown)].map(([, label = "", address = ""]) => ({ address, label })),
     ];
     return links.some(({ address, label }) => {
