@@ -60,17 +60,17 @@ suite("key figures", () => {
     assert.match(html, /^<div class="ps-kpi ps-kpi-met">/);
     assert.match(
       html,
-      /<span class="ps-kpi-deviation"><span class="ps-kpi-arrow ps-kpi-up"><\/span>\+0\.05%<span class="ps-kpi-mark"><\/span><\/span> <span class="ps-kpi-target">Target 99\.90%<\/span>/,
+      /<span class="ps-kpi-deviation"><span class="ps-kpi-arrow ps-kpi-up"><\/span>\+0\.05<span class="ps-kpi-mark"><\/span><\/span> <span class="ps-kpi-target">Target 99\.90%<\/span>/,
     );
     const lower = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
     assert.match(lower, /^<div class="ps-kpi ps-kpi-missed">/);
     // above a target where lower is better: the triangle points up, in the colour of a miss
     assert.match(lower, /"ps-kpi-arrow ps-kpi-up"/);
     const equal = render({ ...uptime, value: "99.90" });
-    assert.match(equal, /ps-kpi-met.*"ps-kpi-deviation">0\.00%</);
+    assert.match(equal, /ps-kpi-met.*"ps-kpi-deviation">0\.00</);
     // a miss that rounds to zero keeps its minus, so the figure says what the mark says
     const close = render({ ...uptime, value: "99.8996" });
-    assert.match(close, /ps-kpi-missed.*ps-kpi-down"><\/span>-0\.00%</);
+    assert.match(close, /ps-kpi-missed.*ps-kpi-down"><\/span>-0\.00</);
   });
 
   test("amounts as decimal text stay exact, in the locale of numbers", () => {
@@ -88,6 +88,15 @@ suite("key figures", () => {
     assert.match(html, /CHF\u00a01&#39;234&#39;567&#39;890&#39;123&#39;456&#39;789\.05</);
     assert.match(html, /ps-kpi-missed/);
     assert.match(html, /CHF\+0\.05</);
+  });
+});
+
+suite("the deviation of a percentage", () => {
+  test("has the digits and the locale of the value, but no unit", () => {
+    const html = render(uptime, { locale: resolveLocale({ tag: "de-DE" }) });
+    assert.match(html, /"ps-kpi-value">99,95\u00a0%</);
+    assert.match(html, /<\/span>\+0,05<span class="ps-kpi-mark">/);
+    assert.match(html, /Target 99,90\u00a0%</);
   });
 });
 

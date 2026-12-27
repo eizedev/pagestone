@@ -55,6 +55,7 @@ async function pagesOf(pdf: Uint8Array): Promise<Run[][]> {
 type Section = Report["sections"][number];
 
 const text = (content: string): Block => ({ type: "text", format: "markdown", content });
+const pagebreak: Block = { type: "pagebreak" };
 
 /** The example of a template with `newPagePerSection` set, or left out. */
 function example(name: string, newPagePerSection?: boolean): RenderRequest {
@@ -137,7 +138,6 @@ suite("a page per section after a page of its own", () => {
 });
 
 suite("a page break after a table that fills its page", () => {
-  const pagebreak: Block = { type: "pagebreak" };
   const table: Block = { type: "table", data: "t" };
   const next = text("Next.");
   // the lengths around a full page: with one of them, the table ends right at the foot of the page
@@ -175,13 +175,15 @@ suite("a page break after a table that fills its page", () => {
       }
     });
   }
+});
 
-  test("two page breaks in a row leave one page empty", async () => {
+suite("two page breaks in a row", () => {
+  test("leave one page empty", async () => {
     const request: RenderRequest = {
       schemaVersion: 1,
       report: {
         schemaVersion: 1,
-        sections: [{ blocks: [text("First."), pagebreak, pagebreak, next] }],
+        sections: [{ blocks: [text("First."), pagebreak, pagebreak, text("Next.")] }],
       },
     };
     const pages = await printedPages(request);
