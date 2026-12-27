@@ -121,14 +121,23 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
     [security baseline](docs/security.md)
 - **Wide content (0.2.0):** landscape sections in a portrait report, wide tables that stay readable,
   the net amount of each tax rate on an invoice, and diagrams drawn with Mermaid 13.
-- **Next, your own look:** a caller sends their own template, sandboxed, and the operator decides
-  per token who may. Operators add their own fonts. Docs show how to build
+- **Fixes (0.2.1).**
+- **Next, fixed reports on the server (0.3.0):** named values, and report descriptions the server
+  keeps, so a caller sends only its data and every report looks the same. Docs show how to build
   Pagestone into an existing flow.
-- **After that, data:** XLSX data, transforms (group, sum, percent), a table of contents with page
-  numbers.
-- **Later:** Kroki diagrams, e-invoices (ZUGFeRD, XRechnung), Excel output, connectors for queue,
+- **Self-service (0.4.0):** people upload their own report descriptions and call them by name. New
+  reports count without a restart.
+- **Your own look (0.5.0):** an operator's default design, template and fonts, and built-in
+  templates that look finished.
+- **Easier to feed and to run (0.6.0):** Excel input and a letter with an address window.
+- **Less preparation (0.7.0):** transforms (group, sum, percent), a table of contents with page
+  numbers, and an upload page for data files.
+- **Later:** a caller's own template per call, sandboxed, where the operator decides per token who
+  may. Kroki diagrams, e-invoices (ZUGFeRD, XRechnung), Excel output, connectors for queue,
   storage and delivery. An invoice before that is a designed PDF, not an e-invoice; a
   [recipe](docs/recipes/e-invoice.md) makes one from it with a script beside Pagestone.
+
+The order counts, not a date.
 
 ## Promises and limits
 
