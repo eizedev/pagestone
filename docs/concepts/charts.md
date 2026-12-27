@@ -70,6 +70,7 @@ starts and ends:
 | Bars, and a line with `area` | from zero | their length or area shows the value |
 | A plain line | from the lowest to the highest value | a change between values close together shows, such as availability between 99.7 and 100 % |
 | A plain line whose number format shows two labels of the axis as the same text, or when it has one value or all values equal | from zero | the labels could not tell the values apart, so 0.3 and 0.1 + 0.2 draw a flat line; more `digits` in `number` let the axis span them |
+| Any of them whose values are all 0, unless `max` is above 0 or `min` is below 0 | 0 to 1, with these two labels alone; with a `max` of 0 or less, -1 to 0 | a month without incidents reads as counts, not as fractions |
 | Any of them with `valueAxis.min`, `valueAxis.max` or both | from `min` where it is set, to `max` where it is set; the other end as above | the report sets the span, such as 99 to 100 % for an availability target; a value beyond either extends the axis to it and is never cut off |
 
 Bars and areas keep zero on their axis: a `min` above 0 or a `max` below 0 fails with `chart-value`

@@ -7,6 +7,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A line or bar chart whose values are all 0 has a value axis that reads 0 and 1. Before, its numbers
+  repeated or were missing. A line of equal values that starts at a `min` or ends at a `max` of that
+  value has a number at every grid line
+  ([#740](https://github.com/eizedev/pagestone/issues/740)).
+
 ## [0.2.0] - 2026-12-27
 
 0.1 gets no more fixes, and an image or a package pinned to `0.1` stays there:
