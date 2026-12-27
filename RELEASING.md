@@ -41,8 +41,8 @@ a tag is never published. The maintainer cancels the release workflow it started
 if npm already holds it staged, and deletes the tag. "Re-run all jobs" on the tag workflow's run for
 the later commit then sets it anew.
 
-Before deleting a tag to hold a release back, switch the workflow off with the repository variable
-`TAG_RELEASE_ENABLED`. Otherwise a repeated CI run sets the tag again.
+Before deleting a tag to hold a release back, switch the workflow off. Otherwise a repeated CI run
+sets the tag again.
 
 ## Check what you install
 

@@ -5,11 +5,8 @@
 # brought to main. Every other commit on main is left alone, also one that comes right after a
 # release, so a tag never holds a commit that came after the release.
 #
-# The tag is set with a token of a GitHub App: a tag set with the workflow's own token starts no
-# other workflow. The workflow needs the App installed on this repository and allowed to create the
-# tag, the environment "release-tag" with the variable TAG_APP_CLIENT_ID and the secret
-# TAG_APP_PRIVATE_KEY, and the repository variable TAG_RELEASE_ENABLED set to "true". Without that
-# variable every run is skipped, and a maintainer pushes the tag (RELEASING.md).
+# A tag set with the workflow's own token would start no other workflow, so the second job takes a
+# token of its own. Where the workflow is switched off, a maintainer pushes the tag (RELEASING.md).
 name: Tag the release
 
 on:
