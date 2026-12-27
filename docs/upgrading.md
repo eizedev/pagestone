@@ -142,6 +142,10 @@ link out without a warning, such as in a label. Before, a `click` with an addres
 
 A mind map with `::icon` lines prints the names of the icons now.
 
+Mermaid 13 brings no ELK layout, which 0.1 used for every flowchart. Flowcharts print with Mermaid's
+usual layout now, also one that asks for ELK with `flowchart-elk` or `layout: elk`. There is no
+warning, but boxes and lines can stand in other places.
+
 What to do:
 
 1. Print a report with each kind of diagram you use, and look at it before you update a server others

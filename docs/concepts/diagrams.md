@@ -38,6 +38,8 @@ A diagram takes the report's design, and its source has limits:
   colour, font family or text size that comes from [the design](#the-design), the layout engine or the
   limits. Those settings are dropped. Others still apply, such as the curve of a flowchart's lines
   or the size of a quadrant chart's labels.
+- Mermaid's build has no ELK layout. A diagram that asks for it, with `flowchart-elk` or
+  `layout: elk`, prints with Mermaid's usual layout, without a warning.
 - A diagram prints without its links, since it is an image in the PDF: the text of a link in a label
   stays, and so does the element a `click` is on. The block warns once with
   [`diagram-content-dropped`](../reference/problems.md#diagram-content-dropped). That also covers a
