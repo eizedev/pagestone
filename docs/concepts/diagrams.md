@@ -88,8 +88,10 @@ The series colours change where a reader could not see them well:
 
 - A slice is a shade of its colour closer to the page's, lighter on a white page, so its percentage
   reads in the text colour. Where that colour would not read on every slice, all percentages take a
-  stronger one. After the design's last colour, the colours come again, closer to the page's still.
-  The thirteenth slice looks like the first.
+  stronger one. After the design's last colour, the colours come again, closer to the page's still. In
+  that second round, a slice that would look like an earlier one or the page, as on some dark pages,
+  takes another shade or colour of the design if one stands apart. The thirteenth slice looks like
+  the first. In a design with fewer than six chart colours, slices look alike sooner.
 - An `xychart-beta` starts with the colours that have at least 3:1 contrast against the page. Its
   second colour is the one that differs most from the first, so a line stands out from the bars
   behind it. The other colours follow, mixed with the text colour until they have that contrast.

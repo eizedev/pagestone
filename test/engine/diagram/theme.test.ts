@@ -103,13 +103,35 @@ suite("a value a diagram cannot use", () => {
   });
 });
 
-/** A dark design, which keeps the default series colours. */
-const DARK = {
-  color: {
-    text: { default: colour([0.95, 0.96, 0.98]) },
-    surface: { page: colour([0.06, 0.09, 0.16]) },
-  },
-} as unknown as TokenGroup;
+/** A colour in CIELAB (D65), where equal distances look about equally large. */
+function lab(value: string): number[] {
+  const [r = 0, g = 0, b = 0] = srgb(value).components.map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  );
+  const [x = 0, y = 0, z = 0] = [
+    (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505,
+    0.2126 * r + 0.7152 * g + 0.0722 * b,
+    (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089,
+  ].map((t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116));
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+/** The CIELAB difference of two colours, a measure of its own beside the one of the theme. */
+const apart = (a: string, b: string) => Math.hypot(...lab(a).map((v, i) => v - (lab(b)[i] ?? 0)));
+
+/** A design with a dark page, which keeps the default series colours. */
+const onPage = (...page: number[]) =>
+  ({
+    color: { text: { default: colour([0.95, 0.96, 0.98]) }, surface: { page: colour(page) } },
+  }) as unknown as TokenGroup;
+const DARK = onPage(0.06, 0.09, 0.16);
+const DESIGNS = {
+  default: undefined,
+  dark: DARK,
+  navy: onPage(0.12, 0.23, 0.37),
+  slate: onPage(0.28, 0.33, 0.41),
+  green: GREEN,
+};
 
 suite("the series colours of a diagram", () => {
   const ratio = (a: string, b: string) => contrastRatio(srgb(a), srgb(b));
@@ -117,11 +139,16 @@ suite("the series colours of a diagram", () => {
     .filter(([name]) => name !== "negative")
     .map(([, value]) => value);
 
-  for (const [name, design] of Object.entries({ default: undefined, dark: DARK, green: GREEN })) {
+  for (const [name, design] of Object.entries(DESIGNS)) {
     test(`stand out in the ${name} design: text on a slice, a bar or line on the page`, () => {
       const theme = diagramTheme(design);
       // Mermaid takes twelve: no slice looks like another, also after the design's last colour
-      assert.equal(new Set(theme.slices).size, 12);
+      assert.equal(theme.slices.length, 12);
+      for (const [i, slice] of theme.slices.entries()) {
+        for (const other of theme.slices.slice(0, i)) {
+          assert.ok(apart(slice, other) > 8, `slice ${String(i + 1)}: ${slice} and ${other}`);
+        }
+      }
       for (const slice of theme.slices) {
         const contrast = ratio(theme.sliceText, slice);
         assert.ok(contrast >= MIN_CONTRAST.text, `${slice}: ${contrast.toFixed(1)}`);
@@ -140,6 +167,30 @@ suite("the series colours of a diagram", () => {
     assert.deepEqual(series.slice(0, 4), [chart[1], chart[5], chart[3], chart[7]]);
     const dark = diagramTheme(DARK).series;
     assert.deepEqual(dark.slice(0, 2), [chart[1], chart[2]]);
+  });
+});
+
+suite("the slices of a pie", () => {
+  test("with one or two colours of the design, none looks like its neighbour", () => {
+    const none = { $type: "number", $value: 1 };
+    const only = Object.fromEntries(Object.keys(tokens.color.chart).map((name) => [name, none]));
+    const [blue, red] = [colour([0.04, 0.24, 0.57]), colour([0.89, 0, 0.17])];
+    for (const chart of [{ "1": blue }, { "1": blue, "2": red }]) {
+      for (const page of [colour([1, 1, 1]), colour([0.12, 0.23, 0.37])]) {
+        const color = { chart: { ...only, ...chart }, surface: { page } };
+        const { slices: shades } = diagramTheme({ color } as unknown as TokenGroup);
+        for (const [i, slice] of shades.entries()) {
+          const next = shades[(i + 1) % shades.length] ?? "";
+          assert.ok(apart(slice, next) > 5, `slice ${String(i + 1)}: ${slice} and ${next}`);
+        }
+      }
+    }
+  });
+
+  test("on a page of medium grey, where no ink reads on most shades, some keep a colour", () => {
+    const theme = diagramTheme(onPage(0.47, 0.47, 0.47));
+    assert.equal(theme.slices.length, 12);
+    assert.ok(new Set(theme.slices).size > 1, theme.slices.join(" "));
   });
 });
 

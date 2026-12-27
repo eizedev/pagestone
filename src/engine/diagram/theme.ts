@@ -43,7 +43,24 @@ const SLICES = 12;
 /** How much of a series colour a slice keeps on the page's: less in every second round of colours. */
 const SLICE_SHARES = [0.45, 0.25] as const;
 
+/** The shares a slice of a later round chooses from when its own shade would not stand apart. */
+const OTHER_SHARES = [0.35, 0.6, 0.8, 1] as const;
+
+/** The least `distance` at which a reader still tells two slices apart. */
+const APART = 0.043;
+
 const contrast = (a: string, b: string) => contrastRatio(srgb(a), srgb(b));
+
+/** The share of red, green and blue in how bright a colour looks, by which `distance` weighs them. */
+const WEIGHTS = [0.3, 0.59, 0.11] as const;
+
+/** How far two colours are apart for the eye, roughly: the distance of their weighted channels. */
+function distance(a: string, b: string): number {
+  const [from, to] = [srgb(a).components, srgb(b).components];
+  return Math.hypot(
+    ...WEIGHTS.map((weight, i) => Math.sqrt(weight) * ((from[i] ?? 0) - (to[i] ?? 0))),
+  );
+}
 
 /** The first of `from` mixed into `to` in steps of a tenth of the way that `fits`, up to `most`. */
 function mixUntil(from: string, to: string, fits: (mixed: string) => boolean, most = 1) {
@@ -66,6 +83,38 @@ function seriesOn(page: string, chart: ChartDesign["color"]["chart"]): string[] 
 }
 
 /**
+ * The colours of a pie's slices on which `ink` reads, undefined for one that would have to move
+ * more than `most` of the way to the page's colour. On a dark page the paler blue of the second
+ * round can look like the dark blue of an earlier slice. So in that round, a slice that would not
+ * stand apart from the page and all slices before it takes the shade that does so most, of any
+ * colour of the design, if there is one. From the third round on, which only a design with few
+ * colours has, the slices look like those of the first two.
+ */
+function slicesFor(series: readonly string[], page: string, ink: string, most?: number) {
+  const reads = (fill: string) => contrast(ink, fill) >= MIN_CONTRAST.text;
+  const shade = (colour: string, share: number) =>
+    mixUntil(mix(page, colour, share), page, reads, most);
+  const spare = series.flatMap((colour) =>
+    OTHER_SHARES.flatMap((share) => shade(colour, share) ?? []),
+  );
+  const taken = [page];
+  const room = (fill: string) => Math.min(...taken.map((other) => distance(fill, other)));
+  const farthest = (best: string, next: string) => (room(next) > room(best) ? next : best);
+  return Array.from({ length: SLICES }, (_, i) => {
+    const round = Math.floor(i / series.length);
+    const own = shade(
+      series[i % series.length] ?? page,
+      SLICE_SHARES[round % 2] ?? SLICE_SHARES[0],
+    );
+    if (own === undefined) return undefined;
+    const other = round !== 1 || room(own) >= APART ? own : spare.reduce(farthest, own);
+    const slice = room(other) >= APART ? other : own;
+    taken.push(slice);
+    return slice;
+  });
+}
+
+/**
  * The colours of a pie's slices, closer to the page's than the series' own, and of the share
  * Mermaid writes on each, one colour for all. A slice moves up to halfway to the page's colour
  * until the text colour reads on it. Any farther it would vanish, so for a paler text colour the
@@ -73,26 +122,13 @@ function seriesOn(page: string, chart: ChartDesign["color"]["chart"]): string[] 
  * from this page.
  */
 function pieColours(series: readonly string[], page: string, text: string) {
-  const shades = Array.from({ length: SLICES }, (_, i) => {
-    const share = SLICE_SHARES[Math.floor(i / series.length) % 2] ?? SLICE_SHARES[0];
-    return mix(page, series[i % series.length] ?? page, share);
-  });
-  const reading = (ink: string, most?: number) =>
-    shades.map((shade) =>
-      mixUntil(shade, page, (fill) => contrast(ink, fill) >= MIN_CONTRAST.text, most),
-    );
-  const own = reading(text, 0.5);
+  const own = slicesFor(series, page, text, 0.5);
   if (own.every((slice) => slice !== undefined)) return { slices: own, sliceText: text };
   const { text: dark, surface: light } = tokens.color;
   const strong =
     contrast(dark.default, page) >= contrast(light.page, page) ? dark.default : light.page;
-  return { slices: reading(strong).map((slice) => slice ?? page), sliceText: strong };
-}
-
-/** How far two colours are apart, as the distance of their channels. */
-function distance(a: string, b: string): number {
-  const [from, to] = [srgb(a).components, srgb(b).components];
-  return Math.hypot(...from.map((channel, i) => channel - (to[i] ?? 0)));
+  const slices = slicesFor(series, page, strong).map((slice) => slice ?? page);
+  return { slices, sliceText: strong };
 }
 
 /**
