@@ -115,7 +115,8 @@ the folder:
 - Everything is read once: when the server starts, and when a command of the command line reads its
   settings. A change counts from the next start. A render reads no file.
 - Each template then renders twice as a trial. The first time it gets a short report: the title
-  `Trial` and one section that holds one empty block. The second time it gets no title and none of
+  `Trial` and one section that holds one empty block, turned when the template sets
+  `turnsSections`. The second time it gets no title and none of
   the template's optional fields, and two sections: one with a title and no block, one with a block
   and no title. So Liquid that does not parse, or a variable or a partial that does not exist,
   stops the start rather than the first report. The problem names the file, line and column. When

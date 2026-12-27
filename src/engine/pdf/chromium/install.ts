@@ -52,9 +52,43 @@ const printable = (text: string) =>
       line
         .replace(/\r$/, "")
         .replace(UNPRINTABLE, "?")
-        .replace(/\/\/[^/@\s]*@/g, "//"),
+        // up to the last "@" before the path: a password may hold one unescaped
+        .replace(/\/\/[^/\s]*@/g, "//"),
     )
     .join("\n");
+
+/**
+ * Leaves the user and password of every address in the environment, such as a mirror's or a
+ * proxy's, out of a text, as they are set and as an address writes them: `printable` finds them by
+ * the form of an address, which a password with a "/" breaks.
+ */
+function withoutCredentials(env: NodeJS.ProcessEnv): (text: string) => string {
+  const credentials = Object.values(env).flatMap((value = "") => {
+    const given = /^\s*[a-z][\w+.-]*:\/\/(.+)@/is.exec(value)?.[1];
+    if (given === undefined) return [];
+    return [given, given.replace(/^[^:]*:/, ""), URL.parse(value)?.password ?? ""];
+  });
+  // one of three characters or fewer would also match the words of a message
+  const known = credentials.filter(({ length }) => length > 3).sort((a, b) => b.length - a.length);
+  return (text) => known.reduce((left, one) => left.replaceAll(one, ""), text);
+}
+
+/** The variables Playwright reads a mirror from, also as npm sets them from its own settings. */
+const MIRROR = /^(?:npm_(?:package_)?config_)?playwright_(?:chromium_)?download_host$/i;
+
+/**
+ * Throws a BrowserInstallError when a mirror in `env` is no http or https address. Playwright's
+ * messages would show it as it is, with a password `withoutCredentials` cannot tell from the rest.
+ */
+function checkMirrors(env: NodeJS.ProcessEnv): void {
+  for (const [name, value = ""] of Object.entries(env)) {
+    if (!MIRROR.test(name) || value.trim() === "" || /^\s*https?:\/\//i.test(value)) continue;
+    // the name only: the value may hold the password
+    throw new BrowserInstallError(
+      `The mirror in ${name} is no address that starts with http:// or https://. Correct the variable, or unset it to download from Playwright's own servers.`,
+    );
+  }
+}
 
 /**
  * The installer's environment: the caller's, without Pagestone's own variables, which may hold
@@ -96,11 +130,12 @@ function stopWith(child: ChildProcess): () => void {
  * line by line, without the lines of a stack trace, so the progress and the size of each download
  * show while it runs.
  */
-function runInstaller(
+async function runInstaller(
   args: readonly string[],
   env: NodeJS.ProcessEnv,
   pass?: NodeJS.WritableStream,
 ): Promise<InstallerRun> {
+  checkMirrors(env);
   const child = spawn(process.execPath, [installer(), "install", ...args, BROWSER], {
     env: installerEnv(env),
     stdio: ["ignore", "pipe", "pipe"],
@@ -111,8 +146,9 @@ function runInstaller(
   let stdout = "";
   let stderr = "";
   let line = "";
+  const clean = withoutCredentials(env);
   const show = (text: string) => {
-    if (pass !== undefined && !STACK_FRAME.test(text)) pass.write(`${printable(text)}\n`);
+    if (pass !== undefined && !STACK_FRAME.test(text)) pass.write(`${printable(clean(text))}\n`);
   };
   child.stdout.on("data", (text: string) => {
     if (stdout.length < KEPT_BYTES) stdout += text;
@@ -137,19 +173,23 @@ function runInstaller(
     child.on("close", (code, signal) => {
       settled();
       if (line !== "") show(line);
-      done({ code, signal, stdout, stderr });
+      done({ code, signal, stdout: clean(stdout), stderr: clean(stderr) });
     });
   });
 }
 
-/** An install of the print browser that failed, with Playwright's own reason in its hint. */
+/** An install of the print browser that failed, with the reason in its hint: Playwright's, or ours. */
 export class BrowserInstallError extends Error {
   readonly code = "browser-install";
   readonly hint: string;
 
-  constructor(run: InstallerRun) {
+  constructor(run: InstallerRun | string) {
     super("The print browser could not be installed.");
     this.name = "BrowserInstallError";
+    if (typeof run === "string") {
+      this.hint = run;
+      return;
+    }
     // Playwright writes its errors to standard output, a cause to standard error
     const said = printable(`${run.stderr}\n${run.stdout}`)
       .split("\n")
@@ -181,10 +221,10 @@ export async function installPlan(env: NodeJS.ProcessEnv): Promise<InstallPlan> 
   const run = await runInstaller(["--dry-run"], env);
   if (run.code !== 0) throw new BrowserInstallError(run);
   const text = printable(run.stdout.trimEnd());
-  const locations = [...text.matchAll(/^\s*Install location:\s*(.+)$/gm)].map(
+  const locations = [...text.matchAll(/^[ \t]*Install location:(.+)$/gm)].map(
     ([, path]) => path?.trim() ?? "",
   );
-  const url = /^\s*Download url:\s*(\S+)/m.exec(text)?.[1];
+  const url = /^[ \t]*Download url:[ \t]*(\S+)/m.exec(text)?.[1];
   let host: string | undefined;
   try {
     host = url === undefined ? undefined : new URL(url).host;

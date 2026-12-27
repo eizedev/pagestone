@@ -33,7 +33,7 @@ pagestone render --help
 | --- | --- |
 | `example [name]` | Writes the files of an [example](../getting-started/examples.md) into the current folder, says what each is and names the command that prints it. Without a name, it writes the showcase. It never replaces a file: if one of them is there, or the PDF that command writes, it writes none and fails with `file-exists`. |
 | `render [request]` | Prints the request to a PDF. |
-| `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints no PDF: it lists the warnings and says that the request is valid ([errors](#errors)). It leaves diagrams, which it does not draw or measure, and the template's own run to `render`. |
+| `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints no PDF: it lists the warnings and says that the request is valid ([errors](#errors)). It leaves diagrams, which it does not draw or measure, the template's own run and the pages to `render`, so a [wide table](../concepts/tables.md#wide-tables) can warn with another code there. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
 | `explain <code>` | Prints what a code of an error or a warning means: its level, the exit code and the HTTP status it leads to, what happened and what to do. It adds an example where one helps, and the docs page with more. `--json` writes one object of `code`, `level`, `exit`, `status`, `meaning`, `action`, `example`, `docs` and `see`, the last two links; a field a code does not have is left out. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
 | `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
@@ -143,7 +143,8 @@ to, as Playwright reports them. A file installed already is listed but not downl
 Playwright installs FFmpeg with the browser, and shows the size of each download as it starts.
 The output leaves out the user and password of a mirror's address.
 [Network requests](../network-requests.md#installing) names the hosts. A proxy is set with
-`HTTPS_PROXY`, a mirror with `PLAYWRIGHT_DOWNLOAD_HOST`; both are Playwright's.
+`HTTPS_PROXY`, a mirror with `PLAYWRIGHT_DOWNLOAD_HOST`; both are Playwright's. A mirror has to start
+with `http://` or `https://`, otherwise the command fails with `browser-install` and starts nothing.
 
 Pagestone keeps the browser in a folder of its own: `~/.cache/pagestone/browsers` on Linux (or
 under `XDG_CACHE_HOME`), `~/Library/Caches/pagestone/browsers` on macOS and

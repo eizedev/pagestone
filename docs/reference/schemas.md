@@ -59,7 +59,32 @@ A report is a list of sections, each with a list of blocks.
 | `newPagePerSection` | no | `true` starts each section after the first on a new page, in every template. Default `false`. A [page break](layout-blocks.md#page-break) ends a page anywhere |
 | `sections` | yes | the sections, in order, at least one |
 | `sections[].title` | no | the section's title |
+| `sections[].orientation` | no | `landscape` or `portrait`: which way the [section's pages](#landscape-sections) lie. Default: the template's page |
 | `sections[].blocks` | yes | the blocks of the section, in order |
+
+### Landscape sections
+
+A report can turn the pages of a single section, such as for a wide table in a portrait report:
+
+```json
+{
+  "title": "Revenue by month",
+  "orientation": "landscape",
+  "blocks": [{ "type": "table", "data": "revenue" }]
+}
+```
+
+- The section starts on a new page, and so does the next one that lies the other way. Page numbers
+  run on.
+- Landscape sections in a row follow each other on the same pages, like upright ones.
+- The page is the [design's](../concepts/design-tokens.md), turned where it does not lie that way
+  already. Charts and columns get its full
+  width, and a pivot prints up to 18 columns of values instead of 12 in a built-in template.
+- In the template [`report-landscape`](templates.md#report-landscape), `portrait` turns a section
+  upright.
+- A [cover](layout-blocks.md#cover) keeps the template's page, also in a turned section.
+- A template of the operator's own may not turn sections. The section then prints on the template's
+  page, and the render warns with [`section-not-turned`](problems.md#section-not-turned).
 
 ### Blocks
 

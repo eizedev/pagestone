@@ -38,6 +38,8 @@ export interface ServerSettings {
   readonly headersTimeoutMs: number;
   /** How long a caller may take to send a whole request, its body too, before the server answers 408. */
   readonly requestTimeoutMs: number;
+  /** How long a caller may take nothing of its answer, before the server closes its connection. */
+  readonly stallTimeoutMs: number;
   /** How many connections the server holds at once; it closes a new one past them at once. */
   readonly maxConnections: number;
 }
@@ -46,7 +48,8 @@ export interface ServerSettings {
  * How the REST server listens without a setting: on loopback only, so nothing beyond the machine
  * reaches a server without sign-in, at 8080, the usual port of a web service besides 80 (#31).
  * Headers are small, so 15 s is plenty for them; 120 s lets the largest body limits.requestBytes
- * allows, 64 MiB, arrive at about 4.5 Mbit/s. 1024 connections are far more than a proxy's pool,
+ * allows, 64 MiB, arrive at about 4.5 Mbit/s. 60 s without a byte taken is what web servers commonly
+ * wait before they give a reader up. 1024 connections are far more than a proxy's pool,
  * and far fewer than the open files a process may have.
  */
 export const SERVER_DEFAULTS: ServerSettings = {
@@ -60,10 +63,11 @@ export const SERVER_DEFAULTS: ServerSettings = {
   examples: "on",
   headersTimeoutMs: 15_000,
   requestTimeoutMs: 120_000,
+  stallTimeoutMs: 60_000,
   maxConnections: 1024,
 };
 
-/** Where the time limits of a request and the cap on connections are explained. */
+/** Where the time limits of a request and its answer and the cap on connections are explained. */
 export const CONNECTIONS_DOCS = "reference/rest-api.md#connections";
 
 /** Where the server's settings are explained. */

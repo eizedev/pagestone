@@ -82,6 +82,12 @@ test("a body over the ceiling of limits.requestBytes is told to send less, not t
   });
 });
 
+test("the body of a caller that left before it was read ends at once", async () => {
+  const message = new IncomingMessage(new Socket());
+  message.destroy();
+  await assert.rejects(readBody(message, 1000), /went away/);
+});
+
 /** A request whose table reads the data set `services`, which has no content of its own. */
 const SERVICES = JSON.stringify({
   schemaVersion: 1,

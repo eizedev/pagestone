@@ -10,7 +10,7 @@ import { setPlatformAPI } from "./library.ts";
  * A weight of 600 or more measures as bold, as the bold face is the one the templates embed.
  */
 function parseFont(font: string): { size: number; weight: FaceWeight } {
-  const size = /(\d+(?:\.\d+)?)px/.exec(font);
+  const size = /(?<!\d)(\d+(?:\.\d+)?)px/.exec(font);
   const heavy = /(?:^|\s)(?:bold|bolder|[6-9]00)(?:\s|$)/.test(font);
   return { size: size ? Number(size[1]) : DEFAULT_SIZE, weight: heavy ? "bold" : "regular" };
 }

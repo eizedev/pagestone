@@ -85,7 +85,7 @@ test("wrong settings are wrong usage, each with where it was set", async () => {
   assert.deepEqual(text.stderr.trim().split("\n").slice(1, 4), [
     `  ${missing}: The file does not exist.`,
     '  PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number from 0 to 2400.',
-    '  PAGESTONE_LIMITS_BUDGET_DIAGRAMS: "201" is more than 200, the ceiling of limits.budget.diagrams, measured in a container of 2 CPUs and 2 GiB: 200 diagrams took 1555 MiB and 234 s; more were not measured. A higher ceiling needs a new measurement; "Ceilings" in the configuration reference says how.',
+    '  PAGESTONE_LIMITS_BUDGET_DIAGRAMS: "201" is more than 200, the ceiling of limits.budget.diagrams, measured in a container of 2 CPUs and 2 GiB: 200 diagrams took 1121 MiB and 72 s; more were not measured. A higher ceiling needs a new measurement; "Ceilings" in the configuration reference says how.',
   ]);
   const json = await pagestone(["validate", "--json"], { stdin, env });
   const { code, settings } = problem(json.stderr) as { code: string; settings?: unknown[] };

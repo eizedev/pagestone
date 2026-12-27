@@ -87,7 +87,7 @@ suite("Markdown", () => {
   });
 });
 
-suite("limits", () => {
+suite("the limit of table cells", () => {
   test("tables with more cells than the limit are refused, also when rows are short", () => {
     const table = "| a | b | c | d |\n|---|---|---|---|\n" + "x\n".repeat(30) + "\n";
     assert.doesNotThrow(() => render(table.repeat(2), { tableCells: 300 }));
@@ -111,6 +111,21 @@ suite("limits", () => {
     }
   });
 
+  test("an indented code block that starts like a table prints as code and counts no cells", () => {
+    const lines = "x\n".repeat(30);
+    for (const start of [
+      "    | a |\n    |---|\n",
+      "    | a |\n|---|\n",
+      "- item\n\n      | a |\n      |-|\n",
+    ]) {
+      const html = render(start + lines, { tableCells: 1 });
+      assert.match(html, /<pre><code>\| a \|\n/);
+      assert.doesNotMatch(html, /<table>/);
+    }
+  });
+});
+
+suite("limits", () => {
   test("a link reference used many times stays a link each time, up to the limit", () => {
     const uses = 3000;
     const html = render(`[r]: https://example.com/${"a".repeat(100)}\n\n` + "[x][r] ".repeat(uses));

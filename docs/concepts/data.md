@@ -1,6 +1,6 @@
 ---
 title: Data
-description: How Pagestone reads the data of a report from JSON or CSV into a table, which values it converts, the limits it checks first and the errors it gives.
+description: How Pagestone reads the data of a report from JSON or CSV into a table, which values it converts, how a request refuses incomplete data, the limits it checks first and the errors it gives.
 ---
 
 # Data
@@ -35,7 +35,8 @@ page describes:
 | `format` | yes | `json` or `csv` |
 | `content` | no | the data as text: JSON text or CSV text |
 | `decimal` | no | the decimal mark of numbers in text, `.` (the default) or `,` |
-| `types` | no | the [type](#types) of each column that is to be read as one, as `column` and `type`. A column named here must be in the data, unless the data has no columns at all |
+| `types` | no | the columns to read as a [type](#types), each as `column` and `type`, and those that need [a value in every row](#checks) |
+| `minRows` | no | the fewest rows the data may have, from 1 to 1,000,000 ([checks](#checks)) |
 | `delimiter` | no | [CSV](#csv) only: `,` (the default), `;`, a tab or `\|` |
 | `header` | no | [CSV](#csv) only: whether the first row names the columns, default `true` |
 
@@ -67,6 +68,11 @@ appear. A row without a key has `null` in that column.
   { "service": "Web", "uptime": 99.99, "checked": "2026-12-01" }
 ]
 ```
+
+Keys that are plain whole numbers, such as the years `2024` and `2025`, do not keep that order: they
+are read before the other keys of their row, the smallest first. A key with a sign, a leading zero or a
+decimal point keeps its place. To print the columns in another order, list them in the table's
+[`columns`](../reference/blocks.md#table).
 
 - A value is text, a number, `true`, `false` or `null`. A nested object or array is refused: send
   the values you want to show, flat.
@@ -101,8 +107,11 @@ splits into more values, the `data-shape` error names the delimiter the first ro
 
 A column keeps the values as its format gives them, unless the data set declares its type in `types`.
 Then each value must have the one form of its type. Anything else is an error that names the row
-and the column. A blank value is `null` in a `number`, `date` or `datetime` column. Without a
-declared type, a blank CSV value is empty text, and a JSON `null` or a missing key is `null`.
+and the column. So is a column in `types` that the data does not have; only data without any columns
+passes, unless it has rows and the column is [`required`](#checks).
+
+A blank value is `null` in a `number`, `date` or `datetime` column. Without a declared type, a blank
+CSV value is empty text, and a JSON `null` or a missing key is `null`.
 
 | Type | Form | Examples |
 | --- | --- | --- |
@@ -123,6 +132,51 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
   time zone the [locale](locale.md#resolution-order) resolves, `UTC` by default. A `datetime`
   without an offset is shown as written.
 - A `datetime` column also takes a date alone, as midnight.
+
+## Checks for incomplete data { #checks }
+
+Data that is incomplete can still print: a blank amount leaves its cell empty and is left out of the
+total, and half a file is a shorter table. When a report runs without anyone looking at it, let its
+request refuse such data. Two fields do that. Without them, nothing is checked.
+
+- **`required`**, in an entry of `types`: every row must have a value in this column. A blank value
+  is refused, and so is a JSON `null` or a missing key. White space alone is blank, also in a `text`
+  column. A 0 is a value. Data without rows passes, so add `minRows` to refuse it.
+- **`minRows`**, on the data set: the data has at least this many rows. Take the smallest number that
+  can be right, such as 28 for a month with one row per day. Above the
+  server's [row limit](#limits), no data can meet it. A row of blank values counts too; a `required`
+  column refuses it.
+
+An entry with `required` can leave out its `type`. The values then print as they do without the entry.
+
+This data set, one entry of `data` in the request `report.json`, is for a monthly file. It holds no
+`content`, so the request stays the same every month:
+
+```json
+{
+  "name": "sales",
+  "format": "csv",
+  "minRows": 28,
+  "types": [
+    { "column": "day", "type": "date", "required": true },
+    { "column": "amount", "type": "number", "required": true }
+  ]
+}
+```
+
+```bash
+pagestone render report.json --data sales=2026-11.csv --output report.pdf
+```
+
+| What is wrong with the file | What happens |
+| --- | --- |
+| a column has a new name | `data-option` |
+| an amount is blank | `data-value-missing`, with its row and column |
+| the file holds 15 rows | `data-too-few-rows`, with both numbers |
+
+Each stops the render, so no PDF is made. The checks find missing data, not wrong data: they do not
+see a wrong number, a row sent twice or a new column, nor a few missing rows while `minRows` is met.
+Check those where the data is prepared, for example that the parts add up to the total.
 
 ## Limits
 

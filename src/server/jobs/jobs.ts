@@ -27,6 +27,7 @@ import { renderNow, type Rendered, type Renderer } from "../render.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
 import { checkReading, Receiving } from "../reading.ts";
 import { checkLimits } from "./admission.ts";
+import { StoredRoom } from "./room.ts";
 import type {
   JobChange,
   JobRecord,
@@ -61,6 +62,7 @@ export interface JobsOptions {
 
 export class Jobs {
   readonly #store: JobStore;
+  readonly #room: StoredRoom;
   readonly #settings: JobSettings;
   readonly #renderer: Renderer;
   readonly #now: () => number;
@@ -84,6 +86,7 @@ export class Jobs {
 
   constructor(options: JobsOptions) {
     this.#store = options.store;
+    this.#room = new StoredRoom(options.settings.maxStoredBytes);
     this.#settings = options.settings;
     this.#renderer = options.renderer;
     this.#now = options.now ?? Date.now;
@@ -165,7 +168,8 @@ export class Jobs {
   /** Refuses a new job of `owner` past a limit, with the requests `receiving` counts as waiting. */
   #checkLimits(owner: string, all: readonly JobRecord[], linked = false, receiving?: Receiving) {
     const limits = { settings: this.#settings, renderer: this.#renderer, now: this.#now() };
-    checkLimits(limits, owner, all, { linked, ...(receiving === undefined ? {} : { receiving }) });
+    const removed = this.#room.removed(all);
+    checkLimits(limits, owner, all, { linked, removed, ...(receiving && { receiving }) });
   }
 
   /**
@@ -261,25 +265,23 @@ export class Jobs {
     { pdf, warnings }: Rendered,
     ttlMs = this.#settings.ttlMs,
   ): Promise<JobRecord> {
-    const all = await this.#store.all();
-    const stored = all.reduce((sum, job) => sum + (job.bytes ?? 0), 0);
-    if (stored + pdf.byteLength > this.#settings.maxStoredBytes) {
+    const bytes = pdf.byteLength;
+    const written = await this.#room.take(id, bytes, () => this.#store.all());
+    if (written === undefined) {
       return this.#finish(id, { state: "failed", problem: storeFull() }, ttlMs);
     }
     try {
-      await this.#store.putResult(id, pdf);
-    } catch (error) {
-      // a folder that takes no more files, such as on a full disk
-      return this.#finish(id, pdfNotKept(error), ttlMs);
+      const failed = await this.#store.putResult(id, pdf).then(
+        () => undefined,
+        // a folder that takes no more files, such as on a full disk
+        (error: unknown) => pdfNotKept(error),
+      );
+      const kept = { state: "succeeded", bytes, ...(warnings.length > 0 && { warnings }) } as const;
+      // awaited, so the room ends only once the record says the bytes
+      return await this.#finish(id, failed ?? kept, ttlMs);
+    } finally {
+      written();
     }
-    const bytes = pdf.byteLength;
-    return this.#finish(
-      id,
-      warnings.length === 0
-        ? { state: "succeeded", bytes }
-        : { state: "succeeded", bytes, warnings },
-      ttlMs,
-    );
   }
 
   /** Marks a job finished with `change`, and when it expires. */
@@ -314,7 +316,7 @@ export class Jobs {
   async result(owner: string, id: string): Promise<StoredResult> {
     const record = await this.get(owner, id);
     const stored = record.state === "succeeded" ? await this.#store.result(id) : undefined;
-    if (stored !== undefined) return stored;
+    if (stored !== undefined) return this.#room.download(id, stored);
     const unfinished = !FINISHED.has(record.state);
     throw new HttpProblem({
       code: unfinished ? "job-not-finished" : "job-no-result",

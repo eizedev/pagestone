@@ -206,11 +206,11 @@ limits say what each one counts: [the print budget](../concepts/limits.md#the-pr
 
 ### The print budget
 
-The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
-with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
-approximate, and your server's numbers differ. The default of 20 images was not measured, only its
-[ceiling](configuration.md#ceilings). What the defaults of image pixels and bytes cost was measured
-later, on GitHub's runners, and the elements of text on a laptop (below).
+The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64, with
+Node.js 24. It took the peak memory the container's cgroup recorded. Every number is approximate,
+and your server's numbers differ. The default of 20 images was not measured, only its
+[ceiling](configuration.md#ceilings). What diagrams and the defaults of image pixels and bytes cost
+was measured later, on GitHub's runners, and the elements of text on a laptop (below).
 
 | Measured | About |
 | --- | --- |
@@ -218,7 +218,7 @@ later, on GitHub's runners, and the elements of text on a laptop (below).
 | each printed cell, in Chromium's renderer | 21 KB |
 | each printed page, in Chromium's renderer | 4.3 MiB |
 | 20 charts | 50 to 90 MiB |
-| 20 Mermaid diagrams | 185 MiB |
+| 20 Mermaid diagrams | 155 to 195 MiB |
 
 The target is one job in a slot of 512 MiB, on top of what the container takes with nothing to
 print:
@@ -291,6 +291,22 @@ room for twice that and grows Chromium by about 150 to 170 MiB, between the rows
 blocks. An operator who raises the pages may need to raise the text bytes too. The limits are not
 added up: a report near several of them at once may take more than the slot, and has not been
 measured. A container has not confirmed these numbers.
+
+For text outside text blocks, tables of 1 to 10 columns were printed on another laptop, with nothing
+else in the report. The table gives the peak of all Chromium processes, at about 180 MiB before,
+in resident memory, which counts what the processes share more than once:
+
+| Text | 1 column, 1 row | 5 columns, 4,000 rows | 10 columns, 2,000 rows |
+| --- | --- | --- | --- |
+| 1 MiB | about 400 MiB | about 750 MiB | about 950 MiB |
+| 2 MiB | about 570 MiB | about 1,010 MiB | about 1,470 MiB |
+| 4 MiB | about 820 MiB | about 1,600 MiB | about 2,790 MiB |
+| 8 MiB | about 1,360 MiB | not measured | about 2,950 MiB |
+
+The narrower the columns, the more lines the same text takes, and the more memory. Each of these
+failed on the page limit, but only after the layout. Filled with one table of one column, 100 pages
+held at most 0.47 MiB of text in the default design. With a body size of 5 pt
+they held 1.8 to 1.9 MiB, in Latin, Cyrillic and Chinese alike. The default of 2 MiB is above both.
 
 For the chart values, the [capacity measurement](#capacity) renders a report of one heatmap at the
 limit of one chart, 10,000 cells. It took 2.3 seconds in all on 1 CPU and 1.7 seconds on 2 CPUs,
@@ -400,7 +416,7 @@ The line of a request adds:
 | `path` | Where in the request's body the problem is: its `path`, or for `request-invalid` the first error's. A field name of the [schemas](rest-api.md#the-schemas) stays, and a number stays where it counts the items of a list; anything else the caller chose, such as a token group's name, is `*`: `/tokens/tokens/*/$value` |
 | `step` | For `job-timeout`: the step that ran out of time, as the problem's `step` |
 | `warnings` | The codes of the report's [warnings](problems.md#how-warnings-arrive), each once, comma-separated: of a render, a check or a tool call that had any, also of one that failed on them |
-| `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the connection ended before the answer, by the caller or by a stop past its grace period; `broken`, the server broke its answer off |
+| `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the connection ended before the answer, by the caller or by a stop past its grace period; `stalled`, the caller took nothing of its answer for [`server.stallTimeoutMs`](rest-api.md#connections); `broken`, the server broke its answer off |
 | `error` | With `jobs-store-full`: the system's code, such as `ENOSPC` or `EACCES`, when `jobs.dir` did not take a new job's request or the [linked PDF](mcp.md#the-pdf) of a tool call; never a path |
 | `ms` | The time from the request's first byte to its answer, in milliseconds |
 
@@ -408,7 +424,7 @@ The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `err
 call that failed answers 200, and its line takes the level of its problem's status over REST, so
 `report-too-large` is `warn`; a code no REST answer carries, such as `schema-block-unknown`, is
 `warn` too. A JSON-RPC error of the protocol, such as an unknown tool or method, is no failed
-tool call: its line is `info`. A caller that went away is `warn`, an answer the server broke off
+tool call: its line is `info`. A caller that went away or stopped taking its answer is `warn`, an answer the server broke off
 `error`. A text on a line is cut to 500 characters.
 
 ## Events { #events }

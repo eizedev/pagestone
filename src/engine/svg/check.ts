@@ -90,6 +90,9 @@ function refusal(element: Element): string | undefined {
     const name = element.localName;
     return /^[a-zA-Z][\w-]{0,39}$/.test(name) ? `<${name}>` : "an element a drawing does not take";
   }
+  // a browser reads the style's own text only: a comment that opens and closes in elements of it
+  // would hide the rules between them from this check alone
+  if (element.parentElement?.localName === "style") return "an element in a style";
   const style = element.localName === "style" ? element.textContent : "";
   if (CSS_PATH.test(style)) return "a path in CSS";
   if (LOADS.test(style)) return "a style that loads something";
@@ -130,8 +133,8 @@ function parse(xml: string): Element {
 }
 
 /**
- * Parses a drawing as XML, refuses what an image of a report does not take, weighs what it costs
- * to print, and sets its width and height from its viewBox, so the image has a size of its own.
+ * Parses a drawing as XML, refuses what an image of a report does not take, sets its width and
+ * height from its viewBox, so the image has a size of its own, and weighs what it costs to print.
  * Throws an SvgRefusal; each source turns it into its own error.
  */
 export function checkDrawing(source: string, profile: Profile, limits = SVG_LIMITS): CheckedSvg {
@@ -144,8 +147,9 @@ export function checkDrawing(source: string, profile: Profile, limits = SVG_LIMI
     const refused = refusal(element);
     if (refused !== undefined) throw new SvgRefusal(refused);
   }
-  const cost = drawingCost(root, limits);
+  // before the cost: a rule can select the root by the size the image gets here
   setSize(root, limits, sizeFromAttributes);
+  const cost = drawingCost(root, limits);
   embedFonts(root);
   const title = root.querySelector(":scope > title")?.textContent ?? "";
   try {

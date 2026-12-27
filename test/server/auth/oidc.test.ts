@@ -4,6 +4,7 @@
 // OpenAPI document and the start's refusal of plain http. The issuers are local, on loopback.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
@@ -278,4 +279,34 @@ suite("the start with issuers", () => {
     assert.match(stderr, /does not use https/);
     assert.equal(up.requests.filter((path) => path.includes("well-known")).length, 1);
   });
+});
+
+test("keeps no place for the new jobs of a caller that left while it was signed in", async () => {
+  const token = await up.sign({ groups: ["report-writers"], sub: "leaver" });
+  const { hostname, port } = new URL(running.server.url);
+  const body = JSON.stringify(invoice());
+  const head = [
+    "POST /v1/jobs HTTP/1.1",
+    `Host: ${hostname}`,
+    `Authorization: Bearer ${token}`,
+    "Content-Type: application/json",
+    `Content-Length: ${String(body.length + 1000)}`,
+  ].join("\r\n");
+  for (let index = 0; index < 20; index += 1) {
+    const socket = connect(Number(port), hostname);
+    socket.on("error", () => undefined);
+    await new Promise<void>((resolve) => {
+      socket.once("close", () => {
+        resolve();
+      });
+      socket.write(`${head}\r\n\r\n${body}`, () => {
+        socket.destroy();
+      });
+    });
+  }
+  // answered only after the requests before it were signed in
+  const answer = await post(running, "/v1/validate", bearer(token));
+  assert.equal(answer.status, 200);
+  await answer.arrayBuffer();
+  await waitFor("no place is held", () => running.routes.jobs.receiving === 0);
 });

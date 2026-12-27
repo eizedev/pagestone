@@ -54,13 +54,19 @@
             "description": "The decimal mark of numbers in text: \".\" (the default) or \",\".",
             "enum": [".", ","]
           },
+          "minRows": {
+            "type": "integer",
+            "description": "The fewest rows the data may have. With fewer, such as from half a file, the request fails and nothing prints. Without it, any number of rows is right, none included.",
+            "minimum": 1,
+            "maximum": 1000000
+          },
           "types": {
             "type": "array",
-            "description": "The type of each column that is not to stay as the format gives it, at most 200. A column named here must be in the data.",
+            "description": "How single columns are read, at most 200: the type of each one that is not to stay as the format gives it, and whether every row must have a value there. A column named here must be in the data.",
             "maxItems": 200,
             "items": {
               "type": "object",
-              "description": "A column and the type its values are read as.",
+              "description": "A column, the type its values are read as, and whether each must be there.",
               "additionalProperties": false,
               "properties": {
                 "column": {
@@ -70,11 +76,24 @@
                   "minLength": 1
                 },
                 "type": {
-                  "description": "`text`, `number`, `date` or `datetime`.",
+                  "description": "`text`, `number`, `date` or `datetime`. Only a `required` column may leave it out; its values then stay as the format gives them.",
                   "enum": ["text", "number", "date", "datetime"]
+                },
+                "required": {
+                  "type": "boolean",
+                  "description": "Whether every row must have a value in this column. Default false. With true, a blank value, a JSON null or a missing key fails the request, and nothing prints."
                 }
               },
-              "required": ["column", "type"]
+              "required": ["column"],
+              "if": { "required": ["required"], "properties": { "required": { "const": true } } },
+              "else": {
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "description": "`text`, `number`, `date` or `datetime`. Only a `required` column may leave it out; its values then stay as the format gives them."
+                  }
+                }
+              }
             }
           },
           "delimiter": {

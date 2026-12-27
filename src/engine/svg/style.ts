@@ -41,6 +41,7 @@ const BOX_SHADOWS = "(?:-webkit-)?box-shadow";
 const BOX_IMAGES =
   "(?:background(?:-image)?|(?:-webkit-)?border-image(?:-source)?|-webkit-mask-box-image(?:-source)?)";
 const SHAPE_PROPERTY = new RegExp(`^(?:${SHAPES})$`);
+const SHAPE_DECLARATION = new RegExp(`(?<![\\w-])(?:${SHAPES})\\s*:`, "gi");
 /** The same properties, a dash array, a vector effect, a blend mode and a shadow, in CSS text. */
 const STROKED = new RegExp(
   `(?<![\\w-])(?:${SHAPES}|stroke-dasharray|vector-effect|(?:-webkit-)?mix-blend-mode|${BOX_SHADOWS})\\s*:`,
@@ -223,7 +224,7 @@ export function picturesIn(css: string): Pictures {
       (longest, [, value = ""]) => Math.max(longest, dashEntries(value).length),
       0,
     ),
-    shapes: count(text, new RegExp(`(?<![\\w-])(?:${SHAPES})\\s*:`, "gi")),
+    shapes: count(text, SHAPE_DECLARATION),
     // every vector effect named but none: the text is not read declaration by declaration
     unscaled: count(text, /(?<![\w-])vector-effect\s*:(?!\s*none\b)/gi),
     boxLayers: [...text.matchAll(BOX_DECLARATION)].reduce(

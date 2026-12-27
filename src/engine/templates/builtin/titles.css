@@ -32,3 +32,9 @@
 .ps-section:has(> .ps-section-title:first-child + .ps-cover) {
   margin-top: 0;
 }
+
+/* nor where the page turns, for a section on a page turned against the one before it (section-page.ts) */
+.ps-section:not([class*="ps-section-"]) + .ps-section[class*="ps-section-"],
+.ps-section[class*="ps-section-"] + .ps-section:not([class*="ps-section-"]) {
+  margin-top: 0;
+}

@@ -7,12 +7,13 @@
 // string out, with one frozen configuration and one hook (the engine's ids and link targets), and no IN_PLACE,
 // RETURN_DOM or custom elements.
 import type { Config } from "dompurify";
-import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
+import { serialize, type DefaultTreeAdapterTypes } from "parse5";
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { printedTarget } from "../pdf/mailto.ts";
 import { createPurifier } from "../purifier.ts";
 import { droppedOf, type Dropped } from "./dropped.ts";
 import { TextLimitError, utf8Bytes, type TextLimits } from "./limits.ts";
+import { parseWithin } from "./parse.ts";
 
 /**
  * The elements text may use: structure, emphasis, lists, quotes, code and tables. Everything else
@@ -48,17 +49,42 @@ const ALLOWED_ATTR = ["href", ...PLAIN_ATTRIBUTES];
 /** Links in a PDF use `https`, `mailto` or a fragment (AGENTS.md); any other `href` is dropped. */
 const ALLOWED_URI_REGEXP = /^(?:https:|mailto:|#)/i;
 
+/**
+ * The elements that go with their content: DOMPurify's own list, set here because the hook below
+ * has to know it. A test compares the two.
+ */
+const DROPPED_WITH_CONTENT = [
+  ...["annotation-xml", "audio", "colgroup", "desc", "foreignobject", "head", "iframe", "math"],
+  ...["mi", "mn", "mo", "ms", "mtext", "noembed", "noframes", "noscript", "plaintext", "script"],
+  ...["selectedcontent", "style", "svg", "template", "thead", "title", "video", "xmp"],
+];
+
 const CONFIG: Readonly<Config> = Object.freeze({
   ALLOWED_TAGS,
   ALLOWED_ATTR,
+  FORBID_CONTENTS: DROPPED_WITH_CONTENT,
   ADD_URI_SAFE_ATTR: PLAIN_ATTRIBUTES,
   ALLOWED_URI_REGEXP,
   ALLOW_DATA_ATTR: false,
   ALLOW_ARIA_ATTR: false,
 });
 
+const withContent: ReadonlySet<string> = new Set(DROPPED_WITH_CONTENT);
+
 // one instance for every call
 const purifier = createPurifier();
+// An element that goes and whose content stays, such as `main`: DOMPurify moves its children out
+// one by one, which in jsdom takes time with their square, seconds for 16,000 paragraphs. Moved out
+// in one step, each is still visited and checked after it.
+purifier.addHook("uponSanitizeElement", (node, { tagName, allowedTags }) => {
+  if (node.nodeType !== 1 || tagName === "body") return;
+  if (allowedTags[tagName] || withContent.has(tagName)) return;
+  if (node.childNodes.length < 2 || node.parentNode === null) return;
+  purifier.removed.push({ element: node });
+  const content = (node.ownerDocument as Document).createDocumentFragment();
+  while (node.firstChild !== null) content.append(node.firstChild);
+  (node as Element).replaceWith(content);
+});
 purifier.addHook("uponSanitizeAttribute", (_node, event) => {
   const { attrName, attrValue } = event;
   if (attrName === "id" && attrValue.startsWith(ENGINE_ID_PREFIX)) event.keepAttr = false;
@@ -75,10 +101,13 @@ const CELLS: ReadonlySet<string> = new Set(["td", "th"]);
 /**
  * The text elements an element counts: none for a cell or a row with cells, which count as table
  * cells, so a text table keeps the reach of `tableCells`; one for any other element, a row without
- * cells included, which Chromium lays out as well.
+ * cells included, which Chromium lays out as well. A `col` that spans many columns counts each:
+ * Chromium keeps every one, also where no row has a cell in it.
  */
 function elementsOf(element: DefaultTreeAdapterTypes.Element): number {
   if (CELLS.has(element.tagName)) return 0;
+  if (element.tagName === "col" || element.tagName === "colgroup")
+    return span(element, "span", 1000);
   if (element.tagName !== "tr") return 1;
   return element.childNodes.some((child) => "tagName" in child && CELLS.has(child.tagName)) ? 0 : 1;
 }
@@ -108,13 +137,13 @@ const cellsOf = (element: DefaultTreeAdapterTypes.Element): number =>
  * jsdom builds it: elements nested deeper than `nestingDepth` (`template` content included), more
  * table cells than `tableCells` (a spanning cell counts each slot it fills), or a tree larger than
  * `outputBytes` as HTML. A parser repeats formatting elements left open, so the tree can be much
- * larger than the source. It parses as DOMPurify's parser does: a whole document with scripting
- * off, so `noscript` content counts as elements. Returns the table cells and the elements it counted: at least as many as the sanitised
- * fragment has, since the sanitiser only removes.
+ * larger than the source: the parse ends early once it is certain to be (parse.ts). Returns the
+ * table cells and the elements it counted: at least as many as the sanitised fragment has, since
+ * the sanitiser only removes.
  */
 function checkTree(html: string, limits: TreeLimits): Counted & { headElements: number } {
   type Node = DefaultTreeAdapterTypes.ChildNode;
-  const document = parse(html, { scriptingEnabled: false });
+  const document = parseWithin(html, limits);
   // `html` is depth 0, `head` and `body` depth 0 too, the fragment's own elements start at 1
   const pending: { node: Node; depth: number }[] = document.childNodes
     .flatMap((node) => ("childNodes" in node ? node.childNodes : []))

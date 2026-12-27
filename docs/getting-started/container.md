@@ -213,7 +213,9 @@ The image keeps the licence of each part it holds:
 - The docs site the server serves under `/docs/`: its theme's third-party licences in
   `/opt/pagestone/site/assets/javascripts/LICENSE`.
 
-The [SBOM](#published-images) of a published image lists the Debian and npm packages.
+The [SBOM](#published-images) of a published image lists the Debian and npm packages, those
+inside the builds of Mermaid and ECharts among them. Code that these libraries copied from other
+projects is no package, so only their notices name it.
 
 ## What the Compose file sets
 
@@ -256,6 +258,8 @@ docker run --rm --user 10001:10001 --read-only \
   --volume "$PWD/examples:/reports:ro" \
   --entrypoint pagestone "${PAGESTONE_IMAGE:-pagestone}" render /reports/report.json > report.pdf
 ```
+
+[Print without a server](without-a-server.md) has a command that needs no checkout and no folder.
 
 ## The jobs' folder
 

@@ -40,14 +40,15 @@ The built-in templates print each page alike:
 - A [cover](../reference/layout-blocks.md#cover) has a page of its own, without header and page
   number. It still counts as a page.
 - A table repeats its headings at the top of each page it goes on to.
-- `report-landscape` turns the design's page, so its width is the height. There a pivot prints up
-  to 18 columns of values instead of 12: 1.5 times as many, on a page 1.5 times as wide. A limit
-  the operator sets for the renders wins over the template's.
+- `report-landscape` turns the design's page, so a page that is already wide turns tall. There a
+  pivot prints up to 18 columns of values instead of 12: 1.5 times as many, on a page 1.5 times as
+  wide. The limit follows the template, not the page's size.
+- A [section](../reference/schemas.md#landscape-sections) can turn its pages. Its limit of
+  columns goes with the page: 1.5 times as many in landscape as upright.
 
 A request's [design](design-tokens.md) can give a page of any size and margins. The header and the
 page number stand in the top and bottom margins, so margins of less than about 10 mm leave them no
-room. `report-landscape` turns whatever page the design gives, so a page that is already wide
-turns tall. The limit of a pivot's columns follows the template, not the page's size.
+room.
 
 ## What a template gets
 
@@ -60,7 +61,7 @@ the fields of its contract and nothing else. A render without a required field f
 | --- | --- |
 | `title` | the report's title, when it has one |
 | `lang` | the language of the report's text, from its [locale](locale.md), for `<html lang>` |
-| `sections` | the sections in order, each with an optional `title` and its `blocks` |
+| `sections` | the sections in order, each with an optional `title`, its `blocks`, and an `orientation` when its page is turned |
 | `stylesheet` | the CSS of the bundled fonts, the default design, the request's design and the blocks |
 
 Each [block](../reference/blocks.md) is a finished HTML fragment. It is safe where it is made: every value from the caller is
@@ -97,20 +98,11 @@ comment there makes the page print in quirks mode ([the print page](printing.md#
 
 A template takes every colour, font, size and distance from the
 [design tokens](design-tokens.md) as CSS custom properties, such as
-`font-size: var(--ps-font-size-body)`. The page size, its margins and its colour come from them
-too. The colour goes on the page, not the body, so the margins take it as well:
+`font-size: var(--ps-font-size-body)`. The page's size, margins and colour come from them too, as
+[`quarterly.css`](#your-own-templates) shows. The colour goes on the page, not the body, to fill the
+margins.
 
-```css
-@page {
-  size: var(--ps-page-width) var(--ps-page-height);
-  margin: var(--ps-page-margin-top) var(--ps-page-margin-outside) var(--ps-page-margin-bottom)
-    var(--ps-page-margin-inside);
-  background: var(--ps-color-surface-page);
-}
-```
-
-The request's design follows the default design in the stylesheet, so each of its tokens takes the
-place of the default one.
+The request's design comes after the default one in the stylesheet, so its tokens win.
 
 A template whose page holds more than a portrait page can raise the block limits that depend on the
 page, in its `blockLimits`. There is one: `pivotValueColumns`, the columns of values of a pivot, a
@@ -120,10 +112,23 @@ renders wins over the template's ([limits](limits.md#setting-the-limits)).
 A template whose CSS prints each row of a table at least as high as the design's tokens make it
 names its `page`: `portrait` for the design's page, `landscape` for the design's page turned. The
 rows of its tables then count towards the report's pages before printing
-([limits](limits.md#the-print-budget)). Every built-in template names it. A template whose
-CSS makes rows lower must leave it out; its pages are then counted only while printing. Without
-`page`, Pagestone does not know how wide the page is, so a table too wide for it does not warn with
-[`table-too-wide`](../reference/problems.md#table-too-wide).
+([limits](limits.md#the-print-budget)), and a table too wide for the page prints in
+[smaller text or in parts](tables.md#wide-tables). Every built-in template names it. Its columns
+are measured with the design's body size, cell padding and page margins, so its CSS keeps to them. A
+template whose CSS makes rows lower must leave it out. Its pages are then counted only while
+printing, and a table too wide for them neither changes nor warns.
+
+A template that names its `page` can also turn the pages of a
+[section](../reference/schemas.md#landscape-sections). It sets `turnsSections` to `true`, takes the
+field `stylesheet`, and gives each section with an `orientation` a class in quotes, on an element around the
+section's title and blocks:
+
+```liquid
+<section{% if section.orientation %} class="ps-section-{{ section.orientation }}"{% endif %}>
+```
+
+The report's title goes with a turned first section when it stands right before it, in an `h1` or a
+`header`. In any other element, it prints on a page of its own.
 
 ## Your own templates
 
@@ -166,6 +171,7 @@ templates/
 | `entry` | the file the render starts with, one of the template's files |
 | `blockLimits` | optional: the block limits its page holds ([writing a template](#writing-a-template)) |
 | `page` | optional: `portrait` or `landscape` ([writing a template](#writing-a-template)) |
+| `turnsSections` | optional: `true` when it turns the pages of a section ([writing a template](#writing-a-template)) |
 
 `quarterly.liquid` places the report, and includes its stylesheet by the file's name:
 

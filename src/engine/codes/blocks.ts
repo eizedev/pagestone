@@ -126,7 +126,10 @@ export const BLOCK_CODES = inArea(
     ),
     "text-table-too-large": overLimit(
       "A table in a text block is over its limit.",
-      ["Show the table as a table block of a data set"],
+      [
+        "Show the table as a table block of a data set",
+        "leave a blank line after a Markdown table, since text right below it counts as rows",
+      ],
       "limits.text.tableCells",
       { see: "concepts/text.md#limits" },
     ),
@@ -134,6 +137,12 @@ export const BLOCK_CODES = inArea(
       "A text block nests its elements deeper than its limit.",
       ["Nest lists and quotes less deeply"],
       "limits.text.nestingDepth",
+      { see: "concepts/text.md#limits" },
+    ),
+    "text-too-complex": entry(
+      "critical",
+      "An HTML element in a text block has more than 1,000 attributes, or the text has more than 1,000 `option` and `slot` elements. The limit is fixed.",
+      "Remove what a report does not print, such as selection lists and most attributes.",
       { see: "concepts/text.md#limits" },
     ),
     "diagram-design": entry(
@@ -149,7 +158,7 @@ export const BLOCK_CODES = inArea(
       { see: "concepts/diagrams.md#limits" },
     ),
     "diagram-too-many-edges": overLimit(
-      "A diagram has more edges than its limit.",
+      "A diagram has more edges than its limit. The connections of other kinds count too, such as the messages of a sequence diagram.",
       ["Split the diagram in two"],
       "limits.diagram.edges",
       { see: "concepts/diagrams.md#limits" },
@@ -176,8 +185,8 @@ export const BLOCK_CODES = inArea(
     ),
     "diagram-content": entry(
       "critical",
-      "A diagram's SVG holds something a report does not take, such as a link, or is larger than the SVG check takes, such as more than 50,000 pixels on a side.",
-      "Leave out links and clicks from the diagram. A diagram that large, such as a chain of 1,000 steps, is split in two; no setting raises the SVG check.",
+      "A diagram's SVG holds something a report does not take, such as an image from an address. Or the diagram is too large for Mermaid or the SVG check, such as over 100 levels of nesting or 50,000 pixels on a side.",
+      "Leave out image addresses from the diagram. A diagram that large, such as a chain of 1,000 steps, is split in two; no setting raises these limits.",
       { see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do" },
     ),
     // the drawing page failed, as print-crash's print page does: Pagestone's own page, so a fault,

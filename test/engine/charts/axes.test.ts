@@ -5,6 +5,7 @@ import { suite, test } from "node:test";
 import { checkChart } from "../../../src/engine/charts/check.ts";
 import { CHART_LIMITS, ChartError } from "../../../src/engine/charts/limits.ts";
 import { render } from "./fixtures.ts";
+import { place } from "./svg-tree.ts";
 
 const check = (chart: unknown) => checkChart(chart, CHART_LIMITS);
 const categories = ["a", "b", "c"];
@@ -21,16 +22,6 @@ const texts = (svg: string) => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].
 
 /** The zigzags of the break mark. */
 const zigzags = (svg: string) => svg.match(/<polyline /g)?.length ?? 0;
-
-/** Where `text` prints: its anchor point and its anchor. */
-function place(svg: string, text: string) {
-  const found = new RegExp(
-    `<text[^>]*text-anchor="(\\w+)"[^>]*?(?:y="(-?[\\d.]+)")?[^>]*translate\\(([\\d.]+) ([\\d.]+)\\)[^>]*>${text}<`,
-  ).exec(svg);
-  assert.ok(found, `${text} prints`);
-  const [, anchor, dy, x, y] = found;
-  return { anchor, x: Number(x), y: Number(y) + Number(dy ?? 0) };
-}
 
 /** The plot's edges, from its grid lines: the first and last of either direction. */
 function plotOf(svg: string) {
@@ -184,6 +175,44 @@ suite("the ends of the value axis", () => {
     const shown = texts(await render(line([5, 50, 120], { valueAxis: { min: 10, max: 100 } })));
     const numbers = shown.filter((t) => /^\d/.test(t ?? "")).map(Number);
     assert.ok(Math.min(...numbers) <= 5 && Math.max(...numbers) >= 120, shown.join(", "));
+  });
+});
+
+suite("the numbers of an axis with one end set", () => {
+  test("reaches the outermost grid line where the axis holds 0", async () => {
+    for (const [values, valueAxis, end, outermost] of [
+      [[930, 970, 1430], { min: 0 }, "0", "1.500"],
+      [[930, 970, 1430], { min: -100 }, "-100", "1.500"],
+      [[-930, 970, 1430], { max: 1500 }, "1.500", "-1.000"],
+      [[-930, -970, -1430], { max: 0 }, "0", "-1.500"],
+      [[0.0012, 0.0031, 0.0143], { min: 0 }, "0,000", "0,015"],
+      // a value passes the end the caller set, and extends the axis to the next step
+      [[930, 970, 2430], { min: 0, max: 1500 }, "0", "2.500"],
+      // in floating point, six steps of 0.2 end just above 1.2
+      [[1.1, 0.3, 0.2], { min: 0 }, "0,0", "1,2"],
+    ] as const) {
+      for (const chart of [
+        line([...values], { valueAxis }),
+        bar([...values], { valueAxis }),
+        bar([...values], { valueAxis, horizontal: true }),
+      ]) {
+        const shown = texts(await render(chart));
+        for (const label of [end, outermost])
+          assert.ok(shown.includes(label), `${label}: ${shown.join(", ")}`);
+      }
+    }
+  });
+
+  test("keeps that of the set end where long numbers crowd beside horizontal bars", async () => {
+    for (const [valueAxis, ends] of [
+      [{ min: -2_000_000_000 }, ["-2.000.000.000", "1.500.000.000"]],
+      [{ min: -1_139_625_026 }, ["-1.139.625.026", "1.500.000.000"]],
+      [{ max: 1_712_345_678 }, ["0", "1.712.345.678"]],
+    ] as const) {
+      const values = [1_241_956_418, 1_478_277_066, 1_412_276_035];
+      const shown = texts(await render(bar(values, { valueAxis, horizontal: true })));
+      for (const end of ends) assert.ok(shown.includes(end), `${end}: ${shown.join(", ")}`);
+    }
   });
 });
 

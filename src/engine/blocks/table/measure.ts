@@ -34,7 +34,7 @@ function figures(text: string, style: CellStyle): number {
 /**
  * The room a column's text needs, in figures: `most` to print its longest text on one line,
  * `least` to print it without breaking a word, a number or a date. Printed tables share out the
- * width between the two (print.ts).
+ * width between the two (widths.ts).
  */
 export interface ColumnNeed {
   readonly least: number;

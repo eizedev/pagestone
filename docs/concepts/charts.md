@@ -78,16 +78,20 @@ a break mark at its foot, two zigzags across the start of the lowest grid line, 
 line is not zero.
 
 An end set with `min` or `max` has its label. A step label less than half a step from it gives
-way, so 49 stands below 60 rather than beside 50.
+way, so 49 stands below 60 rather than beside 50. Beside horizontal bars, a step label that would
+touch it gives way too. In a very narrow chart with very long numbers, the end you set or the
+outermost step can still have no label.
 
 #### Axis titles
 
 `valueAxis.title` and `categoryAxis.title` name what an axis counts and its unit, such as
 Downtime (min). Each title prints in one line in the chart's label colour, shortened with an
 ellipsis where it is wider than the plot. The title of the axis that runs up the chart is not
-turned: it stands above the axis and starts at it. The title of the axis across stands centred
-below its labels. Beside horizontal bars the categories run up the chart, so their title stands
-above them. Each title takes one line of height from the plot; the chart keeps its size.
+turned: it stands above the axis and starts at it, higher where the label of a value (`labels`)
+would reach it. The title of the axis across stands centred below its labels. Beside horizontal
+bars the categories run up the chart, so their title stands above them. Each title takes its room
+from the plot; the chart keeps its size. Where two points of a line are only just a
+line of text apart, the smaller plot can leave their labels no room, and the chart then prints none.
 
 ```json
 {

@@ -1,5 +1,5 @@
 // Every kind of diagram Mermaid draws, and that the same diagram gives the same image (#438):
-// Mermaid draws parts at random and at today's date, which the drawing page holds fixed.
+// Mermaid draws a gantt chart's line at today's date, which the drawing page leaves out.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
@@ -28,23 +28,11 @@ suite("every kind of diagram", () => {
     }
   });
 
-  test("an architecture diagram's icons take fixed ids", async () => {
-    const svg = svgOf(await draw(KINDS.architecture ?? ""));
-    assert.doesNotMatch(svg, /IconifyId/);
-    assert.match(svg, /id="icon-\d+"/);
-  });
-
   test("a journey writes its sections and tasks in the design's text colour", async () => {
     const svg = svgOf(await draw(KINDS.journey ?? ""));
-    assert.match(svg, />Write</);
-    // the rule's colour, as the browser writes it into the style: the design's text colour
-    const fill = /text\.journey-section,#diagram text\.task\{fill:\w+\((\d+), (\d+), (\d+)\)/.exec(
-      svg,
-    );
-    const design = diagramTheme().text.match(/[\da-f]{2}/gi) ?? [];
-    assert.deepEqual(
-      fill?.slice(1).map(Number),
-      design.map((hex) => parseInt(hex, 16)),
-    );
+    for (const label of ["Work", "Write"]) {
+      const text = new RegExp(`<text [^>]*fill="([^"]+)"[^>]*>${label}<`).exec(svg);
+      assert.equal(text?.[1], diagramTheme().text, label);
+    }
   });
 });

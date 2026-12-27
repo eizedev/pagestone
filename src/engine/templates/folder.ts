@@ -44,7 +44,7 @@ const MANIFEST = "template.json";
 const KINDS = [".liquid", ".css"];
 
 /** The fields of a manifest: those of a Template that are not its name or its files. */
-const MANIFEST_FIELDS = ["version", "fields", "entry", "blockLimits", "page"];
+const MANIFEST_FIELDS = ["version", "fields", "entry", "blockLimits", "page", "turnsSections"];
 
 /**
  * Why templates.dir cannot be used: `at` is the template or its file the problem is about,
@@ -250,12 +250,12 @@ async function templateIn(root: string, name: string, builtin: Catalogue): Promi
  * What a trial render gives each field: the shortest report that prints, a title and one section
  * that holds one empty block, so the template's loops and its `if` on the title run.
  */
-const TRIAL: Readonly<Record<TemplateField, unknown>> = {
+const TRIAL = {
   title: "Trial",
   lang: "en",
   sections: [{ title: "Trial", blocks: [""] }],
   stylesheet: "",
-};
+} satisfies Readonly<Record<TemplateField, unknown>>;
 
 /**
  * The sections of the bare trial: a section prints with a title or with blocks, so one has a title
@@ -263,15 +263,24 @@ const TRIAL: Readonly<Record<TemplateField, unknown>> = {
  */
 const BARE_SECTIONS = [{ title: "Trial", blocks: [] }, { blocks: [""] }];
 
+/** The ways a section can turn. */
+const WAYS = ["landscape", "portrait"] as const;
+
 /**
  * The data of a trial render with the fields of a contract: TRIAL, or when `bare`, without what a
  * report may leave out. A render passes no optional field it does not offer.
  */
-function trialData(fields: Template["fields"], bare: boolean): Record<string, unknown> {
+function trialData({ fields, turnsSections }: Template, bare: boolean): Record<string, unknown> {
   const data: Record<string, unknown> = {};
   for (const [field, need] of Object.entries(fields) as [TemplateField, string][]) {
     if (bare && need === "optional") continue;
     data[field] = bare && field === "sections" ? BARE_SECTIONS : TRIAL[field];
+  }
+  if (!bare && turnsSections === true) {
+    // both ways: a design's page may be wide already, and its sections turn upright
+    data.sections = WAYS.flatMap((orientation) =>
+      TRIAL.sections.map((section) => ({ ...section, orientation })),
+    );
   }
   return data;
 }
@@ -292,21 +301,36 @@ function trialProblem(error: TemplateError, fields: Template["fields"]): string 
   return why + positionText(error.position);
 }
 
+/** Whether an element of `html` has the class `name`, in a quoted attribute; CSS may name it too. */
+const marks = (html: string, name: string) =>
+  new RegExp(`<[^<]*\\sclass\\s*=\\s*(["'])[^"'<>]*\\b${name}\\b`).test(html);
+
 /**
  * Renders the template in its worker, within its limits, with TRIAL and once more bare: a Liquid
  * error, a partial or a variable that does not exist stops the start, not the first report. A path
  * only longer content takes, such as a second section, is left to the render.
  */
 async function tried(template: Template, name: string): Promise<void> {
-  const { files, entry, fields } = template;
+  const { files, entry, fields, turnsSections } = template;
   for (const bare of [false, true]) {
+    let html: string;
     try {
-      await runTemplate({ files, entry, data: trialData(fields, bare), limits: TEMPLATE_LIMITS });
+      const data = trialData(template, bare);
+      html = await runTemplate({ files, entry, data, limits: TEMPLATE_LIMITS });
     } catch (error) {
       // anything else is a programmer error of the job, such as limits that cannot hold
       if (!(error instanceof TemplateError)) throw error;
       const at = shownAt(name, error.position?.file ?? entry);
       throw new TemplateFolderError(at, `A trial render failed: ${trialProblem(error, fields)}`);
+    }
+    // else its sections would be laid out for a page they do not print on
+    if (bare || turnsSections !== true) continue;
+    const missing = WAYS.map((way) => `ps-section-${way}`).find((marked) => !marks(html, marked));
+    if (missing !== undefined) {
+      throw new TemplateFolderError(
+        shownAt(name, entry),
+        `Its turnsSections is true, but it does not give a section with an orientation the class ${missing}, in quotes.`,
+      );
     }
   }
 }

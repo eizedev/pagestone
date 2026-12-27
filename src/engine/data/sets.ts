@@ -80,10 +80,12 @@ export interface DataSetOptions {
 /** The reading options of a data set: what the request declares, and the resolved time zone. */
 function optionsOf(set: DataSet, timeZone: string): CsvOptions {
   const types: Record<string, ColumnType> = Object.fromEntries(
-    (set.types ?? []).map(({ column, type }) => [column, type]),
+    (set.types ?? []).flatMap(({ column, type }) => (type === undefined ? [] : [[column, type]])),
   );
+  const required = (set.types ?? []).filter((entry) => entry.required).map(({ column }) => column);
   return {
     types,
+    required,
     timeZone,
     ...(set.decimal === undefined ? {} : { decimal: set.decimal }),
     ...(set.delimiter === undefined ? {} : { delimiter: set.delimiter }),
@@ -127,13 +129,14 @@ function columnAdvice(set: DataSet, table: Table, reading: CsvOptions): string |
 
 /**
  * Fails when a column the data set declares a type for is not in its table. Data without columns,
- * such as an empty JSON array from an empty query, has nothing to check.
+ * such as an empty JSON array from an empty query, has nothing to check, unless it has rows, which
+ * then lack a required column.
  */
 function checkDeclared(set: DataSet, table: Table, path: string): void {
-  if (table.columns.length === 0) return;
+  const bare = table.columns.length === 0;
   const columns = new Set(table.columns);
-  set.types?.forEach(({ column }, index) => {
-    if (columns.has(column)) return;
+  set.types?.forEach(({ column, required = false }, index) => {
+    if (columns.has(column) || (bare && !(required && table.rows.length > 0))) return;
     const error = new DataError(
       "data-option",
       "The data has no column of the name this entry declares a type for.",
@@ -143,6 +146,15 @@ function checkDeclared(set: DataSet, table: Table, path: string): void {
     error.hint = table.columnAdvice ?? COMPARE;
     throw nameColumns(error, column);
   });
+}
+
+/** Fails when the table has fewer rows than the data set's `minRows`, such as half a file. */
+function checkMinRows(set: DataSet, table: Table, path: string): void {
+  const { minRows = 0 } = set;
+  const rows = table.rows.length;
+  if (rows >= minRows) return;
+  const message = `The data has ${String(rows)} ${rows === 1 ? "row" : "rows"}; the data set requires at least ${String(minRows)}.`;
+  throw new DataError("data-too-few-rows", message, {}, path);
 }
 
 /** Fails on an upload or a file for a name no data set of the request has. */
@@ -218,6 +230,7 @@ export function readDataSets(
     const advice = columnAdvice(set, table, reading);
     if (advice !== undefined) table = { ...table, columnAdvice: advice };
     checkDeclared(set, table, path);
+    checkMinRows(set, table, path);
     const warned = set.format === "csv" ? delimiterWarning(table, reading, path) : undefined;
     if (warned !== undefined) options.warn?.(warned);
     cells += table.rows.length * table.columns.length;

@@ -85,6 +85,10 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     8 * MIB,
     "7.5 MiB of prose took 1364 MiB, and 15 MiB killed Chromium",
   ),
+  "limits.budget.totalOtherTextBytes": bound(
+    8 * MIB,
+    "the most measured: a table of one column took 1.8 GiB on a laptop, and more columns take more",
+  ),
   "limits.budget.pages": measured(
     2_400,
     "2,406 pages of short lines took 1634 MiB; cells, elements and bytes bound the memory more than pages",
@@ -103,7 +107,7 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
   ),
   "limits.budget.diagrams": measured(
     200,
-    "200 diagrams took 1555 MiB and 234 s; more were not measured",
+    "200 diagrams took 1121 MiB and 72 s; more were not measured",
   ),
   "limits.budget.charts": measured(
     200,
@@ -190,7 +194,7 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
   ),
   "limits.diagram.edges": measured(
     2_000,
-    "2,000 edges held /healthz 3.1 s on 1 CPU, and 4,000 held it 5.2 s, past the image's 5 s",
+    "2,000 edges held /healthz 2.1 s on 1 CPU, and 4,000 held it 3.8 s, too near the image's 5 s",
   ),
   "limits.diagram.outputBytes": bound(
     SVG_BYTES,
@@ -198,7 +202,7 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
   ),
   "limits.diagram.timeMs": measured(
     30_000,
-    "a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end",
+    "a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 4.0 s on 1 CPU; 30 s is room above that, not a measured end",
   ),
   "limits.chart.labelLength": measured(
     4_000,

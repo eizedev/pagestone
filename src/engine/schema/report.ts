@@ -14,6 +14,11 @@ const section = object(
   "A part of the report: an optional title and its blocks, in order.",
   {
     title: text("The section's title.", LIMITS.title),
+    orientation: {
+      description:
+        "Which way the section's pages lie, such as landscape for a wide table in a portrait report. A section turned against the pages before it starts on a new page, and page numbers run on. Default: the template's page.",
+      enum: ["portrait", "landscape"],
+    },
     blocks: {
       type: "array",
       description: `The blocks of the section, at most ${String(LIMITS.blocks)}.`,

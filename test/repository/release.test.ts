@@ -244,12 +244,16 @@ test("the container page runs the release's files and the image of its minor lin
   );
 });
 
-test("the first try runs the image and the files of the release", () => {
+test("the first try and the command without a server run the image and the files of the release", () => {
   const version = manifest.version === "0.0.0" ? "0.1.0" : manifest.version;
   const line = version.replace(/\.\d+$/, "");
-  for (const path of ["README.md", "docs/getting-started/index.md"]) {
+  for (const path of [
+    "README.md",
+    "docs/getting-started/index.md",
+    "docs/getting-started/without-a-server.md",
+  ]) {
     const page = readFileSync(new URL(path, root), "utf8");
-    const images = [...page.matchAll(/ghcr\.io\/eizedev\/pagestone:(\S+)/g)];
+    const images = [...page.matchAll(/ghcr\.io\/eizedev\/pagestone:([^\s`"')]+)/g)];
     const files = [
       ...page.matchAll(/raw\.githubusercontent\.com\/eizedev\/pagestone\/([^/]+)\/(\S+)/g),
     ];

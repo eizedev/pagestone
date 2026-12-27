@@ -1,9 +1,11 @@
-// How long the server waits for a caller's request, and how many connections it holds
+// How long the server waits for a caller's request and for the caller to take its answer, and how
+// many connections it holds
 // (docs/reference/rest-api.md#connections). Without them a caller could hold connections open by
-// sending a request slowly, or by opening many, until the server's sockets and memory ran out.
-// The time limits count until the request has arrived; the render after it has its own limit,
+// sending a request slowly, by not reading an answer, or by opening many, until the server's
+// sockets, memory and places to render ran out. The time limits of a request count until the request has arrived; the render after it has its own limit,
 // limits.jobTimeoutMs.
 import { createServer, type RequestListener, type Server, type ServerOptions } from "node:http";
+import type { Socket } from "node:net";
 import type { ServerSettings } from "../engine/index.ts";
 import type { Log } from "./log.ts";
 
@@ -14,8 +16,8 @@ import type { Log } from "./log.ts";
 const KEEP_ALIVE_MS = 5000;
 
 /**
- * How often Node checks the connections against the time limits: a request is cut off at most
- * this long after its limit passed. Node's own 30 s would let a 15 s limit stretch to 45 s.
+ * How often the connections are checked against the time limits: a request or an answer is cut off
+ * at most this long after its limit passed. Node's own 30 s would let a 15 s limit stretch to 45 s.
  */
 const CHECK_EVERY_MS = 1000;
 
@@ -77,6 +79,45 @@ function capConnections(server: Server, settings: ServerSettings, log: Log): voi
   });
 }
 
+/** The connections closed because their caller took nothing of an answer. */
+const stalled = new WeakSet<Socket>();
+
+/** Whether the server closed `socket` because its caller took nothing of an answer in time. */
+export const hasStalled = (socket: Socket): boolean => stalled.has(socket);
+
+/**
+ * Closes each connection of `server` whose caller took nothing of an answer for `limitMs`: the
+ * answer holds its memory and its place until then. Any piece taken starts the time anew, so a slow
+ * caller gets the whole answer. It looks at the connection, so it covers every answer, whatever
+ * writes it. A socket's own timeout does not do: a caller that sends bytes meanwhile resets it.
+ */
+function endStalled(server: Server, limitMs: number): void {
+  /** What each open connection took so far, and when it last took something or had nothing to take. */
+  const progress = new Map<Socket, { taken: number; at: number }>();
+  server.on("connection", (socket) => {
+    progress.set(socket, { taken: 0, at: performance.now() });
+    socket.once("close", () => progress.delete(socket));
+  });
+  const check = () => {
+    const now = performance.now();
+    for (const [socket, last] of progress) {
+      // what was written and no longer waits; answers go out in pieces (answer.ts), so it grows
+      const taken = socket.bytesWritten - socket.writableLength;
+      if (socket.writableLength === 0 || taken !== last.taken) {
+        progress.set(socket, { taken, at: now });
+      } else if (now - last.at >= limitMs) {
+        stalled.add(socket);
+        socket.destroy();
+      }
+    }
+  };
+  // a timer that keeps nothing alive; a stopping server still ends its stalled answers
+  const timer = setInterval(check, CHECK_EVERY_MS).unref();
+  server.once("close", () => {
+    clearInterval(timer);
+  });
+}
+
 /** The HTTP server of `listener`, with the time limits and the cap on connections of `settings`. */
 export function createHttpServer(
   settings: ServerSettings,
@@ -85,5 +126,6 @@ export function createHttpServer(
 ): Server {
   const server = createServer(httpOptionsOf(settings), listener);
   capConnections(server, settings, log);
+  endStalled(server, settings.stallTimeoutMs);
   return server;
 }

@@ -162,34 +162,36 @@ suite("the OpenAPI document of a server with tokens", () => {
 
 suite("a server with tokens refuses", () => {
   test("answers 401 without a token, with WWW-Authenticate Bearer", async () => {
-    for (const path of ["/v1/render", "/v1/validate"]) {
+    for (const path of ["/v1/render", "/v1/validate", "/mcp"]) {
       const response = await post(running, path);
       assert.equal(response.headers.get("www-authenticate"), "Bearer", path);
       assert.deepEqual(await problemOf(response), [401, "sign-in-required"], path);
     }
   });
 
-  test("answers an expired token as it answers an unknown one", async () => {
+  test("answers an expired token as it answers an unknown one, over MCP too", async () => {
     const answers = [];
-    for (const authorization of [
-      bearer(TOKENS.old),
-      bearer(newToken()),
-      { authorization: "Basic eDp5" },
-    ]) {
-      const response = await post(running, "/v1/render", authorization);
+    for (const [path, authorization] of [
+      ["/v1/render", bearer(TOKENS.old)],
+      ["/v1/render", bearer(newToken())],
+      ["/v1/render", { authorization: "Basic eDp5" }],
+      ["/mcp", bearer(TOKENS.old)],
+      ["/mcp", bearer(newToken())],
+    ] as const) {
+      const response = await post(running, path, authorization);
       assert.equal(response.headers.get("www-authenticate"), 'Bearer error="invalid_token"');
       // each answer carries its own request's id; the rest must be the same
       const { requestId, ...body } = (await response.json()) as Record<string, unknown>;
       assert.equal(typeof requestId, "string");
       answers.push([response.status, body]);
     }
-    assert.deepEqual(answers[0], answers[1]);
-    assert.deepEqual(answers[1], answers[2]);
+    for (const answer of answers) assert.deepEqual(answer, answers[0]);
+    assert.ok(answers.every(([status]) => status === 401));
     assert.equal((answers[0]?.[1] as { code: string }).code, "sign-in-required");
   });
 
   test("answers 403 to a token without the scope, and names the scope", async () => {
-    for (const path of ["/v1/render", "/v1/validate"]) {
+    for (const path of ["/v1/render", "/v1/validate", "/mcp"]) {
       const response = await post(running, path, bearer(TOKENS.none));
       assert.equal(
         response.headers.get("www-authenticate"),

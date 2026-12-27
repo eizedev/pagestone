@@ -4,7 +4,12 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
-import { renderPdf, ReportTooLargeError, type RenderRequest } from "../../../src/engine/index.ts";
+import {
+  renderPdf,
+  ReportTooLargeError,
+  type PdfJob,
+  type RenderRequest,
+} from "../../../src/engine/index.ts";
 import { linesOf } from "../page-lines.ts";
 import { testEngine } from "../pdf/trap.ts";
 import { cellPoints, columnPoints, rows } from "./helpers.ts";
@@ -61,7 +66,7 @@ suite("columns", () => {
   });
 });
 
-test("a narrow invoice column keeps the total and its currency on one line", async () => {
+test("a narrow invoice column keeps the total and its currency on one line, in smaller text too", async () => {
   const bill = invoice([
     {
       description: "Maintenance of the regional sites and replacement of damaged parts",
@@ -72,7 +77,7 @@ test("a narrow invoice column keeps the total and its currency on one line", asy
     { description: "Supplies", quantity: 1, unitPrice: "650.00", taxRate: 7 },
     { description: "Fee", quantity: 1, unitPrice: "1.00", taxRate: 0 },
   ]);
-  const request: RenderRequest = {
+  const request = (width: number): RenderRequest => ({
     schemaVersion: 1,
     template: "invoice",
     locale: { tag: "de-DE" },
@@ -84,19 +89,30 @@ test("a narrow invoice column keeps the total and its currency on one line", asy
             {
               type: "columns",
               columns: [
-                { width: 7, blocks: [bill] },
-                { width: 5, blocks: [] },
+                { width, blocks: [bill] },
+                { width: 12 - width, blocks: [] },
               ],
             },
           ],
         },
       ],
     },
-  };
+  });
   const engine = testEngine();
   try {
-    const [lines] = await linesOf(await renderPdf(request, { engine }));
-    assert.ok(lines?.includes("Total1.172,50€"), JSON.stringify(lines));
+    // the block fits a column of 7 shares in the body's size, and one of 6 only in smaller text
+    for (const [width, small] of [
+      [7, false],
+      [6, true],
+    ] as const) {
+      let html = "";
+      const print = (document: string, job?: PdfJob) => engine.print((html = document), job);
+      const [lines] = await linesOf(
+        await renderPdf(request(width), { engine: { ...engine, print } }),
+      );
+      assert.ok(lines?.includes("Total1.172,50€"), JSON.stringify(lines));
+      assert.equal(html.includes('class="ps-table ps-table-small"'), small, String(width));
+    }
   } finally {
     await engine.close();
   }

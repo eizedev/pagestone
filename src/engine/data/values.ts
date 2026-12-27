@@ -106,6 +106,31 @@ function dateTime(
   return parseWallTime(text, type, reading.zone) ?? refuse(type, place);
 }
 
+/** How the values of one column are read: its declared type, and whether a blank one is refused. */
+export interface ColumnReading {
+  readonly type: ColumnType | undefined;
+  readonly required: boolean;
+}
+
+/** How each of `columns` is read, in their order. */
+export const columnReadings = (columns: readonly string[], reading: Reading): ColumnReading[] =>
+  columns.map((name) => ({ type: reading.typeOf(name), required: reading.isRequired(name) }));
+
+/**
+ * `cell`, unless it is blank and its column is declared as required. Blank is null, or text of
+ * nothing but white space, as typedText reads it for the types other than text.
+ */
+export function presentCell(cell: Cell, required: boolean, place: DataErrorPlace): Cell {
+  if (required && (cell === null || (typeof cell === "string" && cell.trim() === ""))) {
+    throw dataError(
+      "data-value-missing",
+      "The column is declared as required; the value is blank.",
+      place,
+    );
+  }
+  return cell;
+}
+
 /** Text as a value of the given type; blank text is null for every type but text. */
 export function typedText(
   text: string,

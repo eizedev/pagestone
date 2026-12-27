@@ -167,10 +167,10 @@ the request does not have fails validation with `block-data-missing` at the bloc
 - Text, `true` and `false` show as the data holds them. An empty value shows empty.
 - Each column is as wide as its heading and values print, within bounds, so a long text column
   takes more of the page than a column of small numbers. Where the columns do not fit side by side,
-  text wraps between its words first, and numbers and dates keep the room they print in on one
-  line. Only where even that does not fit, every column is narrower, and a number may break. The table
-  then warns with [`table-too-wide`](problems.md#table-too-wide): show fewer columns, or print on
-  a landscape page.
+  text wraps between its words first, and numbers and dates stay on one line.
+- A table still too wide prints in smaller text, then with its columns in several parts, one below
+  the other. Where a number may break even so, it warns with `table-too-wide`
+  ([wide tables](../concepts/tables.md#wide-tables)).
 
 ### Sorting
 
@@ -185,32 +185,20 @@ the request does not have fails validation with `block-data-missing` at the bloc
 The total row adds up the rows the table shows, after `limit`. The values are added as exact
 decimals, so 0.1 and 0.2 add up to 0.3. Each column in `total.columns` must be shown and hold only
 numbers or empty values. A CSV column, or numbers written as JSON strings, hold text until the data
-set's `types` give the type `number`; then an empty cell is left out. A total over text fails with
+set's `types` give the type `number`; then an empty cell is left out, unless the data set
+[requires a value](../concepts/data.md#checks). A total over text fails with
 the first row shown that holds text, numbered as in the data set. The sum shows in the column's number format. If every column is added up,
 the row has no room for its label.
 
 ### Long tables
 
 A table of many rows prints over many pages, with its heading on top of each page. It starts and
-ends with at least three rows on a page; its total row prints with at least two rows before it.
-Chromium lays out a table as a whole, and one of 50,000 rows does not print at all. So Pagestone
-prints the rows in chunks of 1,000, each a table with the same column widths and heading. Where a
-chunk starts in the middle of a page, the heading shows there again, with at least three rows.
-
-| Rows | Pages | Time to print | Memory of Chromium, at its peak |
-| --- | --- | --- | --- |
-| 10,000 | about 230 | under a second | about 0.8 GB |
-| 50,000 | about 1,140 | about 4 seconds | about 3.6 GB |
-| 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
-
-Measured with five short columns on a laptop, with the limits below raised; your server's numbers
-differ. A report prints at most 20,000 cells and 100 pages by default, over all its blocks
-together. Its text blocks hold at most 20,000 text elements and 2 MiB of HTML. That is the report's
-print budget, and the [limits](../concepts/limits.md) page says which blocks count and where its
-defaults come from. In the container measurement there, a table of five columns reaches the page
-limit before the cell limit. A table also prints at most 20,000 rows, and its HTML may be at most 32
-MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows as if they were
-all. Set `limit` to show the first rows only.
+ends with at least three rows on a page; its total row prints with at least two rows before it. A
+table prints at most 20,000 rows, and its HTML may be at most 32 MiB. Its cells and pages count
+towards the report's [print budget](../concepts/limits.md). A table over a limit fails as a whole:
+Pagestone never prints part of the rows as if they were all. Set `limit` to show the first rows
+only. The [tables page](../concepts/tables.md#long-tables) says how a long table prints and what it
+costs.
 
 ## Pivot
 
@@ -288,6 +276,7 @@ that release can change what a pivot prints, and the changelog names it. The rul
   not sort it: "Jan, Feb, Mar", not "Feb, Jan, Mar". Every item must be such a name, in English or
   German; pivotkit says [which names count](https://pivotkit.eize.dev/use/filters/#month-and-day-names).
   A sort in the view wins: `{ "field": "Month", "by": "label" }` keeps A to Z.
+  A field with more than 500 spellings of such names sorts A to Z too.
 - pivotkit writes a few words itself: "Grand Total", "North Total", "(blank)", and a value's name
   such as "Sum of incidents". It writes them in German for a report in German, in English for any
   other language. Give a value its name with `label` in the view, and the other words with
@@ -300,15 +289,16 @@ that release can change what a pivot prints, and the changelog names it. The rul
 - A field on the columns can add a column for each of its values. A pivot prints at most 12
   columns of values for the items on its columns, such as 12 months. Its row labels and its
   subtotal and grand total columns do not count. The template
-  [`report-landscape`](templates.md#report-landscape) prints up to 18.
+  [`report-landscape`](templates.md#report-landscape) and a
+  [landscape section](schemas.md#landscape-sections) print up to 18.
 - Each column is as wide as its text prints, and the columns of one value, such as its months,
   are equally wide. What fits on one line was measured on an A4 page in the default design, with
   four row labels, one value and totals. Four-digit values fit up to 11 columns, all 18 on
   landscape; five-digit values up to 9, 15 on landscape. A column header such as `2026-01` fits
   up to 7 columns, 12 on landscape; with more, a header may break at its hyphen, some of them
   and not others. Put a field with many values on the rows, or turn the page.
-  Where a number is wider than its column, the pivot warns with
-  [`table-too-wide`](problems.md#table-too-wide).
+  A pivot with wider numbers prints in [smaller text](../concepts/tables.md#wide-tables), and warns
+  with [`table-too-wide`](problems.md#table-too-wide) where that is not enough.
 - A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
   most 20,000 cells, headers included. pivotkit counts the cells while it computes the pivot and
   before it builds the table, so a pivot that cannot print stops early
@@ -514,7 +504,7 @@ amount, the net total, the tax of each rate and the total.
     "taxRate": "VAT",
     "amount": "Amount",
     "net": "Net",
-    "tax": "VAT {rate}",
+    "tax": "VAT {rate} on {net}",
     "total": "Total"
   },
   "items": [
@@ -525,7 +515,7 @@ amount, the net total, the tax of each rate and the total.
 ```
 
 In `en-US`, this prints the lines with the amounts `€960.00` and `€1.01`, then `Net` `€961.01`,
-`VAT 7%` `€0.07`, `VAT 19%` `€182.40` and `Total` `€1,143.48`.
+`VAT 7% on €1.01` `€0.07`, `VAT 19% on €960.00` `€182.40` and `Total` `€1,143.48`.
 
 | Field | Required | What it is |
 | --- | --- | --- |
@@ -536,7 +526,13 @@ In `en-US`, this prints the lines with the amounts `€960.00` and `€1.01`, th
 | `items[].unit` | no | the unit, such as `h`, printed after the quantity |
 | `items[].unitPrice` | yes | the price of one unit, without tax |
 | `items[].taxRate` | no | the tax rate in percent, from 0 to 100, such as `19` or `"7.7"`. Without it, the line is not taxed |
-| `labels` | yes | the words the block prints: the headings `description`, `quantity`, `unitPrice` and `amount`, and the label `total`. With a taxed line, also the heading `taxRate` and the labels `net` and `tax`, in which `{rate}` stands for the rate. With more than one rate, `tax` must hold `{rate}` |
+| `labels` | yes | the words the block prints: the headings `description`, `quantity`, `unitPrice` and `amount`, and the label `total`. With a taxed line, also the heading `taxRate` and the labels `net` and `tax` |
+
+The label `tax` prints once for each rate. Two placeholders in it stand for the numbers of that rate:
+
+- `{rate}` is the rate. With more than one rate, the label must hold it.
+- `{net}` is the net amount the rate applies to. It is optional. A line without a tax rate counts in
+  the net total, but in no rate's `{net}`.
 
 How the amounts are computed:
 

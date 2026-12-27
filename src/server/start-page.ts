@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { EXAMPLES, markup, type Html } from "../engine/index.ts";
-import { COMMON_HEADERS } from "./answer.ts";
+import { COMMON_HEADERS, send } from "./answer.ts";
 import { baseOf, MCP_PATH, publicPathOf } from "./auth/resource.ts";
 import { EXAMPLES_PATH } from "./examples.ts";
 import type { Route, Routes } from "./routes.ts";
@@ -111,7 +111,7 @@ export const START_ROUTE: Route = {
         "content-security-policy": CSP,
         "referrer-policy": "no-referrer",
       });
-      response.end(page);
+      send(response, page);
     },
   },
 };

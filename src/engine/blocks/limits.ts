@@ -4,6 +4,7 @@
 // block, set so that one block cannot print more than the budget allows by default. renderPdf
 // takes them in its options, filled from the operator's settings (settings/settings.ts).
 // DATA_LIMITS (data/limits.ts) bound what is read; these bound what is printed.
+import { escapeHtml } from "../html/html.ts";
 import { atLimit, type LimitMet } from "../settings/raise.ts";
 
 export interface BlockLimits {
@@ -24,7 +25,8 @@ export interface BlockLimits {
    * add a column for each of its values, hundreds of them. The limit bounds what a pivot prints;
    * it does not promise that each number fits on one line: what fits is measured on
    * docs/reference/blocks.md#wide-and-long-pivots. A template's page can raise it:
-   * report-landscape to 18, 1.5 times as many on a page 1.5 times as wide (builtin.ts).
+   * report-landscape to 18, 1.5 times as many on a page 1.5 times as wide (PAGE_BLOCK_LIMITS in
+   * templates/section-page.ts).
    */
   readonly pivotValueColumns: number;
   /**
@@ -97,6 +99,22 @@ export function checkOutput(bytes: number, limits: BlockLimits): void {
     const message = `Makes more than ${String(limits.outputBytes)} bytes of HTML.`;
     throw overBlock(message, "outputBytes", limits.outputBytes, ["Show less in the block"]);
   }
+}
+
+/** The UTF-8 bytes `text` prints as in HTML. */
+export const htmlBytes = (text: string): number => Buffer.byteLength(escapeHtml(text));
+
+/**
+ * Adds up the bytes it is given and fails the block once they are over the limit. For a block that
+ * can print one text many times: counted before the block measures them or makes a row, a small data
+ * set cannot fill the memory. It counts only what prints for certain, so it refuses no block that fits.
+ */
+export function byteCounter(limits: BlockLimits): (bytes: number) => void {
+  let sum = 0;
+  return (bytes) => {
+    sum += bytes;
+    checkOutput(sum, limits);
+  };
 }
 
 /** Why a block could not be rendered. */

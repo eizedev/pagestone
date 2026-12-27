@@ -124,6 +124,35 @@ suite("month and day names", () => {
   });
 });
 
+suite("the label of a subtotal", () => {
+  test("the block's label of a subtotal stands where pivotkit's would, and nowhere else", () => {
+    // subtotals on both axes, beside columns that each carry the name of a value
+    const given = {
+      rows: ["product", "sold"],
+      cols: ["region", "units"],
+      values: [
+        { field: "units", agg: "sum" },
+        { field: "price", agg: "sum" },
+      ],
+      totals: { rowSubtotals: true, colSubtotals: true },
+    };
+    const total = "$& {label} of {label}, {other}";
+    const html = render({ view: given, labels: { total } }, undefined, undefined, {
+      limits: { pivotValueColumns: 100 },
+    });
+    const data = encode(SALES, { types: { sold: "date" } });
+    const { view } = normalize(given, data, { limits: outsideLimits() });
+    const labels = { ...reportLabels("en-GB"), total };
+    const grid = toGrid(computePivot(data, view, { locale: "en-GB" }), { locale: "en-GB", labels });
+    const texts = (from: number, to?: number) =>
+      grid.rows.slice(from, to).flatMap((cells) => cells.flatMap((cell) => cell?.text ?? []));
+    assert.deepEqual(headers(html), texts(0, grid.headerRows).map(escapeHtml));
+    const printed = rows(html).flatMap((row) => row.split("|"));
+    const words = (all: readonly string[]) => all.filter((text) => /[a-z]/i.test(text));
+    assert.deepEqual(words(printed), words(texts(grid.headerRows)).map(escapeHtml));
+  });
+});
+
 suite("formats and words", () => {
   test("dates, currencies and percentages in pivotkit's formats", () => {
     const view = {

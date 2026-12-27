@@ -104,6 +104,7 @@ A first try also skips the check of the image's signature, which [running it for
   [MCP](quick-start.md#mcp) from an AI client.
 - **Your design:** your colours and fonts are [design tokens](../concepts/design-tokens.md), and the
   [built-in templates](../reference/templates.md) are ready to use.
+- **From your own script:** [one command](without-a-server.md) prints a PDF without a server.
 - **Run it for real:** the [container image](container.md), its signature checked, hardened and with
   sign-in; the [npm server as a service](service.md); or an untested [Kubernetes](kubernetes.md)
   example.
@@ -137,7 +138,7 @@ shell takes about 291 MiB and FFmpeg 5 MiB.
 
 | Part | About |
 | --- | --- |
-| the npm package, packed | 2.4 MiB |
+| the npm package, packed | 1.7 MiB |
 | the package installed with its dependencies | 117 MiB, in 58 packages |
 | Chromium's headless shell, installed in its folder ([the print browser](../reference/cli.md#the-print-browser)) | 210 MiB on disk |
 | FFmpeg, which `pagestone install-browser` downloads too | 3 MiB on disk |

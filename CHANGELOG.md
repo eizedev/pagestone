@@ -7,12 +7,115 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+Before you update a server that others use:
+
+- **If your reports have diagrams,** print one of each kind and look at it. They look different, and
+  one with more than 500 connections or more than 100 nested groups fails now.
+- **If your renders fail on warnings,** with `render.failOn` set to `warning` or with
+  `--fail-on warning`, a report whose diagram has a link may fail now. With 0.1.1, some links were
+  left out without a warning, such as one in a label. Now they give the new warning
+  [`diagram-content-dropped`](https://pagestone.dev/reference/problems/#diagram-content-dropped).
+  Only a render finds it: `validate` draws no diagrams.
+- **If a script looks for the warning `table-too-wide`,** let it look for the new
+  [`table-split`](https://pagestone.dev/reference/problems/#table-split) too. Some tables that
+  warned with 0.1.1 fit now, in smaller text and without a warning.
+- **If you raised `limits.budget.pages`, or print on pages larger than A4 or in very small type,**
+  render your largest report once. A new limit counts its text, and a report over it fails with
+  `report-too-large`.
+
+[Upgrading](https://pagestone.dev/upgrading/#next) has the steps.
+
+### Security
+
+Update a server that takes requests from others. Some limits were checked too late, or did not count
+what a small request can cost: it could keep the server busy or end it. And some messages could show
+a password or a token from your own settings.
+
+- **Breaking**, for reports with very much text in tables: the new limit
+  `limits.budget.totalOtherTextBytes` counts the bytes of the text outside text blocks over the whole
+  report. The default is 2 MiB, more than 100 pages of A4 hold in type of 5 pt. Larger pages or a
+  raised `limits.budget.pages` can hold more. A report over it fails with `report-too-large`.
+  [What to do](https://pagestone.dev/upgrading/#text-limits)
+- A heatmap whose values are nearly equal, such as 0.3 and 0.1 + 0.2, no longer keeps the render from
+  ending. Nor does a line or bar chart with such values that sets an end of its value axis.
+- The text of a table or a pivot counts towards the limit of its block before the block is built, so
+  one over it is refused at once.
+- A pivot with very many spellings of month or weekday names, or with very long text in a number
+  format, no longer holds up the server. A field with more than 500 spellings of such names sorts
+  from A to Z.
+- The limits of an HTML text block hold while its HTML is read, so a text over them is refused at
+  once. An element with more than 1,000 attributes, or a text with more than 1,000 `option` and
+  `slot` elements, is refused with `text-too-complex`.
+- A `col` or `colgroup` of an HTML text counts as many text elements as it spans columns, towards
+  `limits.budget.totalTextElements`.
+- The cost of a drawing counts each `<style>` rule as the print browser applies it, also a rule that
+  selects the root by its size. A drawing with an element inside a `<style>` element is refused with
+  `block-image`.
+- A very long number or a long run of spaces in a drawing, such as in its `width` or a dash array, is
+  read in one pass, so the drawing is checked or refused at once.
+- The size of a JPEG is read from the same place as the print browser reads it. A JPEG whose header
+  breaks the format before its size is refused with `block-image`.
+- The engine refuses a print browser with one of four more switches that weaken its sandbox:
+  `--in-process-gpu`, `--renderer-cmd-prefix`, `--no-zygote-sandbox` and
+  `--disable-webnn-compiler-sandbox`. This matters only if a script of yours starts the browser.
+- A text in the settings where a group such as `auth` belongs is no longer quoted in the error, since
+  it may be a token.
+- `pagestone install-browser` leaves out the whole password of a mirror's or a proxy's address, also
+  one with an `@` or a `/` in it. A mirror that does not start with `http://` or `https://` is refused
+  before the install starts, with `browser-install`, and the message does not show it.
+
 ### Added
 
+- A section can print on landscape pages in a portrait report, such as for a wide table:
+  `"orientation": "landscape"` in the section. It starts on a new page, and page numbers run on. In
+  `report-landscape`, `"orientation": "portrait"` does the reverse
+  ([landscape sections](https://pagestone.dev/reference/schemas/#landscape-sections)). A template of
+  your own turns sections once it marks them and sets the new `turnsSections`
+  ([how](https://pagestone.dev/concepts/templates/#writing-a-template)); until then, such a section
+  prints on the template's page, with the new warning
+  [`section-not-turned`](https://pagestone.dev/reference/problems/#section-not-turned)
+  ([#46](https://github.com/eizedev/pagestone/issues/46)).
+- An invoice can show the net amount of each tax rate. Write `{net}` into the label `tax` of a
+  [`lineitems`](https://pagestone.dev/reference/blocks/#line-items) block: `VAT {rate} on {net}`
+  prints "VAT 7% on €740.00". A label without it prints as before
+  ([#734](https://github.com/eizedev/pagestone/issues/734)).
+- A diagram can show JSON or YAML data, with `json` or `yaml` as its first line
+  ([#513](https://github.com/eizedev/pagestone/issues/513)).
 - The documentation has a recipe that [makes an e-invoice](https://pagestone.dev/recipes/e-invoice/)
   (ZUGFeRD, Factur-X) from one file of invoice data, with a script beside Pagestone and an open
   source library ([#52](https://github.com/eizedev/pagestone/issues/52),
   [#731](https://github.com/eizedev/pagestone/issues/731)).
+- A request can refuse blank values and too few rows, so such data stops a report that runs
+  unattended instead of printing. `required` on a column in `types` asks for a value in every row,
+  and `minRows` on a data set for a least number of rows. Both are optional; without them nothing
+  changes ([checks](https://pagestone.dev/concepts/data/#checks)).
+- A new page shows how to [print without a server](https://pagestone.dev/getting-started/without-a-server/):
+  one command from a script, and what each way of running Pagestone needs
+  ([#721](https://github.com/eizedev/pagestone/issues/721)).
+
+### Changed
+
+- **Breaking**, for reports with diagrams: they are drawn with Mermaid 13 instead of 12 and look
+  different. Colours, font and text size still come from your design, long labels fit in more kinds
+  of diagram, and a large flowchart is drawn in less than half the time
+  ([#513](https://github.com/eizedev/pagestone/issues/513)).
+  [What to do](https://pagestone.dev/upgrading/#next)
+  - A diagram with more than 500 connections, such as the messages of a sequence diagram, or with more
+    than 100 nested groups is refused.
+  - A link that Mermaid reads prints without its address, with a warning. A `click` with an address
+    no longer fails the render.
+  - A mind map with `::icon` lines prints the names of the icons.
+- **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
+  its page prints in smaller text, down to 7.5 pt, instead of breaking a number or a date. Where that
+  is not enough, its columns print in several parts, one below the other, and it warns with
+  `table-split` ([#694](https://github.com/eizedev/pagestone/issues/694)).
+  [What to do](https://pagestone.dev/upgrading/#next)
+  - A pivot and line items print in smaller text too, but not in parts.
+  - A table block that printed without a warning keeps its text size.
+  - Your own templates print wide tables this way too if they
+    [name their `page`](https://pagestone.dev/concepts/templates/#writing-a-template).
+  - The new page [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example
+    `wide-tables` show each step.
 
 ### Changed
 
@@ -22,11 +125,37 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- An answer that a caller stops taking no longer holds its memory and its place on the server. After
+  60 s without any of it taken, the server closes the connection. The log line then has the `reason`
+  `stalled`. A download may take longer than that as long as it goes on. The new setting
+  [`server.stallTimeoutMs`](https://pagestone.dev/reference/rest-api/#connections) sets the time:
+  raise it for callers that pause longer.
+- A caller that leaves while its [access
+  token](https://pagestone.dev/reference/tokens/#openid-connect) is checked no longer keeps a place
+  for new jobs until the server restarts.
+- Jobs that finish at the same time no longer store more than
+  [`jobs.maxStoredBytes`](https://pagestone.dev/reference/rest-api/#jobs) together. The one without
+  room fails with `jobs-store-full`, as one that finishes later does. The PDF of a job that is
+  removed or expires during its download counts until the download ends.
+- The SBOM of the container image now also lists the packages inside the builds of Mermaid and
+  ECharts, so a vulnerability scan covers them ([#674](https://github.com/eizedev/pagestone/issues/674)).
+- Architecture diagrams with a group, and `swimlane-beta`, `eventmodeling` and `zenuml` diagrams, are no
+  longer refused ([#513](https://github.com/eizedev/pagestone/issues/513)).
+- A Markdown text with an indented code block that starts like a table is no longer refused with
+  `text-table-too-large` because of the lines below it
+  ([#718](https://github.com/eizedev/pagestone/issues/718)).
+- A line or bar chart that sets `valueAxis.min` or `valueAxis.max` numbers its outermost grid line
+  also where the axis holds 0. Beside horizontal bars with long numbers, the end you set keeps its
+  number, except in a very narrow chart ([#711](https://github.com/eizedev/pagestone/issues/711)).
+- The label of a value no longer prints over the title of the value axis, as that of a tall first
+  bar did: the title moves up, and the plot gives the room ([#732](https://github.com/eizedev/pagestone/issues/732)).
 - The total of an invoice keeps its amount and currency on one line in a narrow column: its column
-  gets the room of the larger size the `invoice` template prints it in. Where even that does not
-  fit, the render warns with
-  [`table-too-wide`](https://pagestone.dev/reference/problems/#table-too-wide)
+  gets the room of the larger size the `invoice` template prints it in. Where that does not fit,
+  the whole block prints in smaller text, the total in the same size as its other rows
   ([#741](https://github.com/eizedev/pagestone/issues/741)).
+- The rows of a table count towards the [pages of a
+  report](https://pagestone.dev/concepts/limits/#the-print-budget) before it prints with every page
+  size a design can set.
 
 ## [0.1.1] - 2026-12-22
 

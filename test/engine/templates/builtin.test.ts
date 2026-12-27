@@ -32,9 +32,9 @@ test("a template measures the total of line items in the size its CSS prints it 
 });
 
 suite("the examples", () => {
-  test("one for each built-in template, named after it, beside the showcase", () => {
-    const { showcase, ...others } = Object.fromEntries(examples());
-    assert.ok(showcase);
+  test("one for each built-in template, named after it, beside the showcase and the wide tables", () => {
+    const { showcase, "wide-tables": wide, ...others } = Object.fromEntries(examples());
+    assert.ok(showcase && wide);
     assert.deepEqual(Object.keys(others).sort(), Object.keys(builtinTemplates()).sort());
     for (const [name, request] of Object.entries(others)) {
       assert.equal(request.template ?? "report", name);

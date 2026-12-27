@@ -58,6 +58,12 @@ export interface Template {
    * (templates/page-room.ts); without it, only the print counts them.
    */
   readonly page?: TemplatePage;
+  /**
+   * Whether it turns the pages of a section: it gives a section with an `orientation` the class
+   * `ps-section-<orientation>` (section-page.ts). Needs `page`. Without it, every section prints on
+   * the template's page, with a warning where a report asks for the other one.
+   */
+  readonly turnsSections?: boolean;
   /** The font-size token for a built-in template's line items total when it differs from the body. */
   readonly lineItemsTotalSize?: "font.size.h3";
 }
@@ -139,6 +145,16 @@ function limitMap(template: Template): NonNullable<Template["blockLimits"]> {
   return Object.freeze({ ...template.blockLimits });
 }
 
+/** Checks `turnsSections`, which comes from the operator too: a flag, for a template on a known page. The stylesheet turns the page. */
+function checkTurns({ name, page, fields, turnsSections }: Template): void {
+  const given: unknown = turnsSections;
+  if (given === undefined || given === false) return;
+  if (given !== true) invalid(name, "its turnsSections is true or false");
+  if (page === undefined) invalid(name, "a template that turns sections names its page");
+  if (!Object.hasOwn(fields, "stylesheet"))
+    invalid(name, "a template that turns sections takes the field stylesheet");
+}
+
 /** The catalogue of the templates; throws a TypeError on a template that is not well-formed. */
 export function createCatalogue(templates: readonly Template[]): Catalogue {
   const catalogue = Object.create(null) as Record<string, Template>;
@@ -169,6 +185,7 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
     if (template.page !== undefined && !["portrait", "landscape"].includes(template.page)) {
       invalid(name, "its page is portrait or landscape");
     }
+    checkTurns(template);
     const totalSize: unknown = template.lineItemsTotalSize;
     if (totalSize !== undefined && totalSize !== "font.size.h3") {
       invalid(name, "its line items total size is font.size.h3");

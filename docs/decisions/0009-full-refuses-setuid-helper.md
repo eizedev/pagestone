@@ -1,11 +1,11 @@
 ---
-title: The sandbox level full refuses the `setuid` helper whatever its filter
+title: The sandbox level full refuses the setuid helper whatever its filter
 description: At the sandbox level full, Pagestone refuses a browser read to run with Chromium's `setuid` helper whatever its filter, because the helper means the browser lacks user namespaces.
 status: accepted
 date: 2026-12-19
 ---
 
-# 0009 The sandbox level full refuses the `setuid` helper whatever its filter
+# 0009 The sandbox level full refuses the setuid helper whatever its filter
 
 Amends [0008](0008-sandbox-levels.md). Source:
 [#524](https://github.com/eizedev/pagestone/issues/524).

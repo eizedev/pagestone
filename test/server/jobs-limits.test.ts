@@ -18,7 +18,7 @@ import {
   type Started,
 } from "./helpers.ts";
 import { conformsTo, type Document } from "./contract-helpers.ts";
-import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
+import { create, holdPrints, status, until, type Status } from "./jobs-helpers.ts";
 import { waitFor } from "../wait.ts";
 
 /** Waits until `count` requests of new jobs reached the jobs and are counted while being read. */
@@ -129,6 +129,41 @@ test("a PDF that would pass jobs.maxStoredBytes is not kept, and its job fails",
     assert.equal(failed.problem?.code, "jobs-store-full");
     assert.equal(failed.problem.status, 503);
   } finally {
+    await running.server.close();
+  }
+});
+
+test("jobs that finish at the same time never store more than jobs.maxStoredBytes together", async () => {
+  // room for two of the four PDFs
+  const running = await started({
+    PAGESTONE_LIMITS_CONCURRENCY_SLOTS: "4",
+    PAGESTONE_JOBS_MAX_STORED_BYTES: String(2 * FAKE_PDF.byteLength),
+  });
+  let printing = 0;
+  let finish: () => void = () => undefined;
+  const all = new Promise<void>((resolve) => (finish = resolve));
+  running.engine.print = async () => {
+    printing += 1;
+    await all;
+    return FAKE_PDF;
+  };
+  try {
+    const ids: string[] = [];
+    for (let index = 0; index < 4; index += 1) {
+      ids.push(((await (await create(running)).json()) as Status).id);
+    }
+    await waitFor("all four print", () => printing === 4);
+    finish();
+    const states = await waitFor("all four finished", async () => {
+      const jobs = await Promise.all(
+        ids.map(async (id) => (await (await status(running, id)).json()) as Status),
+      );
+      return jobs.every((job) => job.finishedAt !== undefined) && jobs;
+    });
+    const codes = states.map(({ state, problem }) => problem?.code ?? state).sort();
+    assert.deepEqual(codes, ["jobs-store-full", "jobs-store-full", "succeeded", "succeeded"]);
+  } finally {
+    finish();
     await running.server.close();
   }
 });

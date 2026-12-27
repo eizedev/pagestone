@@ -2,10 +2,12 @@
 // itself cannot lay a chart out.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { Worker } from "node:worker_threads";
+import { endLabels } from "../../../src/engine/charts/echarts/axes.ts";
 import { CHART_DATE_MAX_MS, CHART_VALUE_MAX } from "../../../src/engine/charts/limits.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
 import { charts, render } from "./fixtures.ts";
-import { elements } from "./svg-tree.ts";
+import { elements, type SvgElement } from "./svg-tree.ts";
 
 const bar = (values: number[], categories: unknown[] = ["a", "b"]) => ({
   type: "bar",
@@ -74,6 +76,103 @@ suite("input that only JavaScript can send", () => {
     for (const design of designs) {
       await assert.rejects(render(chart, { design: design as never }), { code: "chart-design" });
     }
+  });
+});
+
+/** The elements of each chart, or an error once they take longer than any chart does. */
+async function drawnInTime(charts: unknown[]): Promise<SvgElement[][]> {
+  const worker = new Worker(new URL("render-worker.ts", import.meta.url), { workerData: charts });
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await new Promise((resolve, reject) => {
+      worker.once("message", resolve).once("error", reject);
+      timer = setTimeout(() => {
+        reject(new Error("the charts did not render in 20 s"));
+      }, 20_000);
+    });
+  } finally {
+    clearTimeout(timer);
+    await worker.terminate();
+  }
+}
+
+// counted in the steps of the axis, these are past the integers a number holds exactly
+const [high, low] = [CHART_VALUE_MAX, CHART_VALUE_MAX - 0.1];
+const sum = 0.1 + 0.2;
+
+suite("a line whose values differ by almost nothing", () => {
+  const line = (values: number[], valueAxis: object) => ({
+    ...bar(values),
+    type: "line",
+    valueAxis,
+  });
+  test("draw a line, with an end of the axis set", async () => {
+    const lines = [
+      line([high, high], { min: low }),
+      line([-high, -high], { max: -low }),
+      line([low, low], { min: low - 0.2, max: high }),
+      line([0.3, sum], { min: 0.3 }),
+      line([0.3, 0.3], { min: 0.3, max: sum }),
+    ];
+    for (const drawn of await drawnInTime(lines)) assert.ok(drawn.length > 5);
+  });
+
+  test("number no step of the axis twice", () => {
+    // steps finer than a number holds here
+    const labels = endLabels({ min: 0.3 }, 0.3, 0.3000000000000001, 2e-17);
+    assert.deepEqual(labels, [...new Set(labels)]);
+  });
+});
+
+suite("a heatmap whose values differ by almost nothing", () => {
+  const heatmap = (...values: number[]) => ({
+    type: "heatmap",
+    x: ["a", "b"],
+    y: ["c"],
+    values: [values],
+  });
+
+  /** The fills of the cells and of the legend's swatches, in order, and the legend's texts. */
+  const heatmaps = async (maps: unknown[]) =>
+    (await drawnInTime(maps)).map((drawn) => ({
+      fills: drawn.flatMap(({ tag, attrs }) =>
+        tag === "path" && attrs.fill?.startsWith("#") ? [attrs.fill] : [],
+      ),
+      legend: drawn.filter(({ text }) => text.includes(" \u2013 ")).map(({ text }) => text),
+    }));
+
+  test("draw a heatmap as equal values do", async () => {
+    const [equal, rounded] = await heatmaps([heatmap(0.3, 0.3), heatmap(0.3, sum)]);
+    assert.deepEqual(rounded, equal);
+  });
+
+  test("draw a heatmap that colours each cell with a value", async () => {
+    const maps = [
+      heatmap(high, low),
+      heatmap(-high, -low),
+      heatmap(-sum, -0.3),
+      // just past rounding, where a step is hardly wider than the numbers are apart
+      heatmap(4.547471235127883e-13, 4.547471235127887e-13),
+      // the first and the last bound, once rounded, lie inside the values
+      heatmap(CHART_VALUE_MAX - 1, CHART_VALUE_MAX - 0.5),
+      heatmap(0, sum),
+    ];
+    // ECharts paints a cell outside every step, and the legend's ground, with no opacity
+    const clear = (await drawnInTime([heatmap(1, 2), ...maps])).map(
+      (drawn) => drawn.filter(({ attrs }) => attrs["fill-opacity"] === "0").length,
+    );
+    assert.deepEqual(
+      clear,
+      clear.map(() => clear[0]),
+    );
+  });
+
+  test("keep whole numbers apart, however large", async () => {
+    const [drawn] = await heatmaps([heatmap(CHART_VALUE_MAX - 1000, CHART_VALUE_MAX)]);
+    // two cells, and a swatch for each step
+    assert.equal(new Set(drawn?.fills.slice(0, 2)).size, 2);
+    assert.match(drawn?.legend[0] ?? "", /^999\.999\.999\.999\.000 /);
+    assert.match(drawn?.legend.at(-1) ?? "", / 1\.000\.000\.000\.000\.000$/);
   });
 });
 

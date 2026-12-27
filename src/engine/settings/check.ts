@@ -58,6 +58,13 @@ function shown(value: unknown): string {
   return JSON.stringify(clean.length > QUOTED ? `${clean.slice(0, QUOTED)}...` : clean);
 }
 
+/**
+ * The problem of a value where a group of settings belongs. It quotes no text: one in the place of a
+ * group such as `auth` may be a token.
+ */
+const noGroup = (value: unknown): string =>
+  `${typeof value === "string" ? "a text" : shown(value)} is not an object of settings.`;
+
 /** What a whole-number setting allows, in words. */
 function range({ min, max }: IntegerSetting): string {
   return max === UNBOUNDED
@@ -191,7 +198,7 @@ function checkedInteger(
  */
 function checkedUrl(given: unknown): { value: SettingValue } | { wrong: string } {
   return typeof given === "string" && (given === "" || isPublicUrl(given))
-    ? { value: given.replace(/\/+$/, "") }
+    ? { value: given.replace(/(?<!\/)\/+$/, "") }
     : { wrong: "The value is not an http or https address without a user, a query or a fragment." };
 }
 
@@ -297,8 +304,7 @@ export function settingsFromObject(
         problems.push({ source: at, message: "A name holds a dot; nest each part as an object." });
       } else if (GROUPS.has(key)) {
         if (isPlainObject(value)) walk(value, key);
-        else
-          problems.push({ source: at, message: `${shown(value)} is not an object of settings.` });
+        else problems.push({ source: at, message: noGroup(value) });
       } else if (setting === undefined) {
         const message = `There is no such setting.${didYouMean(name, namesIn(prefix))}`;
         problems.push({ source: at, message });
@@ -310,7 +316,7 @@ export function settingsFromObject(
     }
   };
   if (isPlainObject(object)) walk(object, "");
-  else problems.push({ source, message: `${shown(object)} is not an object of settings.` });
+  else problems.push({ source, message: noGroup(object) });
   return { values: resolvedPaths(values, base), problems };
 }
 

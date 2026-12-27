@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Runs the commands of "Try it" on docs/getting-started/index.md as a reader copies them, so the page
-# cannot promise what does not work (.github/workflows/image-check.yml). It runs the tabs that use the
-# image: Docker and Docker Compose, each up to the click on the start page, and an older host. The README has the Docker tab's commands
-# (test/repository/container.test.ts). Only what a release publishes is swapped for this checkout:
-# the image, built as `pagestone`, and the files behind the release's address. A kernel without user
-# namespaces, which the older host's command is for, is stood in for by a seccomp profile that
-# refuses them. Needs Docker and port 8080, from the repository root:
+# Runs the commands of "Try it" on docs/getting-started/index.md and of "One command" on
+# docs/getting-started/without-a-server.md as a reader copies them, so the pages cannot promise what
+# does not work (.github/workflows/image-check.yml). Of "Try it", it runs the tabs that use the image:
+# Docker and Docker Compose, each up to the click on the start page, and an older host. The README has
+# the Docker tab's commands (test/repository/container.test.ts). Only what a release publishes is
+# swapped for this checkout: the image, built as `pagestone`, and the files behind the release's
+# address. A kernel without user namespaces, which the older host's command is for, is stood in for
+# by a seccomp profile that refuses them. Needs Docker and port 8080, from the repository root:
 #
 #   docker/try-it-check.sh <profile that refuses new user namespaces>
 set -euo pipefail
@@ -23,18 +24,23 @@ stop() {
 }
 trap 'stop; rm -rf "$work"' EXIT
 
+# the page a failure names
+page=docs/getting-started/index.md
 # what a failure shows first, set by each way: the log of its server
 logs=true
 fail() {
   $logs
-  echo "::error::\"Try it\" on docs/getting-started/index.md: $1"
+  echo "::error::$page: $1"
   exit 1
 }
 
+# the page with what a release publishes swapped for this checkout
+of_checkout() {
+  sed -e "s#https://raw\.githubusercontent\.com/eizedev/pagestone/v[0-9.]*/#file://$root/#" \
+    -e 's#ghcr\.io/eizedev/pagestone:[0-9.]*#pagestone#' "$root/$page"
+}
 # the bash blocks of each tab, such as docker-1.sh
-sed -e "s#https://raw\.githubusercontent\.com/eizedev/pagestone/v[0-9.]*/#file://$root/#" \
-  -e 's#ghcr\.io/eizedev/pagestone:[0-9.]*#pagestone#' \
-  "$root/docs/getting-started/index.md" | awk '
+of_checkout | awk '
   /^=== "/ { tab = tolower($0); gsub(/^=== "|"$/, "", tab); gsub(/ /, "-", tab); count = 0; next }
   /^[^ ]/ { tab = "" }
   tab && /^    ```bash$/ { file = tab "-" ++count ".sh"; next }
@@ -92,3 +98,24 @@ grep -qF -- "--security-opt seccomp=$no_userns " older.sh \
   || fail "the older host's command does not get the profile without user namespaces"
 bash -euo pipefail older.sh || fail "the commands of the older host failed"
 is_pdf pagestone-try/sla.pdf || fail "the commands of the older host wrote no PDF"
+
+echo "== One command, without a server"
+page=docs/getting-started/without-a-server.md
+mkdir one-command
+cd one-command
+of_checkout | awk '
+  /^```bash$/ { file = "../command-" ++count ".sh"; next }
+  /^```$/ { file = "" }
+  file { print > file }
+'
+for block in 1 2; do
+  test -s "../command-$block.sh" || fail "the block $block is missing"
+  bash -euo pipefail "../command-$block.sh" || fail "the block $block failed"
+done
+is_pdf report.pdf || fail "the command wrote no PDF"
+# a request that cannot print has the exit code the page links, and leaves an empty file
+echo '{}' > request.json
+status=0
+bash ../command-2.sh || status=$?
+[ "$status" = 1 ] || fail "a request that is not valid ended with exit code $status, not 1"
+[ ! -s report.pdf ] || fail "a request that is not valid left a PDF"

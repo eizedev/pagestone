@@ -18,7 +18,7 @@ The page every built-in template prints: the stylesheet, the page with its heade
 <body class="{% block kind %}{% endblock %}">
 {% if title %}<h1 class="ps-report-title">{{ title }}</h1>{% endif %}
 {% for section in sections %}
-<section class="ps-section">
+<section class="ps-section{% if section.orientation %} ps-section-{{ section.orientation }}{% endif %}">
 {% if section.title %}<h2 class="ps-section-title">{{ section.title }}</h2>{% endif %}
 {% for block in section.blocks %}{{ block | raw }}
 {% endfor %}

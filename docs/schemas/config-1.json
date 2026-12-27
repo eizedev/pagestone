@@ -61,6 +61,13 @@
               "maximum": 8388608,
               "default": 2097152
             },
+            "totalOtherTextBytes": {
+              "type": "integer",
+              "description": "The most UTF-8 bytes of text a report prints outside its text blocks: tables, pivots, line items, key-value pairs, addresses, headings, key figures and covers. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_OTHER_TEXT_BYTES wins over this file. Its range stops at the most measured: a table of one column took 1.8 GiB on a laptop, and more columns take more.",
+              "minimum": 0,
+              "maximum": 8388608,
+              "default": 2097152
+            },
             "pages": {
               "type": "integer",
               "description": "The most pages of a PDF. The environment variable PAGESTONE_LIMITS_BUDGET_PAGES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,406 pages of short lines took 1634 MiB; cells, elements and bytes bound the memory more than pages.",
@@ -91,7 +98,7 @@
             },
             "diagrams": {
               "type": "integer",
-              "description": "The most diagram blocks of a report. The environment variable PAGESTONE_LIMITS_BUDGET_DIAGRAMS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 200 diagrams took 1555 MiB and 234 s; more were not measured.",
+              "description": "The most diagram blocks of a report. The environment variable PAGESTONE_LIMITS_BUDGET_DIAGRAMS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 200 diagrams took 1121 MiB and 72 s; more were not measured.",
               "minimum": 0,
               "maximum": 200,
               "default": 20
@@ -287,7 +294,7 @@
             },
             "edges": {
               "type": "integer",
-              "description": "The most edges one diagram may have. The environment variable PAGESTONE_LIMITS_DIAGRAM_EDGES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,000 edges held /healthz 3.1 s on 1 CPU, and 4,000 held it 5.2 s, past the image's 5 s.",
+              "description": "The most edges one diagram may have. The environment variable PAGESTONE_LIMITS_DIAGRAM_EDGES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,000 edges held /healthz 2.1 s on 1 CPU, and 4,000 held it 3.8 s, too near the image's 5 s.",
               "minimum": 1,
               "maximum": 2000,
               "default": 500
@@ -301,7 +308,7 @@
             },
             "timeMs": {
               "type": "integer",
-              "description": "How long drawing one diagram may take, in milliseconds. The environment variable PAGESTONE_LIMITS_DIAGRAM_TIME_MS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end.",
+              "description": "How long drawing one diagram may take, in milliseconds. The environment variable PAGESTONE_LIMITS_DIAGRAM_TIME_MS wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 4.0 s on 1 CPU; 30 s is room above that, not a measured end.",
               "minimum": 1,
               "maximum": 30000,
               "default": 10000
@@ -442,6 +449,12 @@
           "description": "How long a caller may take to send a whole request, its body too, in milliseconds, before the server answers 408. The environment variable PAGESTONE_SERVER_REQUEST_TIMEOUT_MS wins over this file.",
           "minimum": 1,
           "default": 120000
+        },
+        "stallTimeoutMs": {
+          "type": "integer",
+          "description": "How long a caller may take nothing of an answer, in milliseconds, before the server closes the connection. The environment variable PAGESTONE_SERVER_STALL_TIMEOUT_MS wins over this file.",
+          "minimum": 1,
+          "default": 60000
         },
         "maxConnections": {
           "type": "integer",

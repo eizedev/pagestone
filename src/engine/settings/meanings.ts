@@ -18,6 +18,8 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
   "limits.budget.totalTextElements": "The most HTML elements of all text blocks of a report.",
   "limits.budget.totalTextBytes":
     "The most UTF-8 bytes of the sanitised HTML of all text blocks of a report.",
+  "limits.budget.totalOtherTextBytes":
+    "The most UTF-8 bytes of text a report prints outside its text blocks: tables, pivots, line items, key-value pairs, addresses, headings, key figures and covers.",
   "limits.budget.pages": "The most pages of a PDF.",
   "limits.budget.images": "The most image and SVG blocks of a report, each cover's logo included.",
   "limits.budget.totalImagePixels":
@@ -89,6 +91,8 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "How long a caller may take to send a request's headers, in milliseconds, before the server answers 408.",
   "server.requestTimeoutMs":
     "How long a caller may take to send a whole request, its body too, in milliseconds, before the server answers 408.",
+  "server.stallTimeoutMs":
+    "How long a caller may take nothing of an answer, in milliseconds, before the server closes the connection.",
   "server.maxConnections":
     "How many connections the server holds at once; it closes a new one past them at once.",
   "jobs.timeoutMs":

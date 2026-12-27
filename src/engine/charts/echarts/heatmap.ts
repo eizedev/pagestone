@@ -71,6 +71,16 @@ interface Step {
 const MOST_STEPS = 6;
 const FEWEST_STEPS = 2;
 
+/**
+ * The span of the scale: `extent`, or its largest value alone where the values differ only by
+ * rounding, as 0.3 and 0.1 + 0.2 do. Up to eight units of a number's last place: whole numbers up to
+ * CHART_VALUE_MAX stay apart.
+ */
+function scaleSpan({ min, max }: Extent): Extent {
+  const rounding = 4 * Number.EPSILON * Math.max(Math.abs(min), Math.abs(max));
+  return max - min > rounding ? { min, max } : { min: max, max };
+}
+
 /** The width of a step in the legend: its swatch, the gap to its label and the gap to the next. */
 function stepWidth(ctx: Context, label: string): number {
   const size = ctx.theme.size.label;
@@ -80,10 +90,12 @@ function stepWidth(ctx: Context, label: string): number {
 /**
  * The steps of the scale: about `count` of them, at the step ECharts' axis would take, so that each
  * bound is a round number and 0 is one where the values cross it. Each step takes the shade of its
- * middle and is labelled with its bounds in the chart's number format.
+ * middle and is labelled with its bounds in the chart's number format. Values that differ only by
+ * rounding share one step, as equal ones do.
  */
 function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
-  const { min, max } = extent;
+  const span = scaleSpan(extent);
+  const { min, max } = span;
   const size = niceStep((max - min) / count || Math.abs(max) || 1);
   const digits = Math.max(0, Math.ceil(-Math.log10(size) - 1e-9));
   const format = ctx.formats.axis(digits);
@@ -95,18 +107,23 @@ function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
   // the steps' count of the bounds, rounded first, as 0.3 / 0.05 is 5.999999999999999
   const index = (value: number) => Number((value / size).toFixed(9));
   const first = Math.floor(index(min));
-  const last = Math.max(first + 1, Math.ceil(index(max)));
-  for (let k = first; k < last; k += 1) {
+  // counted from 0, not from `first`: past the integers a number holds exactly, adding 1 changes nothing
+  const spanned = Math.max(1, Math.ceil(index(max)) - first);
+  for (let k = 0; k < spanned; k += 1) {
     // rounded to the step's digits, so that 3 * 0.1 is the bound 0.3 the legend prints
-    const [from, to] = [k, k + 1].map((n) => Number((n * size).toFixed(digits))) as [
-      number,
-      number,
-    ];
+    const [from, to] = [first + k, first + k + 1].map((n) =>
+      Number((n * size).toFixed(digits)),
+    ) as [number, number];
     const middle = Math.min(high, Math.max(low, (from + to) / 2));
     const label = `${format(from)} \u2013 ${format(to)}`;
-    steps.push({ from, to, colour: shade(ctx.theme, extent, middle), label });
+    steps.push({ from, to, colour: shade(ctx.theme, span, middle), label });
   }
-  return steps;
+  // a rounded bound can lie just inside the values, and a cell outside every step would print empty
+  return steps.map((step, i) => ({
+    ...step,
+    from: i === 0 ? Math.min(step.from, extent.min) : step.from,
+    to: i === steps.length - 1 ? Math.max(step.to, extent.max) : step.to,
+  }));
 }
 
 /** The steps of the scale, and whether their legend fits in one line under the plot. */

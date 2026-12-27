@@ -15,7 +15,7 @@ export const MCP_PATH = "/mcp";
 export const METADATA_PATH = `/.well-known/oauth-protected-resource${MCP_PATH}`;
 
 /** server.publicUrl without its trailing slash: the base of every address the server names. */
-const trimmed = (publicUrl: string) => publicUrl.replace(/\/+$/, "");
+const trimmed = (publicUrl: string) => publicUrl.replace(/(?<!\/)\/+$/, "");
 
 /**
  * The path a proxy serves the server under: server.publicUrl's, without its trailing slash, or
@@ -23,7 +23,9 @@ const trimmed = (publicUrl: string) => publicUrl.replace(/\/+$/, "");
  * reads as an address of another host.
  */
 export const publicPathOf = ({ publicUrl }: ServerSettings): string =>
-  publicUrl === "" ? "" : new URL(publicUrl).pathname.replace(/\/+$/, "").replace(/^\/+/, "/");
+  publicUrl === ""
+    ? ""
+    : new URL(publicUrl).pathname.replace(/(?<!\/)\/+$/, "").replace(/^\/+/, "/");
 
 /**
  * The address callers reach the server at, for the links in its answers: server.publicUrl, else

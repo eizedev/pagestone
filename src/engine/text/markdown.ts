@@ -40,6 +40,9 @@ function countTableCells(state: StateBlock, startLine: number, endLine: number, 
   const delimiterLine = startLine + 1;
   // a silent call only asks whether a table could end a paragraph; the real call follows
   if (silent || delimiterLine >= endLine) return false;
+  // as in the table rule, a line indented by four spaces or more is code, not the start of a table
+  const isCode = (line: number) => (state.sCount[line] ?? 0) - state.blkIndent >= 4;
+  if (isCode(startLine) || isCode(delimiterLine)) return false;
   const delimiter = lineText(state, delimiterLine);
   if (!DELIMITER_ROW.test(delimiter)) return false;
   // as in the table rule, the header row has a pipe and as many columns as the delimiter row

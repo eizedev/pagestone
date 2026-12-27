@@ -194,9 +194,12 @@ async function checkBundledVersions(installed: string): Promise<void> {
   }
 }
 
-/** Each example the installed command writes is the file of the repository, and a valid request. */
+/**
+ * Each example the installed command writes is the file of the repository, and a valid request,
+ * without a warning unless it shows one.
+ */
 function checkExamples(clean: string): void {
-  for (const { name, files, data } of EXAMPLES) {
+  for (const { name, files, data, warns } of EXAMPLES) {
     npx("pagestone", ["example", name], clean);
     for (const file of Object.keys(files)) {
       const written = readFileSync(join(clean, file));
@@ -205,7 +208,8 @@ function checkExamples(clean: string): void {
       }
     }
     const sets = Object.entries(data).flatMap(([set, file]) => ["--data", `${set}=${file}`]);
-    npx("pagestone", ["validate", `${name}.json`, "--fail-on", "warning", ...sets], clean);
+    const strict = warns === true ? [] : ["--fail-on", "warning"];
+    npx("pagestone", ["validate", `${name}.json`, ...strict, ...sets], clean);
   }
 }
 

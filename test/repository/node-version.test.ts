@@ -72,6 +72,7 @@ test("the pages that name the required Node.js versions say what engines says", 
     "README.md",
     "docs/getting-started/index.md",
     "docs/getting-started/quick-start.md",
+    "docs/getting-started/without-a-server.md",
   ]) {
     assert.ok(read(page).replace(/\s+/g, " ").includes(named), `${page} does not say "${named}"`);
   }

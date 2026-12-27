@@ -196,24 +196,31 @@ a Kubernetes pod.
 
 ## Connections
 
-Three settings keep callers from holding the server's connections. A caller could otherwise send a
-request slowly, or open many connections, until the server runs out of sockets or memory.
+Four settings keep callers from holding the server's connections. A caller could otherwise send a
+request slowly, leave an answer unread, or open many connections, until the server runs out of
+sockets or memory.
 
 | Setting | Default | What it protects |
 | --- | --- | --- |
 | `server.headersTimeoutMs` | 15 s | A request's headers must arrive within it. A caller that sends them a byte at a time cannot hold a connection. |
 | `server.requestTimeoutMs` | 120 s | The whole request, body included, must arrive within it. At this default, the largest body `limits.requestBytes` allows, 64 MiB, needs about 4.5 Mbit/s. |
+| `server.stallTimeoutMs` | 60 s | A caller must take some of its answer within it. An answer nobody takes would hold its memory and its place. Each part taken starts the time anew, so a slow download gets the whole answer, however long it takes. |
 | `server.maxConnections` | 1024 | The server holds at most this many connections at once. It closes a new one past them at once, without an answer. |
 
-A request past either time limit gets 408 without a body, from Node.js rather than the server's
-routes, and its connection closes. The server checks once a second, so the answer may come up to a
-second late. Neither limit can be turned off. The time limits end once the request has arrived:
-the render then has its own [time limit](#the-time-limit). `server.headersTimeoutMs` may not be
+A request past `server.headersTimeoutMs` or `server.requestTimeoutMs` gets 408 without a body, from
+Node.js rather than the server's routes, and its connection closes. Both limits end once the
+request has arrived: the render then has its own [time limit](#the-time-limit). An answer past
+`server.stallTimeoutMs` breaks off, since its status is sent already; its
+[log line](operations.md#lines) has the `reason` `stalled`. That limit holds for every answer: a
+PDF, a job's result, `/mcp` and the docs. The server checks once a second, so each limit may act up
+to a second late. None can be turned off. `server.headersTimeoutMs` may not be
 longer than `server.requestTimeoutMs`, since the headers are part of the request; the server does
 not start with such settings.
 
 - Raise `server.requestTimeoutMs` when callers send large bodies over slow links, or when you raise
   `limits.requestBytes`.
+- Raise `server.stallTimeoutMs` when a caller, or a proxy that passes answers on as its own caller
+  reads them, pauses longer than a minute in the middle of a download.
 - Raise `server.maxConnections` when many callers reach the server directly rather than through a
   proxy. Each connection takes one of the open files the system allows the process.
 - The cap counts every connection: a proxy's idle ones and the health probes too. Leave room for
@@ -308,10 +315,12 @@ Report-Warnings-Count: 1
 Report-Warnings: chart-labels-skipped;path="/report/sections/0/blocks/1/category"
 ```
 
-`/v1/validate` lists the same warnings in full, with their messages and hints. Every error of a
-route answers
-with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
-`Content-Type: application/problem+json`:
+`/v1/validate` lists the same warnings in full, with their messages and hints. The headers hold no
+messages, and neither does the log: the [status of a job](#jobs) does, such as which limit kept a
+table whole. For a [wide table](../concepts/tables.md#wide-tables), the check can warn with another
+code than the render. Every error of a route answers with [RFC
+9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details, `Content-Type:
+application/problem+json`:
 
 ```json
 {
@@ -454,7 +463,8 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
   [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is
-  removed with `DELETE`. A new job past one of them gets 429 `server-busy` with `Retry-After`,
+  removed with `DELETE`. A download that runs then still gets the whole PDF, whose bytes count until
+  it ends. A new job past one of them gets 429 `server-busy` with `Retry-After`,
   before its body is read. A new job whose body is still being read counts as a waiting job. The
   server reads as many job bodies at once as it renders and lets wait: its slots and
   `limits.concurrency.waitList` more. Past that, a new job gets 429 too.

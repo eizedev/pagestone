@@ -22,6 +22,7 @@ There are two layers:
 | `printedCells` | 20,000 | the cells of every table, pivot and line items block and of the tables in text blocks, with their header and total rows; two cells for each key-value pair and each cover detail |
 | `totalTextElements` | 20,000 | the HTML elements of all text blocks of the report |
 | `totalTextBytes` | 2,097,152 | the UTF-8 bytes (2 MiB) of the sanitised HTML of all text blocks of the report |
+| `totalOtherTextBytes` | 2,097,152 | the UTF-8 bytes (2 MiB) of the text all other blocks print: tables, pivots, line items, key-value pairs, addresses, headings, key figures and covers |
 | `pages` | 100 | the pages of the PDF |
 | `images` | 20 | the image and SVG blocks of the report, and each cover's logo |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
@@ -35,10 +36,11 @@ There are two layers:
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
   add up, including the blocks in a column. A table's cells are its rows times its columns, with the
-  header and the total row. A pivot's are the rows times the columns of its grid, headers included.
-  A cell of a text block's table that spans several columns or rows counts each of them, as its
-  `colspan` and `rowspan` say, even where the table has fewer rows. A line items block's cells are
-  its heading, lines and sums, times its columns.
+  header and the total row. In a table that prints [in parts](tables.md#wide-tables), the first
+  column counts in each part. A pivot's are the rows times the columns of its grid, headers
+  included. A cell of a text block's table that spans several columns or rows counts each of them,
+  as its `colspan` and `rowspan` say, even where the table has fewer rows. A line items block's
+  cells are its heading, lines and sums, times its columns.
 - **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
   item, link and bold word. They are counted in the block's HTML, after any Markdown conversion and
   before sanitising, so an element the sanitiser then removes counts too. Laying out text costs
@@ -46,11 +48,20 @@ There are two layers:
   paragraphs count by their bytes (below). The cells of a text block's tables count as printed cells
   instead, and the rows that hold them count nowhere, so a text table keeps its reach of 20,000
   cells. The table itself, its body and what a cell holds, such as a bold word, count as text
-  elements, and so does a row without cells. A text block holds far more elements within its
+  elements, and so does a row without cells. A `col` or a `colgroup` counts as many
+  elements as it spans columns. A text block holds far more elements within its
   [own limits](text.md#limits) than the report may, and fails at the block that goes over.
 - **Text bytes.** Long paragraphs have few elements, but Chromium's memory still grows with their
   bytes. So each text block also counts the bytes of its sanitised HTML, the text Chromium lays
   out. A block may hold up to 1 MiB of HTML, so two such blocks reach the default.
+- **Text outside text blocks.** A cell counts as one printed cell, however long its text is. So the
+  text of every other block adds up too, the blocks in a column and the text that
+  a table repeats in its parts included. It is counted as it stands in the HTML, without the
+  markup: `&` takes 5 bytes there, as `&amp;`. The text in charts, diagrams and drawings does not
+  count here; they have limits of their own. In the default design, 100 pages held at most 0.5 MiB
+  of such text, so a report meets the page limit first. Larger pages or smaller type hold more. An
+  operator who raises the pages may need
+  to raise this limit too ([measured](../reference/operations.md#the-print-budget)).
 - **Pivots.** pivotkit's own limits on the groups it builds, the cells it aggregates and the cells
   of its table follow from the cells the budget has left. pivotkit aggregates a cell for every row
   and column group the rows pair, at each level of subtotal, so that limit is the printable pairs
@@ -58,13 +69,17 @@ There are two layers:
   builds its table. A view that collapses groups counts as if it showed them all.
 - **Pages.** Pagestone knows the pages of a report exactly only once Chromium has laid it out, and
   laying them out takes the memory the limit protects. So the rows of tables and pivots count
-  first. Each row that prints text is at least one line of the design's body text high, with its
-  padding. So the rows together fill at least so many pages of the template's page. A report
+  first. Each row that prints text is at least one line high, in the size the table's text prints in,
+  with its padding. So the rows together fill at least so many pages of the template's page. A report
   whose rows alone fill more than the limit fails at the table that took it over, before Chromium
   is touched. Rows without text, a total row and rows in a `columns` block do not count, nor does
   anything else of the report, so the count never says more than the report prints. A report
   under it is checked again while printing: Chromium prints at most one page past the limit, and
   the job fails.
+- **Tables in parts.** A [wide table](tables.md#wide-tables) may print in parts, which repeat cells
+  and rows. When a report with such parts goes over its cells, its text, its pages or the bytes of
+  its HTML, Pagestone renders it once more without parts. Both attempts share the job's time limit.
+  So one request does at most twice the work.
 - **Images, diagrams and charts.** These limits count the blocks that place an image or draw a
   diagram or a chart: `image` and `svg` count as images, `diagram` as a diagram and `chart` as a
   chart. Blocks in a column of a `columns` block count too. A cover with a logo, its own or the
