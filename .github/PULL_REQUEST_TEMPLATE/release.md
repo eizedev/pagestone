@@ -1,8 +1,9 @@
 ## Release <version>
 
 <!-- The release pull request (RELEASING.md). Open it with: gh pr create --draft --template release.md
-It holds the changes of the release, one commit each, and later fixes as commits of their own. The maintainer merges it with "Rebase and merge",
-then tags the newest commit it brought to main. Tick each line when it is done. -->
+Its branch is called release/<version>, since the tag workflow knows a release by that name. It holds the changes of
+the release, one commit each, and later fixes as commits of their own. The maintainer merges it with "Rebase and merge",
+and the tag workflow tags the newest commit it brought to main. Tick each line when it is done. -->
 
 Release summary: every change people notice, with a picture where it shows, and `Fixes #n` for each issue.
 
@@ -20,6 +21,6 @@ Before the merge:
 
 After the merge:
 
-- [ ] Tag `v<version>` pushed; the release workflow ran
+- [ ] Tag `v<version>` set by the tag workflow, or pushed by hand on the newest commit of this pull request; the release workflow ran
 - [ ] npm package and container image approved; both checked as the docs say
 - [ ] GitHub release published; the docs site shows the release, and the release links its Announcements discussion

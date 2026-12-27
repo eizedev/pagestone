@@ -62,8 +62,8 @@ jobs:
       - name: The tagged commit is on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_SHA is not on main"; exit 1; }
       - name: CI passed on the tagged commit
-        # the run of ci.yml for the push to main of this commit; the tag is pushed right after the
-        # merge, so the job waits for it, up to 60 minutes
+        # the run of ci.yml for the push to main of this commit; a tag pushed by hand can come before
+        # it ends, so the job waits for it, up to 60 minutes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
