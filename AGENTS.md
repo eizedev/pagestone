@@ -238,9 +238,8 @@ Every path from a request to a PDF must keep these. These pages say how the code
   as change requests.
 - A larger feature gets reviews as user, operator and developer, run with the packed package or the
   container image.
-- Another review round is due when a finding of medium severity or worse was fixed since the last
-  one. After three such rounds on one change, its design is likely wrong: a maintainer decides how to
-  go on, or, while none is available, the agent that leads the work.
+- The fixes for a review's findings get one more review, of the fixes. A serious finding that is
+  still open after it is set aside, and a maintainer decides. Work that does not depend on it goes on.
 - A change to what a caller can send or reach gets an adversarial security review.
 
 ### Merging
