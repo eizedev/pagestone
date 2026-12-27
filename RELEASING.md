@@ -23,17 +23,11 @@ The maintainer releases Pagestone. A release is the npm package `pagestone` and 
 
 ## The release pull request
 
-The maintainers' changes for a release come in one pull request, together with the version and the
-changelog, from [the release template](.github/PULL_REQUEST_TEMPLATE/release.md).
-
-1. The list of changes is fixed before the work starts. What comes up later goes into the next release.
-2. The changes are collected on a local branch `release/<version>`, one commit per change.
-3. The finished branch is reviewed as a whole, and the fixes once more, before it is uploaded.
-4. It is uploaded once, as a draft. An earlier upload is only for what nothing but CI can test.
-5. The maintainer merges it with "Rebase and merge", so main keeps one commit per change. That merge
-   decides on the release.
-
-An urgent fix takes the same way with one change.
+A maintainer collects the changes of a release on a local branch `release/<version>`, one commit per
+change, and has the finished branch reviewed as a whole. It then goes up as one draft pull request
+with the version and the changelog, from
+[the release template](.github/PULL_REQUEST_TEMPLATE/release.md). The maintainer merges it with
+"Rebase and merge", which keeps the commits. That merge decides on the release.
 
 ## Check what you install
 
