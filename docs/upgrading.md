@@ -28,38 +28,38 @@ each release.
 Install the version you had before. Nothing needs converting back: the server keeps only its jobs,
 and [their files](reference/rest-api.md#jobs) end with every restart, also with this one.
 
-An older version lacks the security fixes that came after it. 0.1.0 lacks those of
-[0.1.1](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md#011---2026-12-22): small requests
+An older version lacks the security fixes that came after it. 0.1.1 lacks those of
+[0.2.0](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md#020---2026-12-27): small requests
 can hold up its server and take a lot of its memory, again and again. Go back to it only where you
 trust everyone who can send it a request.
 
 1. Take out what only the newer version knows. The older one does not start on a setting it does not
-   know, such as `server.examples` in 0.1.0: it fails with `settings-invalid` and names it. It also refuses requests and templates that
-   use newer blocks or fields.
-2. Install the older version, here `0.1.0`:
+   know, such as `server.stallTimeoutMs` in 0.1.1: it fails with `settings-invalid` and names it. It
+   also refuses requests and templates that use newer blocks or fields.
+2. Install the older version, here `0.1.1`:
 
     - **npm, installed globally.** The second command downloads the older version's print browser
       again if it uses another build, since the update removed that one:
 
         ```bash
-        npm install --global pagestone@0.1.0
+        npm install --global pagestone@0.1.1
         pagestone install-browser
         ```
 
     - **npm as a service:** the commands of [its update](getting-started/service.md#update), with
-      `pagestone@0.1.0` in place of `pagestone@latest`.
-    - **MCP through `npx`:** write `pagestone@0.1.0` in place of `pagestone@0.1` in the
+      `pagestone@0.1.1` in place of `pagestone@latest`.
+    - **MCP through `npx`:** write `pagestone@0.1.1` in place of `pagestone@0.2` in the
       [client's configuration](reference/mcp.md#over-stdio), and install that version's browser:
 
         ```bash
-        npx -y pagestone@0.1.0 install-browser
+        npx -y pagestone@0.1.1 install-browser
         ```
 
     - **The container image:** [below](#container-way-back).
 
 3. Restart what still runs the newer version: the server, and the AI client that started
    `pagestone mcp`.
-4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.1`, name the
+4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.2`, name the
    newer one again. Then report the fault as an [issue](https://github.com/eizedev/pagestone/issues).
 
 ### The container image { #container-way-back }
@@ -68,7 +68,7 @@ Each image brings its own browser. Choose the image by what the update was:
 
 | The update was | Go back to |
 | --- | --- |
-| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.1.0-r2` after a bad `0.1.0-r3`; before `r1`, the release itself, `0.1.0` |
+| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.2.0-r2` after a bad `0.2.0-r3`; before `r1`, the release itself, `0.2.0` |
 | a new release | the last rebuild of the version before; `<version>` alone is the image as first released, without Debian's later fixes |
 
 These tags never move. The [package page](https://github.com/eizedev/pagestone/pkgs/container/pagestone)
@@ -79,7 +79,7 @@ Before you start the older image:
 - Name every Compose file you started the server with, in the same order, and set the same variables.
   Without your own file, the server loses what it sets, such as sign-in.
 - To check the signature first, use the [container page](getting-started/container.md)'s commands from
-  `digest=` with the older tag, such as `0.1.0-r2`, in place of `0.1`. They set `PAGESTONE_IMAGE`, so
+  `digest=` with the older tag, such as `0.1.1`, in place of `0.2`. They set `PAGESTONE_IMAGE`, so
   leave out its line below.
 
 In the clone the container page makes, name the image and start it. After a new release, first take
@@ -87,9 +87,9 @@ the files of the version before. `--no-build` makes a wrong tag fail, instead of
 under its name:
 
 ```bash
-git fetch --depth 1 origin tag v0.1.0
-git checkout v0.1.0
-export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1.0-r2
+git fetch --depth 1 origin tag v0.1.1
+git checkout v0.1.1
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1.1
 docker compose --file docker/compose.yaml up --no-build --detach --wait --wait-timeout 120
 ```
 
@@ -103,9 +103,11 @@ docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up -
 If such a host runs the `docker run` line instead, set `PAGESTONE_IMAGE` to the older tag as above, stop
 the container and run the line again.
 
-## In the next release { #next }
+## Releases
 
-### Diagrams are drawn with Mermaid 13
+### From 0.1 to 0.2 { #from-0-1 }
+
+#### Diagrams are drawn with Mermaid 13
 
 Every [diagram](concepts/diagrams.md) looks different, and a few that printed before are refused.
 
@@ -134,7 +136,7 @@ What to do:
    diagram.
 4. Take the `::icon` lines out of a mind map.
 
-### More of a report's text counts { #text-limits }
+#### More of a report's text counts { #text-limits }
 
 The [print budget](concepts/limits.md#the-print-budget) has a new limit,
 `limits.budget.totalOtherTextBytes`: the text outside text blocks, such as in tables, takes at most
@@ -148,7 +150,7 @@ message names the limit.
 What to do: raise the limit, up to 8 MiB. More text takes
 [more memory](reference/operations.md#the-print-budget).
 
-### Some pictures, HTML texts and mirrors are refused
+#### Some pictures, HTML texts and mirrors are refused
 
 These inputs worked before. They are refused now, because the print browser reads them differently
 from other programs, or they cost too much to check:
@@ -163,7 +165,7 @@ from other programs, or they cost too much to check:
 - a mirror for `pagestone install-browser` whose address does not start with `http://` or `https://`.
   Write the whole address into [`PLAYWRIGHT_DOWNLOAD_HOST`](reference/cli.md).
 
-### A wide table warns with `table-split`
+#### A wide table warns with `table-split`
 
 A table whose columns do not fit side by side prints in
 [smaller text, then in parts](concepts/tables.md#wide-tables), instead of breaking its numbers.
@@ -179,7 +181,3 @@ What to do:
 - Look for [`table-split`](reference/problems.md#table-split) as well as `table-too-wide`.
 - In a template of your own that names its `page`, keep the cells at the design's text size and
   padding. The columns are measured with them.
-
-## Releases
-
-No release has a breaking change yet.

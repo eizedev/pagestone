@@ -7,6 +7,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 Before you update a server that others use:
 
 - **If your reports have diagrams,** print one of each kind and look at it. They look different, and
@@ -23,7 +25,7 @@ Before you update a server that others use:
   render your largest report once. A new limit counts its text, and a report over it fails with
   `report-too-large`.
 
-[Upgrading](https://pagestone.dev/upgrading/#next) has the steps.
+[Upgrading](https://pagestone.dev/upgrading/#from-0-1) has the steps.
 
 ### Security
 
@@ -99,7 +101,7 @@ a password or a token from your own settings.
   different. Colours, font and text size still come from your design, long labels fit in more kinds
   of diagram, and a large flowchart is drawn in less than half the time
   ([#513](https://github.com/eizedev/pagestone/issues/513)).
-  [What to do](https://pagestone.dev/upgrading/#next)
+  [What to do](https://pagestone.dev/upgrading/#from-0-1)
   - A diagram with more than 500 connections, such as the messages of a sequence diagram, or with more
     than 100 nested groups is refused.
   - A link that Mermaid reads prints without its address, with a warning. A `click` with an address
@@ -109,16 +111,13 @@ a password or a token from your own settings.
   its page prints in smaller text, down to 7.5 pt, instead of breaking a number or a date. Where that
   is not enough, its columns print in several parts, one below the other, and it warns with
   `table-split` ([#694](https://github.com/eizedev/pagestone/issues/694)).
-  [What to do](https://pagestone.dev/upgrading/#next)
+  [What to do](https://pagestone.dev/upgrading/#from-0-1)
   - A pivot and line items print in smaller text too, but not in parts.
   - A table block that printed without a warning keeps its text size.
   - Your own templates print wide tables this way too if they
     [name their `page`](https://pagestone.dev/concepts/templates/#writing-a-template).
   - The new page [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example
     `wide-tables` show each step.
-
-### Changed
-
 - A click or a tap on a picture of the documentation, on the website and under `/docs/` in the
   container image, opens it alone, with pinch zoom on a phone
   ([eizedev/brand#43](https://github.com/eizedev/brand/pull/43)).

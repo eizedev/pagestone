@@ -26,10 +26,10 @@ programs out of them unless a profile lets the headless shell in: here, the one 
 
     ```bash
     sudo useradd --system --home-dir /var/lib/pagestone --create-home --shell /usr/sbin/nologin pagestone
-    sudo npm install --prefix /opt/pagestone --omit=dev --ignore-scripts pagestone@0.1
+    sudo npm install --prefix /opt/pagestone --omit=dev --ignore-scripts pagestone@0.2
     ```
 
-    `@0.1`, the minor version, takes its latest release. `--ignore-scripts` keeps npm from
+    `@0.2`, the minor version, takes its latest release. `--ignore-scripts` keeps npm from
     running a package's install scripts as root; Pagestone and its dependencies need none. Check its signatures and provenance;
     [check the package](quick-start.md#verify) says what to look for:
 
