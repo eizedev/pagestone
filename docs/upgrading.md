@@ -82,8 +82,8 @@ Before you start the older image:
   `digest=` with the older tag, such as `0.1.1`, in place of `0.2`. They set `PAGESTONE_IMAGE`, so
   leave out its line below.
 
-In the clone the container page makes, name the image and start it. After a new release, first take
-the files of the version before. `--no-build` makes a wrong tag fail, instead of building the clone
+In the clone the container page makes, name the image and start it: here `0.1.1`, or its last rebuild
+if the package page lists one. After a new release, first take the files of the version before. `--no-build` makes a wrong tag fail, instead of building the clone
 under its name:
 
 ```bash
@@ -106,6 +106,23 @@ the container and run the line again.
 ## Releases
 
 ### From 0.1 to 0.2 { #from-0-1 }
+
+#### Take 0.2 { #take-0-2 }
+
+An image or a package pinned to `0.1`, as the pages of 0.1 showed it, never becomes 0.2, and 0.1 gets
+no more fixes. Read the breaks below, then change the pin:
+
+- **npm, installed globally:** run `npm install --global pagestone@0.2`, then
+  `pagestone install-browser`.
+- **npm as a service:** the commands of [its update](getting-started/service.md#update).
+- **MCP through `npx`:** write `pagestone@0.2` in place of `pagestone@0.1` in the
+  [client's configuration](reference/mcp.md#over-stdio), run
+  `npx -y pagestone@0.2 install-browser`, and restart the client.
+- **The container image from the Compose file:** in the clone, run
+  `git fetch --depth 1 origin tag v0.2.0` and `git checkout v0.2.0`. Then run both blocks of the
+  [container page](getting-started/container.md#container-image) again, from `digest=`.
+- **The container image from a `docker run` line:** write `:0.2` in place of `:0.1`, and fetch the
+  `seccomp.json` of `v0.2.0` if the line names one.
 
 #### Diagrams are drawn with Mermaid 13
 
@@ -150,20 +167,36 @@ message names the limit.
 What to do: raise the limit, up to 8 MiB. More text takes
 [more memory](reference/operations.md#the-print-budget).
 
-#### Some pictures, HTML texts and mirrors are refused
+#### Some pictures, HTML texts and mirrors are refused { #refused-inputs }
 
 These inputs worked before. They are refused now, because the print browser reads them differently
-from other programs, or they cost too much to check:
+from other programs, or they cost too much to check.
 
-- a JPEG whose header breaks the format before its size, and an SVG drawing with an element inside a
-  `<style>` element, both with [`block-image`](reference/problems.md#block-image). Save the picture
-  again with an image program, and write the style as text only.
+Who is affected: reports and scripts with
+
+- a JPEG whose header breaks the format before its size, or an SVG drawing with an element inside a
+  `<style>` element ([`block-image`](reference/problems.md#block-image))
 - an HTML text with more than 1,000 attributes on one element, or with more than 1,000 `option` and
-  `slot` elements, both with [`text-too-complex`](reference/problems.md#text-too-complex).
+  `slot` elements ([`text-too-complex`](reference/problems.md#text-too-complex))
 - an HTML text whose `col` and `colgroup` elements span very many columns: each column counts as an
-  element now, towards [`limits.budget.totalTextElements`](concepts/limits.md#the-print-budget).
+  element now ([`report-too-large`](reference/problems.md#report-too-large))
 - a mirror for `pagestone install-browser` whose address does not start with `http://` or `https://`.
-  Write the whole address into [`PLAYWRIGHT_DOWNLOAD_HOST`](reference/cli.md).
+
+What to do:
+
+- Save the JPEG again with an image program. In the drawing, write the style as text only.
+- Take the extra attributes and the `option` and `slot` elements out of the HTML text.
+- Let `span` name no more columns than the table has, or raise
+  [`limits.budget.totalTextElements`](concepts/limits.md#the-print-budget).
+- Write the mirror's whole address into [`PLAYWRIGHT_DOWNLOAD_HOST`](reference/cli.md).
+
+#### An answer nobody takes ends after 60 s { #stalled-answers }
+
+Who is affected: callers of the server that pause longer than 60 s in the middle of an answer, and
+proxies that pass answers on as their own caller reads them. The download breaks off, and the
+server's log line has the `reason` `stalled`. A slow download that goes on is not affected.
+
+What to do: raise [`server.stallTimeoutMs`](reference/rest-api.md#connections).
 
 #### A wide table warns with `table-split`
 

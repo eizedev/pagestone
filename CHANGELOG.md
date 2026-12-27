@@ -9,6 +9,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [0.2.0] - 2026-12-27
 
+0.1 gets no more fixes, and an image or a package pinned to `0.1` stays there:
+[take 0.2](https://pagestone.dev/upgrading/#take-0-2).
+
 Before you update a server that others use:
 
 - **If your reports have diagrams,** print one of each kind and look at it. They look different, and
@@ -24,6 +27,8 @@ Before you update a server that others use:
 - **If you raised `limits.budget.pages`, or print on pages larger than A4 or in very small type,**
   render your largest report once. A new limit counts its text, and a report over it fails with
   `report-too-large`.
+- **If your reports hold HTML texts, SVG drawings or JPEG pictures from other programs,** check one of
+  each with `validate`. A few unusual ones are refused now.
 
 [Upgrading](https://pagestone.dev/upgrading/#from-0-1) has the steps.
 
@@ -46,25 +51,29 @@ a password or a token from your own settings.
   format, no longer holds up the server. A field with more than 500 spellings of such names sorts
   from A to Z.
 - The limits of an HTML text block hold while its HTML is read, so a text over them is refused at
-  once. An element with more than 1,000 attributes, or a text with more than 1,000 `option` and
-  `slot` elements, is refused with `text-too-complex`.
-- A `col` or `colgroup` of an HTML text counts as many text elements as it spans columns, towards
-  `limits.budget.totalTextElements`.
+  once.
+- **Breaking**, for unusual HTML texts: an element with more than 1,000 attributes, or a text with
+  more than 1,000 `option` and `slot` elements, is refused with `text-too-complex`. A `col` or
+  `colgroup` counts as many text elements as it spans columns, towards
+  `limits.budget.totalTextElements`. [What to do](https://pagestone.dev/upgrading/#refused-inputs)
 - The cost of a drawing counts each `<style>` rule as the print browser applies it, also a rule that
-  selects the root by its size. A drawing with an element inside a `<style>` element is refused with
-  `block-image`.
+  selects the root by its size.
+- **Breaking**, for unusual pictures: a drawing with an element inside a `<style>` element, and a JPEG
+  whose header breaks the format before its size, are refused with `block-image`. The size of a JPEG
+  is read from the same place as the print browser reads it.
+  [What to do](https://pagestone.dev/upgrading/#refused-inputs)
 - A very long number or a long run of spaces in a drawing, such as in its `width` or a dash array, is
   read in one pass, so the drawing is checked or refused at once.
-- The size of a JPEG is read from the same place as the print browser reads it. A JPEG whose header
-  breaks the format before its size is refused with `block-image`.
 - The engine refuses a print browser with one of four more switches that weaken its sandbox:
   `--in-process-gpu`, `--renderer-cmd-prefix`, `--no-zygote-sandbox` and
   `--disable-webnn-compiler-sandbox`. This matters only if a script of yours starts the browser.
 - A text in the settings where a group such as `auth` belongs is no longer quoted in the error, since
   it may be a token.
 - `pagestone install-browser` leaves out the whole password of a mirror's or a proxy's address, also
-  one with an `@` or a `/` in it. A mirror that does not start with `http://` or `https://` is refused
-  before the install starts, with `browser-install`, and the message does not show it.
+  one with an `@` or a `/` in it.
+- **Breaking**, for a mirror whose address does not start with `http://` or `https://`:
+  `pagestone install-browser` refuses it before the install starts, with `browser-install`, and the
+  message does not show it. [What to do](https://pagestone.dev/upgrading/#refused-inputs)
 
 ### Added
 
@@ -124,11 +133,13 @@ a password or a token from your own settings.
 
 ### Fixed
 
-- An answer that a caller stops taking no longer holds its memory and its place on the server. After
-  60 s without any of it taken, the server closes the connection. The log line then has the `reason`
+- **Breaking**, for callers that pause longer than 60 s in the middle of an answer: an answer that a
+  caller stops taking no longer holds its memory and its place on the server. After 60 s without any
+  of it taken, the server closes the connection. The log line then has the `reason`
   `stalled`. A download may take longer than that as long as it goes on. The new setting
   [`server.stallTimeoutMs`](https://pagestone.dev/reference/rest-api/#connections) sets the time:
   raise it for callers that pause longer.
+  [What to do](https://pagestone.dev/upgrading/#stalled-answers)
 - A caller that leaves while its [access
   token](https://pagestone.dev/reference/tokens/#openid-connect) is checked no longer keeps a place
   for new jobs until the server restarts.
