@@ -22,6 +22,8 @@ All notable changes to Pagestone are listed here. The format follows
 - A pie with `share` whose slices are all 0, such as a month without tickets, prints without slices
   and with the warning `pie-all-zero`. Before, the render failed with `chart-value`, and in a columns
   block with `internal-error` ([#760](https://github.com/eizedev/pagestone/issues/760)).
+- No empty page follows a block that fills its page to the last line, when a page break or
+  `newPagePerSection` ends that page ([#761](https://github.com/eizedev/pagestone/issues/761)).
 
 ## [0.2.0] - 2026-12-27
 

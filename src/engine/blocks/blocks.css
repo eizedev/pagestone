@@ -311,8 +311,13 @@ h3.ps-heading {
   break-inside: avoid;
 }
 
-/* the next block starts on a new page */
+/*
+ * The next block starts on a new page. The element has no height, but the space below the block or
+ * the section before it could push it onto the next page, which it would then end, empty (#761).
+ * So it moves up by more than any such space: they are space.4, space.5 or space.6.
+ */
 .ps-pagebreak {
+  margin-top: calc(-1 * (var(--ps-space-4) + var(--ps-space-5) + var(--ps-space-6)));
   break-after: page;
 }
 

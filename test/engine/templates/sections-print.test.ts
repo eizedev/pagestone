@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { renderPdf, type ChromiumEngine } from "../../../src/engine/index.ts";
-import type { Block, RenderRequest } from "../../../src/engine/schema/types.ts";
+import type { Block, RenderRequest, Report } from "../../../src/engine/schema/types.ts";
 import { testEngine } from "../pdf/trap.ts";
 import { examples } from "./examples.ts";
 
@@ -51,6 +51,8 @@ async function pagesOf(pdf: Uint8Array): Promise<Run[][]> {
   await task.destroy();
   return pages;
 }
+
+type Section = Report["sections"][number];
 
 const text = (content: string): Block => ({ type: "text", format: "markdown", content });
 
@@ -130,6 +132,62 @@ suite("a page per section after a page of its own", () => {
     assert.deepEqual(
       pages.map((page) => ["One", "Two", "Part", "Three"].find((title) => shows(page, title))),
       ["One", "Two", "Part", "Three"],
+    );
+  });
+});
+
+suite("a page break after a table that fills its page", () => {
+  const pagebreak: Block = { type: "pagebreak" };
+  const table: Block = { type: "table", data: "t" };
+  const next = text("Next.");
+  // the lengths around a full page: with one of them, the table ends right at the foot of the page
+  const lengths = [33, 34, 35, 36, 37];
+  const first: Section = { title: "First", blocks: [text("First."), pagebreak] };
+  const breaks: Record<string, Pick<Report, "sections" | "newPagePerSection">> = {
+    "of newPagePerSection": {
+      newPagePerSection: true,
+      sections: [first, { title: "Table", blocks: [table] }, { title: "Next", blocks: [next] }],
+    },
+    "at the end of a section": {
+      sections: [
+        first,
+        { title: "Table", blocks: [table, pagebreak] },
+        { title: "Next", blocks: [next] },
+      ],
+    },
+    "at the start of a section": {
+      sections: [first, { title: "Table", blocks: [table] }, { blocks: [pagebreak, next] }],
+    },
+  };
+  for (const [place, report] of Object.entries(breaks)) {
+    test(`${place} leaves no page empty`, async () => {
+      for (const length of lengths) {
+        const rows = Array.from({ length }, (_, i) => ({ item: `Row ${String(i + 1)}` }));
+        const pages = await printedPages({
+          schemaVersion: 1,
+          report: { schemaVersion: 1, ...report },
+          data: [{ name: "t", format: "json", content: JSON.stringify(rows) }],
+        });
+        // the last row's page, then the next block's
+        const [last, after] = pages.slice(-2);
+        assert.ok(shows(last, `Row ${String(length)}`), `${String(length)} rows`);
+        assert.ok(shows(after, "Next."), `${String(length)} rows`);
+      }
+    });
+  }
+
+  test("two page breaks in a row leave one page empty", async () => {
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      report: {
+        schemaVersion: 1,
+        sections: [{ blocks: [text("First."), pagebreak, pagebreak, next] }],
+      },
+    };
+    const pages = await printedPages(request);
+    assert.deepEqual(
+      pages.map((page) => ["First.", "Next."].find((words) => shows(page, words))),
+      ["First.", undefined, "Next."],
     );
   });
 });
