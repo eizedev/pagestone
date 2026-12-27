@@ -40,7 +40,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
 | `donut` | pie | a ring with a hole in the middle |
 | `share` | pie | print each slice's share of the whole below its value, or after it where the labels would crowd, with one fraction digit. A slice too small for 0.1% prints <0.1%, and one too large for 99.9% beside others >99.9% |
-| `labels` | line, bar, heatmap | print each value, where each fits its bar, point or cell; where one does not, the chart prints none |
+| `labels` | line, bar, heatmap | print each value, where each fits its bar, point or cell; where one does not, the chart prints none. Beside horizontal bars the bars get shorter, so that each value prints whole; the plot keeps at least a quarter of the chart's width |
 | `valueAxis` | line, bar | the value axis: a `title` that names what it counts and its unit, such as Downtime (min), and its `min` and `max`; see [line and bar](#line-and-bar) |
 | `categoryAxis` | line, bar | the category axis: a `title`, such as Service |
 | `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |

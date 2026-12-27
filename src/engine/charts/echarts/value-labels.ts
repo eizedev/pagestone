@@ -43,10 +43,14 @@ export interface ValueRoom {
   readonly band: number;
   /** The length of one unit of value along the value axis. */
   readonly unit: number;
+  /** The value the value axis starts at, its lowest grid line. */
+  readonly start: number;
   /** The value the value axis ends at, its highest grid line. */
   readonly end: number;
   /** Bars along the value axis to the right, their categories down the side. */
   readonly horizontal: boolean;
+  /** Where the plot starts, right of the category labels beside horizontal bars. */
+  readonly left: number;
 }
 
 /** The middle of the bar of series `k` of `count`, in categories from the middle of its own. */
@@ -87,6 +91,32 @@ function valueLabelRise(
     });
   });
   return rise;
+}
+
+/** The share of the chart's width a plot keeps beside the values of its bars, or it prints none. */
+const LEAST_PLOT = 1 / 4;
+
+/** ECharts rounds the end of a bar to a whole pixel. */
+const BAR_ROUNDING = 1;
+
+/**
+ * The room right of the plot that the values beside horizontal bars need to print whole (#743): the
+ * plot ends where the longest bar and its value reach the chart's edge. Undefined where the plot
+ * would be narrower than LEAST_PLOT.
+ */
+function roomBeside(ctx: Context, chart: BarChart, room: ValueRoom): number | undefined {
+  const { left, start, end } = room;
+  let plot = ctx.width - left;
+  for (const value of chart.series.flatMap(({ values }) => values)) {
+    if (value === null) continue;
+    const width = textWidth(valueText(ctx, value), ctx.theme.size.label, "regular");
+    const bar = ctx.width - left - VALUE_DISTANCE - width - BAR_ROUNDING;
+    // a bar below zero has its label at the zero line, its right end
+    const share = (Math.max(value, 0) - start) / (end - start);
+    // at the start of the axis only the value itself has to fit
+    if (share > 0 || bar < 0) plot = Math.min(plot, share > 0 ? bar / share : bar);
+  }
+  return plot < ctx.width * LEAST_PLOT ? undefined : ctx.width - left - plot;
 }
 
 /** Whether the points of the series at one category stay a line apart, so their labels do not overlap. */
@@ -132,6 +162,15 @@ function cartesianLabelled(ctx: Context, chart: LineChart | BarChart, room: Valu
   return !stacked || inside(ctx, chart, room);
 }
 
+/** How a chart makes room for its values: by a raised title, and by a plot that ends further left. */
+interface LabelRoom {
+  readonly shown: boolean;
+  readonly rise: number;
+  readonly beside: number;
+}
+
+const NO_LABELS: LabelRoom = { shown: false, rise: 0, beside: 0 };
+
 /**
  * Whether the chart prints its values, and how far its title and its plot make room for them. The
  * title keeps half a line from a label beside it, as two labels do; where the lower plot could then
@@ -142,14 +181,18 @@ export function valueLabelRoom(
   chart: LineChart | BarChart,
   room: ValueRoom,
   { title, plot }: { readonly title: string | undefined; readonly plot: number },
-): { readonly shown: boolean; readonly rise: number } {
+): LabelRoom {
   // ECharts labels the points of a line, and none where it shows none
-  if (chart.labels !== true || (chart.type === "line" && !pointsShown(chart)))
-    return { shown: false, rise: 0 };
+  if (chart.labels !== true || (chart.type === "line" && !pointsShown(chart))) return NO_LABELS;
+  if (chart.type === "bar" && room.horizontal && chart.stacked !== true) {
+    const beside = roomBeside(ctx, chart, room);
+    const shown = beside !== undefined && cartesianLabelled(ctx, chart, room);
+    return shown ? { shown, rise: 0, beside } : NO_LABELS;
+  }
   for (const beside of [lineHeight(ctx.theme.size.label) / 2, 0]) {
     const rise = valueLabelRise(ctx, chart, room, title, beside);
     const unit = room.unit * (1 - rise / plot);
-    if (cartesianLabelled(ctx, chart, { ...room, unit })) return { shown: true, rise };
+    if (cartesianLabelled(ctx, chart, { ...room, unit })) return { shown: true, rise, beside: 0 };
   }
-  return { shown: false, rise: 0 };
+  return NO_LABELS;
 }

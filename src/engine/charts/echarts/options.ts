@@ -266,21 +266,26 @@ export function plotHeight(ctx: Context, title: string | undefined, rows: number
 }
 
 /**
- * The plot's place inside the chart; the axis labels count into it, and `titles`, the room of axis
- * titles above and below it.
+ * The plot's place inside the chart; the axis labels count into it, and `room`: that of axis titles
+ * above and below it, and right of it that of the values `beside` its bars, which the last label of
+ * the axis may share.
  */
 export function grid(
   ctx: Context,
   title: string | undefined,
   legendRows: number,
-  titles = { above: 0, below: 0 },
+  room: { above: number; below: number; beside?: number } = { above: 0, below: 0 },
 ): GridComponentOption {
-  return {
+  const bounds = {
     left: 0,
     right: ctx.theme.gap.medium,
-    top: top(ctx, title) + titles.above,
-    bottom: legendRoom(ctx, legendRows) + titles.below,
-    outerBoundsMode: "same",
+    top: top(ctx, title) + room.above,
+    bottom: legendRoom(ctx, legendRows) + room.below,
+  };
+  return {
+    ...bounds,
+    right: Math.max(bounds.right, room.beside ?? 0),
+    outerBounds: bounds,
     outerBoundsContain: "axisLabel",
   };
 }

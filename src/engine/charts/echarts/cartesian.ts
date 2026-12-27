@@ -236,6 +236,16 @@ function valueSpan(ctx: Context, chart: LineChart | BarChart, values: Extent): A
 }
 
 /**
+ * Where the plot starts beside horizontal bars: right of the widest category label, and of the half
+ * of the first value label that stands left of the axis.
+ */
+function plotStart(ctx: Context, categories: readonly string[], first: string): number {
+  const size = ctx.theme.size.label;
+  const widest = Math.max(0, ...categories.map((label) => labelWidth(label, size)));
+  return Math.max(widest + LABEL_MARGIN, labelWidth(first, size) / 2);
+}
+
+/**
  * Where the value axis from `start` to `end` starts, ends and has its labels, as far as ECharts does
  * not choose it: all of it for a widened span, whose grid lines stand at the labels alone.
  */
@@ -271,7 +281,9 @@ function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Axi
   return {
     band,
     broken,
+    start,
     end,
+    left: plotStart(ctx, category.data, ctx.formats.axis(digits)(start)),
     value: {
       ...valueAxis(ctx, fitted, digits, places.labels),
       ...places.axis,
@@ -298,14 +310,21 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   );
   const rows = legendRowsOf(ctx, names);
   const span = valueSpan(ctx, chart, extentOf(chart));
-  const { band, broken, end, value, category } = axes(ctx, chart, rows, span);
+  const { band, broken, start, end, left, value, category } = axes(ctx, chart, rows, span);
   const horizontal = horizontalBars(chart);
-  const room = { band, unit: valueUnit(ctx, chart, rows, span), end, horizontal };
-  const { shown, rise } = valueLabelRoom(ctx, chart, room, {
+  const unit = valueUnit(ctx, chart, rows, span);
+  const room = { band, unit, start, end, horizontal, left };
+  const { shown, rise, beside } = valueLabelRoom(ctx, chart, room, {
     title: value.name,
     plot: plotOf(ctx, chart, rows),
   });
   const titles = titleRoom(ctx, chart);
+  // the title below the axis keeps to the plot that the values beside the bars leave
+  const across = { up: false, width: ctx.width - left - beside };
+  const under =
+    beside > ctx.theme.gap.medium
+      ? { ...value, ...axisTitle(ctx, chart.valueAxis?.title, across) }
+      : value;
   // the title of the value axis stands above the labels that would reach it
   const raised = rise > 0;
   const upright = raised ? { ...value, nameGap: ctx.theme.gap.small + rise } : value;
@@ -315,11 +334,11 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
       : barSeries(ctx, chart, names, shown);
   return {
     ...base(ctx, chart.title),
-    grid: grid(ctx, chart.title, rows, raised ? { ...titles, above: titles.above + rise } : titles),
+    grid: grid(ctx, chart.title, rows, { ...titles, above: titles.above + rise, beside }),
     // the legend names the series with their markers; a line's casing has no name and stays out of it
     ...(rows > 0 ? { legend: { ...legend(ctx), data: legendItems(ctx, chart, names) } } : {}),
     // horizontal bars read from the top, like a table
-    xAxis: horizontal ? value : category,
+    xAxis: horizontal ? under : category,
     yAxis: horizontal ? category : upright,
     series: broken ? [...series, brokenFoot(ctx, span.min)] : series,
   };

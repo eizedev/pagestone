@@ -108,7 +108,14 @@ suite("the chart keeps its layout", () => {
       ),
     ],
     ["where the bars under the title are low", chart("bar", [[430, 150, 1198]])],
-    ["beside horizontal bars", chart("bar", [[1198, 430, 350]], LONG, { horizontal: true })],
+    // the longest bar leaves room for its value, which would shorten the plot (bar-labels.test.ts)
+    [
+      "beside horizontal bars",
+      chart("bar", [[1198, 430, 350]], LONG, {
+        horizontal: true,
+        valueAxis: { title: LONG, max: 2000 },
+      }),
+    ],
     ["above stacked bars", chart("bar", [[1198, 430, 350]], LONG, { stacked: true })],
   ];
   for (const [name, spec] of cases) {

@@ -13,6 +13,9 @@ All notable changes to Pagestone are listed here. The format follows
   repeated or were missing. A line of equal values that starts at a `min` or ends at a `max` of that
   value has a number at every grid line
   ([#740](https://github.com/eizedev/pagestone/issues/740)).
+- The value beside a long horizontal bar prints whole. Before, it was cut off at the right edge, so a
+  number could read as another one. The bars get shorter to make room; a chart too narrow for that
+  prints no values ([#743](https://github.com/eizedev/pagestone/issues/743)).
 
 ## [0.2.0] - 2026-12-27
 
