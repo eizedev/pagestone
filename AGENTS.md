@@ -236,11 +236,13 @@ Every path from a request to a PDF must keep these. These pages say how the code
   separate AI session that did not write the change. A maintainer's AI-written change gets one
   before it is pushed; for outside contributors it is strongly recommended. Findings come back
   as change requests.
-- The changes of a release are reviewed together, once, on the finished branch
+- The changes of a release are reviewed together on the finished branch
   ([RELEASING.md](RELEASING.md#the-release-pull-request)). That review also judges it as user,
   operator and developer, with the packed package or the container image.
-- The fixes for a review's findings get one more review, of the fixes. A part in which a serious
-  finding is still open after it stays out of the merge, and a maintainer decides. The rest goes on.
+- A finding is fixed when the change does not do what was agreed, breaks something that worked, or
+  loses or exposes data. Such fixes are checked until they work; a part that cannot be made to work
+  stays out of the merge. Other findings become issues, a vulnerability never a public one.
+- Looking for new problems ends after two rounds of review on one change.
 - A change to what a caller can send or reach gets an adversarial security review.
 
 ### Merging
