@@ -6,7 +6,8 @@ The maintainer releases Pagestone. A release is the npm package `pagestone` and 
 - **What a contribution adds.** The changelog entries under `[Unreleased]` in
   [CHANGELOG.md](CHANGELOG.md) become the release notes
   ([CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits)). [Versioning](docs/versioning.md) says
-  which version a change needs.
+  which version a change needs. A contributor's pull request is merged by itself and does not wait
+  for a release.
 - **How it is published.** The [release workflow](.github/workflows/release.yml) builds both from
   the tag. The npm package is published through trusted publishing with provenance, without a
   stored token, and goes live only after the maintainer approves it with two-factor
@@ -19,6 +20,16 @@ The maintainer releases Pagestone. A release is the npm package `pagestone` and 
   ([announce workflow](.github/workflows/announce.yml)).
 - **Fixes.** A version that is live on npm is never replaced. A bad one is deprecated, and the fix
   comes as the next patch release.
+
+## The release pull request
+
+A maintainer collects the changes of a release on a local branch `release/<version>`, one commit per
+change, and has the finished branch reviewed as a whole. It then goes up as one draft pull request
+with the version and the changelog, from
+[the release template](.github/PULL_REQUEST_TEMPLATE/release.md). The maintainer merges it with
+"Rebase and merge", which keeps the commits. That merge decides on the release. A fix after the
+upload is a commit of its own. When the branch conflicts with `main`, the maintainer builds it anew
+on `main` and opens a new pull request.
 
 ## Check what you install
 
