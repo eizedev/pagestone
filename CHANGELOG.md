@@ -19,6 +19,9 @@ All notable changes to Pagestone are listed here. The format follows
 - The legend under a chart prints whole. Before, letters that reach below the line, such as the g in
   Störungen, could lose their lower part
   ([#795](https://github.com/eizedev/pagestone/issues/795)).
+- A pie with `share` whose slices are all 0, such as a month without tickets, prints without slices
+  and with the warning `pie-all-zero`. Before, the render failed with `chart-value`, and in a columns
+  block with `internal-error` ([#760](https://github.com/eizedev/pagestone/issues/760)).
 
 ## [0.2.0] - 2026-12-27
 

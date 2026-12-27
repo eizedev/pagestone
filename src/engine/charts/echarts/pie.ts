@@ -97,8 +97,9 @@ function figures(ctx: Context, chart: PieChart, value: number): string {
   return chart.share === true ? `${shown} (${shareOf(ctx, chart, value)})` : shown;
 }
 
+/** A slice's share of the whole; that of a slice of 0 is 0, also where every slice is (#760). */
 const shareOf = (ctx: Context, chart: PieChart, value: number) =>
-  shareText(ctx, (value / wholeOf(chart)) * 100);
+  shareText(ctx, value === 0 ? 0 : (value / wholeOf(chart)) * 100);
 
 /** What a slice carries on it in a narrow column: its share, or its value without `share`. */
 const onSliceText = (ctx: Context, chart: PieChart, value: number) =>
