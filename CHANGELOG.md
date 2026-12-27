@@ -16,6 +16,9 @@ All notable changes to Pagestone are listed here. The format follows
 - The value beside a long horizontal bar prints whole. Before, it was cut off at the right edge, so a
   number could read as another one. The bars get shorter to make room; a chart too narrow for that
   prints no values ([#743](https://github.com/eizedev/pagestone/issues/743)).
+- The legend under a chart prints whole. Before, letters that reach below the line, such as the g in
+  Störungen, could lose their lower part
+  ([#795](https://github.com/eizedev/pagestone/issues/795)).
 
 ## [0.2.0] - 2026-12-27
 
