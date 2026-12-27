@@ -120,13 +120,13 @@ no more fixes. Read the breaks below, then change the pin:
   [client's configuration](reference/mcp.md#over-stdio), run
   `npx -y pagestone@0.2 install-browser`, and restart the client.
 - **The container image from the Compose file:** in the clone, run
-  `git fetch --depth 1 origin tag v0.2.0` and `git checkout v0.2.0`. Then run both blocks of the
+  `git fetch --depth 1 origin tag v0.2.1` and `git checkout v0.2.1`. Then run both blocks of the
   [container page](getting-started/container.md#container-image) again, from `digest=`.
 - **The container image from the Compose file without a clone**, as
   [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
   lines of the tab "Docker Compose" again, from the first `curl`.
 - **The container image from a `docker run` line:** write `:0.2` in place of `:0.1`, and fetch the
-  `seccomp.json` of `v0.2.0` if the line names one.
+  `seccomp.json` of `v0.2.1` if the line names one.
 - **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
 
 #### Diagrams are drawn with Mermaid 13

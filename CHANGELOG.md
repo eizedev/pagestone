@@ -7,6 +7,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
 ### Fixed
 
 - A line or bar chart whose values are all 0 has a value axis that reads 0 and 1. Before, its numbers
