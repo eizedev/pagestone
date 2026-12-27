@@ -25,6 +25,10 @@ All notable changes to Pagestone are listed here. The format follows
 - A key figure in percent shows its deviation from the target without the percent sign: `+0.03` for
   `99.93%` against `99.90%`. The difference is in percentage points, not in percent
   ([#796](https://github.com/eizedev/pagestone/issues/796)).
+- The slices of a `pie` diagram and the bars and lines of an `xychart-beta` diagram take the chart
+  colours of the design, instead of shades that hardly showed on the page
+  ([diagrams](https://pagestone.dev/concepts/diagrams/#the-design),
+  [#756](https://github.com/eizedev/pagestone/issues/756)).
 - No empty page follows a block that fills its page to the last line, when a page break or
   `newPagePerSection` ends that page ([#761](https://github.com/eizedev/pagestone/issues/761)).
 

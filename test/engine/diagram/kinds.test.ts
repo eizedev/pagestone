@@ -28,6 +28,23 @@ suite("every kind of diagram", () => {
     }
   });
 
+  test("a pie and an xychart take the series colours, whatever their own directive says", async () => {
+    const { slices, series, page } = diagramTheme();
+    const pie = 'pie\n  "One" : 40\n  "Two" : 35\n  "Three" : 25';
+    const plots = "xychart-beta\n  x-axis [a, b]\n  bar [1, 2]\n  line [2, 1]";
+    const own = { pie1: page, pieOpacity: "0", xyChart: { plotColorPalette: page } };
+    const init = `%%{init: ${JSON.stringify({ themeVariables: own })}}%%\n`;
+    for (const [source, colours] of [
+      [pie, slices.slice(0, 3)],
+      [plots, series.slice(0, 2)],
+    ] as const) {
+      const svg = svgOf(await draw(source));
+      // each slice and its square of the legend, each bar and line
+      for (const colour of colours) assert.ok(svg.includes(colour), colour);
+      assert.equal(svgOf(await draw(`${init}${source}`)), svg);
+    }
+  });
+
   test("a journey writes its sections and tasks in the design's text colour", async () => {
     const svg = svgOf(await draw(KINDS.journey ?? ""));
     for (const label of ["Work", "Write"]) {

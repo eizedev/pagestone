@@ -81,7 +81,18 @@ as the page's are, so it matches the tables and charts beside it:
 | the fill of a node, such as a box, and the background of an edge label | `color.surface.subtle` |
 | labels | `color.text.default` |
 | lines, arrows and the borders of nodes | `color.line.strong` |
+| the slices of a `pie`, the bars and lines of an `xychart-beta` | the chart series, `color.chart.1` and on |
 | the font and its size | `font.family.body`, `font.size.body` |
+
+The series colours change where a reader could not see them well:
+
+- A slice is a shade of its colour closer to the page's, lighter on a white page, so its percentage
+  reads in the text colour. Where that colour would not read on every slice, all percentages take a
+  stronger one. After the design's last colour, the colours come again, closer to the page's still.
+  The thirteenth slice looks like the first.
+- An `xychart-beta` starts with the colours that have at least 3:1 contrast against the page. Its
+  second colour is the one that differs most from the first, so a line stands out from the bars
+  behind it. The other colours follow, mixed with the text colour until they have that contrast.
 
 Mermaid draws every part of a diagram in the body font, except a few marks it fixes itself, such as
 the step numbers of a sequence diagram (`autonumber`). A `style` or `classDef` statement in the
@@ -90,9 +101,11 @@ keep Mermaid's own sizes for their text, such as Gantt, quadrant and C4 diagrams
 such as the notes of a sequence diagram, keep Mermaid's own colours.
 
 A diagram refuses the same values as a chart: a colour with alpha, a list of font names over 200
-characters, and a length beyond 1000 `px`
-([charts](charts.md#design)). One fails the request with `diagram-design` at the token, where a
-chart fails with `chart-design`. A check fails it as well, without drawing.
+characters, and a length beyond 1000 `px` ([charts](charts.md#design)). Such a value fails the
+request with `diagram-design` at the token, where a chart fails with `chart-design`. A check fails it
+as well, without drawing. The series colours are the exception: one with alpha shows as it looks on
+the page, and a token that is no colour is left out. A design with no usable series colour gets the
+default ones.
 
 The diagram is measured and drawn in the body font, and the image carries the bundled Inter with
 it, so its text fits its boxes in the PDF too ([fonts](templates.md#fonts)). It carries Inter only:

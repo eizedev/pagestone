@@ -79,6 +79,24 @@ const SECURE = [
  */
 const pixels = (length: number) => Math.round(length * 10_000) / 10_000;
 
+/**
+ * The colours of the two kinds that show series, which Mermaid does not take from the variables of
+ * the other kinds: the slices of a pie, parted by the page's colour, and the bars and lines of an
+ * xychart. A value inside a bar takes the page's colour, against which each series colour is clear.
+ */
+const seriesVariables = ({ page, text, slices, sliceText, series }: DiagramTheme) => ({
+  ...Object.fromEntries(slices.map((colour, i) => [`pie${String(i + 1)}`, colour])),
+  pieSectionTextColor: sliceText,
+  pieOpacity: "1",
+  pieStrokeColor: page,
+  pieOuterStrokeWidth: "0",
+  xyChart: {
+    plotColorPalette: series.join(","),
+    dataLabelColor: page,
+    dataLabelOutsideColor: text,
+  },
+});
+
 /** Mermaid's settings for diagrams within `limits`, drawn in `theme`. */
 export function mermaidConfig(limits: DiagramLimits, theme: DiagramTheme): InitializeConfig {
   const fontSize = pixels(theme.fontSize);
@@ -111,6 +129,7 @@ export function mermaidConfig(limits: DiagramLimits, theme: DiagramTheme): Initi
       primaryBorderColor: theme.line,
       lineColor: theme.line,
       textColor: theme.text,
+      ...seriesVariables(theme),
     },
     secure: SECURE,
   };
