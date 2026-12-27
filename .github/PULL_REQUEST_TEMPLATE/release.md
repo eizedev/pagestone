@@ -1,7 +1,7 @@
 ## Release <version>
 
 <!-- The release pull request (RELEASING.md). Open it with: gh pr create --draft --template release.md
-It holds the changes of the release, one commit each. The maintainer merges it with "Rebase and merge",
+It holds the changes of the release, one commit each, and later fixes as commits of their own. The maintainer merges it with "Rebase and merge",
 then tags the newest commit it brought to main. Tick each line when it is done. -->
 
 Release summary: every change people notice, with a picture where it shows, and `Fixes #n` for each issue.
@@ -10,7 +10,7 @@ Release summary: every change people notice, with a picture where it shows, and 
 
 Before the merge:
 
-- [ ] Docs walked through with the packed package installed in a clean folder, and reviewed by someone who did not write them
+- [ ] Docs walked through with the packed package installed in a clean folder, before the upload
 - [ ] `CHANGELOG.md`: `[Unreleased]` moved under `## [<version>] - <date>`; each break links its section on the [upgrading page](https://github.com/eizedev/pagestone/blob/main/docs/upgrading.md)
 - [ ] Upgrading page, if the release breaks something: "In the next release" renamed and the links to it in the changelog moved, as [CONTRIBUTING.md](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#changelog-and-commits) says
 - [ ] `version` in `package.json` and `package-lock.json` set by [versioning](https://github.com/eizedev/pagestone/blob/main/docs/versioning.md), and `"private": true` removed from `package.json` if it is there (the release workflow stops on it)

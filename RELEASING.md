@@ -27,7 +27,7 @@ A maintainer collects the changes of a release on a local branch `release/<versi
 change, and has the finished branch reviewed as a whole. It then goes up as one draft pull request
 with the version and the changelog, from
 [the release template](.github/PULL_REQUEST_TEMPLATE/release.md). The maintainer merges it with
-"Rebase and merge", which keeps the commits. That merge decides on the release.
+"Rebase and merge", which keeps the commits. A fix after the upload is a commit of its own. That merge decides on the release.
 
 ## Check what you install
 
