@@ -29,6 +29,10 @@ Before you update a server that others use:
   `report-too-large`.
 - **If your reports hold HTML texts, SVG drawings or JPEG pictures from other programs,** check one of
   each with `validate`. A few unusual ones are refused now.
+- **If a caller of your server pauses for more than 60 s in the middle of an answer,** raise the new
+  setting `server.stallTimeoutMs`. Otherwise the server ends that answer.
+- **If `pagestone install-browser` downloads from a mirror,** write its address with `http://` or
+  `https://`. Any other address is refused now.
 
 [Upgrading](https://pagestone.dev/upgrading/#from-0-1) has the steps.
 
@@ -110,21 +114,25 @@ a password or a token from your own settings.
   different. Colours, font and text size still come from your design, long labels fit in more kinds
   of diagram, and a large flowchart is drawn in less than half the time
   ([#513](https://github.com/eizedev/pagestone/issues/513)).
-  [What to do](https://pagestone.dev/upgrading/#from-0-1)
+  [What to do](https://pagestone.dev/upgrading/#diagrams-are-drawn-with-mermaid-13)
   - A diagram with more than 500 connections, such as the messages of a sequence diagram, or with more
     than 100 nested groups is refused.
-  - A link that Mermaid reads prints without its address, with a warning. A `click` with an address
-    no longer fails the render.
+  - A link that Mermaid reads prints without its address, with a warning. A link in an unusual
+    spelling can lack the warning. A `click` with an address no longer fails the render.
+  - Mermaid 13 brings no ELK layout. Flowcharts print with its usual layout, also one that asks for
+    ELK with `flowchart-elk` or `layout: elk`, so boxes and lines can stand in other places.
   - A mind map with `::icon` lines prints the names of the icons.
 - **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
   its page prints in smaller text, down to 7.5 pt, instead of breaking a number or a date. Where that
   is not enough, its columns print in several parts, one below the other, and it warns with
   `table-split` ([#694](https://github.com/eizedev/pagestone/issues/694)).
-  [What to do](https://pagestone.dev/upgrading/#from-0-1)
+  [What to do](https://pagestone.dev/upgrading/#a-wide-table-warns-with-table-split)
   - A pivot and line items print in smaller text too, but not in parts.
   - A table block that printed without a warning keeps its text size.
-  - Your own templates print wide tables this way too if they
-    [name their `page`](https://pagestone.dev/concepts/templates/#writing-a-template).
+  - **Breaking** also for templates of your own that
+    [name their `page`](https://pagestone.dev/concepts/templates/#writing-a-template): they print wide
+    tables this way too. Keep their cells at the design's text size and padding, since the columns are
+    measured with them.
   - The new page [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example
     `wide-tables` show each step.
 - A click or a tap on a picture of the documentation, on the website and under `/docs/` in the

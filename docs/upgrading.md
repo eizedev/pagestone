@@ -113,7 +113,8 @@ An image or a package pinned to `0.1`, as the pages of 0.1 showed it, never beco
 no more fixes. Read the breaks below, then change the pin:
 
 - **npm, installed globally:** run `npm install --global pagestone@0.2`, then
-  `pagestone install-browser`.
+  `pagestone install-browser`. Restart what still runs 0.1: a `pagestone-server` you started, and an
+  AI client that started `pagestone mcp`.
 - **npm as a service:** the commands of [its update](getting-started/service.md#update).
 - **MCP through `npx`:** write `pagestone@0.2` in place of `pagestone@0.1` in the
   [client's configuration](reference/mcp.md#over-stdio), run
@@ -121,8 +122,12 @@ no more fixes. Read the breaks below, then change the pin:
 - **The container image from the Compose file:** in the clone, run
   `git fetch --depth 1 origin tag v0.2.0` and `git checkout v0.2.0`. Then run both blocks of the
   [container page](getting-started/container.md#container-image) again, from `digest=`.
+- **The container image from the Compose file without a clone**, as
+  [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
+  lines of the tab "Docker Compose" again, from the first `curl`.
 - **The container image from a `docker run` line:** write `:0.2` in place of `:0.1`, and fetch the
   `seccomp.json` of `v0.2.0` if the line names one.
+- **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
 
 #### Diagrams are drawn with Mermaid 13
 
@@ -139,6 +144,8 @@ A diagram with a link prints without it, with the warning
 [`diagram-content-dropped`](reference/problems.md#diagram-content-dropped). So a render that
 [fails on warnings](reference/problems.md#failing-on-warnings) fails for it, also where 0.1.1 left the
 link out without a warning, such as in a label. Before, a `click` with an address failed every render.
+A link in an unusual spelling can still be left out
+[without a warning](concepts/diagrams.md#what-a-diagram-can-and-cannot-do).
 
 A mind map with `::icon` lines prints the names of the icons now.
 

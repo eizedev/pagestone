@@ -22,6 +22,9 @@ needs no network and no Mermaid package.
 ([#51](https://github.com/eizedev/pagestone/issues/51)). The diagram block stands in a section or
 in a column, as the [blocks page](../reference/blocks.md#diagram) shows.
 
+A diagram can also show JSON or YAML data as linked boxes: write `json` or `yaml` as the first line
+of `content`, and the data below it.
+
 The image's alternative text is the diagram's `accTitle`, written in the source as above. Without
 one, the image has an empty alternative text. Six kinds do not know `accTitle`: `mindmap`,
 `block-beta`, `sankey-beta`, `venn-beta` and `eventmodeling` refuse the line, and `ishikawa-beta`

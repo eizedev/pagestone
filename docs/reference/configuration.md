@@ -143,9 +143,8 @@ follow from another one, and say so in the table. The
 the values that fit 1 GiB, which are lower for many limits. [Later
 ones](https://github.com/eizedev/pagestone/issues/237#issuecomment-7871762662) cover the columns of
 a data set, the nesting of a text block and the series, labels and values of a chart. The diagrams
-were measured again with Mermaid 13, in [one
-run](https://github.com/eizedev/pagestone/actions/runs/51927146065) and, for 200 of them, in [a
-second](https://github.com/eizedev/pagestone/actions/runs/51928541787).
+were measured again with Mermaid 13 on 26 December 2026, 200 of them in one run only. The table above
+holds the results that set their ceilings.
 A ceiling whose reason says "more were not measured" is the largest step tried, not where the
 server failed. A container with less memory needs
 lower limits than the ceilings.
