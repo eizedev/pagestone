@@ -157,8 +157,8 @@ that named it.
 cut words only to pass a number. A pull request may raise a size budget in `scripts/growth.ts`, the
 package's (`PACKAGE_BUDGET_KIB`) or the container image's (`IMAGE_BUDGET_MIB`), by up to 10 % of
 its value on main, after measuring. It names the raise with its measurement in its Summary.
-A new or raised entry in the baseline, a changed limit or a larger raise waits for a maintainer's
-decision.
+A new or raised entry in the baseline, a changed limit or a larger raise needs a maintainer's
+decision before the merge. The Summary names it, and the work goes on until then.
 
 ## Hard rules
 
@@ -236,10 +236,11 @@ Every path from a request to a PDF must keep these. These pages say how the code
   separate AI session that did not write the change. A maintainer's AI-written change gets one
   before it is pushed; for outside contributors it is strongly recommended. Findings come back
   as change requests.
-- A larger feature gets reviews as user, operator and developer, run with the packed package or the
-  container image.
-- The fixes for a review's findings get one more review, of the fixes. A serious finding that is
-  still open after it is set aside, and a maintainer decides. Work that does not depend on it goes on.
+- The changes of a release are reviewed together, once, on the finished branch
+  ([RELEASING.md](RELEASING.md#the-release-pull-request)). That review also judges it as user,
+  operator and developer, with the packed package or the container image.
+- The fixes for a review's findings get one more review, of the fixes. A part in which a serious
+  finding is still open after it stays out of the merge, and a maintainer decides. The rest goes on.
 - A change to what a caller can send or reach gets an adversarial security review.
 
 ### Merging
@@ -271,7 +272,7 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
   reply, kept current. Contributors only fill in the template.
 - A lasting design decision becomes a
   [decision record](CONTRIBUTING.md#record-a-decision).
-- One change per pull request; how to open one is in [CONTRIBUTING.md](CONTRIBUTING.md#pull-request).
+- One change per pull request, except a release's; how to open one is in [CONTRIBUTING.md](CONTRIBUTING.md#pull-request).
   A change to the public interface, MCP tools included, follows [versioning](docs/versioning.md).
 
 ## Exceptions to the repository standards

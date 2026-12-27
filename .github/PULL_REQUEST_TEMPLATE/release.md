@@ -1,9 +1,10 @@
 ## Release <version>
 
 <!-- The release pull request (RELEASING.md). Open it with: gh pr create --draft --template release.md
-The maintainer merges it, then tags the merge commit. Tick each line when it is done. -->
+It holds the changes of the release, one commit each. The maintainer merges it with "Rebase and merge",
+then tags the newest commit it brought to main. Tick each line when it is done. -->
 
-Release summary: every change people notice, with a picture where it shows.
+Release summary: every change people notice, with a picture where it shows, and `Fixes #n` for each issue.
 
 ## Release checklist ([RELEASING.md](https://github.com/eizedev/pagestone/blob/main/RELEASING.md))
 
