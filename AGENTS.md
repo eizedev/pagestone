@@ -241,7 +241,8 @@ Every path from a request to a PDF must keep these. These pages say how the code
   operator and developer, with the packed package or the container image.
 - A finding is fixed when the change does not do what was agreed, breaks something that worked, or
   loses or exposes data. Such fixes are checked until they work; a part that cannot be made to work
-  stays out of the merge. Other findings become issues, a vulnerability never a public one.
+  stays out of the merge. Other findings become issues. A vulnerability, also one that only slows or
+  stops the server, is never a public one: [SECURITY.md](SECURITY.md) says how to report it.
 - Looking for new problems ends after two rounds of review on one change.
 - A change to what a caller can send or reach gets an adversarial security review.
 
