@@ -120,14 +120,20 @@ export function chartTheme(tokens: ChartDesign): ChartTheme {
   }
 }
 
+/**
+ * The names of the series colours in order: the numbered tokens of `color.chart`, 1 and up.
+ * `negative` is the heatmap's, and a design that names others has them ignored.
+ */
+export const seriesNames = (chart: ChartDesign["color"]["chart"]): string[] =>
+  Object.keys(chart)
+    .filter((key) => /^[1-9]\d*$/.test(key))
+    .sort((a, b) => Number(a) - Number(b));
+
 function readTheme(tokens: ChartDesign): ChartTheme {
   const { color, font } = tokens;
-  // the series colours are the numbered tokens, 1 and up; `negative` is the heatmap's, and a design
-  // that names others has them ignored
-  const series = Object.keys(color.chart)
-    .filter((key) => /^[1-9]\d*$/.test(key))
-    .sort((a, b) => Number(a) - Number(b))
-    .map((key) => colour(color.chart[key] ?? "", `color.chart.${key}`));
+  const series = seriesNames(color.chart).map((key) =>
+    colour(color.chart[key] ?? "", `color.chart.${key}`),
+  );
   if (series.length === 0) design("color.chart has no colours.", "color.chart");
   const bold = Number(font.weight.bold);
   if (!Number.isInteger(bold) || bold < 1 || bold > 1000)
@@ -159,6 +165,16 @@ function readTheme(tokens: ChartDesign): ChartTheme {
       medium: pixels(tokens.space["4"], "space.4"),
     },
   };
+}
+
+/** The colour at `t` (0 to 1) between two six-digit hex colours, mixed as ECharts mixes its scale. */
+export function mix(from: string, to: string, t: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const parts = [0, 1, 2].map((i) => {
+    const value = Math.round(channel(from, i) + (channel(to, i) - channel(from, i)) * t);
+    return value.toString(16).padStart(2, "0");
+  });
+  return `#${parts.join("")}`;
 }
 
 /** The colour of series `index`, counted from 0; the colours repeat after the last. */

@@ -4,7 +4,7 @@ import type { HeatmapSeriesOption } from "echarts/charts";
 import type { VisualMapComponentOption } from "echarts/components";
 import { categoryKey, categoryText } from "../formats.ts";
 import type { HeatmapChart } from "../spec.ts";
-import { textOn, type ChartTheme } from "../theme.ts";
+import { mix, textOn, type ChartTheme } from "../theme.ts";
 import { axisLabels, labelWidth } from "./labels.ts";
 import { valueLabelsFit } from "./value-labels.ts";
 import {
@@ -19,16 +19,6 @@ import {
   type Context,
   type EChartsOption,
 } from "./options.ts";
-
-/** The colour at `t` (0 to 1) between two six-digit hex colours, mixed as ECharts mixes its scale. */
-function mix(from: string, to: string, t: number): string {
-  const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
-  const parts = [0, 1, 2].map((i) => {
-    const value = Math.round(channel(from, i) + (channel(to, i) - channel(from, i)) * t);
-    return value.toString(16).padStart(2, "0");
-  });
-  return `#${parts.join("")}`;
-}
 
 function range(chart: HeatmapChart): Extent {
   let [min, max] = [Infinity, -Infinity];

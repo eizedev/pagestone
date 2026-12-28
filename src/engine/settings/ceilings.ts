@@ -87,7 +87,7 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
   ),
   "limits.budget.totalOtherTextBytes": bound(
     8 * MIB,
-    "the most measured: a table of one column took 1.8 GiB on a laptop, and more columns take more",
+    "the most measured: a table of one column took about 1,360 MiB on a laptop, and more columns take more",
   ),
   "limits.budget.pages": measured(
     2_400,

@@ -74,7 +74,7 @@ deviation from it, and marks whether the target is met.
 }
 ```
 
-This prints `99.95%` under "Uptime", and below it a green triangle pointing up, "+0.05%" with a
+This prints `99.95%` under "Uptime", and below it a green triangle pointing up, "+0.05" with a
 check, as met, and "Target 99.90%".
 
 | Field | Required | What it is |
@@ -87,8 +87,10 @@ check, as met, and "Target 99.90%".
 | `target.better` | no | `higher` (the default) when a value above the target is better, `lower` when one below it is |
 
 - The deviation is the value minus the target, computed exactly and shown in the value's format with
-  its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
-  one keeps its sign even where it rounds to zero, such as `-0.00%`.
+  its sign: `+0.05`, never `+0.04999999`. Only a deviation of exactly zero has no sign. A small
+  one keeps its sign even where it rounds to zero, such as `-0.00`.
+- The deviation of a percentage prints without the percent sign. It is a number of percentage
+  points: `99.95%` is 0.05 points above `99.90%`, not 0.05% more. An amount keeps its currency.
 - A met target is marked by a check after the deviation and, unless the deviation is exactly zero,
   by the triangle before it, in the colour `color.status.ok` of the design. A missed one gets a
   cross and a triangle in `color.status.critical`.

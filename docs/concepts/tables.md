@@ -26,7 +26,7 @@ where the parts would take the report over a [limit](limits.md#the-print-budget)
 prints the report once more without parts: a table that would print in parts prints whole, in 7.5
 pt. Both cases warn with [`table-too-wide`](../reference/problems.md#table-too-wide). Where a limit
 is the reason, the message names it. An operator can raise every such limit but the one of the
-template's HTML, which is fixed.  A check, such as `pagestone validate` or `/v1/validate`, prints
+template's HTML, which is fixed. A check, such as `pagestone validate` or `/v1/validate`, prints
 nothing, so it does not know the pages. For a table whose parts only the print finds to be over the
 pages, it warns with `table-split`, and the render with `table-too-wide`.
 

@@ -89,10 +89,14 @@ suite("a pie's labels", () => {
 
 suite("a pie that may mislead", () => {
   test("of slices that are all 0 draws no slice and warns", async () => {
-    assert.deepEqual(await warned(pie([0, 0])), ["pie-all-zero /slices"]);
-    const svg = await render(pie([0, 0]));
-    assert.deepEqual(texts(svg), []);
-    assert.doesNotMatch(svg, /<path/);
+    // with a share too, though they share no whole (#760)
+    for (const more of [{}, { share: true }, { share: true, donut: true }]) {
+      const empty = { ...pie([0, 0]), ...more };
+      assert.deepEqual(await warned(empty), ["pie-all-zero /slices"]);
+      const svg = await render(empty);
+      assert.deepEqual(texts(svg), []);
+      assert.doesNotMatch(svg, /<path/);
+    }
   });
 
   test("in percent warns unless its slices add up to 100, and prints as asked", async () => {

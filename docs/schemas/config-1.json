@@ -63,7 +63,7 @@
             },
             "totalOtherTextBytes": {
               "type": "integer",
-              "description": "The most UTF-8 bytes of text a report prints outside its text blocks: tables, pivots, line items, key-value pairs, addresses, headings, key figures and covers. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_OTHER_TEXT_BYTES wins over this file. Its range stops at the most measured: a table of one column took 1.8 GiB on a laptop, and more columns take more.",
+              "description": "The most UTF-8 bytes of text a report prints outside its text blocks: tables, pivots, line items, key-value pairs, addresses, headings, key figures and covers. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_OTHER_TEXT_BYTES wins over this file. Its range stops at the most measured: a table of one column took about 1,360 MiB on a laptop, and more columns take more.",
               "minimum": 0,
               "maximum": 8388608,
               "default": 2097152

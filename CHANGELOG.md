@@ -7,6 +7,33 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
+### Fixed
+
+- A line or bar chart whose values are all 0 has a value axis that reads 0 and 1. Before, its numbers
+  repeated or were missing. A line of equal values that starts at a `min` or ends at a `max` of that
+  value has a number at every grid line
+  ([#740](https://github.com/eizedev/pagestone/issues/740)).
+- The value beside a long horizontal bar prints whole. Before, it was cut off at the right edge, so a
+  number could read as another one. The bars get shorter to make room; a chart too narrow for that
+  prints no values ([#743](https://github.com/eizedev/pagestone/issues/743)).
+- The legend under a chart prints whole. Before, letters that reach below the line, such as the g in
+  Störungen, could lose their lower part
+  ([#795](https://github.com/eizedev/pagestone/issues/795)).
+- A pie with `share` whose slices are all 0, such as a month without tickets, prints without slices
+  and with the warning `pie-all-zero`. Before, the render failed with `chart-value`, and in a columns
+  block with `internal-error` ([#760](https://github.com/eizedev/pagestone/issues/760)).
+- A key figure in percent shows its deviation from the target without the percent sign: `+0.03` for
+  `99.93%` against `99.90%`. The difference is in percentage points, not in percent
+  ([#796](https://github.com/eizedev/pagestone/issues/796)).
+- The slices of a `pie` diagram and the bars and lines of an `xychart-beta` diagram take the chart
+  colours of the design, instead of shades that hardly showed on the page
+  ([diagrams](https://pagestone.dev/concepts/diagrams/#the-design),
+  [#756](https://github.com/eizedev/pagestone/issues/756)).
+- No empty page follows a block that fills its page to the last line, when a page break or
+  `newPagePerSection` ends that page ([#761](https://github.com/eizedev/pagestone/issues/761)).
+
 ## [0.2.0] - 2026-12-27
 
 0.1 gets no more fixes, and an image or a package pinned to `0.1` stays there:
@@ -29,6 +56,10 @@ Before you update a server that others use:
   `report-too-large`.
 - **If your reports hold HTML texts, SVG drawings or JPEG pictures from other programs,** check one of
   each with `validate`. A few unusual ones are refused now.
+- **If a caller of your server pauses for more than 60 s in the middle of an answer,** raise the new
+  setting `server.stallTimeoutMs`. Otherwise the server ends that answer.
+- **If `pagestone install-browser` downloads from a mirror,** write its address with `http://` or
+  `https://`. Any other address is refused now.
 
 [Upgrading](https://pagestone.dev/upgrading/#from-0-1) has the steps.
 
@@ -110,21 +141,25 @@ a password or a token from your own settings.
   different. Colours, font and text size still come from your design, long labels fit in more kinds
   of diagram, and a large flowchart is drawn in less than half the time
   ([#513](https://github.com/eizedev/pagestone/issues/513)).
-  [What to do](https://pagestone.dev/upgrading/#from-0-1)
+  [What to do](https://pagestone.dev/upgrading/#diagrams-are-drawn-with-mermaid-13)
   - A diagram with more than 500 connections, such as the messages of a sequence diagram, or with more
     than 100 nested groups is refused.
-  - A link that Mermaid reads prints without its address, with a warning. A `click` with an address
-    no longer fails the render.
+  - A link that Mermaid reads prints without its address, with a warning. A link in an unusual
+    spelling can lack the warning. A `click` with an address no longer fails the render.
+  - Mermaid 13 brings no ELK layout. Flowcharts print with its usual layout, also one that asks for
+    ELK with `flowchart-elk` or `layout: elk`, so boxes and lines can stand in other places.
   - A mind map with `::icon` lines prints the names of the icons.
 - **Breaking**, for callers that look for the warning `table-too-wide`: a table that is too wide for
   its page prints in smaller text, down to 7.5 pt, instead of breaking a number or a date. Where that
   is not enough, its columns print in several parts, one below the other, and it warns with
   `table-split` ([#694](https://github.com/eizedev/pagestone/issues/694)).
-  [What to do](https://pagestone.dev/upgrading/#from-0-1)
+  [What to do](https://pagestone.dev/upgrading/#a-wide-table-warns-with-table-split)
   - A pivot and line items print in smaller text too, but not in parts.
   - A table block that printed without a warning keeps its text size.
-  - Your own templates print wide tables this way too if they
-    [name their `page`](https://pagestone.dev/concepts/templates/#writing-a-template).
+  - **Breaking** also for templates of your own that
+    [name their `page`](https://pagestone.dev/concepts/templates/#writing-a-template): they print wide
+    tables this way too. Keep their cells at the design's text size and padding, since the columns are
+    measured with them.
   - The new page [Wide and long tables](https://pagestone.dev/concepts/tables/) and the example
     `wide-tables` show each step.
 - A click or a tap on a picture of the documentation, on the website and under `/docs/` in the
