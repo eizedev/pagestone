@@ -8,7 +8,7 @@ import { LABEL_MARGIN, type Context, type Extent } from "./options.ts";
 type Cartesian = LineChart | BarChart;
 
 /** The ends of the value axis the caller set, where they hold every value. */
-type Ends = { min?: number; max?: number };
+export type Ends = { min?: number; max?: number };
 
 /** Whether the value axis runs across the chart, as beside horizontal bars. */
 export const horizontalBars = (chart: Cartesian) =>

@@ -48,8 +48,12 @@ const TYPES: Readonly<Record<string, string>> = {
   ".woff2": "font/woff2",
 };
 
-/** A script written into a page, without a `src`: the theme's own, such as its colour scheme. */
-const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script[^>]*>/gi;
+/**
+ * A script written into a page, without a `src`: the theme's own, such as its colour scheme. One
+ * whose end tag is missing or cut off matches up to the end of the page with an empty second group,
+ * so the page is read once.
+ */
+const INLINE_SCRIPT = /<script>([\s\S]*?)(?:<\/script[^>]*(>?)|$)/gi;
 
 /**
  * The policy of the site: its own origin only. The theme draws its icons from `data:` images in
@@ -60,7 +64,8 @@ const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script[^>]*>/gi;
 function policyOf(pages: readonly string[]): string {
   const hashes = new Set<string>();
   for (const page of pages) {
-    for (const [, script = ""] of page.matchAll(INLINE_SCRIPT)) {
+    for (const [, script = "", end] of page.matchAll(INLINE_SCRIPT)) {
+      if (end !== ">") continue; // a browser runs no script that never ends
       hashes.add(`'sha256-${createHash("sha256").update(script).digest("base64")}'`);
     }
   }

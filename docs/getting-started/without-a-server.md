@@ -31,8 +31,8 @@ sends no mail.
 In an empty folder, get the settings file for Docker and a sample request:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.2.0/docker/seccomp.json
-curl -fsSL -o request.json https://raw.githubusercontent.com/eizedev/pagestone/v0.2.0/examples/sla.json
+curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.2.1/docker/seccomp.json
+curl -fsSL -o request.json https://raw.githubusercontent.com/eizedev/pagestone/v0.2.1/examples/sla.json
 ```
 
 Then print it:

@@ -15,9 +15,11 @@ export interface UnreadVariable {
 /**
  * The variables Kubernetes sets in every pod for a Service named like `pagestone`: its
  * `_SERVICE_HOST`, `_SERVICE_PORT` and `_PORT_<port>_<protocol>` ones, and `_PORT` with an address
- * such as `tcp://10.0.0.1:8080` as its value. The platform sets them, not the operator.
+ * such as `tcp://10.0.0.1:8080` as its value. The platform sets them, not the operator. The
+ * expression looks back from the end of the name, so it reads the name once.
  */
-const SERVICE_LINK = /_SERVICE_HOST$|_SERVICE_PORT(?:_\w+)?$|_PORT_\d+_(?:TCP|UDP|SCTP)(?:_\w+)?$/;
+const SERVICE_LINK =
+  /(?<=_SERVICE_HOST|_SERVICE_PORT(?:_\w+)?|_PORT_\d+_(?:TCP|UDP|SCTP)(?:_\w+)?)$/;
 const SERVICE_ADDRESS = /^(?:tcp|udp|sctp):\/\//;
 
 /**

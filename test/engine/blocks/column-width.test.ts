@@ -184,3 +184,22 @@ suite("the narrowest column", () => {
     ]);
   });
 });
+
+test("a pie with share whose slices are all 0 prints empty in a column, with its warning", () => {
+  const rows = [
+    ["High", 0],
+    ["Low", 0],
+  ];
+  const warnings: RenderWarning[] = [];
+  const pie = { type: "chart", chart: "pie", data: "p", category: "k", value: "v" } as const;
+  const columns = [true, false].map((donut) => ({ blocks: [{ ...pie, share: true, donut }] }));
+  const html = renderBlock(
+    { type: "columns", columns },
+    { ...context, data: () => ({ columns: ["k", "v"], rows }), warn: (w) => warnings.push(w) },
+  );
+  assert.deepEqual(
+    warnings.map(({ code }) => code),
+    ["pie-all-zero", "pie-all-zero"],
+  );
+  assert.equal(chartWidths(html).length, 2);
+});

@@ -122,8 +122,12 @@ CSV value is empty text, and a JSON `null` or a missing key is `null`.
 
 - A number must stay exact enough to print. Pagestone refuses a whole number beyond
   9,007,199,254,740,991, such as an ID of 20 digits. In text it also refuses a number too small to
-  tell from 0. A JSON number is read as JavaScript reads it, so `1e-999` there becomes 0. Send such
-  values as text.
+  tell from 0. A JSON number is read as JavaScript reads it, so `1e-999` there becomes 0.
+- A number keeps 15 significant digits, in text and in JSON. A longer one may be rounded, without an
+  error or a warning: `9007199254740.993` prints as 9,007,199,254,740.992.
+- To keep every digit, also of a number that is refused, send the value as text: in quotes in JSON,
+  and in a column that `types` does not declare as `number`. It prints as written, without a number
+  format, and no total can add it up.
 - The decimal mark is `.`; a data set can name `,` instead. It applies to numbers in text, in CSV
   and in JSON alike.
 - Dates are wall-clock values: a date and a time as a clock shows them, without a time zone. The

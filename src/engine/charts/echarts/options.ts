@@ -116,12 +116,19 @@ export function legendNames(ctx: Context, names: readonly string[]): readonly st
   return distinctLabels(names, shown, "/series", ctx.warn);
 }
 
+/**
+ * The room under the last line of a legend, as a share of the label size. ECharts takes a line to be
+ * as high as its label size and centres the text on it, so letters such as g reach below the line,
+ * where the edge of the chart cut them (#795).
+ */
+const LEGEND_FOOT = 0.25;
+
 /** A legend below the plot, one line per row of series, of the names legendNames fitted. */
 export function legend(ctx: Context): LegendComponentOption {
   const { theme } = ctx;
   return {
     type: "plain",
-    bottom: 0,
+    bottom: theme.size.label * LEGEND_FOOT,
     left: "center",
     padding: 0,
     itemGap: theme.gap.medium,
@@ -154,7 +161,10 @@ export function legendRows(
   return rows;
 }
 
-/** The room below the plot for a legend of `rows` lines. */
+/**
+ * The room below the plot for a legend of `rows` lines: each with a gap, and one more gap, which
+ * also holds the legend's foot.
+ */
 export function legendRoom(ctx: Context, rows: number): number {
   const { size, gap } = ctx.theme;
   return rows === 0 ? gap.medium : rows * (size.label + gap.medium) + gap.medium;
@@ -266,21 +276,26 @@ export function plotHeight(ctx: Context, title: string | undefined, rows: number
 }
 
 /**
- * The plot's place inside the chart; the axis labels count into it, and `titles`, the room of axis
- * titles above and below it.
+ * The plot's place inside the chart; the axis labels count into it, and `room`: that of axis titles
+ * above and below it, and right of it that of the values `beside` its bars, which the last label of
+ * the axis may share.
  */
 export function grid(
   ctx: Context,
   title: string | undefined,
   legendRows: number,
-  titles = { above: 0, below: 0 },
+  room: { above: number; below: number; beside?: number } = { above: 0, below: 0 },
 ): GridComponentOption {
-  return {
+  const bounds = {
     left: 0,
     right: ctx.theme.gap.medium,
-    top: top(ctx, title) + titles.above,
-    bottom: legendRoom(ctx, legendRows) + titles.below,
-    outerBoundsMode: "same",
+    top: top(ctx, title) + room.above,
+    bottom: legendRoom(ctx, legendRows) + room.below,
+  };
+  return {
+    ...bounds,
+    right: Math.max(bounds.right, room.beside ?? 0),
+    outerBounds: bounds,
     outerBoundsContain: "axisLabel",
   };
 }

@@ -144,3 +144,85 @@ suite("a bar chart's value axis", () => {
     distinct(negative);
   });
 });
+
+/** The grid lines and the base line of the value axis of `svg`, up the chart or across it. */
+function lines(svg: string, horizontal: boolean): number {
+  const at = horizontal
+    ? /<path d="M([\d.]+) [\d.]+L\1 [\d.]+"/g
+    : /<path d="M[\d.]+ ([\d.]+)L[\d.]+ \1"/g;
+  // the base line and a flat line of values lie on a grid line, half a pixel off it at most
+  return new Set([...svg.matchAll(at)].map(([, place]) => Math.floor(Number(place)))).size;
+}
+
+/** The value axis's labels of `chart`, once each grid line has its label and none repeats. */
+async function numbered(
+  chart: { values: number[]; type?: string; [more: string]: unknown },
+  valueFormat?: ChartRenderOptions["valueFormat"],
+): Promise<string[]> {
+  const { values, type = "line", ...more } = chart;
+  const series = [
+    { name: "s0", values },
+    { name: "s1", values },
+  ];
+  const spec = { type, categories: values.map((_, i) => `c${String(i)}`), series, ...more };
+  const svg = await render(spec, valueFormat === undefined ? {} : { valueFormat });
+  const labels = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)]
+    .map(([, text]) => text ?? "")
+    .filter((text) => !/^(c|s)\d+$/.test(text));
+  distinct(labels);
+  assert.equal(labels.length, lines(svg, more.horizontal === true), labels.join(", "));
+  return labels;
+}
+
+suite("the value axis of values that are all the same", () => {
+  const zeros = [0, 0, 0];
+
+  test("of 0 reads 0 and 1 in every line and bar chart", async () => {
+    for (const more of [
+      {},
+      { area: true },
+      { type: "bar" },
+      { type: "bar", stacked: true },
+      { type: "bar", horizontal: true },
+      { type: "bar", horizontal: true, stacked: true },
+    ]) {
+      const chart = { values: zeros, ...more };
+      assert.deepEqual(await numbered(chart), ["0", "1"]);
+      assert.deepEqual(await numbered({ ...chart, valueAxis: { min: 0 } }), ["0", "1"]);
+      assert.deepEqual(await numbered({ ...chart, valueAxis: { max: 0 } }), ["-1", "0"]);
+    }
+  });
+
+  test("of 0 keeps the digits its number format always shows", async () => {
+    const chart = { values: zeros, type: "bar" };
+    assert.deepEqual(await numbered(chart, { style: "percent" }), ["0&nbsp;%", "1&nbsp;%"]);
+    const euros = { style: "currency", currency: "EUR", digits: 2 } as const;
+    assert.deepEqual(await numbered(chart, euros), ["0,00&nbsp;€", "1,00&nbsp;€"]);
+  });
+
+  test("with an end set at the value runs on from it, each grid line with its number", async () => {
+    for (const [value, end, first, last] of [
+      [100, "min", "100", "150"],
+      [0.001, "min", "0,0010", "0,0015"],
+      // the grid line at 100, too close to the end for a number of its own, gives way with it
+      [99.93, "min", "99,93", "150,00"],
+      [-7, "max", "-10,5", "-7,0"],
+      [1e15, "min", "1.000.000.000.000.000", "1.500.000.000.000.000"],
+    ] as const) {
+      const labels = await numbered({ values: [value, value], valueAxis: { [end]: value } });
+      assert.deepEqual([labels[0], labels.at(-1)], [first, last], labels.join(", "));
+    }
+    // values that differ only by rounding are the same to a reader
+    await numbered({ values: [0.3, 0.1 + 0.2], valueAxis: { min: 0.3 } });
+  });
+
+  test("with an end set that the value passes includes the value", async () => {
+    const labels = await numbered({ values: [40, 40], valueAxis: { min: 50 } });
+    assert.equal(labels[0], "40", labels.join(", "));
+  });
+
+  test("starts at zero without an end set", async () => {
+    assert.deepEqual(await numbered({ values: [100, 100] }), ["0", "20", "40", "60", "80", "100"]);
+    assert.equal((await numbered({ values: [0.001, 0.001] })).at(-1), "0,0010");
+  });
+});

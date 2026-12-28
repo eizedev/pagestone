@@ -1,6 +1,6 @@
 {
   "name": "pagestone",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Self-hosted report engine: your content, a description of the report and your design in, a branded multi-page PDF out, through REST, a command line and MCP.",
   "keywords": [
     "chromium",
@@ -85,6 +85,7 @@
   },
   "devDependencies": {
     "@e-invoice-eu/core": "3.4.4",
+    "@eslint-community/regexpp": "4.12.4",
     "@eslint/js": "10.0.1",
     "@modelcontextprotocol/client": "2.5.0",
     "@stryker-mutator/core": "10.1.1",
