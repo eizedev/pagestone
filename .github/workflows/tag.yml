@@ -1,0 +1,119 @@
+# Sets the version tag of a release once CI has passed on the commit its merge brought to main. The
+# tag starts the release workflow (release.yml), whose approvals stay as they are.
+#
+# A commit is a release when it is the newest one a pull request from the branch release/<version>
+# brought to main. Every other commit on main is left alone, also one that comes right after a
+# release, so a tag never holds a commit that came after the release.
+#
+# A tag set with the workflow's own token would start no other workflow, so the second job takes a
+# token of its own. Where the workflow is switched off, a maintainer pushes the tag (RELEASING.md).
+name: Tag the release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  check:
+    # `branches` also matches a fork's branch called main, so the event and the repository count too
+    if: >-
+      vars.TAG_RELEASE_ENABLED == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # to find the pull request that brought the commit
+      pull-requests: read
+    outputs:
+      attempt: ${{ github.run_attempt }}
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - name: Is this commit a release without a tag
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        # each answer goes into a variable first, so a failed call stops the step
+        run: |
+          # newer versions of the API leave merge_commit_sha out
+          api() { gh api -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
+          pulls="$(api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls")"
+          branch="$(jq -r --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" '
+            [.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == "main"
+              and .head.repo.full_name == $repo) | .head.ref | select(startswith("release/"))][0] // empty
+          ' <<< "$pulls")"
+          if [ -z "$branch" ]; then
+            echo "$SHA is no release: no pull request from a branch release/<version> brought it as its newest commit." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          package="$(api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$SHA" -H "Accept: application/vnd.github.raw")"
+          version="$(jq -r '.version | tostring | gsub("[^0-9A-Za-z.+-]"; "?")' <<< "$package")"
+          # a branch built anew after a conflict is called release/<version>-again
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$branch" =~ ^release/"$version"(-again[0-9]*)?$ ]] || {
+            echo "::error::$branch brought package.json with the version $version, so $SHA gets no tag. If it is the release, push its tag by hand (RELEASING.md)."
+            exit 1
+          }
+          known="$(api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" --jq '.[].ref')"
+          if grep -qxF "refs/tags/v$version" <<< "$known"; then
+            tagged="$(api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha)"
+            [ "$tagged" = "$SHA" ] || {
+              echo "::error::v$version is already set, on $tagged and not on $SHA. Compare the two before you approve the release (RELEASING.md)."
+              exit 1
+            }
+            echo "v$version is there already." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # CI of the first attempt may pass late, after a second pull request brought the fix
+          closed="$(api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100")"
+          later="$(jq -r --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" --arg release "release/$version" '
+            [.[] | select(.merged_at != null and .head.repo.full_name == $repo
+              and (.head.ref == $release or (.head.ref | startswith($release + "-again"))))] | sort_by(.merged_at) | last
+            | select(. != null and .merge_commit_sha != $sha) | .merge_commit_sha
+          ' <<< "$closed")"
+          [ -z "$later" ] || {
+            echo "::error::A later pull request brought $version again, with $later, so $SHA gets no tag. The tag belongs on the later commit (RELEASING.md)."
+            exit 1
+          }
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+  tag:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release-tag
+    steps:
+      - name: The first job checked the commit in this attempt
+        # GitHub can repeat this job alone, with the old answer of the first one
+        env:
+          CHECKED: ${{ needs.check.outputs.attempt }}
+        run: |
+          [ "$CHECKED" = "$GITHUB_RUN_ATTEMPT" ] || {
+            echo "::error::This job alone does not check the commit again. Choose \"Re-run all jobs\"."
+            exit 1
+          }
+      - name: Token that may only write contents of this repository
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.TAG_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TAG_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Set the tag
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" --silent || {
+            echo "::error::The tag $TAG could not be set. If it is not there yet, run all jobs again or push it on $SHA by hand (RELEASING.md)."
+            exit 1
+          }
+          echo "$TAG is set on $SHA. The release workflow waits for its approvals." | tee -a "$GITHUB_STEP_SUMMARY"

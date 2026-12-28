@@ -33,7 +33,7 @@ Pagestone's own folder, such as `~/.cache/pagestone/browsers`, again when an upd
 names a new build: the tests print PDFs in it ([printing](https://pagestone.dev/concepts/printing/)). On Ubuntu 23.10
 or later, Chromium's sandbox may need an AppArmor profile; that page says which.
 The webhook tests over TLS make their certificate with the `openssl` command; without it they are
-skipped locally, and CI runs them.
+skipped locally, and CI runs them. The same holds for the test of the tag workflow and `jq`.
 
 Node.js runs the TypeScript files as they are, so working on Pagestone needs no build step; only the
 npm package is built, by `npm run build`. [`scripts/stage-package.ts`](scripts/stage-package.ts)

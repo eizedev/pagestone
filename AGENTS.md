@@ -134,7 +134,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   `mutation.ts` runs the mutation testing and `mutation-issue.ts` writes the weekly run's issue
   ([CONTRIBUTING.md](CONTRIBUTING.md#tests)).
 - `styles/` - Vale's project style and vocabulary.
-- `.github/` - the CI, mutation testing, release and docs workflows, issue forms, the pull request
+- `.github/` - the CI, mutation testing, tag, release and docs workflows, issue forms, the pull request
   templates (the default one and `release.md`), CODEOWNERS, Dependabot.
 - `.claude/settings.json`, `.editorconfig`, `.gitattributes`, `.npmrc`, `.prettierignore`,
   `knip.json`, `.jscpd.json`, `stryker.config.js` - settings for every contributor and tool.
@@ -253,9 +253,9 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 - A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
 - Releases and changes to rule files wait for a maintainer's own merge. Rule files are this file,
   `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `RELEASING.md`, `docs/versioning.md`, the pull
-  request templates, `.github/workflows/release.yml`, `.github/CODEOWNERS`, `.vale.ini` with
-  `styles/`, `scripts/growth.ts` with `scripts/growth-baseline.json`, `stryker.config.js` (its
-  exclusions hide code from mutation testing), and the decision records.
+  request templates, `tag.yml` and `release.yml` in `.github/workflows/`, `.github/CODEOWNERS`,
+  `.vale.ini` with `styles/`, `scripts/growth.ts` with `scripts/growth-baseline.json`,
+  `stryker.config.js` (its exclusions hide code from mutation testing), and the decision records.
 - CI for Dependabot: its pull request runs CI only when a maintainer adds the label `run-ci` after
   reading the update. Check that the head commit is the one you read, and add `run-ci` after any
   other label: a later label starts a run without it. Each new commit on it, your own included,
