@@ -1,6 +1,6 @@
 // Text to typed values, for the columns a request declares. Numbers and dates are read from one
 // fixed form each, never in the machine's locale or time zone, and never with Date.parse.
-import { wallClockIn, type ZoneClock } from "../locale/time-zone.ts";
+import { wallClockIn, zoneClock, type ZoneClock } from "../locale/time-zone.ts";
 import { dataError, type DataErrorPlace } from "./errors.ts";
 import type { Reading } from "./options.ts";
 import type { Cell, ColumnType, WallTime } from "./table.ts";
@@ -80,7 +80,7 @@ function offsetMinutes(offset: string): number {
  * time that does not exist. A time with an offset becomes the wall clock of `zone`. The one reading
  * of dates, for data and for the dates a block holds.
  */
-export function parseWallTime(
+function parseWallTime(
   text: string,
   type: "date" | "datetime",
   zone: ZoneClock,
@@ -144,4 +144,13 @@ export function typedText(
   return type === "number"
     ? number(trimmed, reading, place)
     : dateTime(trimmed, type, reading, place);
+}
+
+/**
+ * The date or the date and time a text holds, such as 2026-12-31 or 2026-12-31T14:30, as the wall
+ * clock of `timeZone` shows it; undefined when it holds neither.
+ */
+export function parseDateOrTime(text: string, timeZone: string): WallTime | undefined {
+  const zone = zoneClock(timeZone);
+  return parseWallTime(text, "date", zone) ?? parseWallTime(text, "datetime", zone);
 }

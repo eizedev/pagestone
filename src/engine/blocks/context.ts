@@ -8,6 +8,7 @@ import type { Table } from "../data/table.ts";
 import type { ResolvedLocale } from "../locale/resolve.ts";
 import type { DiagramBlock, Picture } from "../schema/types.ts";
 import type { TextLimits } from "../text/limits.ts";
+import type { FilledValues } from "../values/fill.ts";
 import type { Warn } from "../warnings.ts";
 import { BlockError, type BlockLimits } from "./limits.ts";
 
@@ -36,6 +37,8 @@ export interface BlockContext {
   readonly limits?: Partial<BlockLimits>;
   /** Limits of a text block to use instead of the defaults in TEXT_LIMITS. */
   readonly textLimits?: Partial<TextLimits>;
+  /** The report's named values, which a text block takes after it is sanitised (values/fill.ts). */
+  readonly values?: FilledValues;
   /** Limits of a chart to use instead of the defaults in CHART_LIMITS. */
   readonly chartLimits?: Partial<ChartLimits>;
   /**

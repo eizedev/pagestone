@@ -82,7 +82,9 @@ makes. Any other address is dropped:
 Sanitising is one layer of its own. The print page is another: it runs without JavaScript and loads
 nothing but `data:` URLs ([network requests](../network-requests.md)). Neither relies on the other.
 A template places the result as HTML, as a value and never as template source: text that looks like
-a template expression, such as `{{ name }}`, is printed as it is.
+a template expression, such as `{{ name }}`, is printed as it is. Only a report that declares
+[named values](values.md) has its own placeholders filled in. That happens after sanitising, and
+each value stands there escaped.
 
 ## Limits
 

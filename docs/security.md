@@ -97,7 +97,7 @@ the start of its title, or as its file alone where all of it counts.
 | REST and MCP take no file paths. The command line reads only the files it is given, under its root folder, and refuses a link that leaves it. | `src/cli/files.ts` | `test/cli/files.test.ts`: `refuses a path with ".."`, `refuses an absolute path outside the root`, `refuses a symbolic link that leads outside` |
 | Every finished PDF is checked before it leaves: no JavaScript, forms, attachments or launch actions, and links only to `https`, `mailto` and in-document targets. | `src/engine/pdf/finished-engine.ts`, `src/engine/pdf/finish/check.ts` | `test/engine/pdf/factories.test.ts`: `every engine factory index.ts exports returns an engine wrapped in finished()`; `test/engine/pdf/finish.test.ts`: `the check refuses` |
 | A PDF names no browser, user, host or path of the machine that printed it. | `src/engine/pdf/finish/metadata.ts` | `test/engine/pdf/finished-print.test.ts`: `the engine's PDFs name no user, host or path of the machine that printed them` |
-| An error holds no value of the request: no data, text, column or data set name, only a path into the request. The operator's setting `render.namesInProblems` adds names ([problems](reference/problems.md)). | `src/engine/errors.ts` | `test/engine/error-privacy.test.ts`: `the error holds no value of the request` |
+| An error holds no value of the request: no data, text, named value, column or data set name, only a path into the request. The operator's setting `render.namesInProblems` adds names ([problems](reference/problems.md)). | `src/engine/errors.ts` | `test/engine/error-privacy.test.ts`: `the error holds no value of the request`; `test/engine/values/check.test.ts`: `no message holds a value, and a name only with namesInProblems` |
 
 ## The server
 
@@ -163,7 +163,7 @@ container's hardening.
 | `templates.dir` | The server renders the operator's own templates, which are trusted code ([your own templates](concepts/templates.md#your-own-templates)). |
 | `auth.allowInsecureIssuers` | An OpenID Connect issuer may use plain `http` on loopback, for tests ([tokens](reference/tokens.md)). |
 | `webhooks.enabled` | Callers may have the server send signed messages to public `https` hosts ([webhooks](reference/webhooks.md)). |
-| `render.namesInProblems` | Problems may name the columns and data sets of a request ([problems](reference/problems.md)). |
+| `render.namesInProblems` | Problems may name the columns, the data sets and the named values of a request ([problems](reference/problems.md)). |
 | `browser.autoInstall` | The print browser may be downloaded without a yes in a terminal ([the print browser](reference/cli.md#the-print-browser)). |
 
 One setting is on by default: `log.address` writes each caller's address into the server's log,

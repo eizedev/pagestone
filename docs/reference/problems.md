@@ -67,7 +67,8 @@ except for diagrams: a check draws none, so only the render gives `diagram-conte
 
 ## Names in problems
 
-By default, a problem names no column and no data set, since both can be customer data. Its
+By default, a problem names no column, no data set and no
+[named value](../concepts/values.md), since each can be customer data. Its
 message says what is wrong, and its `path` points at the field of the request, such as
 `/report/sections/0/blocks/0/sort/0/column`. The value at that path is the name to correct.
 
@@ -82,7 +83,7 @@ It adds names only, never a value of the data. A name longer than 80 characters 
 formatting character in it, such as a right-to-left override, is escaped. Every problem about a column or a
 data set names them: the request's own checks, such as `block-data-missing`, the errors of reading
 the data, such as `data-value` or `data-header`, and those of the blocks, such as `block-column-missing`,
-`block-view` or `chart-value`. A problem of a block that shows a data set names that data set,
+`block-view` or `chart-value`. A problem of a named value, such as `value-undeclared`, names the value. A problem of a block that shows a data set names that data set,
 whatever the problem. Warnings name no column and no data set either way.
 
 With the setting on, the names reach everything that carries a problem's message:
@@ -97,7 +98,7 @@ The server's own [log lines](operations.md#privacy) hold a problem's code and pa
 message, so they name nothing either way; at `debug`, only an unexpected error, which is no
 problem, adds its message. A name comes from the caller's request or data: a client, a model
 above all, reads it as data, never as an instruction. Turn the setting on only where everyone who reads these
-may see the names of your columns and data sets.
+may see the names of your columns, data sets and named values.
 
 ## Codes are interface
 
@@ -142,6 +143,7 @@ exit code is the command line's: the REST server's own exit codes when it does n
 | <span id="text-font-unavailable"></span>`text-font-unavailable` | warning | - | - | The design names first a font family that not every document embeds, such as Source Sans 3, sans-serif or DejaVu Sans. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine. | Name Inter or JetBrains Mono first; DejaVu Sans after them keeps the symbols. [more](../concepts/templates.md#fonts) |
 | <span id="text-glyph-missing"></span>`text-glyph-missing` | warning | - | - | The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs. | Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs. [more](../concepts/templates.md#fonts) |
 | <span id="text-too-small"></span>`text-too-small` | warning | - | - | The design sets font.size.small or font.size.chart below 7 pt. A report with this design prints captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend too small to read well on paper. | Give the token a size of at least 7 pt, such as the default design's 7.5 pt. [more](../concepts/design-tokens.md#what-a-design-must-keep) |
+| <span id="value-unused"></span>`value-unused` | warning | - | - | The request gives a named value the report does not declare, or the report declares one that none of its texts and key figures uses. The report prints without it. | Correct the name, or leave the value out. [more](../concepts/values.md) |
 
 ## The request
 
@@ -149,6 +151,9 @@ exit code is the command line's: the REST server's own exit codes when it does n
 | --- | --- | --- | --- | --- | --- |
 | <span id="request-syntax"></span>`request-syntax` | critical | 1 | 400 | The request is not JSON in UTF-8, or its multipart body cannot be read. | Check the request with a JSON tool, such as jq. [more](schemas.md#errors) |
 | <span id="request-invalid"></span>`request-invalid` | critical | 1 | 422 | The request, or the arguments of an MCP tool, do not match the schemas. `errors` lists every error with its path, its code and a hint. | Fix each error at its path. [more](schemas.md#errors) |
+| <span id="value-missing"></span>`value-missing` | critical | 1 | 422 | The report declares a named value, and the request does not give it. It is one of the `errors` of `request-invalid`; its path names the value. | Give the value under its name in the request's `values`. [more](../concepts/values.md) |
+| <span id="value-undeclared"></span>`value-undeclared` | critical | 1 | 422 | A text or a key figure of the report holds a placeholder, such as {{customer}}, for a value the report does not declare. It is one of the `errors` of `request-invalid`; its path names the text. | Declare the value in the report's `values`, or correct the name in the placeholder. [more](../concepts/values.md) |
+| <span id="value-type"></span>`value-type` | critical | 1 | 422 | A named value is not of the type the report declares, such as a text where it declares a number; or a key figure names a value the report does not declare as a number. It is one of the `errors` of `request-invalid`. | Give a number such as 99.95, a date such as 2026-12-31 or a text, as the report declares the value. [more](../concepts/values.md#types) |
 | <span id="request-too-large"></span>`request-too-large` | critical | - | 413 | The request is over `limits.requestBytes`. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](../concepts/limits.md#the-size-of-a-request) |
 | <span id="request-media-type"></span>`request-media-type` | critical | - | 415 | The body is neither JSON nor multipart. | Send `Content-Type: application/json`, or `multipart/form-data` with the request as a part. [more](rest-api.md#sending-a-request) |
 | <span id="render-warnings"></span>`render-warnings` | critical | 1 | 422 | The report has warnings, and the render fails on warnings: `render.failOn`, the request's `failOn` or `--fail-on` is `warning`. `warnings` lists them. | Fix each warning, or render without failing on warnings where the operator allows it. [more](#failing-on-warnings) |

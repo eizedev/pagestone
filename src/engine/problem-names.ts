@@ -154,6 +154,13 @@ export function namesSuffix(
 }
 
 /**
+ * What a message about a named value of a report (values/) ends with when `named`, as
+ * render.namesInProblems says: ` Value "customer".`; else "".
+ */
+export const valueSuffix = (named: boolean | undefined, value: string): string =>
+  named === true ? ` Value ${quoted(value)}.` : "";
+
+/**
  * Puts the names `error` is about at the end of its message, with the setting
  * render.namesInProblems on: the columns its raiser recorded and the data set its path points
  * into in `request`. An error of another kind, or one without names, stays as it is.

@@ -703,7 +703,7 @@
         },
         "namesInProblems": {
           "type": "boolean",
-          "description": "Whether a problem's message names the column and the data set it is about, which can be customer data. The environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over this file.",
+          "description": "Whether a problem's message names the column, the data set or the named value it is about, which can be customer data. The environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over this file.",
           "default": false
         }
       }

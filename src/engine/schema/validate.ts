@@ -6,6 +6,7 @@ import { Validator } from "@cfworker/json-schema";
 import { checkTokens } from "../tokens/check.ts";
 import { dataErrors, type ValidateOptions } from "./data-checks.ts";
 import { localeErrors } from "./locale-checks.ts";
+import { valueErrors } from "../values/check.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 import type { SchemaError } from "./errors.ts";
 import { schemaErrors } from "./errors.ts";
@@ -287,7 +288,13 @@ function checksBeyond(
   if (file === REQUEST_FILE) {
     checks.push(
       { at: "/locale", run: (document) => localeErrors(document as RenderRequest) },
-      { at: "", run: (document) => dataErrors(document as RenderRequest, options) },
+      {
+        at: "",
+        run: (document) => [
+          ...dataErrors(document as RenderRequest, options),
+          ...valueErrors(document as RenderRequest, options),
+        ],
+      },
     );
   }
   return checks;

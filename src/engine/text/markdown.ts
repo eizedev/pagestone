@@ -2,7 +2,8 @@
 // the source stays text, and an image becomes its alternative text. The HTML is not yet safe to
 // print: the sanitiser (sanitise.ts) checks it like any HTML fragment.
 import markdownit from "markdown-it";
-import type { Env, MarkdownIt, StateBlock, StateCore, Token } from "markdown-it";
+import type { Env, MarkdownIt, StateBlock, StateCore, StateInline, Token } from "markdown-it";
+import { placeholderAt } from "../values/placeholders.ts";
 import { TextLimitError, type TextLimits } from "./limits.ts";
 
 /**
@@ -13,6 +14,8 @@ interface ParseEnv extends Env {
   limits: TextLimits;
   tableCells: number;
   images: number;
+  /** Whether the report declares named values, so a placeholder is one piece of text. */
+  placeholders: boolean;
 }
 
 // a GitHub table's delimiter row, such as `| :-- | --: |`; with one column it needs no pipe. A dash
@@ -93,6 +96,15 @@ function parseInline({ tokens, md, env }: StateCore) {
   }
 }
 
+/** Takes a placeholder as text, so an `_` in its name is never read as emphasis. */
+function placeholderText(state: StateInline, silent: boolean): boolean {
+  const found = (state.env as ParseEnv).placeholders ? placeholderAt(state.src, state.pos) : "";
+  if (found === "") return false;
+  if (!silent) state.pending += found;
+  state.pos += found.length;
+  return true;
+}
+
 function createParser(): MarkdownIt {
   // the default preset is CommonMark with tables and strikethrough; linkify and typographer stay off
   const md = markdownit("default", { html: false, linkify: false, typographer: false });
@@ -100,6 +112,7 @@ function createParser(): MarkdownIt {
     alt: ["paragraph", "reference"],
   });
   md.core.ruler.at("inline", parseInline);
+  md.inline.ruler.before("escape", "placeholder", placeholderText);
   md.core.ruler.push("align_cells", alignCells);
   md.core.ruler.push("plain_fences", plainFences);
   // images come only as image blocks, with their own limits; in text an image is its alt text
@@ -131,13 +144,15 @@ function textLength(tokens: readonly Token[]): number {
 
 /**
  * The HTML of a Markdown text, raw HTML in it escaped, and how many of its images became their
- * alternative text. Throws a TextLimitError over a limit.
+ * alternative text. With `placeholders`, each `{{name}}` stays whole. Throws a TextLimitError over
+ * a limit.
  */
 export function markdownToHtml(
   source: string,
   limits: TextLimits,
+  placeholders = false,
 ): { html: string; images: number } {
-  const env: ParseEnv = { limits, tableCells: 0, images: 0 };
+  const env: ParseEnv = { limits, tableCells: 0, images: 0, placeholders };
   const tokens = parser.parse(source, env);
   // characters are at most as many as UTF-8 bytes, so a text over the limit is surely over it
   if (textLength(tokens) > limits.outputBytes) {

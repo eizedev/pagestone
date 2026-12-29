@@ -53,10 +53,12 @@ const AUTO_INSTALL = {
   "auto-install": { type: "boolean" },
 } as const satisfies ParseArgsConfig["options"];
 
-/** The options of a command that reads the request's data sets from files and has its warnings. */
+/** The options of a command that reads the request's data sets and values from options and has its warnings. */
 const DATA = {
   root: { type: "string" },
   data: { type: "string", multiple: true },
+  value: { type: "string", multiple: true },
+  values: { type: "string" },
   "fail-on": { type: "string" },
 } as const satisfies ParseArgsConfig["options"];
 
@@ -269,6 +271,8 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
 interface RequestValues {
   root?: string;
   data?: string[];
+  value?: string[];
+  values?: string;
   "fail-on"?: string;
   json?: boolean;
   config?: string;
@@ -290,6 +294,8 @@ async function runRequest(
   const flags: DataFlags = {
     root: given.root,
     data: given.data,
+    value: given.value,
+    values: given.values,
     failOn: failOnFlag(given["fail-on"], usage),
     json: given.json === true,
     onWarnings: (warnings) => {

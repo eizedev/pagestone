@@ -1,8 +1,7 @@
 // The table block: rows of a data set, with the columns, order and formats the block picks.
 import { blockType, object, text } from "../build.ts";
 import { LIMITS } from "../limits.ts";
-import { dataSetName } from "../data.ts";
-import { columnName, dateFormat, label, numberFormat } from "./values.ts";
+import { columnName, dateFormat, label, numberFormat, plainName } from "./values.ts";
 
 const column = object(
   "A column to show.",
@@ -31,7 +30,7 @@ export const table = object(
   "Rows of a data set as a table, selected, sorted, limited and formatted, never calculated.",
   {
     type: blockType("table"),
-    data: dataSetName("The name of a data set of the request."),
+    data: plainName("The name of a data set of the request."),
     columns: {
       type: "array",
       description: `The columns, in order, at most ${String(LIMITS.columns)}. Default: every column of the data set.`,

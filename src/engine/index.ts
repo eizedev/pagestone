@@ -31,7 +31,13 @@ export {
 export { unreadableText, type Envelope } from "./schema/text-scan.ts";
 export { LIMITS as SCHEMA_LIMITS } from "./schema/limits.ts";
 export { notJson } from "./schema/syntax.ts";
-export { parseRequest, type ParsedRequest } from "./schema/parse.ts";
+export {
+  parseDocument,
+  parseRequest,
+  type ParsedRequest,
+  type RequestFault,
+} from "./schema/parse.ts";
+export { isPlainObject } from "./util/plain-object.ts";
 export type { ValidateOptions } from "./schema/data-checks.ts";
 export { namesSuffix } from "./problem-names.ts";
 export type { SchemaError } from "./schema/errors.ts";

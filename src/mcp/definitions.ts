@@ -11,7 +11,7 @@ export type Json = Record<string, unknown>;
 const REQUEST: Json = {
   type: "object",
   description:
-    "The render request, as POST /v1/render takes it: report, data and tokens. get_schema with document request returns its schema.",
+    "The render request, as POST /v1/render takes it: report, values, data and tokens. get_schema with document request returns its schema.",
 };
 
 const JOB_ID: Json = {

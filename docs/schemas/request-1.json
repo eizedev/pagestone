@@ -3,7 +3,7 @@
   "$id": "https://pagestone.dev/schemas/request-1.json",
   "title": "Render request, schema version 1",
   "type": "object",
-  "description": "What a caller sends to get a PDF: the report and, optionally, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
+  "description": "What a caller sends to get a PDF: the report and, optionally, the values it declares, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -18,6 +18,25 @@
     "report": {
       "description": "The report, as the report schema describes it.",
       "$ref": "report-1.json"
+    },
+    "values": {
+      "type": "object",
+      "description": "The values the report declares, by name: a text, a number or an exact decimal as text such as \"1234.50\", or a date as text such as \"2026-12-31\". Each prints as data, never as Markdown or HTML.",
+      "maxProperties": 100,
+      "propertyNames": {
+        "type": "string",
+        "description": "The name of a value the report declares.",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_-]*$": {
+          "description": "A text of at most 10000 characters, or a number.",
+          "anyOf": [{ "type": "string", "maxLength": 10000 }, { "type": "number" }]
+        }
+      }
     },
     "template": {
       "type": "string",

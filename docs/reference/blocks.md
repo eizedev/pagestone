@@ -34,7 +34,8 @@ Two rules hold for every block:
 - **Every word comes from you.** Pagestone writes no word of its own into a block, such as "Total"
   or "Target": each label is a field of the block, in the language of your report. Pagestone writes
   only numbers, dates and signs. A pivot is the one exception: pivotkit names its totals and values,
-  unless you name them ([words](#words-and-locale)).
+  unless you name them ([words](#words-and-locale)). Words and numbers that change with each request
+  can be [named values](../concepts/values.md), such as `{{customer}}`.
 - **Numbers and dates follow the locale.** Decimal mark, grouping, currency symbol and date order
   come from the [locale](../concepts/locale.md), never from the server's settings. The
   [formats page](formats.md) has the fields of a number or a date format.
@@ -80,7 +81,7 @@ check, as met, and "Target 99.90%".
 | Field | Required | What it is |
 | --- | --- | --- |
 | `label` | yes | what the value is |
-| `value` | yes | the value: a number, or a [decimal as text](formats.md#exact-numbers) |
+| `value` | yes | the value: a number, a [decimal as text](formats.md#exact-numbers) or a [named value](../concepts/values.md) |
 | `number` | no | how the value shows: a [number format](formats.md#number-formats), as in a table's column |
 | `target.value` | with `target` | the value to measure against |
 | `target.label` | with `target` | the word before the target, such as `Target` or `Ziel` |

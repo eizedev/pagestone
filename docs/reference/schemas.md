@@ -11,7 +11,7 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 | --- | --- | --- |
 | [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.dev/schemas/report-1.json) |
 | [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.dev/schemas/tokens-1.json) |
-| [Render request](#the-render-request) | a report and, optionally, a template, design tokens, data sets and the locale, in one call | [`request-1.json`](https://pagestone.dev/schemas/request-1.json) |
+| [Render request](#the-render-request) | a report and, optionally, its named values, a template, design tokens, data sets and the locale, in one call | [`request-1.json`](https://pagestone.dev/schemas/request-1.json) |
 
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
@@ -56,6 +56,7 @@ A report is a list of sections, each with a list of blocks.
 | --- | --- | --- |
 | `schemaVersion` | yes | `1` |
 | `title` | no | the report's title |
+| `values` | no | the [named values](../concepts/values.md) each request for this report gives: `name`, `type`, `number` or `date` for how one prints, and `description` |
 | `newPagePerSection` | no | `true` starts each section after the first on a new page, in every template. Default `false`. A [page break](layout-blocks.md#page-break) ends a page anywhere |
 | `sections` | yes | the sections, in order, at least one |
 | `sections[].title` | no | the section's title |
@@ -151,8 +152,8 @@ Some checks need the whole tree, so they run after the schema passed:
 
 ## The render request
 
-A render request carries a report and, optionally, the name of a template, design tokens, data
-sets and locale settings. The report and the tokens are whole documents with their own
+A render request carries a report and, optionally, the values it declares, the name of a template,
+design tokens, data sets and locale settings. The report and the tokens are whole documents with their own
 `schemaVersion`, so a report or a design kept in a file goes into a request as it is. `template`
 names one of the operator's [templates](../concepts/templates.md), `report` by default: lower-case
 letters, digits, `.`, `_` and `-`.
@@ -179,6 +180,7 @@ letters, digits, `.`, `_` and `-`.
 | --- | --- | --- |
 | `schemaVersion` | yes | `1` |
 | `report` | yes | the report |
+| `values` | no | the [named values](../concepts/values.md) the report declares, by name |
 | `template` | no | the name of one of the operator's templates, `report` by default |
 | `tokens` | no | design tokens for this report |
 | `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
@@ -250,9 +252,13 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `maxTokens` | the design holds more tokens than the limit below |
 | `moreErrors` | the errors past the limit below, counted |
 | `maxErrors` | the document has too many errors to list at all; check one part of it |
-| `duplicateName` | two data sets of a request have the same name |
+| `duplicateName` | two data sets of a request, or two values a report declares, have the same name |
 | `duplicateColumn` | a data set declares the type of a column twice |
 | `block-data-missing` | a block names a data set the request does not have |
+| `value-missing` | the request does not give a value the report declares ([named values](../concepts/values.md#limits-and-errors)) |
+| `value-undeclared` | a text or a key figure holds a placeholder for a value the report does not declare |
+| `value-type` | a value is not of the type the report declares, or a key figure takes one that is no number |
+| `format-invalid`, `currency-invalid` | the format a named value declares cannot be used |
 | `locale-invalid` | a tag of the locale settings is not a BCP 47 tag, has an extension, or names a language without locale data |
 | `time-zone-invalid` | the time zone of the locale settings is neither an IANA time zone nor an offset |
 
@@ -307,9 +313,11 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `tokenDepth` | 8 | levels of groups in a token tree |
 | `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |
 | `tokens` | 2000 | tokens in one design |
-| `name` | 64 | characters of a token or group name, or of a data set's name |
+| `name` | 64 | characters of a token or group name, of a data set's name, or of a named value's |
+| `namedValues` | 100 | [named values](../concepts/values.md) a report declares, or a request gives |
+| `namedValue` | 10000 | characters of one named value a request gives |
 | `fontNames` | 10 | font names in one `fontFamily` token |
 | `fontName` | 100 | characters of one font name |
-| `description` | 1000 | characters of a `$description` |
+| `description` | 1000 | characters of a `$description`, or of the description of a named value |
 | `dimension` | 14400 | `pt` of a length, either way: the largest PDF page side, also 5080 `mm`, 19200 `px`, or 1200 `rem` at 16 `px` each |
 | `number` | 1000 | either way of a `number` token, such as a line height |

@@ -1,10 +1,9 @@
 // A key-value block as HTML: each label with its value, as a description list. A value prints as
 // text, as a number in the locale of numbers, or as a date in the locale of dates, by the format
 // its pair gives, as a column of a table does.
-import { parseWallTime } from "../data/values.ts";
+import { parseDateOrTime } from "../data/values.ts";
 import type { WallTime } from "../data/table.ts";
 import { markup, type Html } from "../html/html.ts";
-import { zoneClock } from "../locale/time-zone.ts";
 import type { KeyValueBlock, KeyValuePair } from "../schema/types.ts";
 import type { BlockContext } from "./context.ts";
 import { BlockError } from "./limits.ts";
@@ -12,9 +11,8 @@ import { dateFormatOf, decimalValue, formatOf } from "./values.ts";
 
 /** The date or date and time a pair's text holds, in the report's time zone. */
 function wallTime(value: string | number, context: BlockContext, at: string): WallTime {
-  const zone = zoneClock(context.locale.timeZone);
   const text = typeof value === "string" ? value : "";
-  const wall = parseWallTime(text, "date", zone) ?? parseWallTime(text, "datetime", zone);
+  const wall = parseDateOrTime(text, context.locale.timeZone);
   if (wall === undefined) {
     throw new BlockError(
       "block-value",

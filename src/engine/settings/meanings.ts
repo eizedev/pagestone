@@ -125,7 +125,7 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
   "render.failOn":
     "The level a render fails from: critical fails on errors only, warning on any warning too. A request may make it stricter, never looser.",
   "render.namesInProblems":
-    "Whether a problem's message names the column and the data set it is about, which can be customer data.",
+    "Whether a problem's message names the column, the data set or the named value it is about, which can be customer data.",
   "locale.tag":
     "The default locale of every report for language, numbers and dates, after a request's own.",
   "locale.language":

@@ -53,6 +53,8 @@ a larger file is refused before it is read, and standard input once it passes th
 | `-o`, `--output <folder>` | `mcp` | The folder each PDF goes into, as a new file. It must exist. Required. |
 | `--data <name>=<file>` | `render`, `validate` | Gives the content of the data set `<name>` as a file. Once per data set. |
 | `--root <folder>` | `render`, `validate` | The folder every `--data` file must lie in. |
+| `--value <name>=<text>` | `render`, `validate` | Gives a [named value](#named-values) of the report. Once per value. |
+| `--values <file>` | `render`, `validate` | Gives named values as a JSON file ([named values](#named-values)). |
 | `--fail-on <level>` | `render`, `validate` | `warning` fails on any warning, without a PDF; `critical` prints with warnings. It may only be stricter than the operator's `render.failOn` ([failing on warnings](problems.md#failing-on-warnings)). |
 | `--auto-install` | `render`, `mcp` | Installs a missing print browser without asking, as the setting `browser.autoInstall` does ([the print browser](#the-print-browser)). |
 | `--config <file>` | `render`, `validate`, `mcp`, `install-browser` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
@@ -99,6 +101,23 @@ A `--data` for a name the request does not have fails, and so does a data set wi
 inline and from a file. The command line reads no other file, and it makes no network connection
 ([network requests](../network-requests.md)), apart from the download of the
 [print browser](#the-print-browser) you agreed to.
+
+## Named values
+
+A report can declare [named values](../concepts/values.md), such as a customer and a period. The
+command line gives them beside the request file, so one file prints the report of every customer:
+
+```bash
+pagestone render monthly.json --values december.json --value customer="Example Ltd" --output example.pdf
+```
+
+- `--values` names a JSON file with one object: each value under its name, as the request's
+  `values` holds them, such as `{ "period": "December 2026", "uptime": 99.87 }`.
+- `--value` gives one value as text. A number is written with a point, such as `99.87`, and a date
+  as `2026-12-31`. Everything after the first `=` is the value.
+- For each name, `--value` wins over the file, and the file over the request's own `values`.
+- The file may lie anywhere, as the request file may; the [root folder](#data-files-and-the-root-folder)
+  holds for data files only.
 
 ## The print browser
 

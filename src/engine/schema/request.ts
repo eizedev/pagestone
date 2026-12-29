@@ -1,5 +1,5 @@
-// The JSON Schema of a render request: the report and, optionally, the template, design tokens,
-// data sets and locale settings. The report and the tokens are whole documents of their own
+// The JSON Schema of a render request: the report and, optionally, its named values, the template,
+// design tokens, data sets and locale settings. The report and the tokens are whole documents of their own
 // schemas, each with its own `schemaVersion`, so a report or a design kept in a file goes into a
 // request as it is.
 import { TEMPLATE_NAME_PATTERN } from "../templates/catalogue.ts";
@@ -8,6 +8,7 @@ import { dataSet } from "./data.ts";
 import { LIMITS } from "./limits.ts";
 import { REPORT_FILE } from "./report.ts";
 import { TOKENS_FILE } from "./tokens.ts";
+import { givenValues } from "./values.ts";
 import { FAIL_ON } from "../warnings.ts";
 
 const REQUEST_VERSION = 1;
@@ -40,11 +41,12 @@ export const requestSchema = {
   $id: REQUEST_FILE,
   title: `Render request, schema version ${String(REQUEST_VERSION)}`,
   ...object(
-    "What a caller sends to get a PDF: the report and, optionally, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
+    "What a caller sends to get a PDF: the report and, optionally, the values it declares, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
     {
       $schema: schemaAddress(LIMITS.address),
       schemaVersion: schemaVersion(REQUEST_VERSION),
       report: { description: "The report, as the report schema describes it.", $ref: REPORT_FILE },
+      values: givenValues,
       template: {
         type: "string",
         description:

@@ -7,18 +7,29 @@ import type { ValidateOptions } from "./data-checks.ts";
 import { syntaxFault, type SyntaxFault } from "./syntax.ts";
 import { unreadableText } from "./text-scan.ts";
 import { validateRequest } from "./validate.ts";
+import { isPlainObject } from "../util/plain-object.ts";
 
-/** A checked request, or why it is none: not JSON in UTF-8, or not valid with every error. */
-export type ParsedRequest =
-  | { readonly request: RenderRequest }
+/** Why bytes are no request: not JSON in UTF-8, or not valid, with every error. */
+export type RequestFault =
   | { readonly code: "request-syntax"; readonly fault: SyntaxFault }
   | { readonly code: "request-invalid"; readonly errors: readonly SchemaError[] };
 
+/** A checked request, or why it is none. */
+export type ParsedRequest = { readonly request: RenderRequest } | RequestFault;
+
+export interface ParseOptions extends ValidateOptions {
+  /**
+   * Values for the report beside the request's own `values`, such as the command line's: each wins
+   * over the request's of the same name. They are checked with the request.
+   */
+  readonly values?: Readonly<Record<string, unknown>>;
+}
+
 /**
- * The render request in `bytes`. Check only bytes whose size is already bounded; their depth and
- * number of values are counted before they are parsed.
+ * The JSON document in `bytes`, not checked against a schema yet. Read only bytes whose size is
+ * already bounded; their depth and number of values are counted before they are parsed.
  */
-export function parseRequest(bytes: Uint8Array, options: ValidateOptions = {}): ParsedRequest {
+export function parseDocument(bytes: Uint8Array): { readonly document: unknown } | RequestFault {
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -28,13 +39,25 @@ export function parseRequest(bytes: Uint8Array, options: ValidateOptions = {}): 
   // too deep or too many values: refused before JSON.parse builds them
   const unreadable = unreadableText(text);
   if (unreadable !== undefined) return { code: "request-invalid", errors: [unreadable] };
-  let document: unknown;
   try {
-    document = JSON.parse(text);
+    return { document: JSON.parse(text) as unknown };
   } catch (error) {
     return { code: "request-syntax", fault: syntaxFault(text, error) };
   }
-  const checked = validateRequest(document, options);
+}
+
+/** `document` with `values` over its own; anything but an object there stays, for the schema. */
+function withValues(document: unknown, values: ParseOptions["values"]): unknown {
+  if (values === undefined || !isPlainObject(document)) return document;
+  const own = document.values ?? {};
+  return isPlainObject(own) ? { ...document, values: { ...own, ...values } } : document;
+}
+
+/** The render request in `bytes`, whose size is already bounded, as parseDocument reads it. */
+export function parseRequest(bytes: Uint8Array, options: ParseOptions = {}): ParsedRequest {
+  const parsed = parseDocument(bytes);
+  if ("code" in parsed) return parsed;
+  const checked = validateRequest(withValues(parsed.document, options.values), options);
   return checked.valid
     ? { request: checked.value }
     : { code: "request-invalid", errors: checked.errors };

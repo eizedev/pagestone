@@ -7,6 +7,17 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A report can declare [named values](https://pagestone.dev/concepts/values/), such as a customer, a
+  period or a target. `{{customer}}` then stands in any text the report prints, or as the value or
+  target of a key figure, and each request gives the values in `values`. The command line takes them
+  with `--value` and `--values`. A missing, undeclared or wrongly typed value fails with
+  `value-missing`, `value-undeclared` or `value-type`; one the report does not use is the warning
+  `value-unused`. Messages name a value only where the operator switched on `render.namesInProblems`,
+  which covers these names too. A report that declares no values prints as before
+  ([#722](https://github.com/eizedev/pagestone/issues/722)).
+
 ### Changed
 
 - A number in a pivot's heading or in a list of distinct values (`listUnique`) has the decimal mark of

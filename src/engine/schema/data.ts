@@ -6,25 +6,8 @@ import { CSV_DELIMITERS } from "../data/csv.ts";
 import { COLUMN_TYPES } from "../data/table.ts";
 import { CEILINGS } from "../settings/ceilings.ts";
 import { object } from "./build.ts";
-import { columnName } from "./blocks/values.ts";
+import { columnName, plainName } from "./blocks/values.ts";
 import { LIMITS } from "./limits.ts";
-
-/**
- * A data set's name: letters, digits, `_` and `-`, starting with a letter or a digit, so it also
- * works as an upload's field name and in a command line argument without looking like a flag.
- */
-const DATA_NAME_PATTERN = "^[A-Za-z0-9][A-Za-z0-9_-]*$";
-
-/** The name of a data set, as a request declares it and a block names it. */
-export function dataSetName<const D extends string>(description: D) {
-  return {
-    type: "string",
-    description,
-    minLength: 1,
-    maxLength: LIMITS.name,
-    pattern: DATA_NAME_PATTERN,
-  } as const;
-}
 
 const ONLY_CSV = "Only for CSV data.";
 
@@ -54,7 +37,7 @@ const DATA_SET = {
   ...object(
     "A data set: its name, its format, how to read it and, optionally, its content.",
     {
-      name: dataSetName(
+      name: plainName(
         `The name blocks use for the data set: letters, digits, _ and -, starting with a letter or a digit, at most ${String(LIMITS.name)} characters.`,
       ),
       format: { description: "`json` or `csv`.", enum: ["json", "csv"] },

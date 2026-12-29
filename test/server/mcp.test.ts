@@ -20,6 +20,25 @@ after(async () => {
 const endpoint = () => new URL("/mcp", running.server.url);
 
 for (const era of Object.keys(ERAS) as Era[]) {
+  test(`takes named values, and tells the model which one is missing, ${era}`, async () => {
+    const client = await httpClient(endpoint(), era);
+    const heading = { type: "heading", text: "{{customer}}" };
+    const report = {
+      schemaVersion: 1,
+      values: [{ name: "customer", type: "text" }],
+      sections: [{ blocks: [heading] }],
+    };
+    const validate = (values: object) =>
+      call(client, "validate_report", { request: { schemaVersion: 1, values, report } });
+    assert.equal((await validate({ customer: "A" })).isError, false);
+    const missing = await validate({});
+    assert.equal(missing.isError, true);
+    assert.match(missing.text, /"path":"\/values\/customer".*"code":"value-missing"/);
+    await client.close();
+  });
+}
+
+for (const era of Object.keys(ERAS) as Era[]) {
   describe(`the tools over HTTP, ${era}`, () => {
     test("lists every tool, the jobs too", async () => {
       const client = await httpClient(endpoint(), era);

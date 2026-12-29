@@ -87,7 +87,7 @@
                 "minLength": 1
               },
               "value": {
-                "description": "The value.",
+                "description": "The value. Or the placeholder of a named value of the type number, such as {{uptime}}.",
                 "anyOf": [
                   {
                     "type": "number",
@@ -95,8 +95,8 @@
                   },
                   {
                     "type": "string",
-                    "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
-                    "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                    "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts. Or {{name}} for a value the report declares.",
+                    "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$|^\\{\\{ *[A-Za-z0-9][A-Za-z0-9_-]* *\\}\\}$"
                   }
                 ]
               },
@@ -133,7 +133,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "value": {
-                    "description": "The target value.",
+                    "description": "The target value. Or the placeholder of a named value of the type number, such as {{uptime}}.",
                     "anyOf": [
                       {
                         "type": "number",
@@ -141,8 +141,8 @@
                       },
                       {
                         "type": "string",
-                        "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
-                        "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                        "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts. Or {{name}} for a value the report declares.",
+                        "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$|^\\{\\{ *[A-Za-z0-9][A-Za-z0-9_-]* *\\}\\}$"
                       }
                     ]
                   },
@@ -1050,6 +1050,103 @@
       "const": 1
     },
     "title": { "type": "string", "description": "The report's title.", "maxLength": 500 },
+    "values": {
+      "type": "array",
+      "description": "The values each request for this report gives, at most 100. {{name}} stands for one in every text the report prints, and as the value or the target of a key figure. Without them, {{name}} is text.",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "description": "A named value: its name, its type and, optionally, how it prints and what it is.",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name in the placeholder, such as customer for {{customer}}: letters, digits, _ and -, starting with a letter or a digit, at most 64 characters.",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "type": {
+            "description": "`text` prints as it is sent, `number` and `date` in the locale. A month with its year, such as December 2026, is a text.",
+            "enum": ["text", "number", "date"]
+          },
+          "number": {
+            "type": "object",
+            "description": "How numbers show. Without it: a plain number in the locale of numbers.",
+            "additionalProperties": false,
+            "properties": {
+              "style": {
+                "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
+                "enum": ["decimal", "percent", "currency"]
+              },
+              "currency": {
+                "type": "string",
+                "description": "The ISO 4217 code of a `currency` amount, such as EUR. Needed for `currency`.",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "digits": {
+                "type": "integer",
+                "description": "Exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own.",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "compact": {
+                "type": "boolean",
+                "description": "Short forms such as 1.2K. Default false."
+              }
+            },
+            "required": []
+          },
+          "date": {
+            "type": "object",
+            "description": "How dates and times show, in the locale of dates.",
+            "additionalProperties": false,
+            "properties": {
+              "show": {
+                "description": "`date`, `time` or `datetime`. Without it: what the value holds.",
+                "enum": ["date", "time", "datetime"]
+              },
+              "style": {
+                "description": "The length of the date: `short`, `medium` (the default) or `long`.",
+                "enum": ["short", "medium", "long"]
+              },
+              "seconds": {
+                "type": "boolean",
+                "description": "Whether a time shows its seconds. Default false."
+              }
+            },
+            "required": []
+          },
+          "description": {
+            "type": "string",
+            "description": "What the value is, for whoever sends it. A render ignores it.",
+            "maxLength": 1000
+          }
+        },
+        "required": ["name", "type"],
+        "allOf": [
+          {
+            "if": { "required": ["type"], "properties": { "type": { "enum": ["text", "date"] } } },
+            "then": {
+              "properties": {
+                "number": { "not": {}, "description": "Only for a value of the type number." }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": ["type"],
+              "properties": { "type": { "enum": ["text", "number"] } }
+            },
+            "then": {
+              "properties": {
+                "date": { "not": {}, "description": "Only for a value of the type date." }
+              }
+            }
+          }
+        ]
+      }
+    },
     "newPagePerSection": {
       "type": "boolean",
       "description": "Whether each section after the first starts on a new page, in every template. Default false. A pagebreak block ends a page anywhere."
@@ -1160,7 +1257,7 @@
                         "minLength": 1
                       },
                       "value": {
-                        "description": "The value.",
+                        "description": "The value. Or the placeholder of a named value of the type number, such as {{uptime}}.",
                         "anyOf": [
                           {
                             "type": "number",
@@ -1168,8 +1265,8 @@
                           },
                           {
                             "type": "string",
-                            "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
-                            "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                            "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts. Or {{name}} for a value the report declares.",
+                            "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$|^\\{\\{ *[A-Za-z0-9][A-Za-z0-9_-]* *\\}\\}$"
                           }
                         ]
                       },
@@ -1206,7 +1303,7 @@
                         "additionalProperties": false,
                         "properties": {
                           "value": {
-                            "description": "The target value.",
+                            "description": "The target value. Or the placeholder of a named value of the type number, such as {{uptime}}.",
                             "anyOf": [
                               {
                                 "type": "number",
@@ -1214,8 +1311,8 @@
                               },
                               {
                                 "type": "string",
-                                "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
-                                "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                                "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts. Or {{name}} for a value the report declares.",
+                                "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$|^\\{\\{ *[A-Za-z0-9][A-Za-z0-9_-]* *\\}\\}$"
                               }
                             ]
                           },

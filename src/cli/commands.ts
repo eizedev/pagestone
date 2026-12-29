@@ -11,7 +11,9 @@ import {
   failOnOf,
   type LimitAdvice,
   limitHint,
+  isPlainObject,
   notJson,
+  parseDocument,
   parseRequest,
   type Picture,
   readBrandingLogo,
@@ -67,7 +69,12 @@ async function within<T>(
 }
 
 /** The request, parsed as JSON and checked against the schemas, as the settings say. */
-async function readRequest(request: string, io: Io, settings: Settings): Promise<RenderRequest> {
+async function readRequest(
+  request: string,
+  flags: DataFlags,
+  io: Io,
+  settings: Settings,
+): Promise<RenderRequest> {
   const limit = settings.requestBytes;
   const bytes = await within(
     request === "-"
@@ -76,7 +83,11 @@ async function readRequest(request: string, io: Io, settings: Settings): Promise
     "limits.requestBytes",
     limit,
   );
-  const parsed = parseRequest(bytes, validateOptionsOf(settings));
+  const values = await readValues(flags, settings);
+  const parsed = parseRequest(bytes, {
+    ...validateOptionsOf(settings),
+    ...(values === undefined ? {} : { values }),
+  });
   if ("request" in parsed) return parsed.request;
   throw new CliError(
     parsed.code === "request-syntax"
@@ -103,12 +114,58 @@ export interface DataFlags {
   readonly root: string | undefined;
   /** `<name>=<file>` for each data set whose content is a file. */
   readonly data: readonly string[] | undefined;
+  /** --value: `<name>=<text>` for each named value of the report. */
+  readonly value: readonly string[] | undefined;
+  /** --values: a JSON file with named values, which --value wins over. */
+  readonly values: string | undefined;
   /** --fail-on: stricter than the operator's render.failOn, never looser. */
   readonly failOn: FailOn | undefined;
   /** Says the report's warnings, once there are any. */
   readonly onWarnings: (warnings: readonly RenderWarning[]) => void;
   /** --json: validate answers in one JSON line on standard output, its warnings in it. */
   readonly json: boolean;
+}
+
+/** `<name>=<text>` as an option gives it, split at the first `=`; an empty name when it has none. */
+function assigned(given: string): [name: string, text: string] {
+  const at = given.indexOf("=");
+  return [given.slice(0, Math.max(at, 0)), given.slice(at + 1)];
+}
+
+/** The named values of --value and --values together, or undefined without either. */
+async function readValues(
+  flags: DataFlags,
+  settings: Settings,
+): Promise<Record<string, unknown> | undefined> {
+  if (flags.value === undefined && flags.values === undefined) return undefined;
+  const given = new Map<string, string>();
+  const hint = `Write --value <name>=<text>, once per value. Run "${COMMAND} render --help" for the usage.`;
+  for (const option of flags.value ?? []) {
+    const [name, text] = assigned(option);
+    // the message leaves out what was typed: it may hold the value
+    if (name === "") throw usageError("A --value has no name or no =.", hint);
+    if (given.has(name)) throw usageError(`--value names the value ${name} twice.`, hint);
+    given.set(name, text);
+  }
+  const file = flags.values === undefined ? {} : await valuesFile(flags.values, settings);
+  return { ...file, ...Object.fromEntries(given) };
+}
+
+/** The values in the JSON file `path`: one object, each value under its name. */
+async function valuesFile(path: string, settings: Settings): Promise<Record<string, unknown>> {
+  const limit = settings.requestBytes;
+  const bytes = await within(readGivenFile(path, limit), "limits.requestBytes", limit);
+  const parsed = parseDocument(bytes);
+  if ("document" in parsed && isPlainObject(parsed.document)) return parsed.document;
+  const hint = 'Write one object with each value under its name, such as {"customer": "Acme"}.';
+  if ("document" in parsed) {
+    throw new CliError({ code: "request-invalid", message: `${path} is no JSON object.`, hint });
+  }
+  throw new CliError(
+    parsed.code === "request-syntax"
+      ? { code: parsed.code, ...notJson(path, parsed.fault) }
+      : { code: parsed.code, message: `${path} cannot be read.`, errors: parsed.errors },
+  );
 }
 
 /** The options of a render or a check by the operator's settings and the command's flags. */
@@ -130,13 +187,12 @@ function dataFiles(flags: DataFlags): Map<string, string> {
   const files = new Map<string, string>();
   const hint = `Write --data <name>=<file>, once per data set. Run "${COMMAND} render --help" for the usage.`;
   for (const given of flags.data ?? []) {
-    const at = given.indexOf("=");
-    const set = given.slice(0, Math.max(at, 0));
-    if (set === "" || at === given.length - 1) {
+    const [set, file] = assigned(given);
+    if (set === "" || file === "") {
       throw usageError(`--data ${given} names no data set or no file.`, hint);
     }
     if (files.has(set)) throw usageError(`--data names the data set ${set} twice.`, hint);
-    files.set(set, given.slice(at + 1));
+    files.set(set, file);
   }
   return files;
 }
@@ -189,7 +245,7 @@ export async function validate(
   // the logo render reads, before the request as there: a file render refuses fails here too,
   // and a cover counts it against the budget
   const logo = await readLogo(settings);
-  const parsed = await readRequest(request, io, settings);
+  const parsed = await readRequest(request, flags, io, settings);
   const contents = await readData(files, await rootOf(request, flags), settings);
   const options = { ...optionsOf(settings, flags), contents, ...(logo && { logo }) };
   const warnings = await checkRender(parsed, options);
@@ -231,7 +287,7 @@ export async function render(
   const files = dataFiles(flags);
   // the operator's file first: a wrong one stops every render, whatever the request
   const logo = await readLogo(settings);
-  const parsed = await readRequest(request, io, settings);
+  const parsed = await readRequest(request, flags, io, settings);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root, settings);
   await ensureBrowser(io, { name, autoInstall: flags.autoInstall, canAsk: canAsk(io, request) });

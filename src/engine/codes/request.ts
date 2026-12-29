@@ -142,6 +142,12 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "concepts/design-tokens.md#what-a-design-must-keep",
     },
   ),
+  "value-unused": entry(
+    "warning",
+    "The request gives a named value the report does not declare, or the report declares one that none of its texts and key figures uses. The report prints without it.",
+    "Correct the name, or leave the value out.",
+    { example: 'A request that gives "custmer" beside "customer".', see: "concepts/values.md" },
+  ),
 });
 
 export const REQUEST_CODES = inArea(
@@ -158,6 +164,27 @@ export const REQUEST_CODES = inArea(
       "critical",
       "The request, or the arguments of an MCP tool, do not match the schemas. `errors` lists every error with its path, its code and a hint.",
       "Fix each error at its path.",
+    ),
+    "value-missing": entry(
+      "critical",
+      "The report declares a named value, and the request does not give it. It is one of the `errors` of `request-invalid`; its path names the value.",
+      "Give the value under its name in the request's `values`.",
+      {
+        example: 'A report that declares the value "customer", and a request without `values`.',
+        see: "concepts/values.md",
+      },
+    ),
+    "value-undeclared": entry(
+      "critical",
+      "A text or a key figure of the report holds a placeholder, such as {{customer}}, for a value the report does not declare. It is one of the `errors` of `request-invalid`; its path names the text.",
+      "Declare the value in the report's `values`, or correct the name in the placeholder.",
+      { see: "concepts/values.md" },
+    ),
+    "value-type": entry(
+      "critical",
+      "A named value is not of the type the report declares, such as a text where it declares a number; or a key figure names a value the report does not declare as a number. It is one of the `errors` of `request-invalid`.",
+      "Give a number such as 99.95, a date such as 2026-12-31 or a text, as the report declares the value.",
+      { example: 'The number "99,95", with a comma.', see: "concepts/values.md#types" },
     ),
     "request-too-large": overLimit(
       "The request is over `limits.requestBytes`.",

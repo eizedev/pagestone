@@ -46,6 +46,11 @@ const DATA_OPTIONS = `  --data <name>=<file>
                       without content. Once per data set.
   --root <folder>     The folder every --data file must lie in. Default: the request
                       file's folder; for standard input, the current folder.
+  --value <name>=<text>
+                      A named value the report declares: a text, a number such as
+                      99.95 or a date such as 2026-12-31. Once per value.
+  --values <file>     A JSON file with named values: one object, each value under its
+                      name. A --value wins over it, and both win over the request's.
   --fail-on <level>   warning: fail on any warning, with no PDF. critical: print with
                       warnings. Only stricter than the operator's render.failOn.`;
 

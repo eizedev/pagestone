@@ -19,7 +19,10 @@ export interface HeadingBlock {
 /** A number, or an exact decimal as text such as "1234.50" (DECIMAL_PATTERN). */
 export type DecimalValue = number | string;
 
-/** A key figure block. */
+/**
+ * A key figure block. Its value and its target may be the placeholder of a named value, which
+ * values/fill.ts fills before the block renders.
+ */
 export interface KpiBlock {
   type: "kpi";
   label: string;
@@ -205,11 +208,24 @@ export interface Section {
   blocks: Block[];
 }
 
+/** A value a report declares, which each request for it gives under its name. */
+export interface NamedValue {
+  name: string;
+  type: "text" | "number" | "date";
+  number?: NumberFormatSpec;
+  date?: DateFormatSpec;
+  description?: string;
+}
+
+/** A named value as a request gives it: a date and an exact decimal are texts. */
+export type GivenValue = string | number;
+
 /** A report: report-1.json. */
 export interface Report {
   $schema?: string;
   schemaVersion: 1;
   title?: string;
+  values?: NamedValue[];
   newPagePerSection?: boolean;
   sections: Section[];
 }
@@ -238,6 +254,7 @@ export interface RenderRequest {
   $schema?: string;
   schemaVersion: 1;
   report: Report;
+  values?: Record<string, GivenValue>;
   template?: string;
   tokens?: TokenDocument;
   data?: DataSet[];
