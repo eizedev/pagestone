@@ -22,6 +22,15 @@ All notable changes to Pagestone are listed here. The format follows
   stop a report ([upgrading](https://pagestone.dev/upgrading/#custom-sort),
   [#811](https://github.com/eizedev/pagestone/issues/811)).
 
+### Fixed
+
+- If you build the container image yourself: a file of the docs site's design that arrives damaged or
+  not at all is downloaded again, up to five times with growing pauses. Before, the build failed at
+  once. The checksum stays mandatory: after the last try the build stops and names the file. The build
+  arguments `DOWNLOAD_TRIES` and `DOWNLOAD_PAUSE_MS` change how often and how long,
+  and a value that is no whole number stops the build
+  ([#776](https://github.com/eizedev/pagestone/issues/776)).
+
 ### Security
 
 - `pivotkit-core`, which computes the pivots, is updated from 0.15.1 to 0.18.0 and brings its
