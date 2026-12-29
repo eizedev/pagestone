@@ -271,14 +271,19 @@ that release can change what a pivot prints, and the changelog names it. The rul
 - Values print in pivotkit's [formats](https://pivotkit.eize.dev/concepts/values/): numbers in the
   locale of numbers, so `percent100:2` shows 99.73 as `99.73%`, and dates in the locale of dates.
 - pivotkit's own text follows the locale of dates: the headings of rows and columns, such as month
-  names, and the order of text items, apart from month and day names. A number in a heading shows
-  as pivotkit writes it, such as `1234.5`. The view's own `formatting.locale` does not apply: the
+  names, and the order of text items, apart from month and day names. A number in a heading or in a
+  list of distinct values has the decimal mark of that locale and is not grouped: `1234,5` for
+  `de-DE`, and a year stays `2024`. Where that mark is a comma, such a list has `; ` between its
+  numbers: `2,5; 1000`. A text filter with `on: "label"` finds such a number as `1234,5` and `1234.5`. The view's own `formatting.locale` does not apply: the
   pivot reads like the rest of the report.
 - A text field of month or day names sorts in calendar order, in every locale, when the view does
   not sort it: "Jan, Feb, Mar", not "Feb, Jan, Mar". Every item must be such a name, in English or
   German; pivotkit says [which names count](https://pivotkit.eize.dev/use/filters/#month-and-day-names).
   A sort in the view wins: `{ "field": "Month", "by": "label" }` keeps A to Z.
   A field with more than 500 spellings of such names sorts A to Z too.
+- A sort with `"by": "custom"` puts its `items` first, in their order, and the rest after them by
+  label. Without `items` it takes the calendar order of month and day names, which `"order": "desc"`
+  reverses, and sorts any other field by label, without a warning.
 - pivotkit writes a few words itself: "Grand Total", "North Total", "(blank)", and a value's name
   such as "Sum of incidents". It writes them in German for a report in German, in English for any
   other language. Give a value its name with `label` in the view, and the other words with

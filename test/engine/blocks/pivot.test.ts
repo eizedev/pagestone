@@ -73,11 +73,12 @@ suite("text in the locale of dates", () => {
     };
     const locale = { language: "de-DE", numbers: "de-CH", dates: "sv-SE" };
     const view = (field: string) => ({ rows: [field], values: [{ field: "v", agg: "sum" }] });
-    // a number on the rows is a heading, as plain as pivotkit writes it; the values are numbers
+    // a number on the rows is a heading, ungrouped, with the decimal mark of the locale of dates;
+    // the values are numbers
     assert.deepEqual(rows(render({ view: view("n") }, locale, table)).slice(0, 3), [
       "2|2.0",
       "3|3.0",
-      "1234.5|1&#39;000.5",
+      "1234,5|1&#39;000.5",
     ]);
     // Swedish sorts Ä after Z
     assert.deepEqual(
@@ -85,6 +86,51 @@ suite("text in the locale of dates", () => {
       ["Apfel", "Zebra", "Äpfel", "Gesamtergebnis"],
     );
   });
+});
+
+suite("a list of distinct numbers", () => {
+  const table: Table = {
+    columns: ["team", "target"],
+    rows: [
+      ["A", 99.5],
+      ["A", 99.5],
+      ["B", 1000],
+      ["B", 2.5],
+    ],
+  };
+  const lists = (tag: string, format?: string) => {
+    const values = [{ field: "target", agg: "listUnique", ...(format && { format }) }];
+    return rows(render({ view: { rows: ["team"], values } }, { tag }, table)).slice(0, 2);
+  };
+
+  test("has the decimal mark of the locale, and a semicolon between where that is a comma", () => {
+    assert.deepEqual(lists("de-DE"), ["A|99,5", "B|2,5; 1000"]);
+    assert.deepEqual(lists("en-GB"), ["A|99.5", "B|2.5, 1000"]);
+  });
+
+  test("prints a single number in the format of the value, and more of them as they are", () => {
+    assert.deepEqual(lists("de-DE", "percent100:2"), ["A|99,50\u00a0%", "B|2,5; 1000"]);
+    assert.deepEqual(lists("en-GB", "percent100:2"), ["A|99.50%", "B|2.5, 1000"]);
+    assert.deepEqual(lists("de-DE", "text"), ["A|99,5", "B|2,5; 1000"]);
+  });
+});
+
+test("a text filter on the label finds a number as it prints, and with a point", () => {
+  const table: Table = {
+    columns: ["price", "v"],
+    rows: [
+      [1234.5, 1],
+      [10, 2],
+    ],
+  };
+  const found = (value: string, tag: string) => {
+    const filters = [{ field: "price", type: "text", op: "contains", value, on: "label" }];
+    const view = { rows: ["price"], values: [{ field: "v", agg: "sum" }], filters };
+    return rows(render({ view }, { tag }, table)).slice(0, -1);
+  };
+  assert.deepEqual(found("4,5", "de-DE"), ["1234,5|1"]);
+  assert.deepEqual(found("4.5", "de-DE"), ["1234,5|1"]);
+  assert.deepEqual(found("4,5", "en-GB"), []);
 });
 
 suite("month and day names", () => {
@@ -121,6 +167,19 @@ suite("month and day names", () => {
       "Mar",
       "Grand Total",
     ]);
+  });
+
+  test("a custom sort without items keeps the calendar, and sorts another field by label", () => {
+    const custom = (order: string) => [{ field: "month", by: "custom", order }];
+    const cases: [string[], string, string[]][] = [
+      [["Mar", "Feb", "Jan"], "asc", ["Jan", "Feb", "Mar"]],
+      [["Mar", "Feb", "Jan"], "desc", ["Mar", "Feb", "Jan"]],
+      [["b", "c", "a"], "asc", ["a", "b", "c"]],
+      [["b", "c", "a"], "desc", ["c", "b", "a"]],
+    ];
+    for (const [items, order, printed] of cases) {
+      assert.deepEqual(labelsOf(items, custom(order)), [...printed, "Grand Total"]);
+    }
   });
 });
 

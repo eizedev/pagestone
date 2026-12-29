@@ -7,6 +7,26 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A number in a pivot's heading or in a list of distinct values (`listUnique`) has the decimal mark of
+  the report's locale of dates: `1234,5` for `de-DE`, as the values beside it. Before, it printed
+  `1234.5`. It is not grouped, so a year stays `2024`. Where the mark is a comma, such a list has `; `
+  between its numbers or ranges of numbers: `2,5; 1000`. A text filter with `on: "label"` finds such a
+  number as it prints, `1234,5`, and still as `1234.5`
+  ([words and locale](https://pagestone.dev/reference/blocks/#words-and-locale),
+  [#811](https://github.com/eizedev/pagestone/issues/811)).
+- A pivot's sort `{ "field": "Month", "by": "custom" }` without `items` prints, in calendar order for
+  month and day names and by label for any other field; `"order": "desc"` reverses it. Before, it failed
+  with `block-view` and the issue `sortNoItems`. There is no warning, so forgotten `items` no longer
+  stop a report ([upgrading](https://pagestone.dev/upgrading/#custom-sort),
+  [#811](https://github.com/eizedev/pagestone/issues/811)).
+
+### Security
+
+- `pivotkit-core`, which computes the pivots, is updated from 0.15.1 to 0.18.0 and brings its
+  [published security fixes](https://github.com/eizedev/pivotkit/security/advisories).
+
 ## [0.2.1] - 2026-12-28
 
 ### Fixed

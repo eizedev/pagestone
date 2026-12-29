@@ -80,7 +80,7 @@
     "liquidjs": "10.31.0",
     "markdown-it": "15.1.0",
     "parse5": "8.1.1",
-    "pivotkit-core": "0.15.1",
+    "pivotkit-core": "0.18.0",
     "playwright-core": "1.66.1"
   },
   "devDependencies": {
