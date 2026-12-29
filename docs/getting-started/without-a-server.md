@@ -58,6 +58,9 @@ docker run --rm --interactive --network none \
 
 With npm, the same is `pagestone render request.json --output report.pdf --fail-on warning`.
 
+The [monthly service reports](../recipes/service-reports.md) are a worked example: one PDF per customer,
+also on a schedule or in [GitLab CI](../recipes/gitlab-ci.md).
+
 ## What was tested { #tested }
 
 Every change to Pagestone runs the commands with Docker on Linux, on amd64 and arm64, with the image

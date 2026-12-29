@@ -219,6 +219,10 @@ jobs:
         # has no such section
         if: hashFiles('docker/try-it-check.sh') != ''
         run: docker/try-it-check.sh "$RUNNER_TEMP/no-userns.json"
+      - name: The recipes that use the image work as their pages show them
+        # a release from before the script, which image.yml rebuilds, has no such recipes
+        if: hashFiles('test/recipes/service-reports-check.sh') != ''
+        run: test/recipes/service-reports-check.sh pagestone
       # Pagestone needs no network (#39): a container with loopback only prints the example of each
       # built-in template, and the server in it serves its schemas and renders
       - name: Without a network, every example prints and the server serves its schemas and docs

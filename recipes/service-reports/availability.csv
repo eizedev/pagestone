@@ -1,0 +1,13 @@
+month,customer,service,availability,outages,downtime
+2026-10,northwind,Web shop,99.71,2,129
+2026-10,northwind,Ordering,100,0,0
+2026-10,harbour,Web site,99.98,1,8
+2026-10,harbour,Mail,99.95,1,22
+2026-10,harbour,Backup,100,0,0
+2026-10,lakeside,Patient portal,99.96,1,17
+2026-11,northwind,Web shop,99.94,1,25
+2026-11,northwind,Ordering,99.95,1,19
+2026-11,harbour,Web site,99.98,1,7
+2026-11,harbour,Mail,99.77,2,99
+2026-11,harbour,Backup,100,0,0
+2026-11,lakeside,Patient portal,100,0,0

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://pagestone.dev/schemas/description-1.json",
+  "schemaVersion": 1,
+  "description": "How available a customer's services were in one month, against the agreed target.",
+  "template": "sla",
+  "locale": { "tag": "en-GB" },
+  "data": [
+    {
+      "name": "services",
+      "format": "json",
+      "minRows": 1,
+      "types": [
+        { "column": "service", "type": "text", "required": true },
+        { "column": "availability", "type": "number", "required": true },
+        { "column": "outages", "type": "number", "required": true },
+        { "column": "downtime", "type": "number", "required": true }
+      ]
+    }
+  ],
+  "report": {
+    "schemaVersion": 1,
+    "title": "Service report {{period}} for {{customer}}",
+    "values": [
+      { "name": "customer", "type": "text", "description": "The customer's name" },
+      { "name": "period", "type": "text", "description": "The month, such as November 2026" },
+      {
+        "name": "target",
+        "type": "number",
+        "number": { "style": "percent" },
+        "description": "The agreed availability in percent, such as 99.9"
+      },
+      {
+        "name": "lowest",
+        "type": "number",
+        "number": { "style": "percent" },
+        "description": "The availability of the customer's worst service in percent"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "description": "Whether every service met the target"
+      }
+    ],
+    "sections": [
+      {
+        "blocks": [
+          {
+            "type": "cover",
+            "title": "Service report",
+            "subtitle": "{{customer}}",
+            "details": [
+              { "label": "Period", "value": "{{period}}" },
+              { "label": "Agreed availability", "value": "{{target}}" },
+              { "label": "Prepared by", "value": "Example Hosting Ltd" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Summary",
+        "blocks": [
+          {
+            "type": "kpi",
+            "label": "Lowest availability of a service",
+            "value": "{{lowest}}",
+            "target": { "value": "{{target}}", "label": "Target", "better": "higher" }
+          },
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": {
+              "value": "status",
+              "texts": {
+                "met": "Every service met the agreed availability of {{target}} in {{period}}.",
+                "missed": "At least one service **missed** the agreed availability of {{target}} in {{period}}. We are sorry. The table shows which one."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "title": "Services",
+        "blocks": [
+          {
+            "type": "table",
+            "data": "services",
+            "columns": [
+              { "column": "service", "label": "Service" },
+              {
+                "column": "availability",
+                "label": "Availability",
+                "number": { "style": "percent" }
+              },
+              { "column": "outages", "label": "Outages" },
+              { "column": "downtime", "label": "Downtime (min)" }
+            ],
+            "sort": [{ "column": "availability", "order": "ascending" }],
+            "total": { "label": "Total", "columns": ["outages", "downtime"] }
+          }
+        ]
+      }
+    ]
+  }
+}

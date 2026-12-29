@@ -105,6 +105,18 @@ the container and run the line again.
 
 ## Releases
 
+### From 0.2 to 0.3 { #from-0-2 }
+
+#### MCP clients reconnect
+
+The [MCP server](reference/mcp.md#the-tools) has a new tool, `list_reports`, and the tools that take a
+request describe it anew: it can name a [report on the server](concepts/reports.md) and give
+[named values](concepts/values.md).
+
+Who is affected: people who use Pagestone from an AI client. The tools they had work as before.
+
+What to do: restart the client, or reconnect it to the server, once 0.3 runs.
+
 ### From 0.1 to 0.2 { #from-0-1 }
 
 #### Take 0.2 { #take-0-2 }

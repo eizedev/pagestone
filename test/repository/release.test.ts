@@ -244,20 +244,28 @@ test("the container page runs the release's files and the image of its minor lin
   );
 });
 
-test("the first try and the command without a server run the image and the files of the release", () => {
+test("the first try, the command without a server and the recipes take the image and the files of the release", () => {
   const version = manifest.version === "0.0.0" ? "0.1.0" : manifest.version;
   const line = version.replace(/\.\d+$/, "");
-  for (const path of [
-    "README.md",
-    "docs/getting-started/index.md",
-    "docs/getting-started/without-a-server.md",
-  ]) {
+  // what each has to name: the image, files at the release's tag or both
+  const both = { image: true, files: true };
+  const pages = {
+    "README.md": both,
+    "docs/getting-started/index.md": both,
+    "docs/getting-started/without-a-server.md": both,
+    "docs/recipes/web-application.md": both,
+    "docs/recipes/service-reports.md": both,
+    "docs/recipes/gitlab-ci.md": { image: false, files: true },
+    "recipes/service-reports/print.sh": { image: true, files: false },
+    "recipes/service-reports/gitlab-ci.yml": { image: true, files: false },
+  };
+  for (const [path, names] of Object.entries(pages)) {
     const page = readFileSync(new URL(path, root), "utf8");
     const images = [...page.matchAll(/ghcr\.io\/eizedev\/pagestone:([^\s`"')]+)/g)];
     const files = [
       ...page.matchAll(/raw\.githubusercontent\.com\/eizedev\/pagestone\/([^/]+)\/(\S+)/g),
     ];
-    assert.ok(images.length > 0 && files.length > 0, path);
+    assert.deepEqual({ image: images.length > 0, files: files.length > 0 }, names, path);
     for (const [, tag] of images) assert.equal(tag, line, path);
     for (const [, tag, file] of files) {
       assert.equal(tag, `v${version}`, path);

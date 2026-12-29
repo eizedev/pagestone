@@ -29,6 +29,12 @@ All notable changes to Pagestone are listed here. The format follows
   `list_reports` and `pagestone reports` list the reports with what each takes, and the log names the
   report of a request. The start checks every description. Clients of the MCP server reconnect to see
   the new tool ([#778](https://github.com/eizedev/pagestone/issues/778)).
+- The documentation has a worked example, [monthly service reports](https://pagestone.dev/recipes/service-reports/):
+  one PDF per customer, with one command or on a schedule on a server, and a run that stops when the
+  data is wrong. The same report is then
+  [offered for download](https://pagestone.dev/recipes/web-application/) in a web application and
+  [printed in GitLab CI](https://pagestone.dev/recipes/gitlab-ci/)
+  ([#721](https://github.com/eizedev/pagestone/issues/721)).
 
 ### Changed
 
