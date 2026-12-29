@@ -64,9 +64,44 @@
                 "enum": ["markdown", "html"]
               },
               "content": {
-                "type": "string",
-                "description": "The text, in the format `format` names: at most the render's limit as UTF-8 (limits.text.sourceBytes, 256 KiB by default), which the renderer checks.",
-                "maxLength": 4194304
+                "description": "The text, in the format `format` names, or several texts of which a named value of the report picks one.",
+                "type": ["string", "object"],
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "The text, at most the render's limit as UTF-8 (limits.text.sourceBytes, 256 KiB by default), which the renderer checks.",
+                    "maxLength": 4194304
+                  },
+                  {
+                    "type": "object",
+                    "description": "Several finished texts, one of which prints: the one a named value of the report picks.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "description": "The name of a value of the type text the report declares, such as status. What the request gives for it is the name of the text that prints.",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                      },
+                      "texts": {
+                        "type": "object",
+                        "description": "The texts, each under what the value may be, such as met and missed, at most 50. A value without a text here fails the request.",
+                        "minProperties": 1,
+                        "maxProperties": 50,
+                        "additionalProperties": false,
+                        "patternProperties": {
+                          "^": {
+                            "type": "string",
+                            "description": "One of the texts, at most the render's limit as UTF-8 (limits.text.sourceBytes, 256 KiB by default), which the renderer checks.",
+                            "maxLength": 4194304
+                          }
+                        }
+                      }
+                    },
+                    "required": ["value", "texts"]
+                  }
+                ]
               }
             },
             "required": ["type", "format", "content"]
@@ -1234,9 +1269,44 @@
                         "enum": ["markdown", "html"]
                       },
                       "content": {
-                        "type": "string",
-                        "description": "The text, in the format `format` names: at most the render's limit as UTF-8 (limits.text.sourceBytes, 256 KiB by default), which the renderer checks.",
-                        "maxLength": 4194304
+                        "description": "The text, in the format `format` names, or several texts of which a named value of the report picks one.",
+                        "type": ["string", "object"],
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "The text, at most the render's limit as UTF-8 (limits.text.sourceBytes, 256 KiB by default), which the renderer checks.",
+                            "maxLength": 4194304
+                          },
+                          {
+                            "type": "object",
+                            "description": "Several finished texts, one of which prints: the one a named value of the report picks.",
+                            "additionalProperties": false,
+                            "properties": {
+                              "value": {
+                                "type": "string",
+                                "description": "The name of a value of the type text the report declares, such as status. What the request gives for it is the name of the text that prints.",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                              },
+                              "texts": {
+                                "type": "object",
+                                "description": "The texts, each under what the value may be, such as met and missed, at most 50. A value without a text here fails the request.",
+                                "minProperties": 1,
+                                "maxProperties": 50,
+                                "additionalProperties": false,
+                                "patternProperties": {
+                                  "^": {
+                                    "type": "string",
+                                    "description": "One of the texts, at most the render's limit as UTF-8 (limits.text.sourceBytes, 256 KiB by default), which the renderer checks.",
+                                    "maxLength": 4194304
+                                  }
+                                }
+                              }
+                            },
+                            "required": ["value", "texts"]
+                          }
+                        ]
                       }
                     },
                     "required": ["type", "format", "content"]

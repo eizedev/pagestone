@@ -58,7 +58,8 @@ Two rules hold for every block:
 ```
 
 `format` is `markdown` or `html`. Pagestone sanitises the text before it prints it: the
-[text page](../concepts/text.md) says what stays and what goes.
+[text page](../concepts/text.md) says what stays and what goes. Instead of one text, `content` can
+hold several, of which a [named value picks one](../concepts/values.md#pick-one-of-several-texts).
 
 ## Key figure
 

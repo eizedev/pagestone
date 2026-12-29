@@ -1,6 +1,6 @@
 // Fills a report's named values into its description, once the locale is known: each text gets its
-// values as they print, a key figure its numbers as they were sent. A text block keeps its source,
-// and its values go in after it is parsed and sanitised (text/fill.ts), so no value is read as
+// values as they print, a key figure its numbers as they were sent. A text block with several texts
+// keeps the one its value picks. Its source stays as written, and its values go in after it is parsed and sanitised (text/fill.ts), so no value is read as
 // Markdown or HTML. The filled report is checked against the schema again: its limits count what
 // prints. A report that declares no values is given back as it is.
 import { parseDateOrTime } from "../data/values.ts";
@@ -70,7 +70,12 @@ function fillWith(values: FilledValues): Fill {
         : { value: found.given, number: found.declared.number };
     },
     formatted: (source) => whole(source)?.given ?? text(source),
-    content: (source) => source,
+    content: (source) => {
+      if (typeof source === "string") return source;
+      const picked = String(values.get(source.value)?.given);
+      // the check of the request (check.ts) made sure that there is one
+      return (Object.hasOwn(source.texts, picked) ? source.texts[picked] : undefined) ?? source;
+    },
   };
 }
 

@@ -17,6 +17,10 @@ All notable changes to Pagestone are listed here. The format follows
   `value-unused`. Messages name a value only where the operator switched on `render.namesInProblems`,
   which covers these names too. A report that declares no values prints as before
   ([#722](https://github.com/eizedev/pagestone/issues/722)).
+- A text block can hold [several finished texts](https://pagestone.dev/concepts/values/#pick-one-of-several-texts),
+  such as one for a target met and one for a target missed, and a named value picks the one that
+  prints. A value without a text fails with `text-choice-missing`
+  ([#722](https://github.com/eizedev/pagestone/issues/722)).
 
 ### Changed
 

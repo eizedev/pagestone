@@ -257,7 +257,8 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `block-data-missing` | a block names a data set the request does not have |
 | `value-missing` | the request does not give a value the report declares ([named values](../concepts/values.md#limits-and-errors)) |
 | `value-undeclared` | a text or a key figure holds a placeholder for a value the report does not declare |
-| `value-type` | a value is not of the type the report declares, or a key figure takes one that is no number |
+| `value-type` | a value is not of the type the report declares, or not of the type its place needs |
+| `text-choice-missing` | a text block has no text for the value that [picks one](../concepts/values.md#pick-one-of-several-texts) |
 | `format-invalid`, `currency-invalid` | the format a named value declares cannot be used |
 | `locale-invalid` | a tag of the locale settings is not a BCP 47 tag, has an extension, or names a language without locale data |
 | `time-zone-invalid` | the time zone of the locale settings is neither an IANA time zone nor an offset |
@@ -315,6 +316,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `tokens` | 2000 | tokens in one design |
 | `name` | 64 | characters of a token or group name, of a data set's name, or of a named value's |
 | `namedValues` | 100 | [named values](../concepts/values.md) a report declares, or a request gives |
+| `textChoices` | 50 | texts of a text block a named value picks one of |
 | `namedValue` | 10000 | characters of one named value a request gives |
 | `fontNames` | 10 | font names in one `fontFamily` token |
 | `fontName` | 100 | characters of one font name |

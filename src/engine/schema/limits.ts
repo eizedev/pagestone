@@ -93,6 +93,8 @@ export const LIMITS = Object.freeze({
   namedValues: 100,
   /** One named value a request gives, in characters: a paragraph or two; longer text is a block. */
   namedValue: 10_000,
+  /** Texts a text block chooses from by a named value: a status has a handful. */
+  textChoices: 50,
   /** Font names in one fontFamily token: the first choice and its fallbacks. */
   fontNames: 10,
   /** One font name, in characters. */

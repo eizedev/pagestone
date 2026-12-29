@@ -72,7 +72,7 @@ A report that declares no values prints `{{ name }}` as text.
 
 - A month with its year, such as `December 2026`, is a text.
 - A request gives every value the report declares. There are no defaults.
-- Pagestone calculates and compares nothing with a value but a key figure and its target.
+- Pagestone calculates nothing with a value. It compares only a key figure with its target.
 
 ## Where a value stands
 
@@ -81,8 +81,9 @@ report prints from its description:
 
 - the titles of the report and its sections, headings and text blocks
 - a cover's title, subtitle and details, addresses and key-value pairs
-- the labels of a block, the titles of a chart and its axes, the descriptions and units of line
-  items, and the alternative text of a picture
+- the labels of a block, such as those of columns, series and totals
+- the titles of a chart and its axes
+- the descriptions and units of line items, and the alternative text of a picture
 - the labels of the values and the fields in a pivot's `view`
 
 As the `value` of a [key figure](../reference/blocks.md#key-figure) or its target, a placeholder stands
@@ -97,18 +98,53 @@ prints in its declared format.
 No value goes into the source of a [diagram](diagrams.md), where `{{text}}` draws a shape, into a
 drawing, into the [data](data.md), or into the name of a data set or a column.
 
+## Pick one of several texts
+
+A text block can hold several finished texts, of which a value picks the one that prints. Its `content`
+is then an object: `value` names a declared value of the type `text`, and `texts` holds each text under
+what the request may give for it.
+
+```json
+{
+  "type": "text",
+  "format": "markdown",
+  "content": {
+    "value": "status",
+    "texts": {
+      "met": "We met the target of {{target}} in {{period}}.",
+      "missed": "We **missed** the target of {{target}} in {{period}}. We are sorry."
+    }
+  }
+}
+```
+
+With `"status": "missed"` the second sentence prints. The name has to match exactly, capitals
+included. A value without a text fails with `text-choice-missing`; the report never prints an empty
+paragraph instead. For a status that needs no sentence, give it an empty text. A block holds at most
+50 texts. Every one of them is checked for placeholders, not only the one that prints, and a value
+that any of them uses counts as used. What else a text holds, such as a link that has to be dropped,
+shows only when it prints: check the report once with each status.
+
+**Pagestone does not check the status.** It compares no numbers to pick a text. A caller that sends
+`met` for a month below the target prints a sentence that contradicts the key figure beside it. Work
+the status out from the same numbers you send.
+
 ## A value is data
 
-A value prints as you sent it. Pagestone puts it into a text block after it read the Markdown or
-HTML, so `**bold**` or `<b>` in a value prints as those characters. A value that looks like a
-placeholder is not filled in again. To print braces in a report with values, send them in a value.
+A text prints as you sent it, a number and a date in their format. Pagestone reads the Markdown or
+HTML of a text block before it puts the values in, so `**bold**` or `<b>` in a value prints as those
+characters. A value that looks like a placeholder is not filled in again. So a report with values
+prints `{{name}}` itself only from a value: declare one, such as `sample`, and send `"{{name}}"` for
+it.
 
 - **In code**, a placeholder is filled in as in any text.
 - **In a link's address**, the value is percent-encoded: `[Ticket](https://example.com/t/{{ticket}})`
   with the ticket `12/7` leads to `https://example.com/t/12%2F7`. A number or a date stands there as it
-  was sent. A value can fill a part of an address, not the whole one, and an address that is not
-  valid with its value is [dropped with a warning](text.md#links). In Markdown, write the
-  placeholder in an address without spaces.
+  was sent. Where the link leads stays with the report: a value fills a part of a path, a query or a
+  fragment, or a mail address. An address is [dropped with a warning](text.md#links) when a value
+  would name its host or the domain of a mail address, add a recipient, or add or remove a step of its
+  path. A value `..` does that, and an empty one at the end. In Markdown, write the placeholder in an
+  address without spaces.
 - **In other attributes** of HTML, such as an `id`, nothing is filled in.
 - In a line items block's label `tax` and a pivot's label `total`, `{rate}`, `{net}` and `{label}` are
   replaced after the values, also inside one.
@@ -126,7 +162,8 @@ each problem at its place:
 | --- | --- | --- |
 | `value-missing` | the request does not give a declared value | `/values/customer` |
 | `value-undeclared` | a text or a key figure uses a value the report does not declare | the text, such as `/report/sections/0/title` |
-| `value-type` | a value is not of its declared type, or a key figure uses one that is no `number` | the value, or the key figure |
+| `value-type` | a value is not of its declared type, a key figure uses one that is no `number`, or a text is picked by one that is no `text` | the value, or the place that uses it |
+| `text-choice-missing` | a text block has no text for what the value gives | the `content` of the block |
 | `maxLength`, `minLength` | a text is too long, or empty where it may not be, with its values filled in | the text |
 
 A value the report does not use prints the report with the warning

@@ -82,8 +82,11 @@ function describe(node: Node, keyword: string): Pick<SchemaError, "message" | "h
   const about = describedAs(node);
   const limit = String(value);
   switch (keyword) {
-    case "type":
-      return { message: `Must be ${ARTICLE[limit] ?? `a ${limit}`}.`, hint: about };
+    case "type": {
+      const types = [value].flat().map(String);
+      const names = types.map((type) => ARTICLE[type] ?? `a ${type}`);
+      return { message: `Must be ${names.join(" or ")}.`, hint: about };
+    }
     case "const":
       return { message: `Must be ${JSON.stringify(value)}.`, hint: about };
     case "enum":
@@ -228,6 +231,9 @@ function failures(context: Context, units: readonly OutputUnit[]): Found[] {
     if (unit.keyword === "anyOf" || unit.keyword === "oneOf") {
       const below = belowChoice(units, index);
       index += below.length;
+      // a value of a type no form has is told by the `type` beside the choice
+      const { instanceLocation: here } = unit;
+      if (found.some(({ at, error }) => at === here && error.code === "type")) continue;
       found.push(...choice(context, unit, below));
     } else {
       found.push(...leaf(context, unit));

@@ -16,8 +16,12 @@ import type {
   PivotBlock,
   Report,
   TableBlock,
+  TextBlock,
 } from "../schema/types.ts";
 import { isPlainObject } from "../util/plain-object.ts";
+
+/** A text block's text, or the texts a named value picks one of. */
+type TextContent = TextBlock["content"];
 
 /** A key figure's value or target, and the format its named value declares. */
 interface Figure {
@@ -38,7 +42,7 @@ export interface Fill {
     format: { number?: NumberFormatSpec; date?: DateFormatSpec },
   ) => string | number;
   /** The Markdown or HTML of a text block. */
-  readonly content: (content: string, at: string) => string;
+  readonly content: (content: TextContent, at: string) => TextContent;
 }
 
 /** `object` with the texts in its fields `keys` filled; a field that is no text stays. */

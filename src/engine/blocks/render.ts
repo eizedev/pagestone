@@ -15,7 +15,7 @@ import {
 import { ChartDesignError, ChartError } from "../charts/limits.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
-import type { Block, ContentBlock, DiagramBlock, Report } from "../schema/types.ts";
+import type { Block, ContentBlock, DiagramBlock, Report, TextBlock } from "../schema/types.ts";
 import { TextLimitError } from "../text/limits.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import { renderAddress } from "./address.ts";
@@ -45,10 +45,17 @@ function renderDiagram(block: DiagramBlock, context: BlockContext): Html {
   return markup`<div class="ps-image">${trustedHtml(image)}</div>`;
 }
 
+/** A text block's sanitised text; a choice nobody made (values/fill.ts) is a caller's mistake. */
+function renderText({ type, format, content }: TextBlock, context: BlockContext): Html {
+  if (typeof content !== "string") throw new TypeError("The text block's text was not picked.");
+  const { budget, textLimits: limits, values, warn } = context;
+  const text = renderTextBlock({ type, format, content }, { budget, limits, values, warn });
+  return markup`<div class="ps-text">${trustedHtml(text)}</div>`;
+}
+
 const RENDERERS: Renderers = {
   heading: renderHeading,
-  text: (block, { budget, textLimits, values, warn }) =>
-    markup`<div class="ps-text">${trustedHtml(renderTextBlock(block, { budget, limits: textLimits, values, warn }))}</div>`,
+  text: renderText,
   kpi: renderKpi,
   table: renderTable,
   pivot: renderPivot,

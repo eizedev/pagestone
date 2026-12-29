@@ -176,15 +176,24 @@ export const REQUEST_CODES = inArea(
     ),
     "value-undeclared": entry(
       "critical",
-      "A text or a key figure of the report holds a placeholder, such as {{customer}}, for a value the report does not declare. It is one of the `errors` of `request-invalid`; its path names the text.",
-      "Declare the value in the report's `values`, or correct the name in the placeholder.",
+      "A text or a key figure of the report holds a placeholder, such as {{customer}}, for a value the report does not declare. Or a text block picks its text by such a value. It is one of the `errors` of `request-invalid`; its path names the text.",
+      "Declare the value in the report's `values`, or correct the name where it is used.",
       { see: "concepts/values.md" },
     ),
     "value-type": entry(
       "critical",
-      "A named value is not of the type the report declares, such as a text where it declares a number; or a key figure names a value the report does not declare as a number. It is one of the `errors` of `request-invalid`.",
+      "A named value is not of the type the report declares, such as a text where it declares a number. Or a key figure names a value that is no `number`, or a text block picks its text by one that is no `text`. It is one of the `errors` of `request-invalid`.",
       "Give a number such as 99.95, a date such as 2026-12-31 or a text, as the report declares the value.",
       { example: 'The number "99,95", with a comma.', see: "concepts/values.md#types" },
+    ),
+    "text-choice-missing": entry(
+      "critical",
+      "A text block has several texts of which a named value picks one, and it has none for the value the request gives. It is one of the `errors` of `request-invalid`; its path names the block's `content`.",
+      "Give a value the block has a text for, written the same, or add its text to `texts`.",
+      {
+        example: 'The status "late", where `texts` holds "met" and "missed".',
+        see: "concepts/values.md#pick-one-of-several-texts",
+      },
     ),
     "request-too-large": overLimit(
       "The request is over `limits.requestBytes`.",
