@@ -262,7 +262,7 @@ export interface DataSet {
   header?: boolean;
 }
 
-/** A render request: request-1.json. */
+/** A render request with its whole report. SentRequest is what request-1.json describes. */
 export interface RenderRequest {
   $schema?: string;
   schemaVersion: 1;
@@ -273,4 +273,13 @@ export interface RenderRequest {
   data?: DataSet[];
   locale?: LocaleSettings;
   failOn?: FailOn;
+}
+
+/** A request as a caller sends it, whose report may be the name of one the server has. */
+export type SentRequest = Omit<RenderRequest, "report"> & { report: Report | string };
+
+/** A report the operator keeps on the server: description-1.json. */
+export interface ReportDescription extends Omit<RenderRequest, "values" | "failOn" | "data"> {
+  description: string;
+  data?: Omit<DataSet, "content">[];
 }

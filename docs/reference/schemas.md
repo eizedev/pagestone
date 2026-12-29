@@ -17,7 +17,9 @@ The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12).
 a description, so an editor or a language model can write a document against them. Name the schema
 in `$schema` and an editor checks the file as you write it. Pagestone ignores `$schema`.
 The operator's configuration file has a schema of its own,
-[`config-1.json`](https://pagestone.dev/schemas/config-1.json) ([configuration](configuration.md)).
+[`config-1.json`](https://pagestone.dev/schemas/config-1.json) ([configuration](configuration.md)),
+and so has the description of a [report on the server](../concepts/reports.md),
+[`description-1.json`](https://pagestone.dev/schemas/description-1.json).
 
 ## Versions and field names
 
@@ -179,7 +181,7 @@ letters, digits, `.`, `_` and `-`.
 | Field | Required | What it is |
 | --- | --- | --- |
 | `schemaVersion` | yes | `1` |
-| `report` | yes | the report |
+| `report` | yes | the report, or the name of a [report on the server](../concepts/reports.md#rendering-a-report-by-its-name); then the request gives only `values`, `data` and `failOn` |
 | `values` | no | the [named values](../concepts/values.md) the report declares, by name |
 | `template` | no | the name of one of the operator's templates, `report` by default |
 | `tokens` | no | design tokens for this report |
@@ -255,6 +257,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `duplicateName` | two data sets of a request, or two values a report declares, have the same name |
 | `duplicateColumn` | a data set declares the type of a column twice |
 | `block-data-missing` | a block names a data set the request does not have |
+| `report-unknown`, `report-broken`, `report-field-fixed`, `report-data-unknown` | the request names a [report on the server](../concepts/reports.md#rendering-a-report-by-its-name) that does not exist or is broken, or sends something the report decides or does not have |
 | `value-missing` | the request does not give a value the report declares ([named values](../concepts/values.md#limits-and-errors)) |
 | `value-undeclared` | a text or a key figure holds a placeholder for a value the report does not declare |
 | `value-type` | a value is not of the type the report declares, or not of the type its place needs |

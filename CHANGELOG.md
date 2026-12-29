@@ -14,13 +14,21 @@ All notable changes to Pagestone are listed here. The format follows
   target of a key figure, and each request gives the values in `values`. The command line takes them
   with `--value` and `--values`. A missing, undeclared or wrongly typed value fails with
   `value-missing`, `value-undeclared` or `value-type`; one the report does not use is the warning
-  `value-unused`. Messages name a value only where the operator switched on `render.namesInProblems`,
+  `value-unused`, and braces that hold no name, such as `{{ customer name }}`, are the warning
+  `value-placeholder-invalid`. Messages name a value only where the operator switched on `render.namesInProblems`,
   which covers these names too. A report that declares no values prints as before
   ([#722](https://github.com/eizedev/pagestone/issues/722)).
 - A text block can hold [several finished texts](https://pagestone.dev/concepts/values/#pick-one-of-several-texts),
   such as one for a target met and one for a target missed, and a named value picks the one that
   prints. A value without a text fails with `text-choice-missing`
   ([#722](https://github.com/eizedev/pagestone/issues/722)).
+- The server can keep [descriptions of reports](https://pagestone.dev/concepts/reports/). The new setting
+  `reports.dir` names their folder. A request then gives a report's name with its values and data, over
+  REST, as a job and through MCP. On the command line, `--report` takes the name. The
+  description decides the design and the checks of the data. `GET /v1/reports`, the MCP tool
+  `list_reports` and `pagestone reports` list the reports with what each takes, and the log names the
+  report of a request. The start checks every description. Clients of the MCP server reconnect to see
+  the new tool ([#778](https://github.com/eizedev/pagestone/issues/778)).
 
 ### Changed
 

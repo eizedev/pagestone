@@ -191,8 +191,8 @@ export interface BrowserSteps {
 const STEPS: BrowserSteps = { printBrowser, installPlan, installPrintBrowser };
 
 /**
- * Whether a render may ask before it installs: in a terminal, with the request from a file, since
- * a request from standard input has used it up. A CI runner with a terminal has nobody to answer.
+ * Whether a render may ask before it installs: in a terminal, unless the request came from standard
+ * input, which has used it up. A CI runner with a terminal has nobody to answer.
  */
 export function canAsk(io: Io, request: string): boolean {
   const terminal = io.stdin.isTTY === true && io.stderr.isTTY === true;

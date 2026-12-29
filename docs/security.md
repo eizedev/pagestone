@@ -65,8 +65,9 @@ the start of its title, or as its file alone where all of it counts.
 - **Untrusted:** everything a caller sends. That is the data, the Markdown and HTML text, the
   report schema, the design tokens, pictures and diagram source, and over REST and MCP the caller
   and the AI model themselves.
-- **Trusted:** the operator's configuration, its token and key files, and the templates in
-  `templates.dir` ([your own templates](concepts/templates.md#your-own-templates)). A caller's own
+- **Trusted:** the operator's configuration, its token and key files, the templates in
+  `templates.dir` ([your own templates](concepts/templates.md#your-own-templates)) and the reports in
+  `reports.dir` ([reports on the server](concepts/reports.md)). A caller's own
   template is planned, sandboxed: [#44](https://github.com/eizedev/pagestone/issues/44).
 
 ## The print browser
@@ -87,6 +88,8 @@ the start of its title, or as its file alone where all of it counts.
 | Promise | Enforced in | Proved by |
 | --- | --- | --- |
 | Markdown and HTML pass one sanitising path with a fixed allowlist: no scripts, styles, forms, frames or images, and links only to `https`, `mailto` and `#`. | `src/engine/text/sanitise.ts` | `test/engine/text/sanitise.test.ts`: `known bypasses` |
+| A named value is never read as Markdown or HTML: it goes in after the text is parsed and sanitised, escaped ([named values](concepts/values.md#a-value-is-data)). | `src/engine/text/fill.ts` | `test/engine/text/fill.test.ts`: `a value prints as typed in both formats, in code and in a table too` |
+| A named value changes no link's host, path steps or mail recipients: such an address is dropped with a warning. A value may be a whole mail address only where the report leaves the whole recipient to it. | `src/engine/text/filled-address.ts` | `test/engine/text/fill.test.ts`: `a link's address is dropped with the warning when a value makes it none, or is all of it`, `a link's address takes no other host from a value` |
 | Charts are drawn on the server as SVG, without a browser, and pass an allowlist without scripts, links, images or event handlers. | `src/engine/charts/echarts/renderer.ts`, `src/engine/svg/chart.ts` | `test/engine/svg/chart.test.ts`: `svg sanitiser`; `test/engine/charts/hostile.test.ts`: `stay text in every chart type` |
 | Diagrams and caller drawings pass one SVG check: nothing that runs, links out or loads, within limits of size and drawing cost ([SVG check](concepts/svg.md)). | `src/engine/svg/check.ts` | `test/engine/diagram/mermaid.test.ts`: `an external image or style in the diagram fails the block and reaches nothing`; `test/engine/blocks/image.test.ts`: `scripts, HTML, links, event handlers and loaded styles are refused`; `test/engine/svg/cost.test.ts`: `the cost limit holds for one drawing`; `test/engine/svg/check.test.ts` |
 | Mermaid draws in a page of its own that runs only the bundled Mermaid. Caller text reaches it only as diagram source and as checked values of the design, and an `init` directive cannot loosen it. | `src/engine/pdf/chromium/mermaid-page.ts` | `test/engine/pdf/mermaid-page.test.ts`: `Mermaid is loaded, and the page runs no other script`; `test/engine/diagram/mermaid.test.ts`: `cannot loosen security, bring HTML labels or change the design` |
@@ -97,7 +100,7 @@ the start of its title, or as its file alone where all of it counts.
 | REST and MCP take no file paths. The command line reads only the files it is given, under its root folder, and refuses a link that leaves it. | `src/cli/files.ts` | `test/cli/files.test.ts`: `refuses a path with ".."`, `refuses an absolute path outside the root`, `refuses a symbolic link that leads outside` |
 | Every finished PDF is checked before it leaves: no JavaScript, forms, attachments or launch actions, and links only to `https`, `mailto` and in-document targets. | `src/engine/pdf/finished-engine.ts`, `src/engine/pdf/finish/check.ts` | `test/engine/pdf/factories.test.ts`: `every engine factory index.ts exports returns an engine wrapped in finished()`; `test/engine/pdf/finish.test.ts`: `the check refuses` |
 | A PDF names no browser, user, host or path of the machine that printed it. | `src/engine/pdf/finish/metadata.ts` | `test/engine/pdf/finished-print.test.ts`: `the engine's PDFs name no user, host or path of the machine that printed them` |
-| An error holds no value of the request: no data, text, named value, column or data set name, only a path into the request. The operator's setting `render.namesInProblems` adds names ([problems](reference/problems.md)). | `src/engine/errors.ts` | `test/engine/error-privacy.test.ts`: `the error holds no value of the request`; `test/engine/values/check.test.ts`: `no message holds a value, and a name only with namesInProblems` |
+| An error holds no value of the request: no data, text, named value, column or data set name, only a path into the request. The operator's setting `render.namesInProblems` adds names, and a request that names a report on the server gets the names in its description ([problems](reference/problems.md#names-in-problems)). | `src/engine/errors.ts` | `test/engine/error-privacy.test.ts`: `the error holds no value of the request`; `test/engine/values/check.test.ts`: `no message holds a value, and a name only with namesInProblems` |
 
 ## The server
 
@@ -177,6 +180,9 @@ behind a proxy the proxy's. `off` leaves it out ([the log's settings](reference/
   ([the PDF](reference/mcp.md#the-pdf)).
 - **A template in `templates.dir` is the operator's code.** Its worker bounds time, memory and
   output, but does not defend against the template's author.
+- **A report in `reports.dir` is open to every caller.** Whoever may render sees it in the list and may
+  print it ([the list](concepts/reports.md#the-list)). Who names a [broken one](concepts/reports.md#a-broken-report)
+  reads what is wrong in its file.
 - **A webhook's public address can still lead inward.** From a container, the host's own public
   address is public. On an IPv6 network whose DNS64 uses a prefix of its own, or on a host with an
   ISATAP tunnel, a name can carry a private IPv4 address in an address that looks public.

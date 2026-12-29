@@ -89,7 +89,7 @@ export function render(
  * the signal stop a check that has started too, as render's does.
  */
 export function check(
-  { request, contents }: Sent,
+  { request, contents, report }: Sent,
   renderer: Renderer,
   signal: AbortSignal,
   caller: string,
@@ -97,7 +97,7 @@ export function check(
 ): Promise<readonly RenderWarning[]> {
   const { settings, logo } = renderer;
   // the logo as a render has it, so a cover counts it against the budget here too
-  const options = { ...renderOptionsOf(settings), contents, ...(logo && { logo }) };
+  const options = { ...renderOptionsOf(settings, report), contents, ...(logo && { logo }) };
   return inPlace(renderer, signal, caller, (left) =>
     checkRender(request, { ...options, timeoutMs: left, ...(stopRender && { signal }) }),
   );
@@ -146,7 +146,7 @@ async function inPlace<T>(
  * caller cancels.
  */
 export async function renderNow(
-  { request, contents }: Sent,
+  { request, contents, report }: Sent,
   { engine, settings, logo, times }: Renderer,
   timeoutMs: number,
   signal?: AbortSignal,
@@ -155,7 +155,7 @@ export async function renderNow(
   let warnings: readonly RenderWarning[] = [];
   try {
     const pdf = await renderPdf(request, {
-      ...renderOptionsOf(settings),
+      ...renderOptionsOf(settings, report),
       timeoutMs,
       engine,
       mermaid: engine,

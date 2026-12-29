@@ -124,7 +124,8 @@ function hintOf(error: unknown, reader: HintReader): string | undefined {
     return error.hint;
   }
   if (error instanceof BlockError && error.code === "block-column-missing") {
-    const correct = "Correct the name, which `path` points at in the request.";
+    const correct =
+      "Correct the name, which `path` points at in the request, or give the data a column of that name.";
     if (!namesWithheld(error)) return correct;
     const setting = "render.namesInProblems";
     return reader === "operator"

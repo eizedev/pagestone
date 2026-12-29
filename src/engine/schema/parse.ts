@@ -12,10 +12,15 @@ import { isPlainObject } from "../util/plain-object.ts";
 /** Why bytes are no request: not JSON in UTF-8, or not valid, with every error. */
 export type RequestFault =
   | { readonly code: "request-syntax"; readonly fault: SyntaxFault }
-  | { readonly code: "request-invalid"; readonly errors: readonly SchemaError[] };
+  | ({ readonly code: "request-invalid"; readonly errors: readonly SchemaError[] } & NamedReport);
+
+/** The report on the server a request names, once the server has it (Validation). */
+interface NamedReport {
+  readonly report?: string;
+}
 
 /** A checked request, or why it is none. */
-export type ParsedRequest = { readonly request: RenderRequest } | RequestFault;
+export type ParsedRequest = ({ readonly request: RenderRequest } & NamedReport) | RequestFault;
 
 export interface ParseOptions extends ValidateOptions {
   /**
@@ -58,7 +63,8 @@ export function parseRequest(bytes: Uint8Array, options: ParseOptions = {}): Par
   const parsed = parseDocument(bytes);
   if ("code" in parsed) return parsed;
   const checked = validateRequest(withValues(parsed.document, options.values), options);
+  const named = checked.report === undefined ? {} : { report: checked.report };
   return checked.valid
-    ? { request: checked.value }
-    : { code: "request-invalid", errors: checked.errors };
+    ? { request: checked.value, ...named }
+    : { code: "request-invalid", errors: checked.errors, ...named };
 }

@@ -8,25 +8,32 @@ import { decimalOfNumber, fitsDecimalDigits, parseDecimal } from "../decimal/dec
 import { LocaleError } from "../locale/errors.ts";
 import { numberFormat, wallTimeFormat } from "../locale/format.ts";
 import { resolveLocale } from "../locale/resolve.ts";
-import { valueSuffix } from "../problem-names.ts";
+import { bracesSuffix, valueSuffix } from "../problem-names.ts";
+import type { AddError } from "../schema/error-list.ts";
 import type { SchemaError } from "../schema/errors.ts";
 import { escape } from "../schema/locate.ts";
 import type { GivenValue, NamedValue, RenderRequest, Report, TextChoice } from "../schema/types.ts";
 import { warning, type RenderWarning } from "../warnings.ts";
-import { placeholderName, placeholderNames } from "./placeholders.ts";
+import { otherBraces, placeholderName, placeholderNames } from "./placeholders.ts";
 import { inReport } from "./texts.ts";
 
-/** Whether a message may name a value, as render.namesInProblems says. */
+/** What a message may tell the caller. */
 interface Naming {
+  /** Whether it may name a value, as render.namesInProblems says. */
   readonly namesInProblems?: boolean;
+  /** Whether the report is one on the server, whose texts the caller neither sees nor changes. */
+  readonly onServer?: boolean;
 }
 
 /** A place in a report that uses a named value. */
 interface Use {
   readonly name: string;
   readonly at: string;
-  /** The type the place needs: a key figure a number, a choice a text. A text takes any type. */
-  readonly needs?: "number" | "text";
+  /**
+   * The type the place needs: a key figure a number, a choice a text, a pair with a format of its
+   * own that format's. A text takes any type.
+   */
+  readonly needs?: NamedValue["type"];
   /** Where the value picks a text: the texts there are, and the path of the content. */
   readonly choice?: { readonly texts: TextChoice["texts"]; readonly at: string };
 }
@@ -34,31 +41,62 @@ interface Use {
 /** Whether a report declares named values: only then its texts are read for placeholders. */
 export const declaresValues = (report: Report): boolean => (report.values?.length ?? 0) > 0;
 
-/** Every use of a named value in a report; without declared values only those that need one. */
-function usesOf(report: Report): Use[] {
-  const uses: Use[] = [];
+/** What takes the places of a report where values count. */
+interface Visitor {
+  /** A text that takes values, each of a choice too; only of a report that declares some. */
+  readonly text: (text: string, at: string) => void;
+  /** A place that is one value of a type, or picks a text by one. */
+  readonly use: (use: Use) => void;
+}
+
+function visit(report: Report, { text: visitText, use }: Visitor): void {
   const declares = declaresValues(report);
   const texts = <T extends string>(text: T, at: string): T => {
-    if (declares) for (const name of placeholderNames(text)) uses.push({ name, at });
+    if (declares) visitText(text, at);
     return text;
   };
   inReport(report, {
     text: texts,
-    formatted: texts,
+    formatted: (text, at, { number }) => {
+      const name = declares ? placeholderName(text) : undefined;
+      if (name === undefined) return texts(text, at);
+      use({ name, at, needs: number === undefined ? "date" : "number" });
+      return text;
+    },
     content: (content, at) => {
       if (typeof content === "string") return texts(content, at);
       const { value: name, texts: choices } = content;
-      uses.push({ name, at: `${at}/value`, needs: "text", choice: { texts: choices, at } });
+      use({ name, at: `${at}/value`, needs: "text", choice: { texts: choices, at } });
       for (const [key, text] of Object.entries(choices)) texts(text, `${at}/texts/${escape(key)}`);
       return content;
     },
     figure: (value, at) => {
       const name = placeholderName(value);
-      if (name !== undefined) uses.push({ name, at, needs: "number" });
+      if (name !== undefined) use({ name, at, needs: "number" });
       return { value };
     },
   });
-  return uses;
+}
+
+/**
+ * Gives `use` every use of a named value in a report; without declared values only those that need
+ * one. One by one: a long text can hold hundreds of thousands.
+ */
+function eachUse(report: Report, use: (use: Use) => void): void {
+  const text = (source: string, at: string) => {
+    for (const name of placeholderNames(source)) use({ name, at });
+  };
+  visit(report, { text, use });
+}
+
+/** The uses that pick a text, at most one for each text block. */
+function choicesOf(report: Report): (Use & Required<Pick<Use, "choice">>)[] {
+  const choices: (Use & Required<Pick<Use, "choice">>)[] = [];
+  visit(report, {
+    text: () => undefined,
+    use: ({ choice, ...use }) => choice && choices.push({ ...use, choice }),
+  });
+  return choices;
 }
 
 const error = (path: string, code: string, message: string, hint: string): SchemaError => ({
@@ -85,28 +123,27 @@ function formatError({ number, date }: NamedValue, at: string): SchemaError[] {
 }
 
 /**
- * The errors of a report's named values, as far as the report alone shows them, with paths into the
+ * Gives `add` the errors of a report's named values, as far as the report alone shows them, with paths into the
  * report: a name declared twice, a format that cannot be used, a placeholder no value is declared
- * for, and a key figure or a choice of texts whose value is not declared as the type it needs.
- * @internal exported for its tests
+ * for, and a key figure, a pair with a format or a choice of texts whose value is not declared as
+ * the type it needs.
  */
-export function declaredErrors(report: Report, options: Naming = {}): SchemaError[] {
+export function declaredErrors(report: Report, options: Naming, add: AddError): void {
   const named = (name: string) => valueSuffix(options.namesInProblems, name);
   const types = new Map<string, NamedValue["type"]>();
-  const errors: SchemaError[] = [];
   for (const [index, value] of (report.values ?? []).entries()) {
     const at = `/values/${String(index)}`;
     if (types.has(value.name)) {
       const message = `Is the name of an earlier value.${named(value.name)}`;
-      errors.push(error(`${at}/name`, "duplicateName", message, "Give each value its own name."));
+      add(error(`${at}/name`, "duplicateName", message, "Give each value its own name."));
     }
     types.set(value.name, value.type);
-    errors.push(...formatError(value, at));
+    formatError(value, at).forEach(add);
   }
-  for (const { name, at, needs } of usesOf(report)) {
+  eachUse(report, ({ name, at, needs }) => {
     const type = types.get(name);
     if (type === undefined) {
-      errors.push(
+      add(
         error(
           at,
           "value-undeclared",
@@ -115,7 +152,7 @@ export function declaredErrors(report: Report, options: Naming = {}): SchemaErro
         ),
       );
     } else if (needs !== undefined && type !== needs) {
-      errors.push(
+      add(
         error(
           at,
           "value-type",
@@ -124,8 +161,35 @@ export function declaredErrors(report: Report, options: Naming = {}): SchemaErro
         ),
       );
     }
+  });
+}
+
+/** The words each value that picks a text may be: those every text block it picks for has. */
+export function sharedChoices(report: Report): ReadonlyMap<string, readonly string[]> {
+  const shared = new Map<string, readonly string[]>();
+  for (const { name, choice } of choicesOf(report)) {
+    const before = shared.get(name) ?? Object.keys(choice.texts);
+    shared.set(
+      name,
+      before.filter((word) => Object.hasOwn(choice.texts, word)),
+    );
   }
-  return errors;
+  return shared;
+}
+
+/**
+ * The errors of a report on the server that no value could print: text blocks whose texts share no
+ * word for the value that picks from all of them. The path is the last of these blocks.
+ */
+export function choiceConflicts(report: Report): SchemaError[] {
+  const last = new Map(choicesOf(report).map(({ name, choice }) => [name, choice.at]));
+  return [...sharedChoices(report)]
+    .filter(([, words]) => words.length === 0)
+    .map(([name]) => {
+      const message = `Shares no word in \`texts\` with the other blocks this value picks a text for.${valueSuffix(true, name)}`;
+      const hint = "Give every one of them a text for each value a request may send.";
+      return error(`${last.get(name) ?? ""}/texts`, "text-choice-missing", message, hint);
+    });
 }
 
 /** Whether a sent value is of its declared type. */
@@ -145,49 +209,91 @@ const EXPECTED: Readonly<Record<NamedValue["type"], string>> = {
   date: 'a date such as "2026-12-31", or a date and time such as "2026-12-31T14:30"',
 };
 
+/**
+ * What to give for each value that picks a text, by its name. The words themselves only for a report
+ * on the server, whose texts the caller does not see.
+ */
+function choiceHints(report: Report, { onServer = false }: Naming): ReadonlyMap<string, string> {
+  return new Map(
+    Array.from(sharedChoices(report), ([name, words]) => [
+      name,
+      onServer
+        ? `Give one of these, written the same: ${words.join(", ")}.`
+        : "Give a value that `texts` has a text for, written the same.",
+    ]),
+  );
+}
+
 /** The errors of the values a request gives against those its report declares. */
 function givenErrors({ report, values = {} }: RenderRequest, options: Naming): SchemaError[] {
   const named = (name: string) => valueSuffix(options.namesInProblems, name);
+  let choices: ReturnType<typeof choiceHints> | undefined;
+  // the report is read for its choices only once a value is wrong
+  const hint = (name: string, type: NamedValue["type"]) =>
+    (choices ??= choiceHints(report, options)).get(name) ?? `Give ${EXPECTED[type]}.`;
   return (report.values ?? []).flatMap(({ name, type }) => {
     const at = `/values/${escape(name)}`;
     if (!Object.hasOwn(values, name)) {
       const message = `The report declares this value, and the request does not give it.${named(name)}`;
-      return [error(at, "value-missing", message, `Give ${EXPECTED[type]}.`)];
+      return [error(at, "value-missing", message, hint(name, type))];
     }
     if (OF_TYPE[type](values[name] as GivenValue)) return [];
     const message = `Is not of the type the report declares for this value, ${type}.${named(name)}`;
-    return [error(at, "value-type", message, `Give ${EXPECTED[type]}.`)];
+    return [error(at, "value-type", message, hint(name, type))];
   });
 }
 
 /** The errors of the values that pick a text: one the block has no text for. */
 function choiceErrors({ report, values = {} }: RenderRequest, options: Naming): SchemaError[] {
-  return usesOf(report).flatMap(({ name, choice }) => {
+  let hints: ReturnType<typeof choiceHints> | undefined;
+  return choicesOf(report).flatMap(({ name, choice }) => {
     const picked = Object.hasOwn(values, name) ? values[name] : undefined;
-    if (choice === undefined || typeof picked !== "string") return [];
+    if (typeof picked !== "string") return [];
     if (Object.hasOwn(choice.texts, picked)) return [];
     const message = `Has no text for the value the request gives.${valueSuffix(options.namesInProblems, name)}`;
-    const hint = "Give a value that `texts` has a text for, written the same, or add its text.";
+    const words = options.onServer ? (hints ??= choiceHints(report, options)).get(name) : undefined;
+    const hint =
+      words ?? "Give a value that `texts` has a text for, written the same, or add its text.";
     return [error(`/report${choice.at}`, "text-choice-missing", message, hint)];
   });
 }
 
-/** Every error of a request's named values, in the report first, then in what the request gives. */
-export function valueErrors(request: RenderRequest, options: Naming = {}): SchemaError[] {
-  const declared = declaredErrors(request.report, options);
-  return [
-    ...declared.map((found) => ({ ...found, path: `/report${found.path}` })),
-    ...givenErrors(request, options),
-    ...choiceErrors(request, options),
-  ];
+/** Gives `add` every error of a request's named values: the report's first, then what it gives. */
+export function valueErrors(request: RenderRequest, options: Naming, add: AddError): void {
+  declaredErrors(request.report, options, (found) => {
+    add({ ...found, path: `/report${found.path}` });
+  });
+  givenErrors(request, options).forEach(add);
+  choiceErrors(request, options).forEach(add);
 }
 
-/** The warnings of a request that passed: a value it gives or its report declares, and none uses. */
-export function valueWarnings({ report, values = {} }: RenderRequest): RenderWarning[] {
+/** One warning for each text of a report that holds double braces which are no placeholder. */
+function bracesWarnings(report: Report, options: Naming): RenderWarning[] {
+  const found: RenderWarning[] = [];
+  const text = (source: string, at: string) => {
+    const braces = otherBraces(source);
+    if (braces.length === 0) return;
+    const count = braces.length === 1 ? "once" : `${String(braces.length)} times`;
+    const message = `The text holds {{...}} ${count} with something other than the name of a value in it, and prints it as typed.${bracesSuffix(options.namesInProblems, braces)}`;
+    found.push(warning("value-placeholder-invalid", message, `/report${at}`));
+  };
+  visit(report, { text, use: () => undefined });
+  return found;
+}
+
+/**
+ * The warnings of a request that passed: a value it gives or its report declares, and none uses,
+ * and double braces in a text that are no placeholder.
+ */
+export function valueWarnings(
+  { report, values = {} }: RenderRequest,
+  options: Naming = {},
+): RenderWarning[] {
   const declared = report.values ?? [];
   const names = new Set(declared.map(({ name }) => name));
+  const used = new Set<string>();
   // a report that declares none is not read for its uses
-  const used = new Set(names.size === 0 ? [] : usesOf(report).map(({ name }) => name));
+  if (names.size > 0) eachUse(report, ({ name }) => used.add(name));
   const given = Object.keys(values)
     .filter((name) => !names.has(name))
     .map((name) => {
@@ -199,5 +305,5 @@ export function valueWarnings({ report, values = {} }: RenderRequest): RenderWar
     const message = "The report declares a value that no text and no key figure of it uses.";
     return [warning("value-unused", message, `/report/values/${String(index)}`)];
   });
-  return [...given, ...idle];
+  return [...given, ...idle, ...(names.size > 0 ? bracesWarnings(report, options) : [])];
 }

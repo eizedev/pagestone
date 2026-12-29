@@ -247,6 +247,8 @@ What you set:
   entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`, and a
   [logo in a container](../reference/branding.md#the-logo-in-a-container).
 - Your own [templates](../concepts/templates.md#your-own-templates), if any, as a read-only volume.
+- Your own reports on the server, if any, from a folder of their own
+  ([in a container](../concepts/reports.md#in-a-container)). `PAGESTONE_REPORTS` is not for them.
 
 Without Compose, `docker run` takes the same settings:
 

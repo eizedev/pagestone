@@ -5,12 +5,15 @@
 /** A value's name: letters, digits, `_` and `-`, starting with a letter or a digit. */
 const NAME = "[A-Za-z0-9][A-Za-z0-9_-]*";
 
-/** A text that is one placeholder and nothing else, as a source for a schema's pattern. */
+/** What may stand beside the name: spaces, and one line break where a source was wrapped. */
+const GAP = "[ \\t]*(?:\\r?\\n[ \\t]*)?";
+
+/** A text that is one placeholder on one line and nothing else, as a source for a schema's pattern. */
 export const WHOLE_PLACEHOLDER = `^\\{\\{ *${NAME} *\\}\\}$`;
 
-const PLACEHOLDER = new RegExp(`\\{\\{ *(${NAME}) *\\}\\}`, "g");
+const PLACEHOLDER = new RegExp(`\\{\\{${GAP}(${NAME})${GAP}\\}\\}`, "g");
 const AT = new RegExp(PLACEHOLDER.source, "y");
-const WHOLE = new RegExp(`^\\{\\{ *(${NAME}) *\\}\\}$`);
+const WHOLE = new RegExp(`^${PLACEHOLDER.source}$`);
 
 /** The name in a text that is one placeholder and nothing else, else undefined. */
 export const placeholderName = (text: unknown): string | undefined =>
@@ -23,9 +26,18 @@ export function placeholderAt(text: string, position: number): string {
 }
 
 /** The names of the placeholders in `text`, each once, in their order. */
-export const placeholderNames = (text: string): string[] => [
-  ...new Set(Array.from(text.matchAll(PLACEHOLDER), ([, name = ""]) => name)),
-];
+export function placeholderNames(text: string): string[] {
+  const names = new Set<string>();
+  for (const [, name = ""] of text.matchAll(PLACEHOLDER)) names.add(name);
+  return [...names];
+}
+
+/** Double braces with anything but double braces between them. */
+const BRACES = /\{\{(?:(?!\{\{|\}\})[^])*\}\}/g;
+
+/** The `{{...}}` in `text` that are no placeholder, such as `{{first name}}`: they print as typed. */
+export const otherBraces = (text: string): string[] =>
+  text.replace(PLACEHOLDER, " ").match(BRACES) ?? [];
 
 /**
  * `text` with each placeholder replaced by what `valueOf` gives for its name; undefined leaves the

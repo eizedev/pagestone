@@ -1,8 +1,9 @@
 // Fills a report's named values into its description, once the locale is known: each text gets its
 // values as they print, a key figure its numbers as they were sent. A text block with several texts
-// keeps the one its value picks. Its source stays as written, and its values go in after it is parsed and sanitised (text/fill.ts), so no value is read as
-// Markdown or HTML. The filled report is checked against the schema again: its limits count what
+// keeps the one its value picks. Its source stays as written, and its values go in after it is parsed
+// and sanitised (text/fill.ts), so no value is read as Markdown or HTML. The filled report is checked against the schema again: its limits count what
 // prints. A report that declares no values is given back as it is.
+import { PRINT_BUDGET, ReportTooLargeError, type PrintBudget } from "../budget.ts";
 import { parseDateOrTime } from "../data/values.ts";
 import { parseDecimal } from "../decimal/decimal.ts";
 import { numberFormat, wallTimeFormat } from "../locale/format.ts";
@@ -17,7 +18,7 @@ import { placeholderName, replacePlaceholders } from "./placeholders.ts";
 import { inReport, type Fill } from "./texts.ts";
 
 /** A named value of one render. */
-interface FilledValue {
+export interface FilledValue {
   /** As it prints in a text: a number or a date in its declared format and the report's locale. */
   readonly shown: string;
   /** As the request gave it. */
@@ -56,10 +57,19 @@ function shownAs(declared: NamedValue, given: GivenValue, locale: ResolvedLocale
   return String(given);
 }
 
-/** What goes into each place of the report. */
-function fillWith(values: FilledValues): Fill {
-  const text = (source: string) =>
-    replacePlaceholders(source, (name) => values.get(name)?.shown, LONGEST);
+/**
+ * What goes into each place of the report. The texts that take values may have `most` characters
+ * together: one long value can stand in very many of them. Over it, a ReportTooLargeError.
+ */
+function fillWith(values: FilledValues, most: number): Fill {
+  let taken = 0;
+  const text = (source: string, at: string) => {
+    const filled = replacePlaceholders(source, (name) => values.get(name)?.shown, LONGEST);
+    if (filled === source) return source;
+    taken += filled.length;
+    if (taken > most) throw new ReportTooLargeError("totalOtherTextBytes", most, taken, at);
+    return filled;
+  };
   const whole = (source: unknown) => values.get(placeholderName(source) ?? "");
   return {
     text,
@@ -69,7 +79,7 @@ function fillWith(values: FilledValues): Fill {
         ? { value }
         : { value: found.given, number: found.declared.number };
     },
-    formatted: (source) => whole(source)?.given ?? text(source),
+    formatted: (source, at) => whole(source)?.given ?? text(source, at),
     content: (source) => {
       if (typeof source === "string") return source;
       const picked = String(values.get(source.value)?.given);
@@ -87,9 +97,15 @@ export interface FilledRequest {
 
 /**
  * `request`, which passed validateRequest, with the values of its report filled in. Throws a
- * FilledReportError when a filled text is over its limit, or empty where it may not be.
+ * FilledReportError when a filled text is over its limit, or empty where it may not be, and a
+ * ReportTooLargeError when these texts together are over the print budget's `totalOtherTextBytes`,
+ * before the report is checked again.
  */
-export function fillRequest(request: RenderRequest, locale: ResolvedLocale): FilledRequest {
+export function fillRequest(
+  request: RenderRequest,
+  locale: ResolvedLocale,
+  budget: PrintBudget = PRINT_BUDGET,
+): FilledRequest {
   const { report } = request;
   if (!declaresValues(report)) return { request };
   const given = request.values ?? {};
@@ -102,7 +118,7 @@ export function fillRequest(request: RenderRequest, locale: ResolvedLocale): Fil
       ] as const;
     }),
   );
-  const checked = validateReport(inReport(report, fillWith(values)));
+  const checked = validateReport(inReport(report, fillWith(values, budget.totalOtherTextBytes)));
   if (checked.valid) return { request: { ...request, report: checked.value }, values };
   throw new FilledReportError(
     checked.errors.map((found) => ({ ...found, path: `/report${found.path}` })),

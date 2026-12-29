@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
 import { renderOptionsOf, SETTINGS, settingsWith } from "../../../src/engine/settings/settings.ts";
-import { loadSettings } from "../../../src/engine/settings/templates.ts";
+import { loadSettings } from "../../../src/engine/settings/folders.ts";
 import { QUARTERLY, templateFolder } from "../templates/own.ts";
 
 test("templates.dir is a folder with its variable, none by default", async () => {

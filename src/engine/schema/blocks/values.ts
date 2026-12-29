@@ -47,10 +47,20 @@ export function label<const D extends string>(description: D) {
   return { ...text(description, LIMITS.title), minLength: 1 } as const;
 }
 
+const COLUMN_NAMES = new WeakSet();
+
 /** The name of a column of a data set. */
 export function columnName<const D extends string>(description: D) {
-  return { ...text(description, LIMITS.title), minLength: 1 } as const;
+  const schema = { ...text(description, LIMITS.title), minLength: 1 } as const;
+  COLUMN_NAMES.add(schema);
+  return schema;
 }
+
+/**
+ * Whether columnName made this schema, which looks like a label's.
+ * @internal for the test that reports/folder.ts knows every field of a column's name
+ */
+export const isColumnName = (schema: object): boolean => COLUMN_NAMES.has(schema);
 
 /**
  * The name of a data set or of a named value: letters, digits, `_` and `-`, starting with a letter or

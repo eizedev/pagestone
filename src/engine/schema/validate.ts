@@ -6,28 +6,66 @@ import { Validator } from "@cfworker/json-schema";
 import { checkTokens } from "../tokens/check.ts";
 import { dataErrors, type ValidateOptions } from "./data-checks.ts";
 import { localeErrors } from "./locale-checks.ts";
-import { valueErrors } from "../values/check.ts";
+import { choiceConflicts, declaredErrors, valueErrors } from "../values/check.ts";
+import {
+  dataUnknown,
+  describedRequest,
+  fixedErrors,
+  namesReport,
+  reportAsText,
+  storedReport,
+  brokenReport,
+  unknownReport,
+} from "../reports/stored.ts";
+import { undeclaredPlaceholders } from "../reports/placeholders.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 import type { SchemaError } from "./errors.ts";
 import { schemaErrors } from "./errors.ts";
-import { escape } from "./locate.ts";
+import { ErrorList, type AddError } from "./error-list.ts";
 import { LIMITS } from "./limits.ts";
 import { REPORT_FILE } from "./report.ts";
+import { LARGEST, unreadable, unreadableName, UNREADABLE } from "./readable.ts";
 import { REQUEST_FILE } from "./request.ts";
-import { buildSchemas, SCHEMAS, type SchemaFile } from "./schemas.ts";
+import { DESCRIPTION_FILE } from "./description.ts";
+import {
+  buildSchemas,
+  DEFAULT_SCHEMA_BASE,
+  DESCRIPTION_SCHEMA,
+  SCHEMAS,
+  type SchemaFile,
+} from "./schemas.ts";
 import { TOKENS_FILE } from "./tokens.ts";
-import type { RenderRequest, Report, TokenDocument } from "./types.ts";
+import type {
+  RenderRequest,
+  Report,
+  ReportDescription,
+  SentRequest,
+  TokenDocument,
+} from "./types.ts";
 
-export type Validation<T> = { valid: true; value: T } | { valid: false; errors: SchemaError[] };
+/**
+ * A document that passed, or every error in it. `report` is the name of the report on the server
+ * that a request names, once the server has it: also of one that failed, for the log.
+ */
+export type Validation<T> = (
+  { valid: true; value: T } | { valid: false; errors: SchemaError[] }
+) & { report?: string };
 
-const validators = new Map<SchemaFile, Validator>();
+/** The file of a schema a document is checked against: a caller's, or the operator's description. */
+type CheckedFile = SchemaFile | typeof DESCRIPTION_FILE;
+
+const ALL_SCHEMAS: Readonly<Record<CheckedFile, object>> = { ...SCHEMAS, ...DESCRIPTION_SCHEMA };
+
+const validators = new Map<CheckedFile, Validator>();
 
 /** The validator of one schema, with the others registered for its references. */
-function validator(file: SchemaFile): Validator {
+function validator(file: CheckedFile): Validator {
   let found = validators.get(file);
   if (found === undefined) {
     // the base of the $id values does not change a result: the schemas refer to each other by name
-    const built = buildSchemas();
+    const [description] = Object.values(structuredClone(DESCRIPTION_SCHEMA)) as [{ $id: string }];
+    description.$id = new URL(DESCRIPTION_FILE, DEFAULT_SCHEMA_BASE).href;
+    const built = { ...buildSchemas(), [DESCRIPTION_FILE]: description };
     found = new Validator(built[file], "2020-12", false);
     for (const [other, schema] of Object.entries(built)) {
       if (other !== file) found.addSchema(schema);
@@ -36,198 +74,6 @@ function validator(file: SchemaFile): Validator {
   }
   return found;
 }
-
-/**
- * The largest list, text and object any schema allows: anything larger is refused unread. A test
- * checks that no schema allows more. Texts are measured in UTF-16 units, the schemas in characters,
- * so the text bound is twice the longest text.
- * @internal exported for its tests
- */
-export const LARGEST = {
-  list: Math.max(
-    LIMITS.sections,
-    LIMITS.blocks,
-    LIMITS.fontNames,
-    LIMITS.columns,
-    LIMITS.dataSets,
-    LIMITS.lineItems,
-  ),
-  text: 2 * Math.max(LIMITS.text, LIMITS.address),
-  // a group's tokens and groups, and its $type and $description; also the most fields
-  // validateWith reads, such as an MCP tool's arguments
-  fields: LIMITS.tokensPerGroup + 2,
-  name: LIMITS.name,
-};
-
-/**
- * Where a request holds a data set's content: one text of any length, which the data readers
- * limit by its bytes (data/sets.ts). Only this place, by its exact path: other fields named
- * `content`, such as a text block's, keep the text limit.
- */
-const DATA_CONTENT = /^\/data\/\d+\/content$/;
-
-/**
- * Where a report holds a block's `content`, or a cover's logo's, in a report or in a request's
- * report, also of a block in a column of a columns block: an image's base64 or a drawing, which
- * the renderer limits by the operator's setting (blocks/image/image.ts), or a text block's text,
- * which its schema limits.
- */
-const BLOCK_CONTENT =
-  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?(?:\/logo)?\/content$/;
-
-/**
- * Where a report holds a pivot's view, in a report or in a request's report, also of a block in a
- * column of a columns block. Only a pivot has a `view`; the schema leaves its content open.
- */
-const PIVOT_VIEW =
-  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?\/view(?:\/|$)/;
-
-/** A field name no schema has: with a control or formatting character, such as a line break. */
-const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
-
-/**
- * Why a document cannot be checked against its schema at all, before the validator spends memory
- * on it: it nests deeper than LIMITS.depth; holds text that is not well-formed Unicode or a number
- * that is not finite (JSON.parse reads `1e999` as Infinity); holds more than LIMITS.values values,
- * or a list, a text or an object larger than any schema allows, except a data set's or a block's
- * content, each with its limit in the message; or a field name no schema has. Field names are
- * checked before they become part of a path, so an error never echoes a long or control-laden
- * name. Walked without recursion, so no input overflows the stack.
- */
-function unreadable(document: unknown, file: SchemaFile): SchemaError | undefined {
-  const stack: [unknown, number, string][] = [[document, 0, ""]];
-  let count = 0;
-  for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
-    const [value, depth, path] = item;
-    if (++count > LIMITS.values) return UNREADABLE.values;
-    const refused = unreadableValue(value, depth, textBound(file, path));
-    if (refused !== undefined) return withViewHint(refused, path);
-    if (typeof value !== "object" || value === null) continue;
-    for (const [key, inner] of Object.entries(value)) {
-      const name = unreadableName(key);
-      if (name !== undefined) return { ...name, path };
-      stack.push([inner, depth + 1, `${path}/${escape(key)}`]);
-    }
-  }
-  return undefined;
-}
-
-/** A pre-check error at `path`, with the hint for a pivot's view where it lies in one. */
-function withViewHint(refused: SchemaError, path: string): SchemaError {
-  const inView = refused.code === "maxSize" && PIVOT_VIEW.test(path);
-  return { ...refused, path, ...(inView ? { hint: SMALLER_IN_VIEW } : {}) };
-}
-
-/** Why a field name cannot become part of a path: not well-formed Unicode, too long or foreign. */
-function unreadableName(key: string): SchemaError | undefined {
-  if (!key.isWellFormed()) return UNREADABLE.unicode;
-  // in characters, as the schemas count; the first test spares the count for short names
-  const long = key.length > LARGEST.name && Array.from(key).length > LARGEST.name;
-  return long || FOREIGN_NAME.test(key) ? UNREADABLE.name : undefined;
-}
-
-/**
- * The longest text the pre-check lets through at `path`, in UTF-16 units: any at a data set's or a
- * block's content, which the size of a request bounds.
- */
-function textBound(file: SchemaFile, path: string): number {
-  if (file === REQUEST_FILE && DATA_CONTENT.test(path)) return Number.POSITIVE_INFINITY;
-  return BLOCK_CONTENT.test(path) ? Number.POSITIVE_INFINITY : LARGEST.text;
-}
-
-/** Why one value cannot be checked, its contents aside; `bound` is the longest text at its place. */
-function unreadableValue(value: unknown, depth: number, bound: number): SchemaError | undefined {
-  if (typeof value === "string") {
-    if (!value.isWellFormed()) return UNREADABLE.unicode;
-    return value.length > bound ? UNREADABLE.text : undefined;
-  }
-  if (typeof value === "number") return Number.isFinite(value) ? undefined : UNREADABLE.number;
-  if (typeof value !== "object" || value === null) return undefined;
-  if (depth >= LIMITS.depth) return UNREADABLE.depth;
-  if (Array.isArray(value)) return value.length > LARGEST.list ? UNREADABLE.list : undefined;
-  return Object.keys(value).length > LARGEST.fields ? UNREADABLE.object : undefined;
-}
-
-/** Why a document cannot be checked at all, one error for each reason. */
-type Unreadable =
-  "depth" | "unicode" | "number" | "list" | "object" | "text" | "values" | "name" | "errors";
-
-/** What to do about a part larger than any part of a document may be (`maxSize`). */
-const SMALLER = "Send a smaller part.";
-
-/**
- * The hint of `maxSize` inside a pivot's `view`: the schema leaves the view open, and pivotkit
- * allows more, so a caller does not expect the document's limit there.
- */
-const SMALLER_IN_VIEW =
-  "This limit holds inside a pivot's view too, such as for the items of a filter. Send a smaller part.";
-
-/** The errors of a document too large, too deep or too broken to check; text-scan.ts shares them. */
-export const UNREADABLE: Readonly<Record<Unreadable, Readonly<SchemaError>>> = {
-  depth: {
-    path: "",
-    schemaPath: "",
-    code: "maxDepth",
-    message: `The document nests deeper than ${String(LIMITS.depth)} levels.`,
-    hint: "Check that the document has the shape its schema describes.",
-  },
-  unicode: {
-    path: "",
-    schemaPath: "",
-    code: "unicode",
-    message: "The document holds text that is not well-formed Unicode.",
-    hint: "Send the text as UTF-8 without lone surrogates.",
-  },
-  number: {
-    path: "",
-    schemaPath: "",
-    code: "number",
-    message: "The document holds a number too large for JSON to hold, such as 1e999.",
-    hint: "Send each number as a finite value.",
-  },
-  list: {
-    path: "",
-    schemaPath: "",
-    code: "maxSize",
-    message: `Is a list of more than ${String(LARGEST.list)} items, the most any list in a document may hold.`,
-    hint: SMALLER,
-  },
-  object: {
-    path: "",
-    schemaPath: "",
-    code: "maxSize",
-    message: `Is an object of more than ${String(LARGEST.fields)} fields, the most any object in a document may hold.`,
-    hint: SMALLER,
-  },
-  text: {
-    path: "",
-    schemaPath: "",
-    code: "maxSize",
-    message: `Is a text of more than ${String(LARGEST.text)} UTF-16 units, the most any text in a document may hold.`,
-    hint: SMALLER,
-  },
-  values: {
-    path: "",
-    schemaPath: "",
-    code: "maxValues",
-    message: `The document holds more than ${String(LIMITS.values)} values: objects, lists, texts and numbers.`,
-    hint: "Send fewer blocks or tokens, or split the report into several.",
-  },
-  name: {
-    path: "",
-    schemaPath: "",
-    code: "fieldName",
-    message: `Holds a field name no schema has: longer than ${String(LIMITS.name)} characters, or with a control character.`,
-    hint: "Check the field names against the schema.",
-  },
-  errors: {
-    path: "",
-    schemaPath: "",
-    code: "maxErrors",
-    message: "The document has too many errors to list.",
-    hint: "Check one part of it, such as one section, to see its errors.",
-  },
-};
 
 /** The token checks beyond the schema, for the tree at `at` in the document. */
 function tokenErrors(tree: TokenGroup, at: string): SchemaError[] {
@@ -240,20 +86,6 @@ function tokenErrors(tree: TokenGroup, at: string): SchemaError[] {
   }));
 }
 
-/** At most LIMITS.errors errors, and a last one that counts the rest. */
-function capped(errors: SchemaError[]): SchemaError[] {
-  if (errors.length <= LIMITS.errors) return errors;
-  const rest = errors.length - LIMITS.errors;
-  const more = {
-    path: "",
-    schemaPath: "",
-    code: "moreErrors",
-    message: `${String(rest)} more errors are not shown.`,
-    hint: "Fix the errors above, then check the document again.",
-  };
-  return [...errors.slice(0, LIMITS.errors), more];
-}
-
 /** The token tree of the token document at `at` ("" or "/tokens"), if the document has one. */
 function treeAt(document: unknown, at: string): TokenGroup | undefined {
   const tokens = at === "" ? document : (document as { tokens?: unknown } | null)?.tokens;
@@ -263,50 +95,78 @@ function treeAt(document: unknown, at: string): TokenGroup | undefined {
 
 /**
  * A check beyond the schema: the part of the document it needs to have passed (`at`, "" for the
- * whole document, errors of earlier checks included), and the errors it finds there.
+ * whole document, errors of earlier checks included), and what adds the errors it finds there.
  */
 interface Beyond {
   at: string;
-  run: (document: unknown) => SchemaError[];
+  run: (document: unknown, add: AddError) => void;
 }
 
 /** The checks beyond the schema of a document, in the order their errors are reported. */
 function checksBeyond(
-  file: SchemaFile,
+  file: CheckedFile,
   tokensAt: string | undefined,
   options: ValidateOptions,
 ): Beyond[] {
   const checks: Beyond[] = [];
   if (tokensAt !== undefined) {
     const at = `${tokensAt}/tokens`;
-    const run = (document: unknown) => {
+    const run = (document: unknown, add: AddError) => {
       const tree = treeAt(document, tokensAt);
-      return tree === undefined ? [] : tokenErrors(tree, at);
+      if (tree !== undefined) tokenErrors(tree, at).forEach(add);
     };
     checks.push({ at, run });
   }
-  if (file === REQUEST_FILE) {
+  if (file === REQUEST_FILE || file === DESCRIPTION_FILE) {
+    const report = file === REQUEST_FILE ? valueErrors : describedErrors;
+    const source = file === REQUEST_FILE ? "request" : "description";
     checks.push(
-      { at: "/locale", run: (document) => localeErrors(document as RenderRequest) },
+      {
+        at: "/locale",
+        run: (document, add) => {
+          localeErrors(document as RenderRequest, source).forEach(add);
+        },
+      },
       {
         at: "",
-        run: (document) => [
-          ...dataErrors(document as RenderRequest, options),
-          ...valueErrors(document as RenderRequest, options),
-        ],
+        // a request that names its report is checked again with it (checkNamed)
+        run: (document, add) => {
+          if (namesReport(document)) return;
+          dataErrors(document as RenderRequest, options, source).forEach(add);
+          report(document as RenderRequest, options, add);
+        },
       },
     );
   }
   return checks;
 }
 
+/** The errors of a description's named values, as far as they show without any value. */
+function describedErrors(
+  { report }: Pick<RenderRequest, "report">,
+  options: ValidateOptions,
+  add: AddError,
+): void {
+  let declared = 0;
+  const inReport: AddError = (error) => {
+    add({ ...error, path: `/report${error.path}` });
+  };
+  const addDeclared: AddError = (error) => {
+    declared += 1;
+    inReport(error);
+  };
+  undeclaredPlaceholders(report).forEach(addDeclared);
+  declaredErrors(report, options, addDeclared);
+  if (declared === 0) choiceConflicts(report).forEach(inReport);
+}
+
 function check<T>(
-  file: SchemaFile,
+  file: CheckedFile,
   document: unknown,
   tokensAt?: string,
   options: ValidateOptions = {},
 ): Validation<T> {
-  const refused = unreadable(document, file);
+  const refused = unreadable(document, file === REQUEST_FILE);
   if (refused !== undefined) return { valid: false, errors: [refused] };
   let output;
   try {
@@ -319,17 +179,21 @@ function check<T>(
     }
     throw error;
   }
-  const errors = schemaErrors(output.errors, document, { schemas: SCHEMAS, root: file });
+  const found = schemaErrors(output.errors, document, { schemas: ALL_SCHEMAS, root: file });
+  const errors = new ErrorList();
+  found.forEach(errors.add);
   for (const { at, run } of checksBeyond(file, tokensAt, options)) {
     // an error in the part a check needs, inside it or around it, holds it back; a check of the
     // whole document ("") waits for no error at all
-    const blocked = errors.some(
-      ({ path }) =>
-        at === "" || path === at || path.startsWith(`${at}/`) || at.startsWith(`${path}/`),
-    );
-    if (!blocked) errors.push(...run(document));
+    const blocked =
+      at === ""
+        ? errors.count > 0
+        : found.some(
+            ({ path }) => path === at || path.startsWith(`${at}/`) || at.startsWith(`${path}/`),
+          );
+    if (!blocked) run(document, errors.add);
   }
-  if (errors.length > 0) return { valid: false, errors: capped(errors) };
+  if (errors.count > 0) return { valid: false, errors: errors.list() };
   return { valid: true, value: document as T };
 }
 
@@ -352,7 +216,43 @@ export function validateRequest(
   document: unknown,
   options: ValidateOptions = {},
 ): Validation<RenderRequest> {
+  if (namesReport(document)) return checkNamed(document, options);
   return check(REQUEST_FILE, document, "/tokens", options);
+}
+
+/**
+ * Checks a request that names its report, first on its own, then as the whole request it stands
+ * for (reports/stored.ts), which it gives back. A path then points into that request.
+ */
+function checkNamed(
+  document: SentRequest & { report: string },
+  options: ValidateOptions,
+): Validation<RenderRequest> {
+  const asText = reportAsText(document);
+  if (asText !== undefined) return { valid: false, errors: [asText] };
+  const broken = options.broken?.find(({ name }) => name === document.report);
+  if (broken !== undefined) {
+    return { valid: false, errors: brokenReport(broken), report: document.report };
+  }
+  // before the schema: what may not be sent at all is not also checked for its form
+  const fixed = fixedErrors(document);
+  const stored = storedReport(options.reports, document.report);
+  const known = stored === undefined ? {} : { report: stored.name };
+  if (fixed.length > 0) return { valid: false, errors: fixed, ...known };
+  const sent = check<SentRequest>(REQUEST_FILE, document, undefined, options);
+  if (!sent.valid) return { ...sent, ...known };
+  if (stored === undefined) return { valid: false, errors: [unknownReport()] };
+  const strange = dataUnknown(sent.value, stored, options.namesInProblems);
+  if (strange.length > 0) return { valid: false, errors: strange, ...known };
+  // what is left to name is the description's own: its data sets and its values
+  const named = { ...options, namesInProblems: true, onServer: true };
+  const whole = describedRequest(sent.value, stored);
+  return { ...check<RenderRequest>(REQUEST_FILE, whole, "/tokens", named), ...known };
+}
+
+/** Checks a report description, whose problems the operator reads, so they name what they mean. */
+export function validateDescription(document: unknown): Validation<ReportDescription> {
+  return check(DESCRIPTION_FILE, document, "/tokens", { namesInProblems: true });
 }
 
 const ownValidators = new WeakMap<object, Validator>();
@@ -380,5 +280,7 @@ export function validateWith<T>(schema: object, name: string, document: unknown)
   const output = found.validate(document);
   if (output.valid) return { valid: true, value: document as T };
   const set = { schemas: { [name]: schema }, root: name };
-  return { valid: false, errors: capped(schemaErrors(output.errors, document, set)) };
+  const errors = new ErrorList();
+  schemaErrors(output.errors, document, set).forEach(errors.add);
+  return { valid: false, errors: errors.list() };
 }

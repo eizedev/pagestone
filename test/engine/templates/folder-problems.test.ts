@@ -8,9 +8,9 @@ import { test } from "node:test";
 import {
   readTemplateFolder,
   TEMPLATE_FOLDER_LIMITS,
-  TemplateFolderError,
 } from "../../../src/engine/templates/folder.ts";
 import { TEMPLATE_LIMITS } from "../../../src/engine/templates/limits.ts";
+import { OperatorFolderError } from "../../../src/engine/util/operator-folder.ts";
 import { QUARTERLY, quarterly, SECRET, templateFolder, type TemplateFiles } from "./own.ts";
 
 /** The manifest of the example with `change` laid over it, as the text of template.json. */
@@ -25,7 +25,7 @@ async function refusal(templates: TemplateFiles, dir?: (folder: string) => strin
       () => assert.fail("the folder was taken"),
       (rejected: unknown) => rejected,
     );
-    assert.ok(error instanceof TemplateFolderError, String(error));
+    assert.ok(error instanceof OperatorFolderError, String(error));
     for (const shown of [error.message, error.at]) {
       assert.ok(!shown.includes(SECRET), shown);
       assert.ok(!shown.includes(folder.dir), shown);

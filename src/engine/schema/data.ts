@@ -91,3 +91,12 @@ type DataSetShape = typeof DATA_SET;
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the name is the point
 export interface DataSetSchema extends DataSetShape {}
 export const dataSet: DataSetSchema = DATA_SET;
+
+const { name, format, delimiter, decimal, header, minRows, types } = DATA_SET.properties;
+
+/** A data set of a report description (description.ts): how it is read and checked, no content. */
+export const describedDataSet = {
+  ...DATA_SET,
+  description: "A data set: its name, how it is read unless a request says otherwise, its checks.",
+  properties: { name, format, delimiter, decimal, header, minRows, types },
+} as const;

@@ -3,6 +3,7 @@
 // name, so validation finds them in this set and never fetches one (decision 0002).
 import { DEFAULT_SCHEMA_BASE } from "../branding.ts";
 import { BASE_ADDRESS_RULE, baseAddress } from "../util/base-address.ts";
+import { DESCRIPTION_FILE, descriptionSchema } from "./description.ts";
 import { REPORT_FILE, reportSchema } from "./report.ts";
 import { REQUEST_FILE, requestSchema } from "./request.ts";
 import { TOKENS_FILE, tokensSchema } from "./tokens.ts";
@@ -16,6 +17,14 @@ export const SCHEMAS: Readonly<Record<SchemaFile, object>> = {
   [REPORT_FILE]: reportSchema,
   [REQUEST_FILE]: requestSchema,
   [TOKENS_FILE]: tokensSchema,
+};
+
+/**
+ * The schema of a report description. It is the operator's, as the configuration file's is:
+ * published with the docs, not served to callers.
+ */
+export const DESCRIPTION_SCHEMA: Readonly<Record<typeof DESCRIPTION_FILE, object>> = {
+  [DESCRIPTION_FILE]: descriptionSchema,
 };
 
 /**

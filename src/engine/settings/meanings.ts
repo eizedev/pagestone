@@ -138,6 +138,8 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "The default time zone a date and time with an offset is shown in, after a request's own.",
   "templates.dir":
     "The folder of the operator's own templates, one template per folder in it, offered beside the built-in ones. They are trusted code.",
+  "reports.dir":
+    "The folder of the reports on the server, one JSON file for each, which a request names in place of its report. Everyone who may render may use and list them.",
   "browser.autoInstall":
     "Whether a missing or outdated print browser is installed without asking: by the command line at its first render, by the server at its start.",
   "browser.sandbox":

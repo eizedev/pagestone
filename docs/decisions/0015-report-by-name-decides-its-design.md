@@ -28,9 +28,15 @@ anything else.
 Everyone who may render sees and uses every report. Rights per report belong to
 [#799](https://github.com/eizedev/pagestone/issues/799), which adds owners.
 
+A broken description never stops the server: one wrong file must not take every other report with it.
+Only requests that name the report fail, with `report-broken` and what is wrong in the file, and the
+log names each problem at the start. A folder that cannot be read is a wrong setting and stops the
+start.
+
 ### Consequences
 
 - Good: an operator changes a design in one place, and it holds for all callers from the next start.
 - Good: a program or an AI client needs to know no layout.
+- Bad: a broken report is noticed only by who reads the log, checks the folder or asks for the report.
 - Bad: a report in two languages is two descriptions.
 - Bad: nothing in a description is secret from someone who may render.

@@ -14,7 +14,7 @@ export const BLOCK_CODES = inArea(
     "block-column-missing": entry(
       "critical",
       "A block names a column its data set does not have, or a total names a column the table does not show. Names match exactly, case included; the message says when only the case differs.",
-      "Correct the name, which `path` points at in the request. Where the operator sets `render.namesInProblems`, the message names the column too.",
+      "Correct the name, which `path` points at in the request, or give the data a column of that name. Where the operator sets `render.namesInProblems`, the message names the column too.",
       { see: "reference/problems.md#names-in-problems" },
     ),
     "block-value": entry(

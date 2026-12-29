@@ -46,7 +46,8 @@ name goes, and each request gives the name.
 
 The key figure and the sentence both print `99.87%`. The command line can give the values beside
 the file, with [`--value` and `--values`](../reference/cli.md#named-values), so one file serves
-every customer.
+every customer. A [report on the server](reports.md) goes further: a request names it, and sends only its
+values and data.
 
 ## Declare a value
 
@@ -76,8 +77,8 @@ A report that declares no values prints `{{ name }}` as text.
 
 ## Where a value stands
 
-Write `{{name}}`, with or without spaces inside the braces. A value can stand in every text the
-report prints from its description:
+Write `{{name}}`, with or without spaces inside the braces; a line break beside the name counts as a
+space. A value can stand in every text the report prints from its description:
 
 - the titles of the report and its sections, headings and text blocks
 - a cover's title, subtitle and details, addresses and key-value pairs
@@ -92,8 +93,14 @@ work as with a number in the report.
 
 **A block's own format wins** over the declared one. A key figure without a `number` takes the format
 its value declares, else its target's, for both and the deviation. A key-value pair with a `number` or a
-`date` whose `value` is one placeholder reads the value as it was sent. In a text, a value always
+`date` whose `value` is one placeholder needs a value of that type and reads it as it was sent. In a text, a value always
 prints in its declared format.
+
+**A typing mistake is found.** A name the report does not declare fails. Braces with something else
+in them, such as `{{ customer name }}` or `{{customer.name}}`, print as typed, with the warning
+[`value-placeholder-invalid`](../reference/problems.md#value-placeholder-invalid) at the text. They can
+be meant, so the report prints. With [`failOn`](../reference/problems.md#failing-on-warnings) set to `warning`
+it does not.
 
 No value goes into the source of a [diagram](diagrams.md), where `{{text}}` draws a shape, into a
 drawing, into the [data](data.md), or into the name of a data set or a column.
@@ -131,20 +138,24 @@ the status out from the same numbers you send.
 
 ## A value is data
 
-A text prints as you sent it, a number and a date in their format. Pagestone reads the Markdown or
-HTML of a text block before it puts the values in, so `**bold**` or `<b>` in a value prints as those
-characters. A value that looks like a placeholder is not filled in again. So a report with values
-prints `{{name}}` itself only from a value: declare one, such as `sample`, and send `"{{name}}"` for
-it.
+A text prints with the characters you sent, a number and a date in their format. A line break or
+several spaces in a value print as one space, except in a code block. For an address of several
+lines, declare a value for each line.
+
+Pagestone reads the Markdown or HTML of a text block before it puts the values in, so `**bold**` or
+`<b>` in a value prints as those characters. A value that looks like a placeholder is not filled in
+again. So a report with values prints `{{name}}` itself only from a value: declare one, such as
+`sample`, and send `"{{name}}"` for it.
 
 - **In code**, a placeholder is filled in as in any text.
 - **In a link's address**, the value is percent-encoded: `[Ticket](https://example.com/t/{{ticket}})`
   with the ticket `12/7` leads to `https://example.com/t/12%2F7`. A number or a date stands there as it
-  was sent. Where the link leads stays with the report: a value fills a part of a path, a query or a
-  fragment, or a mail address. An address is [dropped with a warning](text.md#links) when a value
-  would name its host or the domain of a mail address, add a recipient, or add or remove a step of its
-  path. A value `..` does that, and an empty one at the end. In Markdown, write the placeholder in an
-  address without spaces.
+  was sent. In Markdown, write the placeholder in an address without spaces.
+- **Where a link leads stays with the report.** A value fills a part of a path, a query or a
+  fragment, or a mail address. The address is [dropped with a warning](text.md#links) when a value
+  would name its host or the domain of a mail address, add a recipient, or add, remove or empty a step
+  of its path. A value `..` does that, and an empty value. An address of more than 8,192
+  characters with its values goes too. The warning says that a value is the cause.
 - **In other attributes** of HTML, such as an `id`, nothing is filled in.
 - In a line items block's label `tax` and a pivot's label `total`, `{rate}`, `{net}` and `{label}` are
   replaced after the values, also inside one.
@@ -152,7 +163,8 @@ it.
 ## Limits and errors
 
 The [limits](../reference/schemas.md#limits) of a text count what prints, so a title holds at most
-500 characters with its values filled in. A text block's limits on its HTML count the same way.
+500 characters with its values filled in. A text block's limits on its HTML count the same
+way. A link address that was dropped because of a value counts there as one that prints.
 
 A request whose values do not fit its report fails with
 [`request-invalid`](../reference/problems.md#request-invalid), and nothing prints. Its `errors` name
@@ -162,12 +174,13 @@ each problem at its place:
 | --- | --- | --- |
 | `value-missing` | the request does not give a declared value | `/values/customer` |
 | `value-undeclared` | a text or a key figure uses a value the report does not declare | the text, such as `/report/sections/0/title` |
-| `value-type` | a value is not of its declared type, a key figure uses one that is no `number`, or a text is picked by one that is no `text` | the value, or the place that uses it |
+| `value-type` | a value is not of its declared type, a key figure or a pair with a format uses one of another type, or a text is picked by one that is no `text` | the value, or the place that uses it |
 | `text-choice-missing` | a text block has no text for what the value gives | the `content` of the block |
 | `maxLength`, `minLength` | a text is too long, or empty where it may not be, with its values filled in | the text |
 
 A value the report does not use prints the report with the warning
-[`value-unused`](../reference/problems.md#value-unused).
+[`value-unused`](../reference/problems.md#value-unused). Both warnings also come from a check without a
+print, `/v1/validate` or `pagestone validate`.
 
 No message shows a value. A message names a value only with the operator's setting
 [`render.namesInProblems`](../reference/problems.md#names-in-problems); a `path` holds the name of a

@@ -6,6 +6,7 @@
 import {
   codeEntry,
   JobTimeoutError,
+  listReports,
   type RenderWarning,
   type Settings,
 } from "../../engine/index.ts";
@@ -20,6 +21,7 @@ import {
   type Validity,
   validity,
 } from "../../mcp/index.ts";
+import type { Sent } from "../body.ts";
 import type { JobRecord } from "../jobs/store.ts";
 import { statusOf } from "../jobs/routes.ts";
 import { HttpProblem, problemOfError, systemErrorOf } from "../problem.ts";
@@ -41,6 +43,8 @@ export interface McpCaller {
   readonly failed: (problem: ToolProblem, error: unknown) => void;
   /** Notes the job a call created or reached, once it is the caller's, for the log line. */
   readonly reached: (jobId: string) => void;
+  /** Notes the report on the server a call named, once the server has it, for the log line. */
+  readonly named: (report: string | undefined) => void;
   /** Notes the report's warnings, for the log line's codes. */
   readonly warned: (warnings: readonly RenderWarning[]) => void;
 }
@@ -99,11 +103,16 @@ function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus
   return { ...status, result };
 }
 
-/** A checked request as the render takes it, or the problem REST would answer with. */
-function sentOf(request: unknown, settings: Settings) {
+/**
+ * A checked request of `at` as the render takes it, or the problem REST would answer with; the
+ * report on the server it names is noted for the log either way.
+ */
+function sentOf(request: unknown, settings: Settings, at: McpCaller): Sent {
   const checked = checkRequest(request, settings);
+  const { report } = checked;
+  at.named(report);
   if ("problem" in checked) throw new HttpProblem(checked.problem);
-  return { request: checked.value, contents: new Map<string, Uint8Array>() };
+  return { request: checked.value, contents: new Map(), ...(report && { report }) };
 }
 
 /**
@@ -137,7 +146,7 @@ async function renderKept(
   signal: AbortSignal,
 ): Promise<StoredPdf> {
   const gone = AbortSignal.any([signal, at.signal]);
-  const sent = sentOf(request, routes.settings);
+  const sent = sentOf(request, routes.settings, at);
   const record = await routes.jobs.keep(at.owner, () =>
     render(sent, routes, gone, at.caller, { stopRender: true }),
   );
@@ -159,7 +168,7 @@ async function checked(
   request: unknown,
   signal: AbortSignal,
 ): Promise<Validity> {
-  const sent = sentOf(request, routes.settings);
+  const sent = sentOf(request, routes.settings, at);
   const stop = AbortSignal.any([signal, at.signal]);
   // a check its client cancels stops, as a render does (decision on #40)
   const warnings = await check(sent, routes, stop, at.caller, { stopRender: true });
@@ -180,7 +189,8 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
       at,
     );
   return {
-    start: (request) => job(() => routes.jobs.create(at.owner, sentOf(request, routes.settings))),
+    start: (request) =>
+      job(() => routes.jobs.create(at.owner, sentOf(request, routes.settings, at))),
     get: (id) => job(() => routes.jobs.get(at.owner, id)),
     cancel: (id) =>
       outcome(
@@ -201,6 +211,7 @@ export function httpService(routes: Routes, at: McpCaller): McpService {
     validate: (request, signal) => outcome(() => checked(routes, at, request, signal), routes, at),
     render: (request, signal) =>
       outcome(() => renderKept(routes, at, request, signal), routes, at, true),
+    reports: () => listReports(routes.settings.reports.stored),
     jobs: jobsOf(routes, at),
     refused: (problem) => {
       // a code no REST answer carries, such as schema-block-unknown, goes out as the tools wrote it

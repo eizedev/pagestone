@@ -10,9 +10,11 @@ import { Readable, Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
+  brokenProblems,
   checkRender,
   chromiumOptionsOf,
   createChromiumEngine,
+  listReports,
   packageVersion,
   renderOptionsOf,
   renderPdf,
@@ -61,7 +63,7 @@ async function checkNow(
   try {
     // the logo as a render has it: a file it refuses fails here too, and a cover counts it
     const logo = await readLogo(settings);
-    const options = { ...renderOptionsOf(settings), contents: new Map(), signal };
+    const options = { ...renderOptionsOf(settings, checked.report), contents: new Map(), signal };
     const warnings = await checkRender(checked.value, { ...options, ...(logo && { logo }) });
     return { value: validity(warnings) };
   } catch (error) {
@@ -84,7 +86,7 @@ function stdioService(
       engine ??= createChromiumEngine(chromiumOptionsOf(settings, warnTo(stderr)));
       let warnings: readonly RenderWarning[] = [];
       const pdf = await renderPdf(checked.value, {
-        ...renderOptionsOf(settings),
+        ...renderOptionsOf(settings, checked.report),
         onWarnings: (found) => {
           warnings = found;
         },
@@ -111,6 +113,7 @@ function stdioService(
       turn = rendered.catch(() => undefined);
       return rendered;
     },
+    reports: () => listReports(settings.reports.stored),
     // over stdio a problem has no HTTP fields
     refused: (problem) => problem,
   };
@@ -124,6 +127,10 @@ export async function serveMcp(
   settings: Settings,
 ): Promise<ExitCode> {
   const folder = await outputFolder(output);
+  const warn = warnTo(io.stderr);
+  for (const { source, message } of brokenProblems(settings.reports.broken)) {
+    warn(`${source}: ${message}`);
+  }
   const { service, close } = stdioService(folder, { settings, stderr: io.stderr });
   const input = Readable.from(io.stdin);
   const ended = new Promise((done) => input.once("close", done));

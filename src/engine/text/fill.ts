@@ -47,9 +47,14 @@ const unescaped = (value: string) =>
 export interface FilledHtml {
   readonly html: string;
   readonly links: number;
+  /** The bytes of the HTML, and the characters of every address that was made for it and dropped. */
+  readonly bytes: number;
 }
 
-/** `clean` with `values` filled in. Throws a TextLimitError once it is over `outputBytes`. */
+/**
+ * `clean` with `values` filled in. Throws a TextLimitError once it is over `outputBytes`, where an
+ * address that was made and dropped counts as one that prints.
+ */
 export function fillHtml(clean: string, values: FilledValues, outputBytes: number): FilledHtml {
   const most = outputBytes;
   let links = 0;
@@ -61,11 +66,11 @@ export function fillHtml(clean: string, values: FilledValues, outputBytes: numbe
         ENCODED_PLACEHOLDER,
         (_, name: string) => `{{${name.replaceAll("%20", " ")}}}`,
       );
-      const plain = unescaped(written);
-      const target = filledAddress(plain, values, most);
-      if (target === plain) return whole;
-      if (target !== undefined) return ` href="${escapeHtml(target)}"`;
+      const filled = filledAddress(unescaped(written), values);
+      if (filled === undefined) return whole;
+      if (filled.address !== undefined) return ` href="${escapeHtml(filled.address)}"`;
       links += 1;
+      bytes += filled.read;
       return "";
     });
   const inText = (text: string) =>
@@ -83,5 +88,5 @@ export function fillHtml(clean: string, values: FilledValues, outputBytes: numbe
     if (bytes > outputBytes) throw new TextLimitError("text-output-too-large", outputBytes, bytes);
     return filled;
   });
-  return { html: parts.join(""), links };
+  return { html: parts.join(""), links, bytes };
 }

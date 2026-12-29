@@ -6,7 +6,8 @@
 // lists, set only in the configuration file, since a list does not fit a variable. The webhooks'
 // key files and hosts (#36) are lists of plain names, which a variable separates. The branding and
 // the operator's locale defaults are lines of text, each under the rule of its own. The folder of
-// the operator's own templates is a path, whose templates loadSettings (templates.ts) reads. The check of
+// the operator's own templates and the one of the reports are paths, whose files loadSettings
+// (folders.ts) reads. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
 // the engine's own tables, so a default is defined once. The limits of a render are limits.ts's,
@@ -50,6 +51,7 @@ import { BRANDING_SETTINGS, brandingOf } from "./branding.ts";
 import { LOCALE_SETTINGS, localeOf } from "./locale.ts";
 import type { Branding } from "../branding.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
+import { storedReport, type BrokenReport, type StoredReports } from "../reports/stored.ts";
 import type { Catalogue } from "../templates/catalogue.ts";
 import {
   MAX_ALLOWED_HOSTS,
@@ -85,6 +87,8 @@ export interface Settings extends RenderLimits {
   readonly webhooks: WebhookSettings;
   /** The operator's own templates, beside the built-in ones. */
   readonly templates: TemplateSettings;
+  /** The operator's reports, which a request may name. */
+  readonly reports: ReportSettings;
   /** How every render answers what it prints (#330). */
   readonly render: RenderSettings;
   /**
@@ -126,10 +130,20 @@ export interface TemplateSettings {
   /** The folder of the operator's templates, made absolute by the check; empty for none. */
   readonly dir: string;
   /**
-   * The built-in templates and those of `dir`, once loadSettings (templates.ts) has read them;
+   * The built-in templates and those of `dir`, once loadSettings (folders.ts) has read them;
    * undefined before, and renderOptionsOf refuses settings with a folder it has not read.
    */
   readonly catalogue: Catalogue | undefined;
+}
+
+/** The operator's reports (docs/concepts/reports.md). */
+interface ReportSettings {
+  /** The folder of the reports, made absolute by the check; empty for none. */
+  readonly dir: string;
+  /** The reports of `dir`, once loadSettings has read them, as TemplateSettings.catalogue. */
+  readonly stored: StoredReports | undefined;
+  /** The files of `dir` that are no reports: each stops only the requests that name it. */
+  readonly broken: readonly BrokenReport[];
 }
 
 /** Where templates.dir has its reason. */
@@ -220,6 +234,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     unset: "none: only the built-in templates",
     docs: TEMPLATES_DOCS,
   }),
+  Object.freeze({
+    kind: "folder",
+    key: "reports.dir",
+    variable: variableOf("reports.dir"),
+    default: "",
+    unset: "none: every request sends its whole report",
+    docs: "concepts/reports.md#the-folder",
+  }),
   flag("browser.autoInstall", BROWSER_DEFAULTS.autoInstall, BROWSER_DOCS),
   choice("browser.sandbox", SANDBOX_LEVELS, BROWSER_DEFAULTS.sandbox, SANDBOX_DOCS),
   flag("webhooks.enabled", WEBHOOK_DEFAULTS.enabled, WEBHOOK_DOCS),
@@ -260,6 +282,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     // the folder's templates are read by loadSettings, which checks the folder
     templates: Object.freeze({ dir: all["templates.dir"] as string, catalogue: undefined }),
+    reports: Object.freeze({ dir: all["reports.dir"] as string, stored: undefined, broken: [] }),
     render: group("render", RENDER_DEFAULTS),
     browser: group("browser", BROWSER_DEFAULTS),
     auth: Object.freeze({
@@ -270,9 +293,15 @@ export function settingsWith(values: SettingValues = {}): Settings {
   });
 }
 
-/** The options of validateRequest that the settings fill: whether a problem names names. */
-export function validateOptionsOf(settings: Settings): ValidateOptions {
-  return { namesInProblems: settings.render.namesInProblems };
+/**
+ * The options of validateRequest that the settings fill: whether a problem names names, and the
+ * operator's reports. Throws a TypeError for settings whose reports.dir loadSettings has not read.
+ */
+export function validateOptionsOf({ render, reports }: Settings): ValidateOptions {
+  const { dir, stored, broken } = reports;
+  if (dir !== "" && stored === undefined) throw new TypeError("reports.dir is not read yet.");
+  const { namesInProblems } = render;
+  return stored === undefined ? { namesInProblems } : { namesInProblems, reports: stored, broken };
 }
 
 /**
@@ -288,12 +317,14 @@ export function chromiumOptionsOf(
 }
 
 /**
- * The options of renderPdf that the settings fill, the branding among them. Throws a TypeError
+ * The options of renderPdf that the settings fill, the branding among them, for a request that
+ * names the report `report` of the server, or none. Throws a TypeError
  * for settings whose templates.dir loadSettings has not read: a render would quietly offer only
  * the built-in templates.
  */
 export function renderOptionsOf(
   settings: Settings,
+  report?: string,
 ): Pick<
   RenderOptions,
   | "catalogue"
@@ -307,13 +338,16 @@ export function renderOptionsOf(
   | "chartLimits"
   | "failOn"
   | "namesInProblems"
+  | "operatorNames"
   | "locale"
   | "branding"
 > {
   const { dir, catalogue } = settings.templates;
   if (dir !== "" && catalogue === undefined) throw new TypeError("templates.dir is not read yet.");
+  const stored = storedReport(settings.reports.stored, report);
   return {
     ...(catalogue === undefined ? {} : { catalogue }),
+    ...(stored === undefined ? {} : { operatorNames: stored.names }),
     timeoutMs: settings.jobTimeoutMs,
     failOn: settings.render.failOn,
     namesInProblems: settings.render.namesInProblems,

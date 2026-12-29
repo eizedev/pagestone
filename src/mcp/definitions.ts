@@ -2,7 +2,7 @@
 // and annotations. The names are public interface and chosen once (decision on #40). The
 // descriptions are fixed text: no operator setting and no value of a request goes into them.
 // tools.ts offers them and runs them.
-import { JOB_STATES, WARNINGS_SCHEMA } from "../engine/index.ts";
+import { JOB_STATES, REPORT_LIST_SCHEMA, WARNINGS_SCHEMA } from "../engine/index.ts";
 import { SCHEMA_DOCUMENTS } from "./schema.ts";
 
 export type Json = Record<string, unknown>;
@@ -11,7 +11,7 @@ export type Json = Record<string, unknown>;
 const REQUEST: Json = {
   type: "object",
   description:
-    "The render request, as POST /v1/render takes it: report, values, data and tokens. get_schema with document request returns its schema.",
+    "The render request, as POST /v1/render takes it: report, values, data and tokens; report may be a name list_reports gives. get_schema with document request returns its schema.",
 };
 
 const JOB_ID: Json = {
@@ -128,6 +128,17 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
     destructive: true,
     idempotent: true,
     jobs: true,
+  },
+  list_reports: {
+    title: "List the reports on the server",
+    description:
+      "Lists the reports the server has, each with its name, what it shows, the values it takes and its data sets with their checked columns. To print one, give its name as the report of the request, its values under values, and each data set under data with name, format and content. Say with delimiter, decimal or header where your data is written in another way than the list says. A value with oneOf takes one of those words only. Ask the user for what you do not have; never make up a value or data. An empty list means the server has none: write the report yourself.",
+    input: object({}, []),
+    output: REPORT_LIST_SCHEMA,
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    jobs: false,
   },
   get_schema: {
     title: "Get a schema",

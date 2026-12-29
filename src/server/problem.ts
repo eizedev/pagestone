@@ -54,17 +54,23 @@ export class HttpProblem extends Error {
    * part of the answer.
    */
   readonly systemError: string | undefined;
+  /** The report on the server the request named, once the server has it, for the log line only. */
+  readonly report: string | undefined;
 
   constructor(
     fields: Fields,
     headers: Readonly<Record<string, string>> = {},
-    systemError?: string,
+    logged: {
+      readonly systemError?: string | undefined;
+      readonly report?: string | undefined;
+    } = {},
   ) {
     super(fields.detail);
     this.name = "HttpProblem";
     this.problem = problemOf(fields);
     this.headers = headers;
-    this.systemError = systemError;
+    this.systemError = logged.systemError;
+    this.report = logged.report;
   }
 }
 

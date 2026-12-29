@@ -6,7 +6,7 @@
 import { stringEnd } from "../data/json-scan.ts";
 import type { SchemaError } from "./errors.ts";
 import { LIMITS } from "./limits.ts";
-import { UNREADABLE } from "./validate.ts";
+import { UNREADABLE } from "./readable.ts";
 
 const QUOTE = 34;
 const OPEN_ARRAY = 91;

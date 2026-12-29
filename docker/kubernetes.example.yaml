@@ -144,8 +144,9 @@ spec:
           secret:
             secretName: pagestone-config
         # the PDFs of jobs and the requests that wait, on the node's disk: up to jobs.maxStoredBytes
-        # (256 MiB) and jobs.maxQueued (20) requests of limits.requestBytes (64 MiB). A pod past
-        # the size limit is evicted. A PersistentVolumeClaim works the same way
+        # (256 MiB) and jobs.maxQueued (20) requests of limits.requestBytes (64 MiB), each
+        # with the description of the report it names (at most 16 MiB). A pod past the size limit is
+        # evicted. A PersistentVolumeClaim works the same way
         - name: jobs
           emptyDir:
             sizeLimit: 2Gi

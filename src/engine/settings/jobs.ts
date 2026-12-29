@@ -32,9 +32,10 @@ export interface JobSettings {
  * measurement behind them: docs/reference/operations.md#capacity). A job is for a report too slow
  * for a waiting connection, so it gets five times the 60 s of a synchronous render. A result is
  * kept one hour (#32). The counts bound what grows with the jobs: a waiting job keeps its request
- * in the jobs' folder, up to limits.requestBytes, and the stored PDFs take 256 MiB at most, room
- * for one PDF at the limit of the PDF check. In the container image both are in its temporary
- * folder, which is memory, so they count against the container's memory limit.
+ * in the jobs' folder, up to limits.requestBytes and the description of the report it names, and
+ * the stored PDFs take 256 MiB at most, room for one PDF at the limit of the PDF check. In the
+ * container image both are in its temporary folder, which is memory, so they count against the
+ * container's memory limit.
  */
 export const JOB_DEFAULTS: JobSettings = {
   timeoutMs: 5 * JOB_LIMITS.timeoutMs,

@@ -17,6 +17,17 @@ after(async () => {
   await running.server.close();
 });
 
+/** Every tool of the endpoint, by name. */
+const TOOLS = [
+  "cancel_job",
+  "get_job",
+  "get_schema",
+  "list_reports",
+  "render_report",
+  "start_job",
+  "validate_report",
+];
+
 const endpoint = () => new URL("/mcp", running.server.url);
 
 for (const era of Object.keys(ERAS) as Era[]) {
@@ -43,14 +54,7 @@ for (const era of Object.keys(ERAS) as Era[]) {
     test("lists every tool, the jobs too", async () => {
       const client = await httpClient(endpoint(), era);
       const { tools } = await client.listTools();
-      assert.deepEqual(tools.map((tool) => tool.name).sort(), [
-        "cancel_job",
-        "get_job",
-        "get_schema",
-        "render_report",
-        "start_job",
-        "validate_report",
-      ]);
+      assert.deepEqual(tools.map((tool) => tool.name).sort(), TOOLS);
       await client.close();
     });
 

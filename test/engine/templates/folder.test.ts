@@ -12,9 +12,9 @@ import { renderDocument } from "../../../src/engine/templates/document.ts";
 import {
   readTemplateFolder,
   TEMPLATE_FOLDER_LIMITS,
-  TemplateFolderError,
 } from "../../../src/engine/templates/folder.ts";
 import { TEMPLATE_LIMITS } from "../../../src/engine/templates/limits.ts";
+import { OperatorFolderError } from "../../../src/engine/util/operator-folder.ts";
 import { QUARTERLY, quarterly, SECRET, templateFolder, TURNING } from "./own.ts";
 
 const CONTEXT = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
@@ -98,7 +98,7 @@ test("a link may lead to a file in the folder, never out of it", async () => {
     assert.equal(catalogue.second?.files["shared.css"], QUARTERLY["quarterly.css"]);
     symlinkSync(join(outside.dir, "elsewhere", "page.css"), join(second, "page.css"));
     const error = await readTemplateFolder(folder.dir).catch((e: unknown) => e);
-    assert.ok(error instanceof TemplateFolderError);
+    assert.ok(error instanceof OperatorFolderError);
     assert.equal(error.at, "second/page.css");
     assert.match(error.message, /leads out of templates\.dir/);
     assert.ok(!error.message.includes(outside.dir));

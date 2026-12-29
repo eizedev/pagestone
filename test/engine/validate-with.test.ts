@@ -2,7 +2,8 @@
 // the errors of a request, and the names of its fields checked before any becomes a path.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LARGEST, validateWith } from "../../src/engine/schema/validate.ts";
+import { LARGEST } from "../../src/engine/schema/readable.ts";
+import { validateWith } from "../../src/engine/schema/validate.ts";
 
 const SCHEMA = {
   type: "object",

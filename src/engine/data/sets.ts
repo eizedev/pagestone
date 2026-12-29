@@ -9,7 +9,7 @@ import type { DataSet } from "../schema/types.ts";
 import type { Warn } from "../warnings.ts";
 import { createCsvReader, delimiterAdvice, delimiterWarning, type CsvOptions } from "./csv.ts";
 import { atLimit } from "../settings/raise.ts";
-import { DataError } from "./errors.ts";
+import { DataError, type DataErrorCode } from "./errors.ts";
 import { createJsonReader } from "./json.ts";
 import { dataLimitsWith, limitsOf, type DataLimits } from "./limits.ts";
 import { readingOf } from "./options.ts";
@@ -73,6 +73,11 @@ export interface DataSetOptions {
    * settings limits.data.totalBytes and limits.data.totalCells.
    */
   readonly total?: Partial<RequestDataLimits>;
+  /**
+   * Whether the data sets are those of a report on the server: their caller sees neither `types` nor
+   * `minRows`, so an error says what the report needs instead of pointing there.
+   */
+  readonly onServer?: boolean;
   /** What takes the warnings of the data sets, such as data-delimiter. Without it, none warns. */
   readonly warn?: Warn;
 }
@@ -118,8 +123,27 @@ function contentOf(set: DataSet, supplied: Uint8Array | string | undefined, path
 /** What to do about a declared column the data does not have, with or without a header row. */
 const COMPARE =
   "Compare the names in `types` with those in the data, for CSV its header row. Capitals count.";
+const GIVE_COLUMN =
+  "Give the data a column of that name, for CSV in its header row. Capitals count. The list of reports has the columns each report needs.";
 const NO_HEADER =
   "The data set has `header` false: its columns are named `column1`, `column2` and so on.";
+
+/**
+ * What a caller of a report on the server does about an error, where the hint of its code tells to
+ * change the description, which only the operator can.
+ */
+const CALLER_HINTS: Readonly<Partial<Record<DataErrorCode, string>>> = {
+  "data-value": "Fix the value at the row and column the message names.",
+  "data-value-missing": "Send the value at the row and column the message names.",
+  "data-too-few-rows": "Check that the data is complete, such as an export that stopped early.",
+};
+
+/** The error with the hint for such a caller, if it is one. */
+function hinted(error: DataError, onServer: boolean): DataError {
+  const hint = onServer ? CALLER_HINTS[error.code] : undefined;
+  if (hint !== undefined) error.hint = hint;
+  return error;
+}
 
 /** What the way `set` was read says about a column missing from its `table`, if anything. */
 function columnAdvice(set: DataSet, table: Table, reading: CsvOptions): string | undefined {
@@ -132,29 +156,31 @@ function columnAdvice(set: DataSet, table: Table, reading: CsvOptions): string |
  * such as an empty JSON array from an empty query, has nothing to check, unless it has rows, which
  * then lack a required column.
  */
-function checkDeclared(set: DataSet, table: Table, path: string): void {
+function checkDeclared(set: DataSet, table: Table, path: string, onServer: boolean): void {
   const bare = table.columns.length === 0;
   const columns = new Set(table.columns);
   set.types?.forEach(({ column, required = false }, index) => {
     if (columns.has(column) || (bare && !(required && table.rows.length > 0))) return;
-    const error = new DataError(
-      "data-option",
-      "The data has no column of the name this entry declares a type for.",
-      {},
-      `${path}/types/${String(index)}`,
-    );
-    error.hint = table.columnAdvice ?? COMPARE;
+    const [message, at, compare] = onServer
+      ? ["The data lacks a column the report needs.", path, GIVE_COLUMN]
+      : [
+          "The data has no column of the name this entry declares a type for.",
+          `${path}/types/${String(index)}`,
+          COMPARE,
+        ];
+    const error = new DataError("data-option", message, {}, at);
+    error.hint = table.columnAdvice ?? compare;
     throw nameColumns(error, column);
   });
 }
 
 /** Fails when the table has fewer rows than the data set's `minRows`, such as half a file. */
-function checkMinRows(set: DataSet, table: Table, path: string): void {
+function checkMinRows(set: DataSet, table: Table, path: string, onServer: boolean): void {
   const { minRows = 0 } = set;
   const rows = table.rows.length;
   if (rows >= minRows) return;
   const message = `The data has ${String(rows)} ${rows === 1 ? "row" : "rows"}; the data set requires at least ${String(minRows)}.`;
-  throw new DataError("data-too-few-rows", message, {}, path);
+  throw hinted(new DataError("data-too-few-rows", message, {}, path), onServer);
 }
 
 /** Fails on an upload or a file for a name no data set of the request has. */
@@ -196,6 +222,7 @@ export function readDataSets(
   sets: readonly DataSet[] = [],
   options: DataSetOptions,
 ): ReadonlyMap<string, Table> {
+  const { onServer = false } = options;
   const limits = limitsOf(options.limits);
   const total = totalOf(options.total);
   // the time zone is the request's, not a data set's: an error here has no data set path
@@ -225,12 +252,12 @@ export function readDataSets(
       const placed = new DataError(error.code, error.message, error.place, path);
       carryNames(error, placed);
       if (error.met !== undefined) atLimit(placed, error.met);
-      throw placed;
+      throw hinted(placed, onServer);
     }
     const advice = columnAdvice(set, table, reading);
     if (advice !== undefined) table = { ...table, columnAdvice: advice };
-    checkDeclared(set, table, path);
-    checkMinRows(set, table, path);
+    checkDeclared(set, table, path, onServer);
+    checkMinRows(set, table, path, onServer);
     const warned = set.format === "csv" ? delimiterWarning(table, reading, path) : undefined;
     if (warned !== undefined) options.warn?.(warned);
     cells += table.rows.length * table.columns.length;

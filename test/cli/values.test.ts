@@ -24,6 +24,7 @@ before(() => {
   writeFileSync(join(folder, "values.json"), JSON.stringify({ b: 2, c: "file" }));
   writeFileSync(join(folder, "list.json"), "[1]");
   writeFileSync(join(folder, "broken.json"), "{");
+  writeFileSync(join(folder, "empty.json"), "");
 });
 after(() => {
   rmSync(folder, { recursive: true, force: true });
@@ -62,4 +63,11 @@ test("a --values file that is missing, no JSON or no object fails with its code"
   assert.deepEqual(await outcome("none.json"), [3, "file-not-found"]);
   assert.deepEqual(await outcome("broken.json"), [1, "request-syntax"]);
   assert.deepEqual(await outcome("list.json"), [1, "request-invalid"]);
+  const { code, message } = await validate("--values", "empty.json");
+  assert.deepEqual([code, message], ["request-syntax", "empty.json is empty: it holds no values."]);
+});
+
+test("a second --values is wrong usage", async () => {
+  const { exit, code } = await validate("--values", "values.json", "--values", "values.json");
+  assert.deepEqual([exit, code], [2, "usage-error"]);
 });

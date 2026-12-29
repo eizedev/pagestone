@@ -2,9 +2,14 @@
 // as Markdown or HTML, none adds to a link's address, and the limits count what they make.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fillHtml } from "../../../src/engine/text/fill.ts";
+import { filledAddress } from "../../../src/engine/text/filled-address.ts";
 import { renderTextBlock, type TextFormat } from "../../../src/engine/text/text-block.ts";
 import type { FilledValues } from "../../../src/engine/values/fill.ts";
 import type { RenderWarning } from "../../../src/engine/warnings.ts";
+
+/** The most characters of an address with its values, as docs/concepts/values.md says. */
+const FILLED_ADDRESS = 8192;
 
 const values = (given: Record<string, string>): FilledValues =>
   new Map(
@@ -41,6 +46,20 @@ test("a name with characters of Markdown stays one placeholder", () => {
     const html = '<p><em>x</em> 1 <a href="https://a.b/1">1</a></p>';
     assert.equal(render("markdown", text, { [name]: "1" }).html, html, name);
   }
+});
+
+test("a placeholder wrapped over two lines is one, and an empty line parts it", () => {
+  assert.equal(render("markdown", "a {{\nx }} b", { x: "1" }).html, "<p>a 1 b</p>");
+  assert.equal(render("html", "<p>{{ x\r\n }}</p>", { x: "1" }).html, "<p>1</p>");
+  assert.equal(render("markdown", "{{\n\nx }}", { x: "1" }).html, "<p>{{</p>\n<p>x }}</p>");
+});
+
+test("a link lost to a value is told apart from one the report wrote wrong", () => {
+  const text = "[a](http://a.b) [b](https://a.b{{x}}) [c](https://{{x}}/)";
+  assert.deepEqual(render("markdown", text, { x: ".c.d" }).warnings, [
+    "The text left out 1 link address that a report does not print; the rest of it prints. " +
+      "The text left out 2 link addresses with double braces: a named value would break or redirect them or make them too long, or the braces hold no name. The text of these links prints.",
+  ]);
 });
 
 test("a placeholder no value has stays as it stands", () => {
@@ -87,11 +106,10 @@ test("a link's address takes no other host from a value, and dots and commas whe
 
 test("a link's address is dropped with the warning when a value makes it none, or is all of it", () => {
   const dropped = [
-    "The text left out 1 link address that a report does not print; the rest of it prints.",
+    "The text left out 1 link address with double braces: a named value would break or redirect it or make it too long, or the braces hold no name. The text of the link prints.",
   ];
   for (const [address, x] of [
     ["https://{{x}}/", "a/b"],
-    ["mailto:a@b.c?{{x}}=1", "attach"],
     ["https://a.b{{x}}", "@c.d"],
     ["https://a.b{{x}}", ".c.d"],
     ["https://{{x}}/", "c.d"],
@@ -99,6 +117,9 @@ test("a link's address is dropped with the warning when a value makes it none, o
     ["https://a.b/c/{{x}}", "."],
     ["https://a.b/{{x}}?d=1", ".."],
     ["https://a.b/c/{{x}}", ""],
+    ["https://a.b/t/{{x}}/close", ""],
+    ["https://{{x}}@a.b/", "c"],
+    ["https://a.b/?q={{x}}", "x".repeat(FILLED_ADDRESS)],
     ["mailto:a@{{x}}", "some-value"],
     ["mailto:a@b.c?%63c={{x}}", "d@e.f,g@h.i"],
     ["https://a.b/r/%2e{{x}}/d", "."],
@@ -115,6 +136,15 @@ test("a link's address is dropped with the warning when a value makes it none, o
   }
 });
 
+test("a mail field a value would name is dropped, whatever the value", () => {
+  assert.deepEqual(link("mailto:a@b.c?{{x}}=1", "attach"), {
+    html: "<p><a>t</a></p>",
+    warnings: [
+      "The text left out 1 link address that a report does not print; the rest of it prints.",
+    ],
+  });
+});
+
 test("a backslash in an HTML link parts steps as a slash does", () => {
   const html = '<a href="https://a.b\\r\\{{x}}\\d">t</a>';
   assert.equal(render("html", html, { x: ".." }).html, "<a>t</a>");
@@ -124,6 +154,44 @@ test("a backslash in an HTML link parts steps as a slash does", () => {
 test("text that looks like an attribute is no address", () => {
   const html = '<a title=" href=&quot;https://a.b/{{x}}&quot;" href="https://c.d/{{x}}">t</a>';
   assert.match(render("html", html, { x: "1" }).html, /{{x}}.* href="https:\/\/c\.d\/1"/);
+});
+
+test("an address is read only up to its limit, and not at all with a value in its host", () => {
+  const long = values({ x: "\u00e9".repeat(10_000) });
+  const read = (address: string) => filledAddress(address, long)?.read;
+  assert.equal(read("https://{{x}}/{{x}}"), 0);
+  assert.equal(read("https:\\\\a.{{ x }}"), 0);
+  assert.equal(read(`https://a.b/${"{{x}}".repeat(17)}`), FILLED_ADDRESS);
+  const length = "https://a.b/?q=".length + FILLED_ADDRESS / 2;
+  const half = values({ x: "x".repeat(FILLED_ADDRESS / 2) });
+  assert.equal(filledAddress("https://a.b/?q={{x}}", half)?.read, length);
+});
+
+test("an address that is dropped counts against the limits as one that prints", () => {
+  const link = '<a href="https://a.b/{{x}}/../{{x}}">t</a>';
+  const given = values({ x: "" });
+  const one = fillHtml('<a href="https://a.b/{{x}}/d">t</a>', given, 1_000);
+  assert.deepEqual([one.html, one.links], ["<a>t</a>", 1]);
+  assert.equal(one.bytes, "<a>t</a>".length + "https://a.b//d".length);
+  const long = values({ x: "x".repeat(FILLED_ADDRESS) });
+  assert.throws(() => fillHtml(link.repeat(200), long, 1024 * 1024), {
+    code: "text-output-too-large",
+  });
+  const counted: Record<string, number> = {};
+  const budget = { count: (name: string, by: number) => (counted[name] = by) };
+  const content = link.repeat(50);
+  renderTextBlock(
+    { type: "text", format: "html", content },
+    { values: long, budget: budget as never },
+  );
+  assert.ok((counted.totalTextBytes ?? 0) > 50 * FILLED_ADDRESS);
+  // a placeholder that prints nothing was read as well
+  const empty = "{{x}}".repeat(1_000);
+  renderTextBlock(
+    { type: "text", format: "html", content: empty },
+    { values: given, budget: budget as never },
+  );
+  assert.equal(counted.totalTextBytes, empty.length);
 });
 
 test("the limit of the HTML and the print budget count the filled text", () => {

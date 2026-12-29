@@ -10,11 +10,14 @@ import {
 } from "../engine/index.ts";
 import type { Outcome } from "./service.ts";
 
+/** A checked request or its problem, and the report on the server it names, once there is one. */
+type Checked = Outcome<RenderRequest> & { readonly report?: string };
+
 /**
  * The request `request`, checked: at most limits.requestBytes as JSON, and valid against the
  * schemas, its problems named as render.namesInProblems says.
  */
-export function checkRequest(request: unknown, settings: Settings): Outcome<RenderRequest> {
+export function checkRequest(request: unknown, settings: Settings): Checked {
   const limit = settings.requestBytes;
   const bytes = Buffer.byteLength(JSON.stringify(request), "utf8");
   if (bytes > limit) {
@@ -27,8 +30,10 @@ export function checkRequest(request: unknown, settings: Settings): Outcome<Rend
     };
   }
   const checked = validateRequest(request, validateOptionsOf(settings));
-  if (checked.valid) return { value: checked.value };
+  const named = checked.report === undefined ? {} : { report: checked.report };
+  if (checked.valid) return { value: checked.value, ...named };
   return {
+    ...named,
     problem: {
       code: "request-invalid",
       detail: "The request is not a valid render request.",

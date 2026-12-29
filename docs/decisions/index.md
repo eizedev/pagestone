@@ -37,5 +37,6 @@ records and writes this list from their front matter.
 | [0013](0013-elkjs-licence-exception.md) | The elkjs inside Mermaid's build is an exception to the permissive licence rule | superseded | 2026-12-20 |
 | [0014](0014-no-elkjs-licence-exception.md) | The licence rule has no exception for elkjs any more | accepted | 2026-12-27 |
 | [0015](0015-report-by-name-decides-its-design.md) | A report on the server decides its design and its checks | accepted | 2026-12-29 |
+| [0016](0016-named-value-placeholders.md) | Named values are filled in as plain text, and only declared ones | accepted | 2026-12-29 |
 
 <!-- End of the written table. -->

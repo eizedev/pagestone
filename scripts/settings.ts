@@ -29,6 +29,8 @@ export const STARTS = {
     "<!-- The locale's table below is written by npm run settings. Do not edit it by hand. -->",
   templates:
     "<!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->",
+  reports:
+    "<!-- The reports' table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 

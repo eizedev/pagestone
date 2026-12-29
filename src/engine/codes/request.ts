@@ -101,8 +101,8 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "text-content-dropped": entry(
     "warning",
-    "Sanitising left out of a text block what a report does not print. It may be a link address, whose link text prints: one other than `https`, `mailto` or `#`, one that is no valid address, or a `mailto` one with a field other than `subject`, `body`, `cc` and `bcc`. It may be an image, whose alternative text prints in Markdown, an element such as a form, or an attribute such as `style`. The message counts each kind and names nothing of the text.",
-    "Link to `https` addresses, send pictures as `image` or `svg` blocks, and leave the look to the design; or leave out of the text what does not print.",
+    "Sanitising left out of a text block what a report does not print. It may be a link address, whose link text prints: one other than `https`, `mailto` or `#`, one that is no valid address, or a `mailto` one with a field other than `subject`, `body`, `cc` and `bcc`. It may be an address with double braces, and the message says so: a named value would break it, lead elsewhere, such as to another host, or make it too long, or the braces hold no name. It may be an image, whose alternative text prints in Markdown, an element such as a form, or an attribute such as `style`. The message counts each kind and names nothing of the text.",
+    "Link to `https` addresses. Where a named value is the cause, send a short one that fills only a part of the path, the query or the fragment, or a mail address, and write its placeholder without spaces. Send pictures as `image` or `svg` blocks, and leave the look to the design; or leave out of the text what does not print.",
     {
       example:
         'A Markdown link to "http://example.com", or an HTML fragment with `style` attributes.',
@@ -140,6 +140,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     {
       example: "A design whose font.size.chart is 6 pt.",
       see: "concepts/design-tokens.md#what-a-design-must-keep",
+    },
+  ),
+  "value-placeholder-invalid": entry(
+    "warning",
+    "A text of a report that declares named values holds `{{...}}` with something other than the name of a value in it, such as a name with a space, a dot or an umlaut. It prints as typed. The message says how often the text holds one. It shows what stands there only with the setting `render.namesInProblems`.",
+    "Write the name as the report declares it: letters, digits, `_` and `-`. Where the braces are meant as text, ignore the warning, or send them as a value.",
+    {
+      example: 'A title "Report for {{ customer name }}" beside the value "customer".',
+      see: "concepts/values.md#where-a-value-stands",
     },
   ),
   "value-unused": entry(
@@ -194,6 +203,36 @@ export const REQUEST_CODES = inArea(
         example: 'The status "late", where `texts` holds "met" and "missed".',
         see: "concepts/values.md#pick-one-of-several-texts",
       },
+    ),
+    "report-unknown": entry(
+      "critical",
+      "The request names its report, and the server has none of this name, or has no reports at all. It is one of the `errors` of `request-invalid`; the message leaves out the name that was sent.",
+      "Use a name from the list of reports, or send the whole report.",
+      {
+        example: '"report": "monthly-sla", on a server without `reports.dir`.',
+        see: "concepts/reports.md#the-list",
+      },
+    ),
+    "report-broken": entry(
+      "critical",
+      "The request names a report on the server whose file has a problem, or which is over a limit of the folder. It is one of the `errors` of `request-invalid`, one for each problem, with its place in the file. The command `reports` ends with this code where the folder holds a broken report.",
+      "Tell the operator, who corrects the file and starts the server again. The command `reports` names every problem.",
+      {
+        example: "A `template` the server does not have.",
+        see: "concepts/reports.md#a-broken-report",
+      },
+    ),
+    "report-field-fixed": entry(
+      "critical",
+      "The request names a report on the server, and sends something that report decides: `template`, `tokens`, `locale`, or the `types` or `minRows` of a data set. It is one of the `errors` of `request-invalid`.",
+      "Leave the field out, or send the whole report.",
+      { see: "concepts/reports.md#rendering-a-report-by-its-name" },
+    ),
+    "report-data-unknown": entry(
+      "critical",
+      "The request names a report on the server, and sends a data set that report does not have. It is one of the `errors` of `request-invalid`; its hint names those it has.",
+      "Name the data set as the report does, or leave it out.",
+      { see: "concepts/reports.md#rendering-a-report-by-its-name" },
     ),
     "request-too-large": overLimit(
       "The request is over `limits.requestBytes`.",

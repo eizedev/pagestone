@@ -124,7 +124,7 @@ The root is read-only, so the pod writes to two `emptyDir` volumes:
 | Volume | Mounted at | What it holds |
 | --- | --- | --- |
 | `tmp` | `/tmp`, in memory, 512 MiB | Chromium's profile, its shared memory and the temporary files of a render. It counts against the memory limit. |
-| `jobs` | `/var/lib/pagestone/jobs`, on the node's disk, 2 GiB | The PDFs of [jobs](../reference/rest-api.md#jobs) and the requests that wait: up to `jobs.maxStoredBytes` and `jobs.maxQueued` requests of `limits.requestBytes`. A pod past a size limit is evicted. |
+| `jobs` | `/var/lib/pagestone/jobs`, on the node's disk, 2 GiB | The PDFs of [jobs](../reference/rest-api.md#jobs) and the requests that wait: up to `jobs.maxStoredBytes` and `jobs.maxQueued` requests of `limits.requestBytes`, each with the description of the report it names (at most 16 MiB). A pod past a size limit is evicted. |
 
 `PAGESTONE_JOBS_DIR` names the subfolder `files`, not the volume itself. The server refuses a
 `jobs.dir` that others may enter, and an `emptyDir` lets everyone in, as does a volume with

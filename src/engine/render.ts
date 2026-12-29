@@ -106,6 +106,11 @@ export interface RenderOptions {
    */
   readonly namesInProblems?: boolean;
   /**
+   * The names a problem names also without namesInProblems: those of the report on the server the
+   * request names, which are the operator's (reports/stored.ts).
+   */
+  readonly operatorNames?: ReadonlySet<string>;
+  /**
    * Gets the report's warnings once its blocks have rendered, before it prints: an empty list
    * when there are none. Not called when the render stops on them. Called again with the final list
    * when the parts of a table take the print over its pages, and the report prints without them.
@@ -191,7 +196,9 @@ async function naming<T>(request: RenderRequest, options: CheckOptions, work: ()
   try {
     return await work();
   } catch (error) {
-    if (options.namesInProblems === true) withNames(error, request);
+    const { namesInProblems, operatorNames } = options;
+    if (namesInProblems === true) withNames(error, request);
+    else if (operatorNames !== undefined) withNames(error, request, operatorNames);
     throw error;
   }
 }
@@ -223,18 +230,19 @@ async function preparedOf(
   request: RenderRequest,
   options: CheckOptions,
   limits: StepLimits,
-  { job, warn }: { job: Job; warn: (warning: RenderWarning) => void },
+  { job, budget, warn }: { job: Job; budget: PrintBudget; warn: (warning: RenderWarning) => void },
 ) {
   const locale = resolveLocale(request.locale, options.locale);
   // before the data is read: a text over its limit once filled fails at once
-  const { request: filled, values } = fillRequest(request, locale);
-  for (const found of valueWarnings(request)) warn(found);
+  const { request: filled, values } = fillRequest(request, locale, budget);
+  for (const found of valueWarnings(request, options)) warn(found);
   const data = await job.step("data", () =>
     readDataSets(request.data, {
       timeZone: locale.timeZone,
       limits: limits.data,
       total: limits.dataTotal,
       warn,
+      onServer: options.operatorNames !== undefined,
       ...(options.contents === undefined ? {} : { contents: options.contents }),
     }),
   );
@@ -276,6 +284,7 @@ export async function renderPdf(
         const warnings = warningsOf(request, options);
         const { filled, context } = await preparedOf(request, options, limits, {
           job,
+          budget,
           warn: warnings.warn,
         });
         return withParts(async (parts) => {
@@ -320,6 +329,7 @@ export async function checkRender(
         const warnings = warningsOf(request, options);
         const { filled, context } = await preparedOf(request, options, limits, {
           job,
+          budget,
           warn: warnings.warn,
         });
         const catalogue = options.catalogue === undefined ? {} : { catalogue: options.catalogue };

@@ -1,6 +1,7 @@
 // Named values in a report: every place that takes one, their formats, and the limits after filling.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { PRINT_BUDGET } from "../../../src/engine/budget.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import type { NamedValue } from "../../../src/engine/schema/types.ts";
 import { fillRequest, FilledReportError } from "../../../src/engine/values/fill.ts";
@@ -114,5 +115,22 @@ test("many placeholders of a long value stop at the limit", () => {
   const request = checked(withValues(X, { x: "x".repeat(10_000) }, blocks));
   assert.ok(!Array.isArray(request));
   // filled whole, they would hold a billion characters, more than a string may have
-  assert.throws(() => fillRequest(request, GERMAN), FilledReportError);
+  assert.throws(() => fillRequest(request, GERMAN), { code: "report-too-large" });
+  const [first] = blocks;
+  const one = checked(withValues(X, { x: "x".repeat(10_000) }, [first]));
+  assert.ok(!Array.isArray(one));
+  assert.throws(() => fillRequest(one, GERMAN), FilledReportError);
+});
+
+test("the texts that take values have the limit of the print budget together", () => {
+  const blocks = Array.from({ length: 10 }, () => ({ type: "heading", text: "{{x}}" }));
+  const valid = checked(withValues([{ name: "x", type: "text" }], { x: "x".repeat(400) }, blocks));
+  assert.ok(!Array.isArray(valid));
+  const budget = (totalOtherTextBytes: number) => ({ ...PRINT_BUDGET, totalOtherTextBytes });
+  assert.throws(() => fillRequest(valid, GERMAN, budget(3_999)), {
+    code: "report-too-large",
+    counted: 4_000,
+    path: "/sections/0/blocks/9/text",
+  });
+  assert.ok(fillRequest(valid, GERMAN, budget(4_000)).values);
 });

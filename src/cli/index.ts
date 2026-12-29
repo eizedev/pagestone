@@ -1,5 +1,5 @@
 // The command line `pagestone`: `example` writes the files of an example, `render` prints a render request to a PDF, `validate` checks one,
-// `install-browser` installs the print browser once, `explain` prints what a code means, `token
+// `install-browser` installs the print browser once, `reports` lists the reports a request may name, `explain` prints what a code means, `token
 // new` makes an API token for the REST server, and `mcp` serves the MCP tools over standard input
 // and output. The operator's branding comes from the settings (docs/reference/branding.md): its
 // name, links and support line.
@@ -20,8 +20,9 @@ import { exampleText, type ExampleOptions } from "./example.ts";
 import { explainText } from "./explain.ts";
 import { jsonLine, textLines } from "./output.ts";
 import { ensureBrowser, installBrowser, levelLine, versionLine } from "./browser.ts";
-import { render, validate, type DataFlags, type Io } from "./commands.ts";
+import { render, validate, type Asked, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
+import { showReports } from "./reports.ts";
 import { tokenNew, type TokenOptions } from "./token.ts";
 import { settingsFrom, settingsOf } from "./settings.ts";
 import {
@@ -55,10 +56,11 @@ const AUTO_INSTALL = {
 
 /** The options of a command that reads the request's data sets and values from options and has its warnings. */
 const DATA = {
+  report: { type: "string" },
   root: { type: "string" },
   data: { type: "string", multiple: true },
   value: { type: "string", multiple: true },
-  values: { type: "string" },
+  values: { type: "string", multiple: true },
   "fail-on": { type: "string" },
 } as const satisfies ParseArgsConfig["options"];
 
@@ -78,6 +80,7 @@ const OPTIONS = {
     "dry-run": { type: "boolean" },
     check: { type: "boolean" },
   },
+  reports: { ...COMMON, ...SETTINGS },
   explain: COMMON,
   example: { ...COMMON, list: { type: "boolean" } },
   token: {
@@ -226,18 +229,7 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
     return EXIT_CODES.ok;
   }
   const usage = `Run "${COMMAND} ${command} --help" for the usage.`;
-  if (command === "install-browser") {
-    if (positionals.length > 0) throw usageError("install-browser takes no file.", usage);
-    const given = values as { check?: boolean; "dry-run"?: boolean; config?: string };
-    const { check, "dry-run": dryRun } = given;
-    if (check === true && dryRun === true) {
-      throw usageError("Give --check or --dry-run, not both.", usage);
-    }
-    // the start limit and the sandbox level the browser starts with, as a render's; read only
-    // where the browser starts, so a wrong setting blocks no plan and no install
-    const flags = { check: check === true, dryRun: dryRun === true };
-    return installBrowser(flags, io, { name, settingsOf: () => settingsOf(given.config, io.env) });
-  }
+  if (command === "install-browser") return runInstall({ values, positionals }, io, name);
   if (command === "token") {
     if (positionals.length !== 1 || positionals[0] !== "new") {
       throw usageError('The command is "token new".', usage);
@@ -254,6 +246,12 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
     io.stdout.write(await exampleText(positionals, options, branding.schemaBaseUrl));
     return EXIT_CODES.ok;
   }
+  if (command === "reports") {
+    if (positionals.length > 0) throw usageError("reports takes no name.", usage);
+    const { config, json } = values as { config?: string; json?: boolean };
+    showReports(await commandSettings(config, io.env, shown), json === true, io.stdout);
+    return EXIT_CODES.ok;
+  }
   if (command === "mcp") {
     if (positionals.length > 0) throw usageError("mcp takes no file.", usage);
     const given = values as { output?: string; config?: string; "auto-install"?: boolean };
@@ -267,12 +265,32 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
   return runRequest(command, { values, positionals }, io, shown);
 }
 
+/** Runs install-browser with its options. */
+function runInstall(
+  parsed: { values: object; positionals: string[] },
+  io: Io,
+  name: string,
+): Promise<ExitCode> {
+  const usage = `Run "${COMMAND} install-browser --help" for the usage.`;
+  if (parsed.positionals.length > 0) throw usageError("install-browser takes no file.", usage);
+  const given = parsed.values as { check?: boolean; "dry-run"?: boolean; config?: string };
+  const { check, "dry-run": dryRun } = given;
+  if (check === true && dryRun === true) {
+    throw usageError("Give --check or --dry-run, not both.", usage);
+  }
+  // the start limit and the sandbox level the browser starts with, as a render's; read only
+  // where the browser starts, so a wrong setting blocks no plan and no install
+  const flags = { check: check === true, dryRun: dryRun === true };
+  return installBrowser(flags, io, { name, settingsOf: () => settingsOf(given.config, io.env) });
+}
+
 /** The options of render and validate, as parsed. */
 interface RequestValues {
+  report?: string;
   root?: string;
   data?: string[];
   value?: string[];
-  values?: string;
+  values?: string[];
   "fail-on"?: string;
   json?: boolean;
   config?: string;
@@ -280,7 +298,7 @@ interface RequestValues {
   "auto-install"?: boolean;
 }
 
-/** Runs render or validate with the request its arguments name, or standard input. */
+/** Runs render or validate with the request its arguments name, a report, or standard input. */
 async function runRequest(
   command: "render" | "validate",
   parsed: { values: object; positionals: string[] },
@@ -289,8 +307,13 @@ async function runRequest(
 ): Promise<ExitCode> {
   const usage = `Run "${COMMAND} ${command} --help" for the usage.`;
   if (parsed.positionals.length > 1) throw usageError("Give one request.", usage);
-  const request = parsed.positionals[0] ?? "-";
   const given = parsed.values as RequestValues;
+  const [file] = parsed.positionals;
+  if (given.report !== undefined && file !== undefined) {
+    throw usageError("Give a request or --report, not both.", usage);
+  }
+  const request: Asked =
+    given.report === undefined ? { file: file ?? "-" } : { report: given.report };
   const flags: DataFlags = {
     root: given.root,
     data: given.data,

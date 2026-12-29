@@ -48,7 +48,7 @@ export const LOCALE_DEFAULTS: ResolvedLocale = Object.freeze({
  */
 export const LOCALE_LIMITS = Object.freeze({ tag: 35, timeZone: 64 });
 
-type Source = "request" | "operator";
+type Source = "request" | "description" | "operator";
 const TAG_FIELDS = ["tag", "language", "numbers", "dates"] as const;
 /** The fields of LocaleSettings, in the order the docs list them. */
 export const LOCALE_FIELDS = [...TAG_FIELDS, "timeZone"] as const;

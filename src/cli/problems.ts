@@ -56,7 +56,7 @@ export interface Problem {
   readonly issues?: readonly ViewIssue[];
   /** For `job-timeout`: the step that was running when the time ran out. */
   readonly step?: JobStep;
-  /** For `settings-invalid`: every wrong setting, with where it was set. */
+  /** For `settings-invalid`: every wrong setting, with where it was set. For `report-broken`: every problem, with its file and place. */
   readonly settings?: readonly SettingsProblem[];
   /** For `render-warnings`: the warnings the render stopped on. */
   readonly warnings?: readonly RenderWarning[];

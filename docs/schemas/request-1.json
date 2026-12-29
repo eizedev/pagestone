@@ -16,8 +16,17 @@
       "const": 1
     },
     "report": {
-      "description": "The report, as the report schema describes it.",
-      "$ref": "report-1.json"
+      "description": "The report, as the report schema describes it, or the name of a report the server has. With a name, the request also gives values, data and failOn only: everything else comes from the server's description.",
+      "type": ["object", "string"],
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "The name of a report the server has, such as monthly-sla: lower-case letters, digits, -, _ and dots, starting with a letter or a digit.",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 64
+        },
+        { "$ref": "report-1.json" }
+      ]
     },
     "values": {
       "type": "object",

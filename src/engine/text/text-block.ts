@@ -52,21 +52,26 @@ export function renderTextBlock(block: TextBlock, options: TextBlockOptions = {}
       : { html: block.content, images: 0 };
   // the sanitiser checks the tree it will build against the limits before it builds it
   const { html: clean, tableCells, elements, dropped } = sanitiseHtml(html, limits);
+  options.budget?.count("printedCells", tableCells);
+  options.budget?.count("totalTextElements", elements);
+  const cleanBytes = utf8Bytes(clean);
   const filled =
     options.values === undefined
-      ? { html: clean, links: 0 }
+      ? { html: clean, links: 0, bytes: cleanBytes }
       : fillHtml(clean, options.values, limits.outputBytes);
-  const bytes = utf8Bytes(filled.html);
+  // what was read counts, also where the values made less of it than the placeholders took
+  const bytes = Math.max(cleanBytes, filled.bytes);
   if (bytes > limits.outputBytes) {
     throw new TextLimitError("text-output-too-large", limits.outputBytes, bytes);
   }
-  options.budget?.count("printedCells", tableCells);
-  options.budget?.count("totalTextElements", elements);
   options.budget?.count("totalTextBytes", bytes);
+  // only in a report with values do double braces stand for one
+  const braced = options.values === undefined ? 0 : dropped.bracedLinks;
   const left = droppedWarning({
     ...dropped,
     images: dropped.images + images,
-    links: dropped.links + filled.links,
+    links: dropped.links - braced,
+    valueLinks: filled.links + braced,
   });
   if (left !== undefined) options.warn?.(left);
   return filled.html;

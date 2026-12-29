@@ -30,6 +30,7 @@ async function leftBeforeTheLink(running: Started, before: () => void) {
     signal: leaving.signal,
     failed: () => undefined,
     reached: (id) => (jobId = id),
+    named: () => undefined,
     warned: () => undefined,
   });
   const answer = await service.render(invoice(), new AbortController().signal);

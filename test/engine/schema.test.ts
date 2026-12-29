@@ -8,7 +8,7 @@ import { mock, suite, test } from "node:test";
 import { Validator } from "@cfworker/json-schema";
 import { generate, SCHEMA_FOLDER } from "../../scripts/schemas.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
-import { LARGEST } from "../../src/engine/schema/validate.ts";
+import { LARGEST } from "../../src/engine/schema/readable.ts";
 import { buildSchemas, DEFAULT_SCHEMA_BASE, SCHEMAS } from "../../src/engine/schema/schemas.ts";
 import {
   validateReport,

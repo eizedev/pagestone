@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pagestone.dev/schemas/description-1.json",
+  "title": "Report description, schema version 1",
+  "type": "object",
+  "description": "A report the operator keeps on the server: everything of a render request but the values and the data, which each request for it sends. The field names are public interface.",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The address of this schema, for editors that check a file as it is written. A render ignores it.",
+      "maxLength": 2000
+    },
+    "schemaVersion": {
+      "description": "The version of this schema the document follows. Always 1 for this schema.",
+      "const": 1
+    },
+    "description": {
+      "type": "string",
+      "description": "What the report shows, for whoever picks it from the list of reports.",
+      "maxLength": 1000,
+      "minLength": 1
+    },
+    "report": {
+      "description": "The report, as the report schema describes it.",
+      "$ref": "report-1.json"
+    },
+    "template": {
+      "type": "string",
+      "description": "The name of one of the operator's templates. Default `report`.",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "maxLength": 64
+    },
+    "tokens": { "description": "The design tokens of the report.", "$ref": "tokens-1.json" },
+    "data": {
+      "type": "array",
+      "description": "The data sets the report's blocks show, without their content, at most 50. Their checks hold for every request.",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "description": "A data set: its name, how it is read unless a request says otherwise, its checks.",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name blocks use for the data set: letters, digits, _ and -, starting with a letter or a digit, at most 64 characters.",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "format": { "description": "`json` or `csv`.", "enum": ["json", "csv"] },
+          "delimiter": {
+            "description": "The character between values: \",\", \";\", a tab or \"|\". Default \",\". CSV only.",
+            "enum": [",", ";", "\t", "|"]
+          },
+          "decimal": {
+            "description": "The decimal mark of numbers in text: \".\" (the default) or \",\".",
+            "enum": [".", ","]
+          },
+          "header": {
+            "type": "boolean",
+            "description": "Whether the first row names the columns. Default true; without one they are column1, column2 and so on. CSV only."
+          },
+          "minRows": {
+            "type": "integer",
+            "description": "The fewest rows the data may have. With fewer, such as from half a file, the request fails and nothing prints. Without it, any number of rows is right, none included.",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "types": {
+            "type": "array",
+            "description": "How single columns are read, at most 200: the type of each one that is not to stay as the format gives it, and whether every row must have a value there. A column named here must be in the data.",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "description": "A column, the type its values are read as, and whether each must be there.",
+              "additionalProperties": false,
+              "properties": {
+                "column": {
+                  "type": "string",
+                  "description": "The column's name in the data.",
+                  "maxLength": 500,
+                  "minLength": 1
+                },
+                "type": {
+                  "description": "`text`, `number`, `date` or `datetime`. Only a `required` column may leave it out; its values then stay as the format gives them.",
+                  "enum": ["text", "number", "date", "datetime"]
+                },
+                "required": {
+                  "type": "boolean",
+                  "description": "Whether every row must have a value in this column. Default false. With true, a blank value, a JSON null or a missing key fails the request, and nothing prints."
+                }
+              },
+              "required": ["column"],
+              "if": { "required": ["required"], "properties": { "required": { "const": true } } },
+              "else": {
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "description": "`text`, `number`, `date` or `datetime`. Only a `required` column may leave it out; its values then stay as the format gives them."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": ["name", "format"],
+        "if": { "required": ["format"], "properties": { "format": { "const": "json" } } },
+        "then": {
+          "properties": {
+            "delimiter": { "not": {}, "description": "Only for CSV data." },
+            "header": { "not": {}, "description": "Only for CSV data." }
+          }
+        }
+      }
+    },
+    "locale": {
+      "type": "object",
+      "description": "The locale of the report, per aspect.",
+      "additionalProperties": false,
+      "properties": {
+        "tag": {
+          "type": "string",
+          "description": "A BCP 47 language tag, such as de-CH, without extensions, for every aspect.",
+          "maxLength": 35
+        },
+        "language": {
+          "type": "string",
+          "description": "A BCP 47 language tag, such as de-CH, without extensions, for the text the report does not hold itself, such as labels, and the document's language.",
+          "maxLength": 35
+        },
+        "numbers": {
+          "type": "string",
+          "description": "A BCP 47 language tag, such as de-CH, without extensions, for numbers, percentages and amounts.",
+          "maxLength": 35
+        },
+        "dates": {
+          "type": "string",
+          "description": "A BCP 47 language tag, such as de-CH, without extensions, for dates and times.",
+          "maxLength": 35
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "The IANA time zone instants are shown in, such as Europe/Zurich, or an offset such as +01:00.",
+          "maxLength": 64
+        }
+      },
+      "required": []
+    }
+  },
+  "required": ["schemaVersion", "description", "report"]
+}

@@ -1,0 +1,197 @@
+// The check of a document before its schema: whether it can be checked at all, so that nothing too
+// large, too deep or too broken reaches the validator, which would spend memory on it.
+import type { SchemaError } from "./errors.ts";
+import { LIMITS } from "./limits.ts";
+import { escape } from "./locate.ts";
+
+/**
+ * The largest list, text and object any schema allows: anything larger is refused unread. A test
+ * checks that no schema allows more. Texts are measured in UTF-16 units, the schemas in characters,
+ * so the text bound is twice the longest text.
+ * @internal exported for its tests
+ */
+export const LARGEST = {
+  list: Math.max(
+    LIMITS.sections,
+    LIMITS.blocks,
+    LIMITS.fontNames,
+    LIMITS.columns,
+    LIMITS.dataSets,
+    LIMITS.lineItems,
+  ),
+  text: 2 * Math.max(LIMITS.text, LIMITS.address),
+  // a group's tokens and groups, and its $type and $description; also the most fields
+  // validateWith reads, such as an MCP tool's arguments
+  fields: LIMITS.tokensPerGroup + 2,
+  name: LIMITS.name,
+};
+
+/**
+ * Where a request holds a data set's content: one text of any length, which the data readers
+ * limit by its bytes (data/sets.ts). Only this place, by its exact path: other fields named
+ * `content`, such as a text block's, keep the text limit.
+ */
+const DATA_CONTENT = /^\/data\/\d+\/content$/;
+
+/**
+ * Where a report holds a block's `content`, or a cover's logo's, in a report or in a request's
+ * report, also of a block in a column of a columns block: an image's base64 or a drawing, which
+ * the renderer limits by the operator's setting (blocks/image/image.ts), or a text block's text,
+ * which its schema limits.
+ */
+const BLOCK_CONTENT =
+  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?(?:\/logo)?\/content$/;
+
+/**
+ * Where a report holds a pivot's view, in a report or in a request's report, also of a block in a
+ * column of a columns block. Only a pivot has a `view`; the schema leaves its content open.
+ */
+const PIVOT_VIEW =
+  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?\/view(?:\/|$)/;
+
+/** A field name no schema has: with a control or formatting character, such as a line break. */
+const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
+/**
+ * Why a document cannot be checked against its schema at all, before the validator spends memory
+ * on it: it nests deeper than LIMITS.depth; holds text that is not well-formed Unicode or a number
+ * that is not finite (JSON.parse reads `1e999` as Infinity); holds more than LIMITS.values values,
+ * or a list, a text or an object larger than any schema allows, except a data set's or a block's
+ * content, each with its limit in the message; or a field name no schema has. Field names are
+ * checked before they become part of a path, so an error never echoes a long or control-laden
+ * name. Walked without recursion, so no input overflows the stack.
+ */
+export function unreadable(document: unknown, isRequest: boolean): SchemaError | undefined {
+  const stack: [unknown, number, string][] = [[document, 0, ""]];
+  let count = 0;
+  for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
+    const [value, depth, path] = item;
+    if (++count > LIMITS.values) return UNREADABLE.values;
+    const refused = unreadableValue(value, depth, textBound(isRequest, path));
+    if (refused !== undefined) return withViewHint(refused, path);
+    if (typeof value !== "object" || value === null) continue;
+    for (const [key, inner] of Object.entries(value)) {
+      const name = unreadableName(key);
+      if (name !== undefined) return { ...name, path };
+      stack.push([inner, depth + 1, `${path}/${escape(key)}`]);
+    }
+  }
+  return undefined;
+}
+
+/** A pre-check error at `path`, with the hint for a pivot's view where it lies in one. */
+function withViewHint(refused: SchemaError, path: string): SchemaError {
+  const inView = refused.code === "maxSize" && PIVOT_VIEW.test(path);
+  return { ...refused, path, ...(inView ? { hint: SMALLER_IN_VIEW } : {}) };
+}
+
+/** Why a field name cannot become part of a path: not well-formed Unicode, too long or foreign. */
+export function unreadableName(key: string): SchemaError | undefined {
+  if (!key.isWellFormed()) return UNREADABLE.unicode;
+  // in characters, as the schemas count; the first test spares the count for short names
+  const long = key.length > LARGEST.name && Array.from(key).length > LARGEST.name;
+  return long || FOREIGN_NAME.test(key) ? UNREADABLE.name : undefined;
+}
+
+/**
+ * The longest text the pre-check lets through at `path`, in UTF-16 units: any at a data set's or a
+ * block's content, which the size of a request bounds.
+ */
+function textBound(isRequest: boolean, path: string): number {
+  if (isRequest && DATA_CONTENT.test(path)) return Number.POSITIVE_INFINITY;
+  return BLOCK_CONTENT.test(path) ? Number.POSITIVE_INFINITY : LARGEST.text;
+}
+
+/** Why one value cannot be checked, its contents aside; `bound` is the longest text at its place. */
+function unreadableValue(value: unknown, depth: number, bound: number): SchemaError | undefined {
+  if (typeof value === "string") {
+    if (!value.isWellFormed()) return UNREADABLE.unicode;
+    return value.length > bound ? UNREADABLE.text : undefined;
+  }
+  if (typeof value === "number") return Number.isFinite(value) ? undefined : UNREADABLE.number;
+  if (typeof value !== "object" || value === null) return undefined;
+  if (depth >= LIMITS.depth) return UNREADABLE.depth;
+  if (Array.isArray(value)) return value.length > LARGEST.list ? UNREADABLE.list : undefined;
+  return Object.keys(value).length > LARGEST.fields ? UNREADABLE.object : undefined;
+}
+
+/** Why a document cannot be checked at all, one error for each reason. */
+type Unreadable =
+  "depth" | "unicode" | "number" | "list" | "object" | "text" | "values" | "name" | "errors";
+
+/** What to do about a part larger than any part of a document may be (`maxSize`). */
+const SMALLER = "Send a smaller part.";
+
+/**
+ * The hint of `maxSize` inside a pivot's `view`: the schema leaves the view open, and pivotkit
+ * allows more, so a caller does not expect the document's limit there.
+ */
+const SMALLER_IN_VIEW =
+  "This limit holds inside a pivot's view too, such as for the items of a filter. Send a smaller part.";
+
+/** The errors of a document too large, too deep or too broken to check; text-scan.ts shares them. */
+export const UNREADABLE: Readonly<Record<Unreadable, Readonly<SchemaError>>> = {
+  depth: {
+    path: "",
+    schemaPath: "",
+    code: "maxDepth",
+    message: `The document nests deeper than ${String(LIMITS.depth)} levels.`,
+    hint: "Check that the document has the shape its schema describes.",
+  },
+  unicode: {
+    path: "",
+    schemaPath: "",
+    code: "unicode",
+    message: "The document holds text that is not well-formed Unicode.",
+    hint: "Send the text as UTF-8 without lone surrogates.",
+  },
+  number: {
+    path: "",
+    schemaPath: "",
+    code: "number",
+    message: "The document holds a number too large for JSON to hold, such as 1e999.",
+    hint: "Send each number as a finite value.",
+  },
+  list: {
+    path: "",
+    schemaPath: "",
+    code: "maxSize",
+    message: `Is a list of more than ${String(LARGEST.list)} items, the most any list in a document may hold.`,
+    hint: SMALLER,
+  },
+  object: {
+    path: "",
+    schemaPath: "",
+    code: "maxSize",
+    message: `Is an object of more than ${String(LARGEST.fields)} fields, the most any object in a document may hold.`,
+    hint: SMALLER,
+  },
+  text: {
+    path: "",
+    schemaPath: "",
+    code: "maxSize",
+    message: `Is a text of more than ${String(LARGEST.text)} UTF-16 units, the most any text in a document may hold.`,
+    hint: SMALLER,
+  },
+  values: {
+    path: "",
+    schemaPath: "",
+    code: "maxValues",
+    message: `The document holds more than ${String(LIMITS.values)} values: objects, lists, texts and numbers.`,
+    hint: "Send fewer blocks or tokens, or split the report into several.",
+  },
+  name: {
+    path: "",
+    schemaPath: "",
+    code: "fieldName",
+    message: `Holds a field name no schema has: longer than ${String(LIMITS.name)} characters, or with a control character.`,
+    hint: "Check the field names against the schema.",
+  },
+  errors: {
+    path: "",
+    schemaPath: "",
+    code: "maxErrors",
+    message: "The document has too many errors to list.",
+    hint: "Check one part of it, such as one section, to see its errors.",
+  },
+};

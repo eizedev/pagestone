@@ -43,7 +43,7 @@ export function requestNotKept(error: unknown): HttpProblem {
     detail: "The job was not created: its request could not be kept in jobs.dir.",
     hint: "Send the request again later, or ask the operator to check jobs.dir.",
   } as const;
-  return new HttpProblem(fields, {}, systemErrorOf(error));
+  return new HttpProblem(fields, {}, { systemError: systemErrorOf(error) });
 }
 
 /**

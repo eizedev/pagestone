@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateRequest } from "../../../src/engine/schema/validate.ts";
 import type { NamedValue, RenderRequest } from "../../../src/engine/schema/types.ts";
+import { LIMITS } from "../../../src/engine/schema/limits.ts";
 import { declaredErrors, valueWarnings } from "../../../src/engine/values/check.ts";
 import { checked, withValues } from "./request.ts";
 
@@ -107,13 +108,74 @@ test("a name twice, a format of another type and one that cannot be used fail", 
   ]);
 });
 
+test("a pair with a number or a date format takes a value of that type", () => {
+  const declared = [customer, uptime, { name: "day", type: "date" } as const];
+  const values = { customer: "5", uptime: 5, day: "2026-12-31" };
+  const pair = (value: string, format: object) => [
+    { type: "keyvalue", items: [{ label: "a", value, ...format }] },
+  ];
+  const wrong = ["value-type /report/sections/0/blocks/0/items/0/value"];
+  for (const [name, format, expected] of [
+    ["customer", { number: {} }, wrong],
+    ["day", { number: {} }, wrong],
+    ["uptime", { date: {} }, wrong],
+    ["uptime", { number: {} }, undefined],
+    ["day", { date: {} }, undefined],
+    ["customer", {}, undefined],
+  ] as const) {
+    const result = checked(withValues([...declared], values, pair(`{{${name}}}`, format)));
+    assert.deepEqual(Array.isArray(result) ? result : undefined, expected, name);
+  }
+});
+
+test("a text with very many undeclared names gives the first errors and a true count", () => {
+  const content = Array.from({ length: 200_000 }, (_, index) => `{{n${String(index)}}}`).join("");
+  const result = validateRequest(
+    withValues([customer], { customer: "a" }, [{ type: "text", format: "markdown", content }]),
+  );
+  assert.ok(!result.valid);
+  assert.equal(result.errors.length, LIMITS.errors + 1);
+  // the declared value is given, so the names are all there is
+  const rest = String(200_000 - LIMITS.errors);
+  assert.equal(result.errors.at(-1)?.message, `${rest} more errors are not shown.`);
+});
+
+test("braces that hold no name of a value are a warning, once for each text", () => {
+  const texts = { a: "{{customer}}", b: "{{Käufer}}" };
+  const blocks = [
+    heading("{{customer}} {{{customer}}} {{\n customer\r\n}} {a} {{ {b}"),
+    heading("{{ customer name }} {{customer.name}} {{ c | upper }} {{}} {{\n\ncustomer}}"),
+    { type: "text", format: "html", content: { value: "customer", texts } },
+    { type: "diagram", format: "mermaid", content: "flowchart LR\n a{{first step}}" },
+  ];
+  const warnings = (declared: NamedValue[] | undefined, options = {}) => {
+    const valid = checked(withValues(declared, declared && { customer: "a" }, blocks));
+    assert.ok(!Array.isArray(valid));
+    return valueWarnings(valid, options);
+  };
+  const found = warnings([customer]);
+  assert.deepEqual(
+    found.map(({ code, path }) => `${code} ${path ?? ""}`),
+    [
+      "value-placeholder-invalid /report/sections/0/blocks/1/text",
+      "value-placeholder-invalid /report/sections/0/blocks/2/content/texts/b",
+    ],
+  );
+  assert.match(found[0]?.message ?? "", / 5 times /);
+  assert.doesNotMatch(JSON.stringify(found), /name \}|upper|K.ufer/);
+  assert.match(
+    warnings([customer], { namesInProblems: true })[1]?.message ?? "",
+    / Found "\{\{Käufer\}\}"\.$/,
+  );
+});
+
 test("a report is checked on its own, without any value", () => {
   const { report } = withValues([customer], undefined, [heading("{{custmer}}")]);
-  const errors = declaredErrors(report as RenderRequest["report"]);
-  assert.deepEqual(
-    errors.map(({ code, path }) => [code, path]),
-    [["value-undeclared", "/sections/0/blocks/0/text"]],
-  );
+  const errors: string[][] = [];
+  declaredErrors(report as RenderRequest["report"], {}, ({ code, path }) => {
+    errors.push([code, path]);
+  });
+  assert.deepEqual(errors, [["value-undeclared", "/sections/0/blocks/0/text"]]);
 });
 
 test("a value given or declared and not used is a warning at its place", () => {

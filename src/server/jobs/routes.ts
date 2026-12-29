@@ -51,7 +51,10 @@ const create: Handler = async (message, response, routes: Routes, { said }) => {
   const owner = routes.ownerOf(said);
   const received = await routes.jobs.admit(owner);
   const record = await readSent(message, routes.settings)
-    .then((sent) => routes.jobs.create(owner, sent, webhook))
+    .then((sent) => {
+      said.report = sent.report;
+      return routes.jobs.create(owner, sent, webhook);
+    })
     .finally(received);
   said.jobId = record.id;
   const path = publicPathOf(routes.settings.server);

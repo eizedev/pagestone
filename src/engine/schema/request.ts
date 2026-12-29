@@ -35,6 +35,14 @@ const locale = object(
   [],
 );
 
+const reportName = {
+  type: "string",
+  description:
+    "The name of a report the server has, such as monthly-sla: lower-case letters, digits, -, _ and dots, starting with a letter or a digit.",
+  pattern: TEMPLATE_NAME_PATTERN,
+  maxLength: LIMITS.template,
+} as const;
+
 /** The schema of a render request, without its absolute `$id`. */
 export const requestSchema = {
   $schema: DRAFT,
@@ -45,7 +53,12 @@ export const requestSchema = {
     {
       $schema: schemaAddress(LIMITS.address),
       schemaVersion: schemaVersion(REQUEST_VERSION),
-      report: { description: "The report, as the report schema describes it.", $ref: REPORT_FILE },
+      report: {
+        description:
+          "The report, as the report schema describes it, or the name of a report the server has. With a name, the request also gives values, data and failOn only: everything else comes from the server's description.",
+        type: ["object", "string"],
+        anyOf: [reportName, { $ref: REPORT_FILE }],
+      },
       values: givenValues,
       template: {
         type: "string",
