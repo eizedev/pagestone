@@ -9,4 +9,4 @@ exec docker run --rm --init --network none --user "$(id -u):$(id -g)" \
   --read-only --tmpfs /tmp:size=512m,mode=1777 --memory 2g --memory-swap 2g --pids-limit 512 \
   --cap-drop ALL --security-opt no-new-privileges --security-opt seccomp=seccomp.json \
   --volume "$PWD:/work" --workdir /work \
-  --entrypoint node ghcr.io/eizedev/pagestone:0.2 service-reports.mts "$@"
+  --entrypoint node ghcr.io/eizedev/pagestone:0.3 service-reports.mts "$@"

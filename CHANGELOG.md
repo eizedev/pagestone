@@ -7,6 +7,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Added
 
 - A report can declare [named values](https://pagestone.dev/concepts/values/), such as a customer, a
@@ -27,8 +29,9 @@ All notable changes to Pagestone are listed here. The format follows
   REST, as a job and through MCP. On the command line, `--report` takes the name. The
   description decides the design and the checks of the data. `GET /v1/reports`, the MCP tool
   `list_reports` and `pagestone reports` list the reports with what each takes, and the log names the
-  report of a request. The start checks every description. Clients of the MCP server reconnect to see
-  the new tool ([#778](https://github.com/eizedev/pagestone/issues/778)).
+  report of a request. The start checks every description. A broken one stops only the requests that name
+  it, with `report-broken`: the log names each problem at the start, and `pagestone reports` checks a
+  folder before a restart. Clients of the MCP server reconnect to see the new tool ([#778](https://github.com/eizedev/pagestone/issues/778)).
 - The documentation has a worked example, [monthly service reports](https://pagestone.dev/recipes/service-reports/):
   one PDF per customer, with one command or on a schedule on a server, and a run that stops when the
   data is wrong. The same report is then

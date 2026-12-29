@@ -39,7 +39,7 @@ Docker and npm each take.
     === "Docker on Linux"
 
         ```bash
-        curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.2.1/docker/seccomp.json
+        curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.3.0/docker/seccomp.json
         chmod +x print.sh
         ./print.sh 2026-11
         ```
