@@ -9,9 +9,9 @@ These are in scope:
 
 Pagestone treats these as untrusted: the data, the Markdown and HTML text, the report schema, the
 design tokens and the pictures and diagrams a caller sends. Over REST and MCP, the callers and the
-AI model are untrusted too. The operator's configuration and the templates in its `templates.dir`
-are trusted. The [security baseline](docs/security.md) lists what Pagestone
-guarantees, each promise with the code that keeps it and its test.
+AI model are untrusted too. The operator's configuration, the templates in its `templates.dir` and
+the report descriptions in its `reports.dir` are trusted. The [security baseline](docs/security.md)
+lists what Pagestone guarantees, each promise with the code that keeps it and its test.
 
 Report a way to break a promise of the baseline, or to:
 

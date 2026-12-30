@@ -29,7 +29,7 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `pagestone install-browser`, or give `--auto-install` (or set `browser.autoInstall`), and it
 installs the browser before it serves. That first start downloads more than 100 MB before the
 client gets an answer, which may pass a client's start timeout: run `pagestone install-browser` once
-instead. Without a global install, write `npx -y pagestone@0.2` in place of `pagestone`, here and
+instead. Without a global install, write `npx -y pagestone@0.3` in place of `pagestone`, here and
 below. Without the browser, every render fails with `browser-missing` in the tool result.
 
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
@@ -46,7 +46,7 @@ show only that it failed.
   "mcpServers": {
     "reports": {
       "command": "npx",
-      "args": ["-y", "pagestone@0.2", "mcp", "--output", "/home/me/reports"],
+      "args": ["-y", "pagestone@0.3", "mcp", "--output", "/home/me/reports"],
       "env": { "PAGESTONE_LIMITS_JOB_TIMEOUT_MS": "120000" }
     }
   }
@@ -63,7 +63,7 @@ mkdir -p reports
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | pagestone mcp --output ./reports
 ```
 
-It prints one line with the tools `validate_report`, `render_report` and `get_schema`. If the start
+It prints one line with the tools `list_reports`, `validate_report`, `render_report` and `get_schema`. If the start
 fails, the reason is on standard error, such as `--output is not a folder`. To print a PDF too, wrap
 a request in a call, here [an example](../getting-started/examples.md) with `jq`:
 
@@ -147,6 +147,7 @@ uses yet another name, such as a service name on a Compose network, needs it in
 | --- | --- | --- |
 | `validate_report` | both | Checks a render request as `POST /v1/validate` does: the schemas, then its data and its blocks, without printing. Diagrams, the template's own run and the pages are left to `render_report`, so a [wide table](../concepts/tables.md#wide-tables) can warn with another code there. `{ "valid": true }` with any [warnings](#warnings), or the errors. Over HTTP it takes its turn in the wait list. |
 | `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a [linked PDF](#the-pdf) of the caller from its start. |
+| `list_reports` | both | The [reports on the server](../concepts/reports.md#the-list), each with the values and data it takes. A request gives the name of one as its `report`. Empty without any. |
 | `get_schema` | both | The JSON Schema of `document`: `request`, `report` or `tokens`. With `document` `report` and a `block`, such as `table`, only the part of the report schema for that block type. |
 | `start_job` | HTTP | Starts a request as a [job](rest-api.md#jobs), for a report too large for the time limit: the job's status, with its id in `jobId`. |
 | `get_job` | HTTP | The status of the job `jobId`, with the link to its PDF once it succeeded. |

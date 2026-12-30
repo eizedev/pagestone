@@ -54,6 +54,8 @@ There are two layers:
 - **Text bytes.** Long paragraphs have few elements, but Chromium's memory still grows with their
   bytes. So each text block also counts the bytes of its sanitised HTML, the text Chromium lays
   out. A block may hold up to 1 MiB of HTML, so two such blocks reach the default.
+  In a report with [named values](values.md#limits-and-errors), an address that was dropped counts too,
+  and a block counts at least the bytes it had with its placeholders.
 - **Text outside text blocks.** A cell counts as one printed cell, however long its text is. So the
   text of every other block adds up too, the blocks in a column and the text that
   a table repeats in its parts included. It is counted as it stands in the HTML, without the

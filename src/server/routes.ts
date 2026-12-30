@@ -5,7 +5,7 @@
 // nothing else reaches the caller. Each request but a health probe writes one log line
 // (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Scope } from "../engine/index.ts";
+import { listReports, type Scope } from "../engine/index.ts";
 import { answerProblem, json, pdf, REQUEST_ID } from "./answer.ts";
 import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
@@ -129,7 +129,9 @@ async function inTurn<T>(
   const receiving = rendersHeld(routes);
   checkReading(routes, receiving, "render requests");
   onClose(response, receiving.add(caller));
-  return work(await sent(message, routes), routes, gone, caller);
+  const asked = await sent(message, routes);
+  said.report = asked.report;
+  return work(asked, routes, gone, caller);
 }
 
 /** Each route without a part of its own, by its path, with its methods. */
@@ -157,6 +159,14 @@ const ROUTES: Readonly<Record<string, Route>> = {
         );
         said.warnings = warningCodes(warnings);
         json(response, 200, validity(warnings));
+      },
+    },
+  },
+  "/v1/reports": {
+    scope: "render",
+    methods: {
+      GET: (_message, response, { settings }) => {
+        json(response, 200, listReports(settings.reports.stored));
       },
     },
   },

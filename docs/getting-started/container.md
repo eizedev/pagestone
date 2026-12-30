@@ -19,9 +19,9 @@ seccomp profile beside it, so fetch both with the release's tag. Then check the 
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), by the digest the tag names now:
 
 ```bash
-git clone --depth 1 --branch v0.2.1 https://github.com/eizedev/pagestone.git
+git clone --depth 1 --branch v0.3.0 https://github.com/eizedev/pagestone.git
 cd pagestone
-digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.2 --format '{{ .Manifest.Digest }}')
+digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.3 --format '{{ .Manifest.Digest }}')
 export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone@$digest
 cosign verify "$PAGESTONE_IMAGE" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -171,7 +171,7 @@ Each image carries a provenance and an SBOM attestation, and the workflow that b
 digest with cosign, without a key ([checked above](#container-image)). Read the SBOM:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.2 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.3 --format '{{ json .SBOM }}'
 ```
 
 ## What the image holds
@@ -247,6 +247,8 @@ What you set:
   entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`, and a
   [logo in a container](../reference/branding.md#the-logo-in-a-container).
 - Your own [templates](../concepts/templates.md#your-own-templates), if any, as a read-only volume.
+- Your own reports on the server, if any, from a folder of their own
+  ([in a container](../concepts/reports.md#in-a-container)). `PAGESTONE_REPORTS` is not for them.
 
 Without Compose, `docker run` takes the same settings:
 

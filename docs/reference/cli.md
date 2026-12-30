@@ -21,6 +21,8 @@ pagestone example
 pagestone render request.json --data services=services.csv --output report.pdf
 pagestone validate request.json --data services=services.csv
 pagestone render request.json --fail-on warning --output report.pdf
+pagestone reports
+pagestone render --report monthly-sla --data sla=sla.csv --output sla.pdf
 pagestone install-browser
 pagestone explain chart-labels-skipped
 pagestone token new --name reports --scope render
@@ -34,6 +36,7 @@ pagestone render --help
 | `example [name]` | Writes the files of an [example](../getting-started/examples.md) into the current folder, says what each is and names the command that prints it. Without a name, it writes the showcase. It never replaces a file: if one of them is there, or the PDF that command writes, it writes none and fails with `file-exists`. |
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints no PDF: it lists the warnings and says that the request is valid ([errors](#errors)). It leaves diagrams, which it does not draw or measure, the template's own run and the pages to `render`, so a [wide table](../concepts/tables.md#wide-tables) can warn with another code there. |
+| `reports` | Lists the [reports on the server](../concepts/reports.md) of the folder `reports.dir` names: what each shows, and the values and data it takes. `--json` writes them as `GET /v1/reports` answers. With a [broken report](../concepts/reports.md#a-broken-report) in the folder, it names each problem and fails with `report-broken`. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
 | `explain <code>` | Prints what a code of an error or a warning means: its level, the exit code and the HTTP status it leads to, what happened and what to do. It adds an example where one helps, and the docs page with more. `--json` writes one object of `code`, `level`, `exit`, `status`, `meaning`, `action`, `example`, `docs` and `see`, the last two links; a field a code does not have is left out. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
 | `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
@@ -52,10 +55,13 @@ a larger file is refused before it is read, and standard input once it passes th
 | `-o`, `--output <file>` | `render` | Writes the PDF to this file. Without it, or with `-`, the PDF goes to standard output. |
 | `-o`, `--output <folder>` | `mcp` | The folder each PDF goes into, as a new file. It must exist. Required. |
 | `--data <name>=<file>` | `render`, `validate` | Gives the content of the data set `<name>` as a file. Once per data set. |
+| `--report <name>` | `render`, `validate` | Takes a [report by its name](#a-report-by-its-name) in place of a request. |
 | `--root <folder>` | `render`, `validate` | The folder every `--data` file must lie in. |
+| `--value <name>=<text>` | `render`, `validate` | Gives a [named value](#named-values) of the report. Once per value. |
+| `--values <file>` | `render`, `validate` | Gives named values as a JSON file ([named values](#named-values)). |
 | `--fail-on <level>` | `render`, `validate` | `warning` fails on any warning, without a PDF; `critical` prints with warnings. It may only be stricter than the operator's `render.failOn` ([failing on warnings](problems.md#failing-on-warnings)). |
 | `--auto-install` | `render`, `mcp` | Installs a missing print browser without asking, as the setting `browser.autoInstall` does ([the print browser](#the-print-browser)). |
-| `--config <file>` | `render`, `validate`, `mcp`, `install-browser` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
+| `--config <file>` | `render`, `validate`, `reports`, `mcp`, `install-browser` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
 | `--list` | `example` | Names every example and what it prints; writes nothing. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once and shows the layers of its sandbox and the level `browser.sandbox` sets. |
@@ -80,7 +86,7 @@ inline `content` gets its content from a file the command line is given with `--
 command reads such a file only when it lies under the root folder:
 
 - The root is the folder `--root` names. Without it, it is the folder of the request file, or the
-  current folder when the request comes from standard input.
+  current folder when the request comes from standard input or `--report` stands in its place.
 - A path is taken from the current folder, as a shell completes it. An absolute path works too.
 - A path with `..` is refused, also when it would stay under the root.
 - The path is resolved with its symbolic links. A link that leads outside the root is refused,
@@ -99,6 +105,40 @@ A `--data` for a name the request does not have fails, and so does a data set wi
 inline and from a file. The command line reads no other file, and it makes no network connection
 ([network requests](../network-requests.md)), apart from the download of the
 [print browser](#the-print-browser) you agreed to.
+
+## Named values
+
+A report can declare [named values](../concepts/values.md), such as a customer and a period. The
+command line gives them beside the request file, so one file prints the report of every customer:
+
+```bash
+pagestone render monthly.json --values december.json --value customer="Example Ltd" --output example.pdf
+```
+
+- `--values` names a JSON file with one object: each value under its name, as the request's
+  `values` holds them, such as `{ "period": "December 2026", "uptime": 99.87 }`. Give it once.
+- `--value` gives one value as text. A number is written with a point, such as `99.87`, and a date
+  as `2026-12-31`. Everything after the first `=` is the value.
+- For each name, `--value` wins over the file, and the file over the request's own `values`.
+- The file may lie anywhere, as the request file may; the [root folder](#data-files-and-the-root-folder)
+  holds for data files only.
+
+## A report by its name
+
+`--report` prints or checks a [report on the server](../concepts/reports.md) from the folder
+`reports.dir` names. It stands for a request that holds only the name, so give the values and the data
+with their options, and no request file:
+
+```bash
+PAGESTONE_REPORTS_DIR=reports pagestone render --report monthly-sla \
+  --value customer="Example Ltd" --value status=met --data sla=sla.csv --output sla.pdf
+```
+
+The data is read as the description says. `--report` has no option for another `format`, `delimiter` or
+`decimal`: name the report in a [request file](../concepts/reports.md#rendering-a-report-by-its-name)
+and give them there.
+
+So a description can be tried on your own machine before it goes to the server.
 
 ## The print browser
 
@@ -248,7 +288,7 @@ With `--json`, the same error is one JSON object on one line:
 | `path` | the place in the request as a JSON Pointer, such as `/data/0` or `/report/sections/1/blocks/0/sort` |
 | `errors` | for `request-invalid`: every error validation found, as the [schemas page](schemas.md#errors) describes |
 | `budget` | for `report-too-large`: the setting, its limit and what was counted ([limits](../concepts/limits.md#a-report-over-its-budget)) |
-| `settings` | for `settings-invalid`: every wrong setting, each with its `source` (the variable, or the file and the key in it) and its `message`. As text, each is a line of its own |
+| `settings` | for `settings-invalid`: every wrong setting, each with its `source` (the variable, or the file and the key in it) and its `message`. For `report-broken`: every problem of the broken reports, its `source` the file and the place in it. As text, each is a line of its own |
 | `step` | for `job-timeout`: the step that was running when the time ran out ([the time limit](../concepts/index.md#the-time-limit-of-a-render)) |
 | `issues` | for `block-view`: every issue of a pivot's view: pivotkit's `code` and the issue's `path` in the request ([blocks](blocks.md#errors)). As text, each is a line of its own |
 | `warnings` | for `render-warnings`: the warnings the render stopped on |

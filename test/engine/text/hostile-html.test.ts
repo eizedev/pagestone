@@ -71,7 +71,13 @@ suite("an element that goes and leaves its content", () => {
     const { html, dropped } = sanitise(`<main>${bad}<section>${bad}</section></main>`);
     const clean = "<p>a</p><b>c</b><i>d</i>";
     assert.equal(html, clean + clean);
-    assert.deepEqual(dropped, { links: 0, images: 0, elements: 6, attributes: 4 });
+    assert.deepEqual(dropped, {
+      links: 0,
+      bracedLinks: 0,
+      images: 0,
+      elements: 6,
+      attributes: 4,
+    });
   });
 
   test("goes with its content where DOMPurify's own list says so", () => {

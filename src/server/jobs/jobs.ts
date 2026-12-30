@@ -146,6 +146,7 @@ export class Jobs {
       owner,
       state: "queued",
       createdAt: this.#now(),
+      ...(sent.report === undefined ? {} : { report: sent.report }),
       ...(webhook === undefined ? {} : { webhook }),
     };
     await this.#store.put(record);
@@ -247,7 +248,7 @@ export class Jobs {
       const ttlMs = Math.min(DOWNLOAD_KEY_MS, this.#settings.ttlMs);
       const record = await this.#keep(id, await work(), ttlMs);
       if (record.problem !== undefined)
-        throw new HttpProblem(record.problem, {}, record.systemError);
+        throw new HttpProblem(record.problem, {}, { systemError: record.systemError });
       return record;
     } catch (error) {
       // the failure is the caller's answer, also when the removal fails as well

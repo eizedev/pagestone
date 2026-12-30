@@ -1,6 +1,6 @@
 {
   "name": "pagestone",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Self-hosted report engine: your content, a description of the report and your design in, a branded multi-page PDF out, through REST, a command line and MCP.",
   "keywords": [
     "chromium",
@@ -80,7 +80,7 @@
     "liquidjs": "10.31.0",
     "markdown-it": "15.1.0",
     "parse5": "8.1.1",
-    "pivotkit-core": "0.15.1",
+    "pivotkit-core": "0.18.0",
     "playwright-core": "1.66.1"
   },
   "devDependencies": {

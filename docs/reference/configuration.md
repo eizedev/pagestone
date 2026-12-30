@@ -14,7 +14,8 @@ the size of a request, the time of a render and the
 it [logs](operations.md) and which [tokens](tokens.md) it signs callers in with. The
 [branding](branding.md) replaces the name and links people see, and the
 [locale](../concepts/locale.md) gives every report its language, numbers, dates and time zone where
-the request sets none. `templates.dir` adds the operator's own [templates](#the-templates).
+the request sets none. `templates.dir` adds the operator's own [templates](#the-templates), and
+`reports.dir` the [reports](#the-reports) a request can name.
 
 The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
 read the same configuration, so the same request gives the same PDF on every interface. The
@@ -281,7 +282,7 @@ each setting, and `server.publicUrl` above.
 default, prints with warnings; `warning` fails on any warning. A request's `failOn` and the
 command line's `--fail-on` can only make it stricter. The [problems](problems.md#failing-on-warnings) page explains it.
 
-`render.namesInProblems` lets a problem name the columns and the data set it is about, such as
+`render.namesInProblems` lets a problem name the columns, the data set or the named value it is about, such as
 `Column "Umsatz", data set "sales".` at the end of its message. It adds names only, never a value of the
 data. With it on, the names reach every answer, a job's status, and the command line's standard
 error and every log that keeps it. The server's own log lines hold no problem's message, so they
@@ -332,6 +333,23 @@ that cannot be used is a problem like a wrong value.
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `templates.dir` | `PAGESTONE_TEMPLATES_DIR` | none: only the built-in templates | the path of a folder | [why](../concepts/templates.md#your-own-templates) |
+
+<!-- End of the written table. -->
+
+## The reports
+
+`reports.dir` names the folder of the reports on the server, which requests name in place of a report
+of their own. Each `.json` file in it is one report. In the file it is
+`{ "reports": { "dir": "/srv/pagestone/reports" } }`. The
+[reports](../concepts/reports.md) page says how to write one, and has the
+[rules and limits of the folder](../concepts/reports.md#the-folder). It is read once, at the
+start, after `templates.dir`, since a report may name one of the operator's templates.
+
+<!-- The reports' table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `reports.dir` | `PAGESTONE_REPORTS_DIR` | none: every request sends its whole report | the path of a folder | [why](../concepts/reports.md#the-folder) |
 
 <!-- End of the written table. -->
 
@@ -394,7 +412,8 @@ that does not start can go back to it.
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too. So is a folder of
   `templates.dir`, or a template in it, that cannot be used; its problem names the template and
-  the file.
+  the file. A folder of `reports.dir` that cannot be read is one as well, but a
+  [broken report](../concepts/reports.md#a-broken-report) in it is not: the server starts without it.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
 - A variable that starts with the prefix of a group of settings, such as `PAGESTONE_LIMITS_` or
   `PAGESTONE_BRANDING_`, but names no setting is a problem. So a typo after the prefix does not

@@ -12,6 +12,7 @@
 !scripts/bundled-packages.ts
 !scripts/mermaid-licences.ts
 !src/
+!docker/download.mjs
 !docker/healthcheck.mjs
 !docker/kubernetes.example.yaml
 !zensical.toml

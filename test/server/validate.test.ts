@@ -41,6 +41,26 @@ suite("validate with the data", () => {
   });
 });
 
+test("a request gives named values, and one that is missing or not used is told", async () => {
+  const running = await started();
+  const answer = async (values: object) => {
+    const report = {
+      schemaVersion: 1,
+      values: [{ name: "customer", type: "text" }],
+      sections: [{ blocks: [{ type: "heading", text: "{{customer}}" }] }],
+    };
+    const request = { schemaVersion: 1, values, report };
+    const response = await postJson(running.server, "/v1/validate", request);
+    const body = (await response.json()) as Record<string, { code: string; path: string }[]>;
+    const found = body["errors"] ?? body["warnings"] ?? [];
+    return [response.status, ...found.map(({ code, path }) => `${code} ${path}`)];
+  };
+  assert.deepEqual(await answer({ customer: "A" }), [200]);
+  assert.deepEqual(await answer({ customer: "A", b: 1 }), [200, "value-unused /values/b"]);
+  assert.deepEqual(await answer({}), [422, "value-missing /values/customer"]);
+  await running.server.close();
+});
+
 test("the operator's limit, not the schema, decides the size of a picture and a drawing", async () => {
   // a PNG with bytes after its end, which the header check reads past, and a drawing with room in
   // it, each of `bytes` and a little more

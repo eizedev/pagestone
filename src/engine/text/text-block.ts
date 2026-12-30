@@ -4,7 +4,9 @@
 import type { BudgetCounter } from "../budget.ts";
 import { TEXT_LIMITS, TextLimitError, utf8Bytes, type TextLimits } from "./limits.ts";
 import type { Warn } from "../warnings.ts";
+import type { FilledValues } from "../values/fill.ts";
 import { droppedWarning } from "./dropped.ts";
+import { fillHtml } from "./fill.ts";
 import { markdownToHtml } from "./markdown.ts";
 import { sanitiseHtml } from "./sanitise.ts";
 
@@ -26,6 +28,8 @@ export interface TextBlockOptions {
    * (budget.ts).
    */
   readonly budget?: BudgetCounter | undefined;
+  /** The report's named values, filled in after the text is sanitised (fill.ts). */
+  readonly values?: FilledValues | undefined;
   /** What takes the block's warning text-content-dropped, at `/content`. Without it, none warns. */
   readonly warn?: Warn | undefined;
 }
@@ -44,18 +48,31 @@ export function renderTextBlock(block: TextBlock, options: TextBlockOptions = {}
   }
   const { html, images } =
     block.format === "markdown"
-      ? markdownToHtml(block.content, limits)
+      ? markdownToHtml(block.content, limits, options.values !== undefined)
       : { html: block.content, images: 0 };
   // the sanitiser checks the tree it will build against the limits before it builds it
   const { html: clean, tableCells, elements, dropped } = sanitiseHtml(html, limits);
-  const bytes = utf8Bytes(clean);
+  options.budget?.count("printedCells", tableCells);
+  options.budget?.count("totalTextElements", elements);
+  const cleanBytes = utf8Bytes(clean);
+  const filled =
+    options.values === undefined
+      ? { html: clean, links: 0, bytes: cleanBytes }
+      : fillHtml(clean, options.values, limits.outputBytes);
+  // what was read counts, also where the values made less of it than the placeholders took
+  const bytes = Math.max(cleanBytes, filled.bytes);
   if (bytes > limits.outputBytes) {
     throw new TextLimitError("text-output-too-large", limits.outputBytes, bytes);
   }
-  options.budget?.count("printedCells", tableCells);
-  options.budget?.count("totalTextElements", elements);
   options.budget?.count("totalTextBytes", bytes);
-  const left = droppedWarning({ ...dropped, images: dropped.images + images });
+  // only in a report with values do double braces stand for one
+  const braced = options.values === undefined ? 0 : dropped.bracedLinks;
+  const left = droppedWarning({
+    ...dropped,
+    images: dropped.images + images,
+    links: dropped.links - braced,
+    valueLinks: filled.links + braced,
+  });
   if (left !== undefined) options.warn?.(left);
-  return clean;
+  return filled.html;
 }

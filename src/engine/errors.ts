@@ -16,9 +16,11 @@ import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TextLimitError } from "./text/limits.ts";
+import { FilledReportError } from "./values/fill.ts";
 import { RenderWarningsError, type RenderWarning } from "./warnings.ts";
 import { CODES, withCodeDocs, type Code } from "./codes/index.ts";
 import { namesWithheld } from "./problem-names.ts";
+import type { SchemaError } from "./schema/errors.ts";
 import { variableOf } from "./settings/define.ts";
 import { limitHint, metHint, type HintReader } from "./settings/raise.ts";
 
@@ -45,6 +47,8 @@ export interface EngineProblem {
    * message names with render.namesInProblems (problem-names.ts).
    */
   readonly issues?: readonly ViewIssue[];
+  /** For `request-invalid`: every error of the report once its named values are filled in. */
+  readonly errors?: readonly SchemaError[];
   /** For `job-timeout`: the step that was running when the time ran out. */
   readonly step?: JobStep;
   /** For `render-warnings`: the warnings the render stopped on (warnings.ts). */
@@ -120,7 +124,8 @@ function hintOf(error: unknown, reader: HintReader): string | undefined {
     return error.hint;
   }
   if (error instanceof BlockError && error.code === "block-column-missing") {
-    const correct = "Correct the name, which `path` points at in the request.";
+    const correct =
+      "Correct the name, which `path` points at in the request, or give the data a column of that name.";
     if (!namesWithheld(error)) return correct;
     const setting = "render.namesInProblems";
     return reader === "operator"
@@ -167,6 +172,10 @@ function describeCoded(error: unknown, branding: Branding): EngineProblem | unde
   if (error instanceof JobTimeoutError) {
     const { code, message, step } = error;
     return { code, message, step };
+  }
+  if (error instanceof FilledReportError) {
+    const { code, message, errors } = error;
+    return { code, message, errors };
   }
   if (error instanceof RenderWarningsError) {
     const { code, message, warnings } = error;

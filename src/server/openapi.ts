@@ -6,7 +6,13 @@
 // sign-in (auth.tokens) lists the token each operation needs, and the answers 401 and 403. The
 // jobs' part is in jobs/openapi.ts, the pieces all parts use in openapi-answers.ts. The contract
 // test (test/server/contract.test.ts) checks every answer of the server against this document.
-import { buildSchemas, packageVersion, WARNINGS_SCHEMA, type Branding } from "../engine/index.ts";
+import {
+  buildSchemas,
+  packageVersion,
+  REPORT_LIST_SCHEMA,
+  WARNINGS_SCHEMA,
+  type Branding,
+} from "../engine/index.ts";
 import { JOB, jobPaths, WEBHOOK_KEY_PATHS, WEBHOOKS } from "./jobs/openapi.ts";
 import {
   BODY_PROBLEMS,
@@ -126,6 +132,18 @@ function postPaths(schema: string) {
     },
   };
 }
+
+/** The list of the reports a request may name. */
+const REPORT_PATHS = {
+  "/v1/reports": {
+    get: {
+      operationId: "listReports",
+      summary:
+        "The reports on the server a render request may name as its report, each with its values and data sets. Empty without any.",
+      responses: { "200": jsonAnswer("The reports, by name.", REPORT_LIST_SCHEMA) },
+    },
+  },
+};
 
 /** The answer of a route asked with a method it does not take. */
 const WRONG_METHOD = problem("The route takes another method: method-not-allowed, with Allow.");
@@ -251,7 +269,7 @@ export function openApiDocument(
 ): object {
   const schemas = buildSchemas(branding.schemaBaseUrl);
   const schema = schemas["request-1.json"].$id;
-  const scoped = { ...postPaths(schema), ...jobPaths(schema), ...MCP_PATHS };
+  const scoped = { ...postPaths(schema), ...jobPaths(schema), ...REPORT_PATHS, ...MCP_PATHS };
   return {
     openapi: "3.1.0",
     info: {

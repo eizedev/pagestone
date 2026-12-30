@@ -3,6 +3,7 @@
 import { DECIMAL_DIGITS, DECIMAL_PATTERN } from "../../decimal/decimal.ts";
 import { object, text } from "../build.ts";
 import { LIMITS } from "../limits.ts";
+import { WHOLE_PLACEHOLDER } from "../../values/placeholders.ts";
 
 /** A number, or an exact decimal written as text, such as "1234.50". */
 export function decimal<const D extends string>(description: D) {
@@ -22,14 +23,61 @@ export function decimal<const D extends string>(description: D) {
   } as const;
 }
 
+/**
+ * A number a key figure shows: as decimal() describes it, or the placeholder of a named value. One
+ * text form holds both, so a text that is neither fails with `pattern` and says what fits.
+ */
+export function figure<const D extends string>(description: D) {
+  const [number, text] = decimal(description).anyOf;
+  return {
+    description: `${description} Or the placeholder of a named value of the type number, such as {{uptime}}.`,
+    anyOf: [
+      number,
+      {
+        ...text,
+        description: `${text.description} Or {{name}} for a value the report declares.`,
+        pattern: `${DECIMAL_PATTERN}|${WHOLE_PLACEHOLDER}`,
+      },
+    ],
+  } as const;
+}
+
 /** A word or a short phrase the block prints, in the report's language. */
 export function label<const D extends string>(description: D) {
   return { ...text(description, LIMITS.title), minLength: 1 } as const;
 }
 
+const COLUMN_NAMES = new WeakSet();
+
 /** The name of a column of a data set. */
 export function columnName<const D extends string>(description: D) {
-  return { ...text(description, LIMITS.title), minLength: 1 } as const;
+  const schema = { ...text(description, LIMITS.title), minLength: 1 } as const;
+  COLUMN_NAMES.add(schema);
+  return schema;
+}
+
+/**
+ * Whether columnName made this schema, which looks like a label's.
+ * @internal for the test that reports/folder.ts knows every field of a column's name
+ */
+export const isColumnName = (schema: object): boolean => COLUMN_NAMES.has(schema);
+
+/**
+ * The name of a data set or of a named value: letters, digits, `_` and `-`, starting with a letter or
+ * a digit, so it also works as an upload's field name and in a command line argument without looking
+ * like a flag.
+ */
+export const PLAIN_NAME = "^[A-Za-z0-9][A-Za-z0-9_-]*$";
+
+/** A field that holds such a name. */
+export function plainName<const D extends string>(description: D) {
+  return {
+    type: "string",
+    description,
+    minLength: 1,
+    maxLength: LIMITS.name,
+    pattern: PLAIN_NAME,
+  } as const;
 }
 
 const NUMBER_FORMAT = object(

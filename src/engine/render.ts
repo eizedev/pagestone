@@ -26,6 +26,8 @@ import { checkDocument, renderDocument } from "./templates/document.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TEXT_LIMITS, type TextLimits } from "./text/limits.ts";
 import { limitsWith } from "./util/limits.ts";
+import { valueWarnings } from "./values/check.ts";
+import { fillRequest } from "./values/fill.ts";
 import { failOnOf, stopOnWarnings, type FailOn, type RenderWarning } from "./warnings.ts";
 
 export interface RenderOptions {
@@ -103,6 +105,11 @@ export interface RenderOptions {
    * render.namesInProblems makes it (problem-names.ts). Default false: both can be customer data.
    */
   readonly namesInProblems?: boolean;
+  /**
+   * The names a problem names also without namesInProblems: those of the report on the server the
+   * request names, which are the operator's (reports/stored.ts).
+   */
+  readonly operatorNames?: ReadonlySet<string>;
   /**
    * Gets the report's warnings once its blocks have rendered, before it prints: an empty list
    * when there are none. Not called when the render stops on them. Called again with the final list
@@ -189,7 +196,9 @@ async function naming<T>(request: RenderRequest, options: CheckOptions, work: ()
   try {
     return await work();
   } catch (error) {
-    if (options.namesInProblems === true) withNames(error, request);
+    const { namesInProblems, operatorNames } = options;
+    if (namesInProblems === true) withNames(error, request);
+    else if (operatorNames !== undefined) withNames(error, request, operatorNames);
     throw error;
   }
 }
@@ -213,37 +222,46 @@ function stepLimits(options: CheckOptions & Pick<RenderOptions, "diagramLimits">
 
 type StepLimits = ReturnType<typeof stepLimits>;
 
-/** The block context of a request: its locale, its data sets read within the job, its limits. */
-async function contextOf(
+/**
+ * What renders of a request: its report with its named values filled in (values/fill.ts), and the
+ * context of its blocks: its locale, its data sets read within the job, its limits.
+ */
+async function preparedOf(
   request: RenderRequest,
   options: CheckOptions,
   limits: StepLimits,
-  { job, warn }: { job: Job; warn: (warning: RenderWarning) => void },
+  { job, budget, warn }: { job: Job; budget: PrintBudget; warn: (warning: RenderWarning) => void },
 ) {
   const locale = resolveLocale(request.locale, options.locale);
+  // before the data is read: a text over its limit once filled fails at once
+  const { request: filled, values } = fillRequest(request, locale, budget);
+  for (const found of valueWarnings(request, options)) warn(found);
   const data = await job.step("data", () =>
     readDataSets(request.data, {
       timeZone: locale.timeZone,
       limits: limits.data,
       total: limits.dataTotal,
       warn,
+      onServer: options.operatorNames !== undefined,
       ...(options.contents === undefined ? {} : { contents: options.contents }),
     }),
   );
-  return {
+  const context = {
     locale,
     data: (name: string) => data.get(name),
     limits: limits.block,
     textLimits: limits.text,
     chartLimits: limits.chart,
     warn,
+    ...(values === undefined ? {} : { values }),
     ...(options.logo === undefined ? {} : { logo: options.logo }),
   };
+  return { filled, context };
 }
 
 /**
  * The PDF of a render request that passed validation. Throws the engine's coded errors, such as a
- * DataError, a TemplateError, a BlockError or a TextLimitError with a path into the report, a
+ * FilledReportError, a DataError, a TemplateError, a BlockError or a TextLimitError with a path into the report, a
  * ReportTooLargeError or a PdfEngineError, and a JobTimeoutError naming the step that was running
  * when the time ran out; describeError (errors.ts) turns each into what a caller is told. The job's template worker and
  * browser context are ended before it rejects; the engine's shared browser stays. Throws a
@@ -264,10 +282,14 @@ export async function renderPdf(
       async (job) => {
         const date = new Date();
         const warnings = warningsOf(request, options);
-        const context = await contextOf(request, options, limits, { job, warn: warnings.warn });
+        const { filled, context } = await preparedOf(request, options, limits, {
+          job,
+          budget,
+          warn: warnings.warn,
+        });
         return withParts(async (parts) => {
           const document = { ...context, parts };
-          const html = await renderDocument(request, document, {
+          const html = await renderDocument(filled, document, {
             job,
             budget,
             ...(options.catalogue === undefined ? {} : { catalogue: options.catalogue }),
@@ -275,7 +297,7 @@ export async function renderPdf(
             diagramLimits: limits.diagram,
           });
           options.onWarnings?.(warnings.settle());
-          const title = request.report.title;
+          const title = filled.report.title;
           return job.step("print", (signal) => {
             const producer = (options.branding ?? DEFAULT_BRANDING).pdfProducer;
             const print = { date, signal, maxPages: budget.pages, producer };
@@ -305,10 +327,14 @@ export async function checkRender(
     runJob(
       async (job) => {
         const warnings = warningsOf(request, options);
-        const context = await contextOf(request, options, limits, { job, warn: warnings.warn });
+        const { filled, context } = await preparedOf(request, options, limits, {
+          job,
+          budget,
+          warn: warnings.warn,
+        });
         const catalogue = options.catalogue === undefined ? {} : { catalogue: options.catalogue };
         await withParts(
-          (parts) => checkDocument(request, { ...context, parts }, { job, budget, ...catalogue }),
+          (parts) => checkDocument(filled, { ...context, parts }, { job, budget, ...catalogue }),
           warnings.mark(),
         );
         return warnings.settle();

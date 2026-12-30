@@ -20,7 +20,15 @@ export interface Dropped {
   readonly elements: number;
   /** Other attributes, such as `style`, `class` or an event handler. */
   readonly attributes: number;
+  /** Of the `links`, those that start with double braces: a value would say where they lead. */
+  readonly bracedLinks: number;
 }
+
+/** What a text block left out, with the link addresses that went because of a named value. */
+type Left = Omit<Dropped, "bracedLinks"> & { readonly valueLinks: number };
+
+/** An address that starts with double braces, as written or as Markdown encodes them. */
+const BRACED = /^\s*(?:\{\{|%7B%7B)/i;
 
 /** Elements that print a picture, as DOMPurify names them: HTML ones upper case, SVG lower. */
 const IMAGES: ReadonlySet<string> = new Set(["IMG", "svg"]);
@@ -42,11 +50,13 @@ export function droppedOf(
   removed: readonly (RemovedElement | RemovedAttribute)[],
   headElements: number,
 ): Dropped {
-  const dropped = { links: 0, images: 0, elements: headElements, attributes: 0 };
+  const dropped = { links: 0, bracedLinks: 0, images: 0, elements: headElements, attributes: 0 };
   for (const item of removed) {
     if ("attribute" in item) {
-      if (item.attribute?.name === "href") dropped.links += 1;
-      else dropped.attributes += 1;
+      if (item.attribute?.name === "href") {
+        dropped.links += 1;
+        if (BRACED.test(item.attribute.value)) dropped.bracedLinks += 1;
+      } else dropped.attributes += 1;
     } else if (IMAGES.has(item.element.nodeName)) dropped.images += 1;
     else if (!NOT_COUNTED.has(item.element.nodeName)) dropped.elements += 1;
   }
@@ -58,19 +68,22 @@ const counted = (count: number, one: string, many: string) =>
   `${String(count)} ${count === 1 ? one : many}`;
 
 /** The warning text-content-dropped at the block's `content`, or undefined for nothing dropped. */
-export function droppedWarning(dropped: Dropped): RenderWarning | undefined {
+export function droppedWarning(dropped: Left): RenderWarning | undefined {
   const parts = [
     dropped.links > 0 && counted(dropped.links, "link address", "link addresses"),
     dropped.images > 0 && counted(dropped.images, "image", "images"),
     dropped.elements > 0 && counted(dropped.elements, "element", "elements"),
     dropped.attributes > 0 && counted(dropped.attributes, "attribute", "attributes"),
   ].filter((part) => part !== false);
+  const { valueLinks } = dropped;
   const last = parts.pop();
-  if (last === undefined) return undefined;
-  const list = parts.length === 0 ? last : `${parts.join(", ")} and ${last}`;
-  return warning(
-    "text-content-dropped",
-    `The text left out ${list} that a report does not print; the rest of it prints.`,
-    "/content",
-  );
+  const list = parts.length === 0 ? last : `${parts.join(", ")} and ${String(last)}`;
+  const sentences = [
+    list !== undefined &&
+      `The text left out ${list} that a report does not print; the rest of it prints.`,
+    valueLinks > 0 &&
+      `The text left out ${counted(valueLinks, "link address", "link addresses")} with double braces: a named value would break or redirect ${valueLinks === 1 ? "it or make it" : "them or make them"} too long, or the braces hold no name. The text of ${valueLinks === 1 ? "the link" : "these links"} prints.`,
+  ].filter((sentence) => sentence !== false);
+  if (sentences.length === 0) return undefined;
+  return warning("text-content-dropped", sentences.join(" "), "/content");
 }

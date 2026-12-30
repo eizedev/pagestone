@@ -232,6 +232,9 @@ const post: Handler = async (message, response, routes, { said }) => {
     reached: (jobId) => {
       said.jobId = jobId;
     },
+    named: (report) => {
+      said.report = report;
+    },
     warned: (warnings) => {
       said.warnings = warningCodes(warnings);
     },

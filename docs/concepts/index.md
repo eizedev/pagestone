@@ -11,7 +11,7 @@ The pages of this section explain each one as it is built.
 | Part | What it is |
 | --- | --- |
 | Your content | [data](data.md) in JSON or CSV with the numbers and rows of the report; [text](text.md) in Markdown or HTML, sanitised and printed in the report's design; [pictures](../reference/blocks.md#image) in PNG or JPEG and [SVG drawings](svg.md) |
-| A description of the report | the [report schema](../reference/schemas.md#the-report): which blocks go where, such as headings, text, tables, [charts](charts.md), [diagrams](diagrams.md) |
+| A description of the report | the [report schema](../reference/schemas.md#the-report): which blocks go where, such as headings, text, tables, [charts](charts.md), [diagrams](diagrams.md). It can hold [named values](values.md) that change with each request, such as a customer. The operator can keep it [on the server](reports.md), and a request then only names it |
 | Your design, optional | [design tokens](design-tokens.md) in the DTCG format: colours, fonts, spacing, page measures; and a [template](templates.md), one of the operator's, picked by name |
 
 The chosen template lays out the blocks with the design tokens and the bundled fonts. The
@@ -80,8 +80,8 @@ process holds work it cannot end, and a restart frees it. Starting the browser h
 own, `limits.browserStartMs`, 30 seconds by default. A start that takes longer fails with `browser-launch`,
 and a later render starts a fresh browser. `/readyz` answers 503 too while such a start goes on.
 
-Reading the data and rendering one block run on the main thread and cannot be interrupted while
-they run. Their own limits bound them. On a laptop, reading the data at the request's limit of
-2 million cells took about 0.25 s. A pivot over 100,000 rows took about the same, a table with 30 MB
-of text about 1.5 s. A render stops between blocks, so a report of many such blocks ends at the time
-limit too, and other work runs between its blocks.
+Reading the data and rendering one block run on the main thread and cannot be interrupted while they
+run. Their own limits bound them. On a laptop, reading the data at the request's limit of 2 million
+cells took about 0.25 s, and a table with 30 MB of text about 1.5 s. A pivot over 100,000 rows took
+up to 0.15 s, measured on an Apple M4. A render stops between blocks, so a report of many such
+blocks ends at the time limit too, and other work runs between its blocks.

@@ -95,6 +95,9 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   fresh worker with its limits: `host.ts` starts it, `setup.ts` runs LiquidJS inside it
   ([templates](docs/concepts/templates.md)). `src/engine/fonts/` names the bundled font files once
   (`faces.ts`): the templates embed them, and the chart metrics are measured from them.
+- `src/engine/values/` - named values: `texts.ts` lists every place of a report that takes one, `check.ts`
+  checks them and `fill.ts` fills them in; a text block gets its values in `src/engine/text/fill.ts`
+  ([named values](docs/concepts/values.md), [decision 0016](docs/decisions/0016-named-value-placeholders.md)).
 - `src/cli/` - the command line: `bin.ts` is the program behind `bin.pagestone`, `index.ts` parses
   the arguments, `files.ts` reads files only under the root folder, and `browser.ts` asks for the
   print browser, the one download, and installs it only with consent

@@ -86,14 +86,20 @@ export const LIMITS = Object.freeze({
   tokens: 2000,
   /**
    * A token or group name, in characters: it becomes part of a CSS custom property name. Also the
-   * name of a data set.
+   * name of a data set or a named value.
    */
   name: 64,
+  /** Values a report declares and a request gives. A report prints a few dozen at most. */
+  namedValues: 100,
+  /** One named value a request gives, in characters: a paragraph or two; longer text is a block. */
+  namedValue: 10_000,
+  /** Texts a text block chooses from by a named value: a status has a handful. */
+  textChoices: 50,
   /** Font names in one fontFamily token: the first choice and its fallbacks. */
   fontNames: 10,
   /** One font name, in characters. */
   fontName: 100,
-  /** A `$description` of a token or group, in characters. */
+  /** A `$description` of a token or group, or the description of a named value, in characters. */
   description: 1000,
   /**
    * A length either way, in pt: 200 inches, the largest page side in the implementation limits

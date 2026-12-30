@@ -57,12 +57,12 @@ Start the server with Docker, in bash (on Windows, use WSL):
 
 ```bash
 mkdir -p pagestone-try && cd pagestone-try
-curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.2.1/docker/seccomp.json
+curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.3.0/docker/seccomp.json
 docker run --rm -p 127.0.0.1:8080:8080 \
   --cap-drop ALL --security-opt no-new-privileges \
   --security-opt seccomp=seccomp.json \
   -e PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
-  ghcr.io/eizedev/pagestone:0.2
+  ghcr.io/eizedev/pagestone:0.3
 ```
 
 Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: your server prints the
@@ -85,6 +85,8 @@ REST service or an MCP client, or [run it for real](https://pagestone.dev/gettin
 
 ## Good to know
 
+- The server can [keep the descriptions of your reports](https://pagestone.dev/concepts/reports/), so a caller sends only a
+  report's name, its values and its data.
 - The container brings its print browser and needs no Node.js.
 - It also runs on [older hosts](https://pagestone.dev/getting-started/#older-host-or-nas) without user namespaces and seccomp, such as a NAS with
   Linux 4.4. The browser's sandbox is weaker there, so print only content you trust.

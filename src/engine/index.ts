@@ -31,7 +31,13 @@ export {
 export { unreadableText, type Envelope } from "./schema/text-scan.ts";
 export { LIMITS as SCHEMA_LIMITS } from "./schema/limits.ts";
 export { notJson } from "./schema/syntax.ts";
-export { parseRequest, type ParsedRequest } from "./schema/parse.ts";
+export {
+  parseDocument,
+  parseRequest,
+  type ParsedRequest,
+  type RequestFault,
+} from "./schema/parse.ts";
+export { isPlainObject } from "./util/plain-object.ts";
 export type { ValidateOptions } from "./schema/data-checks.ts";
 export { namesSuffix } from "./problem-names.ts";
 export type { SchemaError } from "./schema/errors.ts";
@@ -230,7 +236,7 @@ export {
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
 export { CLI_NAME_VARIABLE } from "./settings/define.ts";
-export { loadSettings } from "./settings/templates.ts";
+export { loadSettings } from "./settings/folders.ts";
 // static API tokens (#34): how one is made and hashed, its scopes, and the check of an entry
 export {
   expiresProblem,
@@ -296,11 +302,17 @@ export {
 } from "./templates/catalogue.ts";
 export { builtinTemplates, DEFAULT_TEMPLATE } from "./templates/builtin.ts";
 // the operator's own templates, from the folder templates.dir names
+export { readTemplateFolder, TEMPLATE_FOLDER_LIMITS } from "./templates/folder.ts";
+export { OperatorFolderError } from "./util/operator-folder.ts";
+// the operator's reports, from the folder reports.dir names, and what a list of them shows
+export { REPORT_FOLDER_LIMITS } from "./reports/folder.ts";
+export { brokenProblems } from "./reports/stored.ts";
 export {
-  readTemplateFolder,
-  TEMPLATE_FOLDER_LIMITS,
-  TemplateFolderError,
-} from "./templates/folder.ts";
+  listReports,
+  REPORT_LIST_SCHEMA,
+  type ListedReport,
+  type ReportList,
+} from "./reports/list.ts";
 export { EXAMPLES, exampleRequest, readExampleFile, type Example } from "./examples.ts";
 export type { TemplatePage } from "./templates/page-room.ts";
 export {

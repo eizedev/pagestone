@@ -17,21 +17,44 @@ after(async () => {
   await running.server.close();
 });
 
+/** Every tool of the endpoint, by name. */
+const TOOLS = [
+  "cancel_job",
+  "get_job",
+  "get_schema",
+  "list_reports",
+  "render_report",
+  "start_job",
+  "validate_report",
+];
+
 const endpoint = () => new URL("/mcp", running.server.url);
+
+for (const era of Object.keys(ERAS) as Era[]) {
+  test(`takes named values, and tells the model which one is missing, ${era}`, async () => {
+    const client = await httpClient(endpoint(), era);
+    const heading = { type: "heading", text: "{{customer}}" };
+    const report = {
+      schemaVersion: 1,
+      values: [{ name: "customer", type: "text" }],
+      sections: [{ blocks: [heading] }],
+    };
+    const validate = (values: object) =>
+      call(client, "validate_report", { request: { schemaVersion: 1, values, report } });
+    assert.equal((await validate({ customer: "A" })).isError, false);
+    const missing = await validate({});
+    assert.equal(missing.isError, true);
+    assert.match(missing.text, /"path":"\/values\/customer".*"code":"value-missing"/);
+    await client.close();
+  });
+}
 
 for (const era of Object.keys(ERAS) as Era[]) {
   describe(`the tools over HTTP, ${era}`, () => {
     test("lists every tool, the jobs too", async () => {
       const client = await httpClient(endpoint(), era);
       const { tools } = await client.listTools();
-      assert.deepEqual(tools.map((tool) => tool.name).sort(), [
-        "cancel_job",
-        "get_job",
-        "get_schema",
-        "render_report",
-        "start_job",
-        "validate_report",
-      ]);
+      assert.deepEqual(tools.map((tool) => tool.name).sort(), TOOLS);
       await client.close();
     });
 

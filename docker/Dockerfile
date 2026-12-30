@@ -78,7 +78,8 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell chr
 # The docs site (pagestone.dev) of the same commit, which the server serves under /docs/ (#38): built
 # as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
 # the same commit of eizedev/brand (docs-site/), whose footer links eize.dev. The files fetched
-# from that commit carry their SHA-256, and a changed download of any of them stops the build.
+# from that commit carry their SHA-256. docker/download.mjs asks for a file that arrives otherwise
+# again, with pauses, and stops the build when it still does after the last try.
 # test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins, and prints what
 # to change when that pin moves.
 # The pages are the same on every platform, so this stage runs on the build machine's platform: the
@@ -90,7 +91,16 @@ WORKDIR /src
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends python3 python3-venv \
   && rm -rf /var/lib/apt/lists/*
-ADD --checksum=sha256:4f2be5b1a53433c74604e7f40349cd8207ad96a33d3b4a6f17b977e77f094677 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
+COPY docker/download.mjs /tmp/
+# unset, the script's defaults hold: --build-arg gives a slow network more tries or longer pauses.
+# Node.js takes the build's proxy only when told to
+ARG DOWNLOAD_TRIES
+ARG DOWNLOAD_PAUSE_MS
+RUN NODE_USE_ENV_PROXY=1 node /tmp/download.mjs "https://raw.githubusercontent.com/eizedev/brand/$BRAND_COMMIT/docs-site" /tmp/brand \
+  4f2be5b1a53433c74604e7f40349cd8207ad96a33d3b4a6f17b977e77f094677 requirements.txt \
+  d3f9927a94204248694a2c4f3812092a54e740b3f7164383236f8827f42533e5 site.css \
+  5c503180a986dfebf804cb3463c9a0456cbed7c7331b223af209a173f8243fd0 image-zoom.js \
+  7d34872c7a91b2958d3e74c6194e0df8282f9a044215ceeae7f403871d27256c partials/copyright.html
 RUN python3 -m venv /tmp/zensical \
   && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check --require-hashes \
     --only-binary :all: --requirement /tmp/brand/requirements.txt
@@ -104,9 +114,6 @@ COPY docker/kubernetes.example.yaml docker/
 COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
 COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
-ADD --checksum=sha256:d3f9927a94204248694a2c4f3812092a54e740b3f7164383236f8827f42533e5 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
-ADD --checksum=sha256:5c503180a986dfebf804cb3463c9a0456cbed7c7331b223af209a173f8243fd0 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/image-zoom.js docs/assets/image-zoom.js
-ADD --checksum=sha256:7d34872c7a91b2958d3e74c6194e0df8282f9a044215ceeae7f403871d27256c https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/partials/copyright.html overrides/partials/copyright.html
 # The image names no address of its own, so nothing names pagestone.dev as its home. llms.txt needs
 # a site_url, and Zensical takes only a full address, so the build gets the placeholder
 # http://docs.invalid/docs/, a name reserved never to resolve. Afterwards each link to it in
@@ -115,6 +122,9 @@ ADD --checksum=sha256:7d34872c7a91b2958d3e74c6194e0df8282f9a044215ceeae7f403871d
 # only for an https:// site_url), their canonical links are taken out, and the sitemap and
 # robots.txt, which need the site's address and mean nothing under /docs/, are left out.
 RUN sh scripts/docs-assets.sh \
+  && cp /tmp/brand/site.css /tmp/brand/image-zoom.js docs/assets/ \
+  && mkdir -p overrides/partials \
+  && cp /tmp/brand/partials/copyright.html overrides/partials/ \
   && sed -i -e 's|^site_url = .*|site_url = "http://docs.invalid/docs/"|' -e '/^repo_url = /d' \
     -e '/^repo_name = /d' -e '/^edit_uri = /d' zensical.toml \
   && /tmp/zensical/bin/zensical build --strict --clean \

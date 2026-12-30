@@ -16,7 +16,7 @@ import {
   type RenderRequest,
 } from "../../src/engine/index.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
-import { LARGEST } from "../../src/engine/schema/validate.ts";
+import { LARGEST } from "../../src/engine/schema/readable.ts";
 import { brief, errors, report } from "./documents.ts";
 
 const CSV = "service;uptime;checked\nWeb;99,95;2026-12-01T23:30:00Z\nMail;99,5;2026-12-01\n";

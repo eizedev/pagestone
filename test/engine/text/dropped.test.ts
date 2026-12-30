@@ -40,6 +40,10 @@ suite("a text block that loses something", () => {
     );
   });
 
+  test("blames no value for braces in a report that declares none", () => {
+    assert.deepEqual(messages("markdown", "[a]({{x}})"), dropped("1 link address"));
+  });
+
   test("counts each kind an HTML fragment loses", () => {
     const html =
       '<p style="color:red" class="lead">A <a href="http://example.com">link</a></p>' +

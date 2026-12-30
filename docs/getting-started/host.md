@@ -60,8 +60,7 @@ Docker's default profile.
 ## Docker { #docker }
 
 Building the image needs [BuildKit](https://docs.docker.com/build/buildkit/) with the `buildx`
-plugin: the Dockerfile uses `FROM --platform` and `ADD --checksum`, at which the classic builder
-stops. The published image runs without it; only the [container page](container.md)'s digest step
+plugin: the Dockerfile uses `FROM --platform`, at which the classic builder stops. The published image runs without it; only the [container page](container.md)'s digest step
 reads the digest with `docker buildx imagetools`. Docker Desktop and Docker's own Engine packages
 from version 23 bring the plugin; a distribution's own Docker package may lack it. On such a host,
 install `docker-buildx-plugin` from Docker's repository, or build or read the digest on another

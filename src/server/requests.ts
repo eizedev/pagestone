@@ -109,6 +109,11 @@ export interface Outcome {
   readonly jobId?: string | undefined;
   /** The codes of the report's warnings, comma-separated, for a render or a check that had any. */
   readonly warnings?: string | undefined;
+  /**
+   * The report on the server the request named, once the server has it: a name nobody serves is
+   * the caller's text and stays off the line.
+   */
+  readonly report?: string | undefined;
   /** The MCP tool a call to /mcp named, one of the tools' fixed names; its problem is in `code`. */
   readonly tool?: string | undefined;
   /** The system's error code behind its problem, such as ENOSPC: never a path. */
@@ -128,7 +133,9 @@ export function noteProblem(
   error?: unknown,
 ): void {
   Object.assign(said, problemFields(problem));
-  said.systemError = error instanceof HttpProblem ? error.systemError : undefined;
+  const logged = error instanceof HttpProblem ? error : undefined;
+  said.systemError = logged?.systemError;
+  said.report ??= logged?.report;
 }
 
 /** What the line of a request without a whole answer says, by its reason. */
@@ -159,7 +166,7 @@ export function logOnClose(
     const said = outcome();
     if (said === undefined) return;
     const { route, code, path, step, authReason, caller, issuer, subject, jobId, tool } = said;
-    const { warnings } = said;
+    const { warnings, report } = said;
     const error = said.systemError;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
@@ -180,6 +187,7 @@ export function logOnClose(
       issuer,
       subject,
       jobId,
+      report,
       tool,
       status,
       outcome: failed ? "error" : "ok",

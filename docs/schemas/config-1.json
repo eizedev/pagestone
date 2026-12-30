@@ -703,7 +703,7 @@
         },
         "namesInProblems": {
           "type": "boolean",
-          "description": "Whether a problem's message names the column and the data set it is about, which can be customer data. The environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over this file.",
+          "description": "Whether a problem's message names the column, the data set or the named value it is about, which can be customer data. The environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over this file.",
           "default": false
         }
       }
@@ -821,6 +821,17 @@
         "dir": {
           "type": "string",
           "description": "The folder of the operator's own templates, one template per folder in it, offered beside the built-in ones. They are trusted code. The environment variable PAGESTONE_TEMPLATES_DIR wins over this file. The path of a folder; without it, none: only the built-in templates. A relative path counts from the folder of this file."
+        }
+      }
+    },
+    "reports": {
+      "type": "object",
+      "description": "The reports on the server, which a request names in place of its own.",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "The folder of the reports on the server, one JSON file for each, which a request names in place of its report. Everyone who may render may use and list them. The environment variable PAGESTONE_REPORTS_DIR wins over this file. The path of a folder; without it, none: every request sends its whole report. A relative path counts from the folder of this file."
         }
       }
     }

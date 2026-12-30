@@ -72,6 +72,8 @@ export interface JobRecord {
   readonly linked?: true;
   /** The webhook the caller gave, if any. */
   readonly webhook?: JobWebhook;
+  /** The report on the server its request named: for the log only. */
+  readonly report?: string;
 }
 
 /** The PDF of a job, to be sent as it is read. */
@@ -273,12 +275,12 @@ export class FolderStore implements JobStore {
 }
 
 /**
- * A request as a file: a line of JSON with the request and the name and size of each part, then
+ * A request as a file: a line of JSON with the request, the report on the server it named and the name and size of each part, then
  * the parts' bytes. JSON.stringify writes no line break, so the first one ends the line.
  */
-function requestFile({ request, contents }: Sent): Uint8Array[] {
+function requestFile({ request, contents, report }: Sent): Uint8Array[] {
   const parts = [...contents].map(([name, bytes]) => [name, bytes.byteLength] as const);
-  const head = Buffer.from(`${JSON.stringify({ request, parts })}\n`);
+  const head = Buffer.from(`${JSON.stringify({ request, parts, report })}\n`);
   return [head, ...contents.values()];
 }
 
@@ -286,9 +288,10 @@ function requestFile({ request, contents }: Sent): Uint8Array[] {
 function sentOf(file: Buffer): Sent {
   const end = file.indexOf(0x0a);
   if (end < 0) throw new Error("A job's request file has no head.");
-  const { request, parts } = JSON.parse(file.subarray(0, end).toString()) as {
+  const { request, parts, report } = JSON.parse(file.subarray(0, end).toString()) as {
     request: RenderRequest;
     parts: [string, number][];
+    report?: string;
   };
   const contents = new Map<string, Uint8Array>();
   let at = end + 1;
@@ -297,5 +300,5 @@ function sentOf(file: Buffer): Sent {
     at += bytes;
   }
   if (at !== file.length) throw new Error("A job's request file does not hold the parts it names.");
-  return { request, contents };
+  return { request, contents, ...(report === undefined ? {} : { report }) };
 }

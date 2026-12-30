@@ -1,9 +1,10 @@
 // How the server starts with its settings: every problem of every source on standard error, as
 // text or as JSON lines in the log's format, and exit code 2, or the settings it serves with, and
-// a warning of the PAGESTONE_ variables nothing reads. The
+// a line for the PAGESTONE_ variables nothing reads and for each problem of a broken report. The
 // settings themselves, their check and their sources are the engine's (src/engine/settings/),
 // shared with the command line.
 import {
+  brokenProblems,
   loadSettings,
   settingsFromEnvironment,
   wrongCount,
@@ -50,7 +51,7 @@ function writeProblems(
 }
 
 /**
- * The settings to start with, the templates of templates.dir read, or SETTINGS_EXIT_CODE after
+ * The settings to start with, the folders of templates.dir and reports.dir read, or SETTINGS_EXIT_CODE after
  * writing every problem to `stderr`: the one call a server's start makes before it listens.
  */
 export async function settingsOrExit(
@@ -84,4 +85,14 @@ export function warnUnread(log: Log, layers: readonly SettingsLayer[]): void {
     { variables: unread.map(({ variable }) => variable).join(",") },
     true,
   );
+}
+
+/**
+ * Names every problem of the broken reports, at every level but off: a broken report stops nothing
+ * but itself, so the log is where the operator learns of it.
+ */
+export function warnBroken(log: Log, { reports }: Settings): void {
+  for (const { source, message } of brokenProblems(reports.broken)) {
+    log.write("error", "report_broken", `${source}: ${message}`, { code: "report-broken" }, true);
+  }
 }

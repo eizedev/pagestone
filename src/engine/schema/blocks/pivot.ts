@@ -2,14 +2,13 @@
 // (https://pivotkit.eize.dev/concepts/views/); pivotkit-core's normalize() checks it when the block
 // is rendered (blocks/pivot/view.ts), so this schema asks only for an object.
 import { blockType, object } from "../build.ts";
-import { dataSetName } from "../data.ts";
-import { label } from "./values.ts";
+import { label, plainName } from "./values.ts";
 
 export const pivot = object(
   "A pivot table of a data set, computed by pivotkit-core from a pivotkit view, with its subtotals and totals.",
   {
     type: blockType("pivot"),
-    data: dataSetName("The name of a data set of the request."),
+    data: plainName("The name of a data set of the request."),
     view: {
       type: "object",
       description:

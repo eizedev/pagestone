@@ -7,6 +7,67 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+### Added
+
+- A report can declare [named values](https://pagestone.dev/concepts/values/), such as a customer, a
+  period or a target. `{{customer}}` then stands in any text the report prints, or as the value or
+  target of a key figure, and each request gives the values in `values`. The command line takes them
+  with `--value` and `--values`. A missing, undeclared or wrongly typed value fails with
+  `value-missing`, `value-undeclared` or `value-type`; one the report does not use is the warning
+  `value-unused`, and braces that hold no name, such as `{{ customer name }}`, are the warning
+  `value-placeholder-invalid`. Messages name a value only where the operator switched on `render.namesInProblems`,
+  which covers these names too. A report that declares no values prints as before
+  ([#722](https://github.com/eizedev/pagestone/issues/722)).
+- A text block can hold [several finished texts](https://pagestone.dev/concepts/values/#pick-one-of-several-texts),
+  such as one for a target met and one for a target missed, and a named value picks the one that
+  prints. A value without a text fails with `text-choice-missing`
+  ([#722](https://github.com/eizedev/pagestone/issues/722)).
+- The server can keep [descriptions of reports](https://pagestone.dev/concepts/reports/). The new setting
+  `reports.dir` names their folder. A request then gives a report's name with its values and data, over
+  REST, as a job and through MCP. On the command line, `--report` takes the name. The
+  description decides the design and the checks of the data. `GET /v1/reports`, the MCP tool
+  `list_reports` and `pagestone reports` list the reports with what each takes, and the log names the
+  report of a request. The start checks every description. A broken one stops only the requests that name
+  it, with `report-broken`: the log names each problem at the start, and `pagestone reports` checks a
+  folder before a restart. Clients of the MCP server reconnect to see the new tool ([#778](https://github.com/eizedev/pagestone/issues/778)).
+- The documentation has a worked example, [monthly service reports](https://pagestone.dev/recipes/service-reports/):
+  one PDF per customer, with one command or on a schedule on a server, and a run that stops when the
+  data is wrong. The same report is then
+  [offered for download](https://pagestone.dev/recipes/web-application/) in a web application and
+  [printed in GitLab CI](https://pagestone.dev/recipes/gitlab-ci/)
+  ([#721](https://github.com/eizedev/pagestone/issues/721)).
+
+### Changed
+
+- A number in a pivot's heading or in a list of distinct values (`listUnique`) has the decimal mark of
+  the report's locale of dates: `1234,5` for `de-DE`, as the values beside it. Before, it printed
+  `1234.5`. It is not grouped, so a year stays `2024`. Where the mark is a comma, such a list has `; `
+  between its numbers or ranges of numbers: `2,5; 1000`. A text filter with `on: "label"` finds such a
+  number as it prints, `1234,5`, and still as `1234.5`
+  ([words and locale](https://pagestone.dev/reference/blocks/#words-and-locale),
+  [#811](https://github.com/eizedev/pagestone/issues/811)).
+- A pivot's sort `{ "field": "Month", "by": "custom" }` without `items` prints, in calendar order for
+  month and day names and by label for any other field; `"order": "desc"` reverses it. Before, it failed
+  with `block-view` and the issue `sortNoItems`. There is no warning, so forgotten `items` no longer
+  stop a report ([upgrading](https://pagestone.dev/upgrading/#custom-sort),
+  [#811](https://github.com/eizedev/pagestone/issues/811)).
+
+### Fixed
+
+- If you build the container image yourself: a file of the docs site's design that arrives damaged or
+  not at all is downloaded again, up to five times with growing pauses. Before, the build failed at
+  once. The checksum stays mandatory: after the last try the build stops and names the file. The build
+  arguments `DOWNLOAD_TRIES` and `DOWNLOAD_PAUSE_MS` change how often and how long,
+  and a value that is no whole number stops the build
+  ([#776](https://github.com/eizedev/pagestone/issues/776)).
+
+### Security
+
+- `pivotkit-core`, which computes the pivots, is updated from 0.15.1 to 0.18.0 and brings its
+  [published security fixes](https://github.com/eizedev/pivotkit/security/advisories).
+
 ## [0.2.1] - 2026-12-28
 
 ### Fixed

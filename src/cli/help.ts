@@ -14,6 +14,7 @@ Commands:
   example [name]      Write an example's files into the current folder: start here.
   render [request]    Print a render request to a PDF.
   validate [request]  Check a render request and its data as render does, without printing.
+  reports             List the reports a request may name, and what each takes.
   install-browser     Install the print browser once, or check it.
   explain <code>      Say what an error's or a warning's code means and what to do.
   token new           Make an API token for the REST server.
@@ -41,11 +42,19 @@ const CONFIG_OPTION = `  --config <file>     The configuration file with the ope
 const AUTO_INSTALL_OPTION = `  --auto-install      Install a missing print browser without asking, as the setting
                       browser.autoInstall does.`;
 
-const DATA_OPTIONS = `  --data <name>=<file>
+const DATA_OPTIONS = `  --report <name>     A report of the folder reports.dir names, in place of a request:
+                      give its values and data with the options below.
+  --data <name>=<file>
                       The content of the data set <name> that the request names
                       without content. Once per data set.
   --root <folder>     The folder every --data file must lie in. Default: the request
-                      file's folder; for standard input, the current folder.
+                      file's folder; for standard input or --report, the current
+                      folder.
+  --value <name>=<text>
+                      A named value the report declares: a text, a number such as
+                      99.95 or a date such as 2026-12-31. Once per value.
+  --values <file>     A JSON file with named values: one object, each value under its
+                      name. A --value wins over it, and both win over the request's.
   --fail-on <level>   warning: fail on any warning, with no PDF. critical: print with
                       warnings. Only stricter than the operator's render.failOn.`;
 
@@ -67,7 +76,8 @@ ${JSON_WARNINGS_OPTION}
 
 Examples:
   {command} render report.json -o report.pdf
-  {command} render report.json --fail-on warning --json -o report.pdf`;
+  {command} render report.json --fail-on warning --json -o report.pdf
+  {command} render --report monthly-sla --data sla=sla.csv -o sla.pdf`;
 
 const VALIDATE = `Usage: {name} validate [request] [options]
 
@@ -103,6 +113,22 @@ Options:
 Examples:
   {command} example
   {command} example invoice`;
+
+const REPORTS = `Usage: {name} reports [options]
+
+Lists the reports of the folder the setting reports.dir names: what each shows, the values
+it takes, and its data sets with the columns it checks. A request names one of them in
+place of its report, and render and validate take it with --report. A broken report is named
+after the list, and the command then fails: so a folder can be checked before a restart.
+
+Options:
+${CONFIG_OPTION}
+  --json              Write the list as one JSON object, as GET /v1/reports answers it,
+                      and an error as one JSON object to standard error.
+  -h, --help          Show this help.
+
+Example:
+  {command} reports --config config.json`;
 
 const EXPLAIN = `Usage: {name} explain <code> [options]
 
@@ -153,8 +179,8 @@ Options:
 const MCP = `Usage: {name} mcp --output <folder> [options]
 
 Serves the MCP tools over standard input and output, for a client that starts {name} as
-a program: validate_report, render_report and get_schema. Each PDF goes into a new file
-in the output folder, and the tool's result links it. A render runs while the call waits,
+a program: list_reports, validate_report, render_report and get_schema. Each PDF goes
+into a new file in the output folder, and the tool's result links it. A render runs while the call waits,
 within limits.jobTimeoutMs; for larger reports use the REST server's MCP endpoint.
 The server runs until the client closes standard input.
 
@@ -169,13 +195,22 @@ ${JSON_OPTION}
   -h, --help          Show this help.`;
 
 export type HelpTopic =
-  "overview" | "example" | "render" | "validate" | "explain" | "install-browser" | "token" | "mcp";
+  | "overview"
+  | "example"
+  | "reports"
+  | "render"
+  | "validate"
+  | "explain"
+  | "install-browser"
+  | "token"
+  | "mcp";
 
 const TEXTS: Readonly<Record<HelpTopic, string>> = {
   overview: OVERVIEW,
   example: EXAMPLE,
   render: RENDER,
   validate: VALIDATE,
+  reports: REPORTS,
   explain: EXPLAIN,
   "install-browser": INSTALL_BROWSER,
   token: TOKEN,

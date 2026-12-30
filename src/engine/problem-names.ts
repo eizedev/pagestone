@@ -1,7 +1,8 @@
 // The names a problem is about: the columns and the data set. By default no message holds either,
 // since both can be customer data and messages reach logs, job statuses and model answers
 // (test/engine/error-privacy.test.ts). The operator's setting render.namesInProblems lets the
-// messages name them (decision on #454); renderPdf and checkRender then add them in one place,
+// messages name them (decision on #454), and a report on the server lets them name what its
+// description holds (reports/stored.ts); renderPdf and checkRender then add them in one place,
 // withNames. Names only, never a value of the data.
 //
 // Where an error is raised, the code that knows a column's name records it here with nameColumns.
@@ -154,14 +155,42 @@ export function namesSuffix(
 }
 
 /**
- * Puts the names `error` is about at the end of its message, with the setting
- * render.namesInProblems on: the columns its raiser recorded and the data set its path points
- * into in `request`. An error of another kind, or one without names, stays as it is.
+ * What a message about a named value of a report (values/) ends with when `named`, as
+ * render.namesInProblems says: ` Value "customer".`; else "".
  */
-export function withNames(error: unknown, request: RenderRequest): void {
+export const valueSuffix = (named: boolean | undefined, value: string): string =>
+  named === true ? ` Value ${quoted(value)}.` : "";
+
+/** The most of the texts in braces a message names. */
+const MAX_BRACES = 5;
+
+/**
+ * What a warning about double braces that are no placeholder ends with when `named`, as
+ * render.namesInProblems says: ` Found "{{first name}}".`, the first few, each once; else "".
+ */
+export function bracesSuffix(named: boolean | undefined, braces: readonly string[]): string {
+  if (named !== true) return "";
+  const each = [...new Set(braces)].slice(0, MAX_BRACES);
+  return ` Found ${each.map(quoted).join(", ")}.`;
+}
+
+/**
+ * Puts the names `error` is about at the end of its message: the columns its raiser recorded and
+ * the data set its path points into in `request`. With `only`, the names of a report on the
+ * server, just those among them; the others stay withheld. An error of another kind, or one
+ * without names, stays as it is.
+ */
+export function withNames(
+  error: unknown,
+  request: RenderRequest,
+  only?: ReadonlySet<string>,
+): void {
   if (!(error instanceof Error)) return;
   const recorded = NAMES.get(error);
+  const shown = (name: string) => only?.has(name) ?? true;
+  const columns = recorded?.columns ?? [];
   const dataSet = recorded?.dataSet ?? dataSetOf(error, request);
-  NAMES.delete(error);
-  error.message += namesSuffix(true, recorded?.columns ?? [], dataSet);
+  NAMES.set(error, { columns: columns.filter((name) => !shown(name)) });
+  const named = dataSet !== undefined && shown(dataSet) ? dataSet : undefined;
+  error.message += namesSuffix(true, columns.filter(shown), named);
 }

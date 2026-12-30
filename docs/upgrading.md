@@ -28,38 +28,39 @@ each release.
 Install the version you had before. Nothing needs converting back: the server keeps only its jobs,
 and [their files](reference/rest-api.md#jobs) end with every restart, also with this one.
 
-An older version lacks the security fixes that came after it. 0.1.1 lacks those of
-[0.2.0](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md#020---2026-12-27): small requests
-can hold up its server and take a lot of its memory, again and again. Go back to it only where you
-trust everyone who can send it a request.
+An older version lacks the security fixes that came after it. 0.2.1 lacks those of
+[0.3.0](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md#030---2026-12-30). Go back to it only
+where you trust everyone who can send it a request.
 
-1. Take out what only the newer version knows. The older one does not start on a setting it does not
-   know, such as `server.stallTimeoutMs` in 0.1.1: it fails with `settings-invalid` and names it. It
-   also refuses requests and templates that use newer blocks or fields.
-2. Install the older version, here `0.1.1`:
+1. Take out what only the newer version knows. The older one does not start on a setting in the
+   configuration file it does not know, such as `reports.dir` in 0.2.1: it fails with
+   `settings-invalid` and names it. Set as a variable, such as `PAGESTONE_REPORTS_DIR`, it only logs a
+   warning, and calls that name a report fail. It also refuses requests and templates that use newer
+   blocks or fields.
+2. Install the older version, here `0.2.1`:
 
     - **npm, installed globally.** The second command downloads the older version's print browser
       again if it uses another build, since the update removed that one:
 
         ```bash
-        npm install --global pagestone@0.1.1
+        npm install --global pagestone@0.2.1
         pagestone install-browser
         ```
 
     - **npm as a service:** the commands of [its update](getting-started/service.md#update), with
-      `pagestone@0.1.1` in place of `pagestone@latest`.
-    - **MCP through `npx`:** write `pagestone@0.1.1` in place of `pagestone@0.2` in the
+      `pagestone@0.2.1` in place of `pagestone@latest`.
+    - **MCP through `npx`:** write `pagestone@0.2.1` in place of `pagestone@0.3` in the
       [client's configuration](reference/mcp.md#over-stdio), and install that version's browser:
 
         ```bash
-        npx -y pagestone@0.1.1 install-browser
+        npx -y pagestone@0.2.1 install-browser
         ```
 
     - **The container image:** [below](#container-way-back).
 
 3. Restart what still runs the newer version: the server, and the AI client that started
    `pagestone mcp`.
-4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.2`, name the
+4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.3`, name the
    newer one again. Then report the fault as an [issue](https://github.com/eizedev/pagestone/issues).
 
 ### The container image { #container-way-back }
@@ -68,7 +69,7 @@ Each image brings its own browser. Choose the image by what the update was:
 
 | The update was | Go back to |
 | --- | --- |
-| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.2.0-r2` after a bad `0.2.0-r3`; before `r1`, the release itself, `0.2.0` |
+| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.3.0-r2` after a bad `0.3.0-r3`; before `r1`, the release itself, `0.3.0` |
 | a new release | the last rebuild of the version before; `<version>` alone is the image as first released, without Debian's later fixes |
 
 These tags never move. The [package page](https://github.com/eizedev/pagestone/pkgs/container/pagestone)
@@ -79,17 +80,17 @@ Before you start the older image:
 - Name every Compose file you started the server with, in the same order, and set the same variables.
   Without your own file, the server loses what it sets, such as sign-in.
 - To check the signature first, use the [container page](getting-started/container.md)'s commands from
-  `digest=` with the older tag, such as `0.1.1`, in place of `0.2`. They set `PAGESTONE_IMAGE`, so
+  `digest=` with the older tag, such as `0.2.1`, in place of `0.3`. They set `PAGESTONE_IMAGE`, so
   leave out its line below.
 
-In the clone the container page makes, name the image and start it: here `0.1.1`, or its last rebuild
+In the clone the container page makes, name the image and start it: here `0.2.1`, or its last rebuild
 if the package page lists one. After a new release, first take the files of the version before. `--no-build` makes a wrong tag fail, instead of building the clone
 under its name:
 
 ```bash
-git fetch --depth 1 origin tag v0.1.1
-git checkout v0.1.1
-export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.1.1
+git fetch --depth 1 origin tag v0.2.1
+git checkout v0.2.1
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.2.1
 docker compose --file docker/compose.yaml up --no-build --detach --wait --wait-timeout 120
 ```
 
@@ -104,6 +105,66 @@ If such a host runs the `docker run` line instead, set `PAGESTONE_IMAGE` to the 
 the container and run the line again.
 
 ## Releases
+
+### From 0.2 to 0.3 { #from-0-2 }
+
+Requests and reports of 0.2 go on working. Only pivots can print differently, as the sections below say.
+
+#### Take 0.3 { #take-0-3 }
+
+An image or a package pinned to `0.2`, as the pages of 0.2 showed it, never becomes 0.3, and 0.2 gets
+no more fixes. So change the pin:
+
+- **npm, installed globally:** run `npm install --global pagestone@0.3`, then
+  `pagestone install-browser`. Restart what still runs 0.2: a `pagestone-server` you started, and an
+  AI client that started `pagestone mcp`.
+- **npm as a service:** the commands of [its update](getting-started/service.md#update).
+- **MCP through `npx`:** write `pagestone@0.3` in place of `pagestone@0.2` in the
+  [client's configuration](reference/mcp.md#over-stdio), run
+  `npx -y pagestone@0.3 install-browser`, and restart the client.
+- **The container image from the Compose file:** in the clone, run
+  `git fetch --depth 1 origin tag v0.3.0` and `git checkout v0.3.0`. Then run both blocks of the
+  [container page](getting-started/container.md#container-image) again, from `digest=`.
+- **The container image from the Compose file without a clone**, as
+  [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
+  lines of the tab "Docker Compose" again, from the first `curl`.
+- **The container image from a `docker run` line:** write `:0.3` in place of `:0.2`, and fetch the
+  `seccomp.json` of `v0.3.0` if the line names one.
+- **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
+
+#### MCP clients reconnect
+
+The [MCP server](reference/mcp.md#the-tools) has a new tool, `list_reports`, and the tools that take a
+request describe it anew: it can name a [report on the server](concepts/reports.md) and give
+[named values](concepts/values.md).
+
+Who is affected: people who use Pagestone from an AI client. The tools they had work as before.
+
+What to do: restart the client, or reconnect it to the server, once 0.3 runs.
+
+#### Numbers in pivots follow the language
+
+A number in a pivot's heading or in a list of distinct values has the decimal mark of the report's
+language, such as `1234,5` for `de-DE` instead of `1234.5`
+([words and locale](reference/blocks.md#words-and-locale)). A text filter with `on: "label"` reads the
+number as it prints too.
+
+Who is affected: reports with a pivot whose language writes a decimal comma. Only such a filter on a
+column of numbers can select other rows, and so change totals: one that looks for a comma finds
+`1234,5` now. One that looks for `1234.5` works as before.
+
+What to do: if a view has such a filter with a comma in its `value`, print the report and check it.
+
+#### A custom sort without items prints { #custom-sort }
+
+A pivot's sort with `"by": "custom"` and no `items` failed with `block-view` and the issue
+`sortNoItems`. Now it prints without a warning: month and day names in calendar order, any other
+field by label ([words and locale](reference/blocks.md#words-and-locale)).
+
+Who is affected: people whose views come from a script or a person and may lack `items` by mistake.
+Views that printed before print the same.
+
+What to do: where the order matters, check before you send the view that a custom sort has its `items`.
 
 ### From 0.1 to 0.2 { #from-0-1 }
 

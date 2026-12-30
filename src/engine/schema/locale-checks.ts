@@ -14,15 +14,17 @@ const HINTS: Readonly<Partial<Record<LocaleErrorCode, string>>> = {
     "Use an IANA time zone, such as Europe/Zurich or UTC, or an offset such as +01:00.",
 };
 
-/** The errors of a request's locale settings, which passed the schema. */
-export function localeErrors(request: RenderRequest): SchemaError[] {
-  const settings = request.locale;
+/** The errors of the locale settings of a request, or of a description, which passed the schema. */
+export function localeErrors(
+  { locale: settings }: Pick<RenderRequest, "locale">,
+  source: "request" | "description",
+): SchemaError[] {
   if (settings === undefined) return [];
   return LOCALE_FIELDS.flatMap((field) => {
     const value = settings[field];
     if (value === undefined) return [];
     try {
-      checkLocaleField(field, value, "request");
+      checkLocaleField(field, value, source);
       return [];
     } catch (error) {
       if (!(error instanceof LocaleError)) throw error;

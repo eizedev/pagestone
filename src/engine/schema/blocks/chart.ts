@@ -6,8 +6,7 @@ import { CHART_LIMITS } from "../../charts/limits.ts";
 import { CEILINGS } from "../../settings/ceilings.ts";
 import { CHART_TYPES } from "../../charts/spec.ts";
 import { blockType, flag, object, text } from "../build.ts";
-import { dataSetName } from "../data.ts";
-import { columnName, dateFormat, numberFormat } from "./values.ts";
+import { columnName, dateFormat, numberFormat, plainName } from "./values.ts";
 
 // a title or a word the chart prints, up to the ceiling of the chart's label limit: the renderer
 // checks the operator's limit, so the schema refuses no label a render may take
@@ -128,7 +127,7 @@ const block = object(
       description: "The chart type: `line`, `bar`, `pie`, `gauge` or `heatmap`.",
       enum: CHART_TYPES,
     },
-    data: dataSetName("The name of a data set of the request."),
+    data: plainName("The name of a data set of the request."),
     title: words("A title above the chart. A report usually prints a heading block instead."),
     category: columnName(
       "Line, bar and pie: the column of the categories or slices, text or dates.",

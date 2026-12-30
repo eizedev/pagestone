@@ -74,6 +74,8 @@ makes. Any other address is dropped:
   address. The block warns that it left a link address out.
 - The same goes for an address that is not valid, and for a `mailto` link with a field other than
   `subject`, `body`, `cc` and `bcc`: some mail programs attach a file for `attach`.
+- With [named values](values.md#a-value-is-data), an address also goes when a value would break it or
+  change where it leads, such as to another host. The warning then says that a value is the cause.
 - In Markdown, a link to `javascript:`, `vbscript:`, `file:` or `data:` is no link at all: its source
   is printed as written.
 
@@ -82,7 +84,9 @@ makes. Any other address is dropped:
 Sanitising is one layer of its own. The print page is another: it runs without JavaScript and loads
 nothing but `data:` URLs ([network requests](../network-requests.md)). Neither relies on the other.
 A template places the result as HTML, as a value and never as template source: text that looks like
-a template expression, such as `{{ name }}`, is printed as it is.
+a template expression, such as `{{ name }}`, is printed as it is. Only a report that declares
+[named values](values.md) has its own placeholders filled in. That happens after sanitising, and
+each value stands there escaped.
 
 ## Limits
 

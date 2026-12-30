@@ -3,12 +3,19 @@
 // the request. They run after the schema passed. A message names fields, never a value; the data
 // set and the column only with the setting render.namesInProblems (problem-names.ts).
 import { namesSuffix } from "../problem-names.ts";
+import type { BrokenReport, StoredReports } from "../reports/stored.ts";
 import type { SchemaError } from "./errors.ts";
 import type { Block, ContentBlock, RenderRequest } from "./types.ts";
 
 /** How a request is checked: whether a problem names its data set and column, as renderPdf's does. */
 export interface ValidateOptions {
   readonly namesInProblems?: boolean;
+  /** Set by the check of a request that names its report, for the hints (values/check.ts). */
+  readonly onServer?: boolean;
+  /** The operator's reports a request may name, as loadSettings reads them from reports.dir. */
+  readonly reports?: StoredReports;
+  /** The files of reports.dir that are no reports, whose names fail with what is wrong in them. */
+  readonly broken?: readonly BrokenReport[];
 }
 
 /** The names an error is about, as the end of its message, when the options let it name them. */
@@ -70,7 +77,7 @@ function* blocksOf(request: RenderRequest): Generator<[Block | ContentBlock, str
 }
 
 /** One error per block that names a data set the request does not have. */
-function missing(request: RenderRequest, named: Named): SchemaError[] {
+function missing(request: RenderRequest, named: Named, source: string): SchemaError[] {
   const names = new Set(request.data?.map(({ name }) => name));
   const errors: SchemaError[] = [];
   for (const [block, at] of blocksOf(request)) {
@@ -80,16 +87,20 @@ function missing(request: RenderRequest, named: Named): SchemaError[] {
       error(
         `${at}/data`,
         "block-data-missing",
-        `Names a data set the request does not have.${named([], block.data)}`,
-        "Add the data set to the request's data, or name one it has.",
+        `Names a data set the ${source} does not have.${named([], block.data)}`,
+        `Add the data set to the ${source}'s data, or name one it has.`,
       ),
     );
   }
   return errors;
 }
 
-/** The errors of a request that passed its schema, beyond the schema, about its data sets. */
-export function dataErrors(request: RenderRequest, options: ValidateOptions = {}): SchemaError[] {
+/** The errors of a request, or of a description, that passed its schema, about its data sets. */
+export function dataErrors(
+  request: RenderRequest,
+  options: ValidateOptions = {},
+  source: "request" | "description" = "request",
+): SchemaError[] {
   const named: Named = (columns, dataSet) => namesSuffix(options.namesInProblems, columns, dataSet);
-  return [...duplicates(request, named), ...missing(request, named)];
+  return [...duplicates(request, named), ...missing(request, named, source)];
 }

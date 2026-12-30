@@ -20,6 +20,7 @@ import type {
   PagebreakBlock,
   RenderRequest,
   Report,
+  SentRequest,
 } from "../../src/engine/schema/types.ts";
 import { validateReport } from "../../src/engine/schema/validate.ts";
 import type {
@@ -115,7 +116,7 @@ test("the document types are the types their schemas describe", () => {
     "report" extends RequiredKeys<DerivedRequest> ? true : false,
     true
   > = true;
-  const reportType: Same<RenderRequest["report"], Report> = true;
+  const reportType: Same<SentRequest["report"], Report | string> = true;
   const dimension: Same<DimensionValue, FromSchema<typeof TYPED_VALUES.dimension>> = true;
   const family: Same<Writable<FontFamilyValue>, FromSchema<typeof TYPED_VALUES.fontFamily>> = true;
   // json-schema-to-ts reads `components` as number[]; the schema allows exactly three

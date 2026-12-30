@@ -1,6 +1,6 @@
 // How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
 // names, then the PAGESTONE_ variables), its branding among them, the operator's templates in
-// templates.dir and the logo the branding names, and does not start on a wrong one. It refuses an address beyond loopback without sign-in
+// templates.dir, the reports in reports.dir and the logo the branding names, and does not start on a wrong one. It refuses an address beyond loopback without sign-in
 // (auth.tokens or auth.issuers, auth/sign-in.ts), unless the operator set server.allowUnauthenticated, and then warns that
 // it runs open; it warns of each configured token that has expired too. It listens first, so
 // /healthz answers at once, then starts the browser, installed first with browser.autoInstall
@@ -49,7 +49,7 @@ import { servedSchemas } from "./schemas.ts";
 import { startBrowser, startingState, type ReadyState } from "./readiness.ts";
 import { BROWSER_STEPS, gatedEngine, prepareBrowser, type BrowserSteps } from "./browser.ts";
 import { handle, type Routes } from "./routes.ts";
-import { SETTINGS_EXIT_CODE, settingsOrExit, warnUnread } from "./settings.ts";
+import { SETTINGS_EXIT_CODE, settingsOrExit, warnBroken, warnUnread } from "./settings.ts";
 import { stopper } from "./stop.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
 import { connectionsProblem, createHttpServer } from "./connections.ts";
@@ -169,6 +169,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
     log.write("error", "error", `The server does not start: ${msg}`, { code, docs }, true);
     return SETTINGS_EXIT_CODE;
   };
+  warnBroken(log, settings);
   const logo = await logoOf(settings);
   if (logo instanceof BrandingError) return refuse(logo.message, logo.code);
   const signIn = signInOf(settings.auth, log, publicResourceOf(settings.server));
@@ -374,6 +375,7 @@ function startedFields(
     // the level browser.sandbox sets; the ready line names the layers the browser runs with
     sandboxLevel: settings.browser.sandbox,
     templates: ownTemplates(settings),
+    reports: Object.keys(settings.reports.stored ?? {}).join(",") || "none",
     ...slotFields(capacity),
     // the libraries the package carries, which npm ls and npm audit cannot see
     ...bundled,

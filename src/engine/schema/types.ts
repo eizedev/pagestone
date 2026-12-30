@@ -5,7 +5,7 @@ import type { CsvDelimiter } from "../data/csv.ts";
 import type { ColumnType } from "../data/table.ts";
 import type { DateFormatSpec, NumberFormatSpec } from "../locale/format.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
-import type { TextBlock } from "../text/text-block.ts";
+import type { TextFormat } from "../text/text-block.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 import type { FailOn } from "../warnings.ts";
 
@@ -16,10 +16,26 @@ export interface HeadingBlock {
   level?: number;
 }
 
+/** Finished texts of a text block, one of which prints: the one the named value `value` picks. */
+export interface TextChoice {
+  value: string;
+  texts: Record<string, string>;
+}
+
+/** A text block. values/fill.ts puts the text that prints in place of a choice. */
+export interface TextBlock {
+  type: "text";
+  format: TextFormat;
+  content: string | TextChoice;
+}
+
 /** A number, or an exact decimal as text such as "1234.50" (DECIMAL_PATTERN). */
 export type DecimalValue = number | string;
 
-/** A key figure block. */
+/**
+ * A key figure block. Its value and its target may be the placeholder of a named value, which
+ * values/fill.ts fills before the block renders.
+ */
 export interface KpiBlock {
   type: "kpi";
   label: string;
@@ -205,11 +221,24 @@ export interface Section {
   blocks: Block[];
 }
 
+/** A value a report declares, which each request for it gives under its name. */
+export interface NamedValue {
+  name: string;
+  type: "text" | "number" | "date";
+  number?: NumberFormatSpec;
+  date?: DateFormatSpec;
+  description?: string;
+}
+
+/** A named value as a request gives it: a date and an exact decimal are texts. */
+export type GivenValue = string | number;
+
 /** A report: report-1.json. */
 export interface Report {
   $schema?: string;
   schemaVersion: 1;
   title?: string;
+  values?: NamedValue[];
   newPagePerSection?: boolean;
   sections: Section[];
 }
@@ -233,14 +262,24 @@ export interface DataSet {
   header?: boolean;
 }
 
-/** A render request: request-1.json. */
+/** A render request with its whole report. SentRequest is what request-1.json describes. */
 export interface RenderRequest {
   $schema?: string;
   schemaVersion: 1;
   report: Report;
+  values?: Record<string, GivenValue>;
   template?: string;
   tokens?: TokenDocument;
   data?: DataSet[];
   locale?: LocaleSettings;
   failOn?: FailOn;
+}
+
+/** A request as a caller sends it, whose report may be the name of one the server has. */
+export type SentRequest = Omit<RenderRequest, "report"> & { report: Report | string };
+
+/** A report the operator keeps on the server: description-1.json. */
+export interface ReportDescription extends Omit<RenderRequest, "values" | "failOn" | "data"> {
+  description: string;
+  data?: Omit<DataSet, "content">[];
 }

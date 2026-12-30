@@ -235,6 +235,16 @@ suite("the jobs of a server with tokens", () => {
   });
 });
 
+suite("the reports of a server with tokens", () => {
+  test("are listed only for a token with the scope render", async () => {
+    const list = (headers: Record<string, string>) =>
+      fetch(new URL("/v1/reports", running.server.url), { headers });
+    assert.deepEqual(await problemOf(await list({})), [401, "sign-in-required"]);
+    assert.deepEqual(await problemOf(await list(bearer(TOKENS.none))), [403, "insufficient-scope"]);
+    assert.deepEqual(await (await list(bearer(TOKENS.render))).json(), { reports: [] });
+  });
+});
+
 suite("a token in the address", () => {
   test("is refused on every route, with or without sign-in", async () => {
     const config = configWith(

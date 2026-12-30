@@ -41,6 +41,7 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   locale:
     "The operator's locale defaults for every render. A request's own locale settings come first.",
   templates: "The operator's own templates, offered beside the built-in ones.",
+  reports: "The reports on the server, which a request names in place of its own.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -307,6 +308,7 @@ export function configSchema(): object {
       branding: group("branding"),
       locale: group("locale"),
       templates: group("templates"),
+      reports: group("reports"),
     },
   };
 }

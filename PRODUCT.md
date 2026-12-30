@@ -122,10 +122,10 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
 - **Wide content (0.2.0):** landscape sections in a portrait report, wide tables that stay readable,
   the net amount of each tax rate on an invoice, and diagrams drawn with Mermaid 13.
 - **Fixes (0.2.1).**
-- **Next, fixed reports on the server (0.3.0):** named values, and report descriptions the server
-  keeps, so a caller sends only its data and every report looks the same. Docs show how to build
-  Pagestone into an existing flow.
-- **Self-service (0.4.0):** people upload their own report descriptions and call them by name. New
+- **Fixed reports on the server (0.3.0):** named values, and report descriptions the server keeps. A
+  caller names a report and sends only its values and data, so every report looks the same. Docs
+  show how to build Pagestone into an existing flow.
+- **Next, self-service (0.4.0):** people upload their own report descriptions and call them by name. New
   reports count without a restart.
 - **Your own look (0.5.0):** an operator's default design, template and fonts, and built-in
   templates that look finished.

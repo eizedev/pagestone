@@ -1,0 +1,38 @@
+# Monthly service reports in GitLab CI, saved as .gitlab-ci.yml.
+# https://pagestone.dev/recipes/gitlab-ci/ says what the runner needs.
+workflow:
+  rules:
+    # on a schedule or by hand, not on every push
+    - if: $CI_PIPELINE_SOURCE =~ /^(schedule|web|api)$/
+
+stages: [data, reports]
+
+# A job of its own, as Pagestone's image has no curl or wget. Without AVAILABILITY_URL, the
+# availability.csv of the repository counts.
+data:
+  stage: data
+  rules:
+    - if: $AVAILABILITY_URL
+  image: alpine:3
+  script:
+    - wget -O availability.csv "$AVAILABILITY_URL"
+  artifacts:
+    paths: [availability.csv]
+    expire_in: 1 day
+
+reports:
+  stage: reports
+  image:
+    name: ghcr.io/eizedev/pagestone:0.3
+    # the image starts the server by default, and a job needs its shell
+    entrypoint: [""]
+  script:
+    # the variable MONTH, such as 2026-11, prints another month than the last one
+    - node service-reports.mts "${MONTH:-}"
+  artifacts:
+    # also the reports that did print, when another failed
+    when: always
+    # not for guests, nor for everyone in a public project
+    access: developer
+    paths: [pdfs/]
+    expire_in: 30 days

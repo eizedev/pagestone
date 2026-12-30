@@ -21,6 +21,8 @@ import { HttpProblem } from "./problem.ts";
 export interface Sent {
   readonly request: RenderRequest;
   readonly contents: ReadonlyMap<string, Uint8Array>;
+  /** The report on the server the request named; `request` holds the whole one it stands for. */
+  readonly report?: string;
 }
 
 /** The problem of a body over `limit` bytes. */
@@ -98,19 +100,21 @@ function syntax(detail: string, hint?: string): HttpProblem {
   });
 }
 
-/** The render request in `bytes`, parsed and checked against the schemas. */
-function parsedRequest(bytes: Uint8Array, options: ValidateOptions): RenderRequest {
+/** The render request in `bytes`, parsed and checked against the schemas, with `contents`. */
+function parsedRequest(
+  bytes: Uint8Array,
+  contents: Sent["contents"],
+  options: ValidateOptions,
+): Sent {
   const parsed = parseRequest(bytes, options);
-  if ("request" in parsed) return parsed.request;
+  if ("request" in parsed) return { ...parsed, contents };
   if (parsed.code === "request-syntax") {
     const { message, hint } = notJson("The request", parsed.fault);
     throw syntax(message, hint);
   }
-  throw new HttpProblem({
-    code: parsed.code,
-    detail: "The request is not a valid render request.",
-    errors: parsed.errors,
-  });
+  const { code, errors, report } = parsed;
+  const detail = "The request is not a valid render request.";
+  throw new HttpProblem({ code, detail, errors }, {}, { report });
 }
 
 /** The forms of a body the server reads, by their media type. */
@@ -188,7 +192,7 @@ async function sentRequest(
   contentType: string,
   options: ValidateOptions,
 ): Promise<Sent> {
-  if (form === "json") return { request: parsedRequest(bytes, options), contents: new Map() };
+  if (form === "json") return parsedRequest(bytes, new Map(), options);
   const parts = await partsOf(bytes, contentType, options);
   const request = parts.get("request");
   if (request === undefined) {
@@ -198,12 +202,12 @@ async function sentRequest(
     );
   }
   parts.delete("request");
-  return { request: parsedRequest(request, options), contents: parts };
+  return parsedRequest(request, parts, options);
 }
 
 /**
  * The render request of `message`'s body: its type checked first, then read within the setting
- * limits.requestBytes, and checked as render.namesInProblems says.
+ * limits.requestBytes, and checked as render.namesInProblems says, with the reports of reports.dir it may name.
  */
 export async function readSent(message: IncomingMessage, settings: Settings): Promise<Sent> {
   const contentType = message.headers["content-type"] ?? "";

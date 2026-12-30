@@ -47,8 +47,8 @@ const CALENDAR_SPELLINGS = 500;
 
 /**
  * The view with a sort by label for each field of month or day names in more spellings than a report
- * has, and without a sort of its own. pivotkit sorts such a field by the calendar and lists all the
- * spellings again for every group above it: 90,000 of them under 10,000 groups took 38 s.
+ * has, and without a sort of its own: the order docs/reference/blocks.md promises for such a field,
+ * where pivotkit would sort it by the calendar.
  */
 export function withoutLongCalendars(view: View, data: Encoded): View {
   const shown = new Set([...view.rows, ...view.cols]);
@@ -77,6 +77,19 @@ function textFormat(format: string, locale: ResolvedLocale): (text: string) => s
   return (text) => (text.length <= LONGEST_NUMBER ? print(text) : printsText ? text : "");
 }
 
+/** A list of one number with a decimal comma; more of them have "; " between them. */
+const ONE_NUMBER = /^([^\s,]+),([^\s,]+)$/;
+
+/**
+ * How a list of the distinct numbers of a column prints in `format`. pivotkit writes them with the
+ * decimal mark of the locale, but its formats read a number only with a point: a list of one, such
+ * as a target all rows of a group share, would lose its format, a percent sign included.
+ */
+const numbersFormat = (format: string, locale: ResolvedLocale): ((text: string) => string) => {
+  const print = textFormat(format, locale);
+  return format === "text" ? print : (text) => print(text.replace(ONE_NUMBER, "$1.$2"));
+};
+
 /**
  * The result with its texts as they print, counted as toGrid() asks for them, once for each cell. A
  * list counts as it is made, since it takes that memory also where its format prints nothing of it.
@@ -88,9 +101,12 @@ function countedValues(
 ): PivotResult {
   const count = byteCounter(limits);
   const isText = (valueIndex: number) => result.valueTypes[valueIndex] === "text";
-  const formats = result.values.map(({ format }, i) =>
-    isText(i) ? textFormat(format ?? "text", locale) : undefined,
-  );
+  const isNumberList = ({ agg, field }: View["values"][number]) =>
+    agg === LISTS && field !== null && result.encoded.column(field)?.type === "number";
+  const formats = result.values.map((value, i) => {
+    if (!isText(i)) return undefined;
+    return (isNumberList(value) ? numbersFormat : textFormat)(value.format ?? "text", locale);
+  });
   // a text stands in the grid as it prints, so toGrid() has nothing left to format
   const values = result.values.map((value, i) =>
     isText(i) ? { ...value, format: "text" } : value,

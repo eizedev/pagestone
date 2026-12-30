@@ -2,7 +2,7 @@
 // line over stdio, the REST server over HTTP. The tools here are the protocol's side only; checking,
 // rendering, storing a PDF and the jobs are the host's, passed in as an McpService bound to one
 // caller. So this part imports only the engine and the SDK, and cli and server import it.
-import type { Code, JobState, RenderWarning } from "../engine/index.ts";
+import type { Code, JobState, RenderWarning, ReportList } from "../engine/index.ts";
 
 /**
  * A request that failed, as REST answers it in Problem Details (docs/reference/rest-api.md):
@@ -85,6 +85,8 @@ export interface McpService {
   validate(request: unknown, signal: AbortSignal): Promise<Outcome<Validity>>;
   /** Renders a request within the time limit of a synchronous render and keeps the PDF. */
   render(request: unknown, signal: AbortSignal): Promise<Outcome<StoredPdf>>;
+  /** The reports on the server a request may name, as GET /v1/reports answers them. */
+  reports(): ReportList;
   /** The caller's jobs; none over stdio. */
   readonly jobs?: McpJobs;
   /**

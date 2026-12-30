@@ -54,6 +54,7 @@ test("a Dependabot pull request runs CI only when the label run-ci is added", ()
   gated("ci.yml", "gate");
   // it runs on its own, outside ci.yml, and installs what the update brings
   gated("authentik.yml", "authentik");
+  gated("gitlab.yml", "gitlab");
   for (const [name, code] of jobs(read("ci.yml"))) {
     if (name !== "gate") assert.match(code, /^ {4}needs: (?:gate$|\[gate[,\]])/m, name);
     // a job with one of these functions runs although gate was skipped

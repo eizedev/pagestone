@@ -5,8 +5,8 @@ import { DATA_LIMITS } from "../../src/engine/data/limits.ts";
 import { parseRequest } from "../../src/engine/schema/parse.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
 import { SCHEMAS } from "../../src/engine/schema/schemas.ts";
+import { LARGEST } from "../../src/engine/schema/readable.ts";
 import {
-  LARGEST,
   validateReport,
   validateRequest,
   validateTokens,

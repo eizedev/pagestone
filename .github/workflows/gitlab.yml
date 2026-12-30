@@ -1,0 +1,41 @@
+# The pipeline of docs/recipes/gitlab-ci.md in a real, throwaway GitLab (test/recipes/gitlab/). It
+# runs for a pull request that changes the pipeline or what it relies on, and by hand. Not a required
+# check: GitLab's start takes minutes. Read its result before you merge a change to the pipeline.
+name: GitLab
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "recipes/service-reports/**"
+      - "docs/recipes/gitlab-ci.md"
+      - "test/recipes/gitlab/**"
+      - "docker/Dockerfile"
+      - "docker/seccomp.json"
+      - ".github/workflows/gitlab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitlab-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  gitlab:
+    # on a Dependabot pull request only once the label run-ci is added, as the job gate in ci.yml says
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --file docker/Dockerfile --tag pagestone .
+      - name: The pipeline prints the reports
+        run: test/recipes/gitlab/check.sh pagestone
