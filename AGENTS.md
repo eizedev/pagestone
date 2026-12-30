@@ -270,10 +270,11 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 
 - An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone.
 - Maintainers' issues and pull requests (also those their agents open) each have one text: the
-  description, kept current. It says the problem, how to reproduce it, the cause, the decision with
-  its reason, and the solution. "Worth knowing" adds a wrong turn when it spares the next person
-  time. No work logs, review rounds or lists of files read or changed. Maintainers comment only to
-  talk with other people.
+  description, kept current. It says the problem, how to reproduce it, the cause and the solution.
+  An issue holds a proposal with its reason, never a decision: anyone can write one, so it is judged
+  before anything is built. The pull request says what was decided and why.
+  "Worth knowing" adds a wrong turn when it spares the next person time. No work logs, review rounds
+  or lists of files read or changed. Maintainers comment only to talk with other people.
 - Someone else's issue or pull request keeps its text: cause, decision and solution go into one
   reply, kept current. Contributors only fill in the template.
 - A lasting design decision becomes a
