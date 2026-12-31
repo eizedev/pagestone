@@ -7,6 +7,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-31
+
+This release changes the docs. Pagestone prints and answers as 0.4.0 does, and an update needs no
+other step.
+
+### Changed
+
+- The docs of uploaded reports are two pages: [one for people who upload](https://pagestone.dev/concepts/uploaded-reports/)
+  and [one for operators](https://pagestone.dev/concepts/uploads-setup/). The page for operators says when uploads fit and
+  when a folder is enough, which rights common setups need, and what the server stores and logs about people. The other one
+  now also shows how a pipeline uploads from a Git repository, and how to hide what you took out of a shared report. `pagestone explain`
+  links the page for operators ([#831](https://github.com/eizedev/pagestone/issues/831)).
+
 ## [0.4.0] - 2026-12-31
 
 ### Added
