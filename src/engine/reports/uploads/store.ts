@@ -1,4 +1,4 @@
-// The store of the reports people upload (docs/concepts/uploaded-reports.md#the-folder): files in a folder of the
+// The store of the reports people upload (docs/concepts/uploads-setup.md#the-folder): files in a folder of the
 // operator's, which several servers may share. It knows no rights: who may see or change a report is
 // decided by its caller.
 //

@@ -1,6 +1,6 @@
 // What a server does with its uploaded reports beside the requests: when it takes any, what its log
 // says of the folder, and that trouble with one report or the whole folder stops nothing else
-// (docs/concepts/uploaded-reports.md#the-folder).
+// (docs/concepts/uploads-setup.md#the-folder).
 import assert from "node:assert/strict";
 import { chmodSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

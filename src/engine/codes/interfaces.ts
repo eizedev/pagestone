@@ -117,19 +117,19 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
     "critical",
     "The operator switched uploads off. Reports that are there still print, and nobody can change or delete one.",
     "Ask the operator, who sets `reports.uploads`.",
-    { see: "concepts/uploaded-reports.md#switching-uploads-off", status: 403 },
+    { see: "concepts/uploads-setup.md#switching-uploads-off", status: 403 },
   ),
   "reports-store-full": entry(
     "fault",
     "The uploaded reports have no room left. What is there stays.",
     "Delete reports nobody needs and empty the trash, or ask the operator to raise `reports.maxStoredBytes` or `reports.maxStored`, or to check that `storage.dir` has room.",
-    { see: "concepts/uploaded-reports.md#the-settings", status: 503 },
+    { see: "concepts/uploads-setup.md#the-settings", status: 503 },
   ),
   "report-uploads-unavailable": entry(
     "fault",
     "The server cannot use its folder of uploaded reports now, or cannot write to it. The operator's reports still print.",
     "Tell the operator: the log names the reason.",
-    { see: "concepts/uploaded-reports.md#the-folder", status: 503 },
+    { see: "concepts/uploads-setup.md#the-folder", status: 503 },
   ),
   "webhooks-off": entry(
     "critical",

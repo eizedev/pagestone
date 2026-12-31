@@ -50,7 +50,7 @@ code 1 and names every problem.
 
 Set [`storage.dir`](../reference/configuration.md#the-storage-folder), or the variable
 `PAGESTONE_STORAGE_DIR`, to a folder that outlives a restart, such as a volume
-([in a container](uploaded-reports.md#in-a-container)). The server keeps the last
+([in a container](uploads-setup.md#in-a-container)). The server keeps the last
 good state of every template and report there. A file that is broken at the next start then prints in
 that state, and the log names the file and the reason.
 

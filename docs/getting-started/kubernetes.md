@@ -139,7 +139,7 @@ do not survive a restart either way: the server removes the job files it finds w
 
 The root is read-only, so [`storage.dir`](../reference/configuration.md#the-storage-folder) needs a volume
 of its own too: a PersistentVolumeClaim, since an `emptyDir` goes with the pod. Name a subfolder of its mount, as for
-the jobs. The [uploaded reports](../concepts/uploaded-reports.md#the-folder) are in it, so back it up.
+the jobs. The [uploaded reports](../concepts/uploads-setup.md#the-folder) are in it, so back it up.
 
 ## Your own templates and reports { #folders }
 
@@ -219,7 +219,7 @@ pod that created it, such as by session affinity on the Service or the Ingress, 
 use `/v1/render` only.
 
 With [uploaded reports](../concepts/uploaded-reports.md), run one pod. Several would need a network volume for their
-`storage.dir`, and none was [tested](../concepts/uploaded-reports.md#tested).
+`storage.dir`, and none was [tested](../concepts/uploads-setup.md#tested).
 
 ## Update { #update }
 

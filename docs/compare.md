@@ -13,7 +13,12 @@ the report** and does the layout itself. Most others take a page, a template or 
 **Pagestone fits** when a script, an application or an AI client has the data ready, and you want a
 branded report without writing HTML. Tables, charts, diagrams, key figures and line items are
 [blocks](reference/blocks.md) in a JSON request, and your design is a set of
-[design tokens](concepts/design-tokens.md).
+[design tokens](concepts/design-tokens.md). A report you print often can
+[stay on the server](concepts/uploaded-reports.md), as the description file you tried on your machine. People upload
+and change it over REST or [from an AI client](reference/mcp.md#uploaded-reports), and it is private until they share it with
+everyone who may print. [jsreport](https://jsreport.net/learn/authorization) and
+[Carbone](https://carbone.io/documentation/developer/http-api/manage-templates.html) store templates too. jsreport can
+share one with single users or groups, and Carbone has [tools for AI clients](https://carbone.io/documentation/developer/ai/mcp.html) as well.
 
 **Another tool is the better choice** when:
 

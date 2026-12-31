@@ -1,4 +1,4 @@
-// The settings of the reports people upload (docs/concepts/uploaded-reports.md#the-settings).
+// The settings of the reports people upload (docs/concepts/uploads-setup.md#the-settings).
 import { choice, flag, setting } from "./define.ts";
 import type { Setting } from "./kinds.ts";
 
@@ -34,7 +34,7 @@ export const UPLOAD_DEFAULTS: UploadSettings = {
 };
 
 /** Where these settings have their reasons. */
-const DOCS = "concepts/uploaded-reports.md#the-settings";
+const DOCS = "concepts/uploads-setup.md#the-settings";
 
 /** The most versions of a report: each change writes the list of them again. */
 const VERSIONS_BOUND = {

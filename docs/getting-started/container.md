@@ -248,7 +248,7 @@ What you set:
   [logo in a container](../reference/branding.md#the-logo-in-a-container).
 - Read-only volumes for your own [templates](../concepts/templates.md#your-own-templates) and
   [reports on the server](../concepts/reports.md#in-a-container), if any. `PAGESTONE_REPORTS` is not for them.
-  Reports that people upload need a [volume the server can write to](../concepts/uploaded-reports.md#in-a-container).
+  Reports that people upload need a [volume the server can write to](../concepts/uploads-setup.md#in-a-container).
 
 Without Compose, `docker run` takes the same settings:
 

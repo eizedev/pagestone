@@ -14,7 +14,8 @@ Five answers about the server as it comes. Ask whoever will run it which
   for an hour. Its event log holds [no report data](reference/operations.md#privacy), but the caller's
   address, each saved PDF's ID and, with sign-in, the caller's name. Where the operator switches on
   [uploaded reports](concepts/uploaded-reports.md), the server keeps each one with the user name of who uploaded it,
-  until it is deleted and its time in the trash is over.
+  until it is deleted and its time in the trash is over
+  ([details](concepts/uploads-setup.md#people)).
 - **Connections:** the server sends no usage data. It contacts only what its operator switches on
   ([full list](network-requests.md)).
 - **Access:** only programs on the same computer reach the server. They need no
