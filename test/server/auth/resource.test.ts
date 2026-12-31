@@ -104,6 +104,23 @@ test("refuses on the MCP endpoint a token of another audience, and one without t
   }
 });
 
+test("names the missing scope in a 403's body, not in the challenge the issuer's client follows", async () => {
+  const token = await issuer.sign({ aud: `${base}mcp`, groups: ["staff"] });
+  for (const path of ["/mcp", "/v1/validate"]) {
+    const answer = await fetch(new URL(path, base), {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(answer.status, 403);
+    // a client asks the issuer for the scope of the challenge, and the issuer knows none of ours
+    assert.equal(
+      answer.headers.get("www-authenticate"),
+      `Bearer error="insufficient_scope", resource_metadata="${base}.well-known/oauth-protected-resource/mcp"`,
+    );
+    assert.equal(((await answer.json()) as { scope: string }).scope, "render");
+  }
+});
+
 test("refuses to start with an issuer without an audience and without server.publicUrl", async () => {
   let stderr = "";
   const code = await startServer({

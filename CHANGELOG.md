@@ -17,6 +17,14 @@ All notable changes to Pagestone are listed here. The format follows
   [upgrading](https://pagestone.dev/upgrading/#broken-template),
   [#812](https://github.com/eizedev/pagestone/issues/812)).
 
+### Fixed
+
+- The 403 for a caller who signed in through an identity provider and lacks a scope no longer names
+  Pagestone's scope in `WWW-Authenticate`. An MCP client asked the provider for it, which does not know
+  it. The body still names it in `scope`, and a static token's 403 is as before. The
+  [setup for Claude Code](https://pagestone.dev/reference/mcp/#signing-in-from-an-mcp-client) and
+  the server's start page now name the provider's scopes to ask for ([#719](https://github.com/eizedev/pagestone/issues/719)).
+
 ## [0.3.0] - 2026-12-30
 
 ### Added

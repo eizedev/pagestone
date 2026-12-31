@@ -120,9 +120,14 @@ Errors are [Problem Details](rest-api.md#answers) with the `WWW-Authenticate` he
 | --- | --- | --- | --- |
 | No token | 401 | `sign-in-required` | `Bearer` |
 | An unknown or expired token, or another kind of `Authorization` | 401 | `sign-in-required` | `Bearer error="invalid_token"` |
-| A valid token without the scope the route needs | 403 | `insufficient-scope`, with the scope in `scope` | `Bearer error="insufficient_scope", scope="render"` |
+| A valid token without the scope the route needs | 403 | `insufficient-scope`, with the scope in `scope` | `Bearer error="insufficient_scope", scope="render"`; for an issuer's token without `scope` |
 | A token in the address | 400 | `request-syntax` | `Bearer error="invalid_request"` |
 | An issuer's token while the server has not read that issuer's keys | 503 | `sign-in-unavailable`, with `Retry-After` | none |
+
+With [issuers](#openid-connect), the header of every 401 and 403 also holds `resource_metadata`, the
+address where an MCP client [finds the provider](mcp.md#signing-in-from-an-mcp-client). A client asks
+the provider for the scope a 403 names in this header. The provider does not know Pagestone's scopes,
+so for its tokens only the body names the missing one.
 
 A token in the address is refused first, on every route. Then a path that does not exist answers
 404 and a wrong method 405, with or without a token; 401 and 403 come only on a route that exists

@@ -203,7 +203,9 @@ async function issuerScopes(
  * been read. Who signed in goes into `said` for the request's log line and the owner of its jobs,
  * a 403's too: a static token's name, or an issuer's token's issuer and subject. Without sign-in,
  * every caller is let through. `metadata`, the address of the resource's metadata (RFC 9728) on a
- * server with issuers, goes into the challenges of 401 and 403.
+ * server with issuers, goes into the challenges of 401 and 403. The challenge names the missing scope
+ * only to a static token: a client asks its issuer for the scope it finds there, and an issuer does
+ * not know the server's scopes. The body names it to both.
  */
 export async function authorize(
   message: IncomingMessage,
@@ -215,7 +217,8 @@ export async function authorize(
   if (signIn === undefined) return;
   const token = bearerOf(message, said, metadata);
   let scopes: ReadonlySet<Scope>;
-  if (signIn.issuers !== undefined && isJwt(token)) {
+  const issued = signIn.issuers !== undefined && isJwt(token);
+  if (issued) {
     scopes = await issuerScopes(token, signIn.issuers, said, metadata);
   } else {
     const key = keyOf(token, signIn, said, metadata);
@@ -223,13 +226,14 @@ export async function authorize(
     scopes = key.scopes;
   }
   if (scopes.has(scope)) return;
+  const fields = ['error="insufficient_scope"', ...(issued ? [] : [`scope="${scope}"`])];
   throw new HttpProblem(
     {
       code: "insufficient-scope",
       detail: `The token does not have the scope ${scope}, which the route needs.`,
       scope,
     },
-    { "www-authenticate": challenge(['error="insufficient_scope"', `scope="${scope}"`], metadata) },
+    { "www-authenticate": challenge(fields, metadata) },
   );
 }
 

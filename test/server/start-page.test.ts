@@ -16,10 +16,13 @@ import { startIssuer, type LocalIssuer } from "./auth/issuer.ts";
 /** The header of a static token as the page shows it, escaped. */
 const TOKEN_HEADER = "&quot;Authorization&quot;: &quot;Bearer &lt;token&gt;&quot;";
 
-/** The start page of a server whose configuration file holds `auth`, and its client configurations. */
-async function pageWith(auth: object): Promise<{ page: string; configs: string[] }> {
+/** The start page of a server whose configuration file holds `auth` and `branding`, and its client configurations. */
+async function pageWith(
+  auth: object,
+  branding: object = {},
+): Promise<{ page: string; configs: string[] }> {
   const config = join(mkdtempSync(join(tmpdir(), "pagestone-start-")), "auth.json");
-  writeFileSync(config, JSON.stringify({ auth }));
+  writeFileSync(config, JSON.stringify({ auth, branding }));
   try {
     const running = await started({ PAGESTONE_CONFIG: config });
     try {
@@ -92,12 +95,27 @@ suite("on a server with an OpenID Connect issuer", () => {
     test(title, async () => {
       const { page, configs } = await pageWith(auth(more));
       assert.equal(configs.length, 1);
-      assert.match(page, /ask the people who run this service for a client ID/);
+      assert.match(
+        page,
+        /ask the people who run this service for a client ID, a port and the scopes/,
+      );
       assert.ok(page.includes('"callbackPort"'), page);
       assert.match(page, /signs you in with this service's sign-in provider/);
       assert.doesNotMatch(page, /Authorization/);
       assert.ok(!page.includes(issuer.issuer), "the page does not name the issuer");
     });
+
+  test("asks for the provider's scopes, and links their setup unless docs links are off", async () => {
+    const setup = "reference/mcp/#signing-in-from-an-mcp-client";
+    const { page } = await pageWith(auth());
+    assert.ok(page.includes('"scopes": "&lt;scopes&gt;"'), page);
+    assert.ok(page.includes(`href="https://pagestone.dev/${setup}"`), page);
+    const own = await pageWith(auth(), { docsUrl: "https://reports.example/docs/" });
+    assert.ok(own.page.includes(`href="https://reports.example/docs/${setup}"`), own.page);
+    const none = await pageWith(auth(), { docsUrl: "none" });
+    assert.ok(none.page.includes('"scopes": "&lt;scopes&gt;"'), none.page);
+    assert.ok(!none.page.includes(setup), none.page);
+  });
 
   test("shows the variant with a token second when it has static tokens too", async () => {
     const { page, configs } = await pageWith(auth({ tokens: [tokenEntry()] }));
