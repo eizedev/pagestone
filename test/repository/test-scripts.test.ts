@@ -22,7 +22,7 @@ for (const name of ["test", "golden"]) {
     const script = manifest.scripts[name] ?? "";
     assert.match(script, /^node --import \.\/test\/blocking-stdout\.ts --test /, script);
     // a time limit in milliseconds; package.json gives about three times the slowest test on
-    // GitHub's runner (about 20 s in CI's timings), far under the job's 10 minutes
+    // GitHub's runner (about 20 s in CI's timings), far under the job's 20 minutes
     assert.match(script, /(?:^| )--test-timeout=[1-9]\d*(?: |$)/, script);
     assert.match(script, /(?:^| )--test-force-exit(?: |$)/, script);
   });
