@@ -46,7 +46,7 @@ test("starts with the settings when all are right, the built-in templates and no
     },
   );
   const templates = { dir: "", catalogue: builtinTemplates(), broken: [] };
-  const reports = { dir: "", stored: Object.create(null) as object, broken: [] };
+  const reports = { ...settingsWith().reports, stored: Object.create(null) as object };
   assert.deepEqual(result, { ...settingsWith(), templates, reports });
   assert.equal(written, "");
 });

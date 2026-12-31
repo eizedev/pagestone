@@ -75,6 +75,9 @@ export class Folders {
   #looking: Promise<void> = Promise.resolve();
   #closed = false;
 
+  /** Called after a change was taken over. */
+  onTaken: () => void = () => undefined;
+
   constructor(settings: Settings, log: Log) {
     this.#settings = settings;
     this.#log = log;
@@ -179,6 +182,7 @@ export class Folders {
     const msg = changes.map(([what, names]) => `${what} ${names.join(", ")}`).join("; ");
     const fields = Object.fromEntries(changes.map(([what, names]) => [what, names.join(",")]));
     this.#log.write("info", "folders_changed", `Taken over: ${msg}.`, fields, true);
+    this.onTaken();
     await this.#keep();
   }
 

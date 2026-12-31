@@ -27,6 +27,8 @@ Every feature is checked against these three roles.
 - **Templates and design.** Design tokens follow the DTCG format and become the look of every
   template. The server brings default templates (report, SLA report, invoice, documentation), and a
   caller picks one per call.
+- **Reports on the server.** The operator keeps report descriptions in a folder, and people with the right
+  to upload keep their own there. A caller then sends only a name, values and data.
 - **Three interfaces** with the same result: a REST service under `/v1` with an OpenAPI document,
   a command line, and an MCP server for AI clients. Small reports come back in the answer; large ones
   run as a job and are fetched once they are done.
@@ -101,7 +103,7 @@ Every decision is measured against these.
 | A BI tool with dashboards, a data model or a query language | a BI tool or the sender's own code prepares the data. Pagestone makes the document |
 | A database or calculation engine | callers send prepared data. Blocks compute only what principle 5 lists. Steps over a data set before it reaches a block (group, sum, percent) come later as transforms |
 | A scheduler or workflow tool | the sender decides when a report is made. Delivery comes later through connectors |
-| A document store or archive | Pagestone keeps a job's result only until it expires. Lasting copies live in the operator's store |
+| A document store or archive | Pagestone keeps a job's result only until it expires. Lasting copies live in the operator's store. What it can keep is the description of a report, its input, never a finished document |
 | A queue, mail or storage system of its own | Pagestone limits parallel jobs itself. Later connectors use systems the operator already runs |
 | An identity provider | an existing OpenID Connect provider, or tokens the operator issues |
 | A service that prints web pages from addresses | Pagestone fetches no content. The caller sends it |

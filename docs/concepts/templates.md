@@ -135,7 +135,8 @@ The report's title goes with a turned first section when it stands right before 
 The setting `templates.dir`, or the variable `PAGESTONE_TEMPLATES_DIR`, names a folder with the
 operator's own templates ([configuration](../reference/configuration.md#the-templates)). Each folder
 in it is one template, and a request picks it by the folder's name. The command line, the REST
-server and MCP offer them beside the built-in ones. The server reads the folder once at its start.
+server and MCP offer them beside the built-in ones. A running server
+[takes changes over](folders.md).
 In the [container image](../getting-started/container.md#what-the-compose-file-sets), mount it
 read-only, such as `/srv/pagestone/templates:/templates:ro`, with
 `PAGESTONE_TEMPLATES_DIR: /templates`; the container's user 10001 must be able to read its files.
@@ -211,8 +212,7 @@ h2 { font-size: var(--ps-font-size-h2); color: var(--ps-color-text-default); }
 With `PAGESTONE_TEMPLATES_DIR=/srv/pagestone/templates`, a request with `"template": "quarterly"`
 prints with it. The [templates reference](../reference/templates.md#your-own-templates) holds the
 rules of the folder, its limits, the trial render and what happens to a
-[broken template](../reference/templates.md#a-broken-template). A running server
-[takes changes over](folders.md).
+[broken template](../reference/templates.md#a-broken-template).
 
 An own template renders in the same worker, within the same [limits](#limits), as a built-in one.
 It is trusted, as the operator's own code: it prints whatever its files hold. The worker bounds its

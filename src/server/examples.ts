@@ -8,7 +8,7 @@
 import type { IncomingMessage } from "node:http";
 import { EXAMPLES, exampleRequest, type RenderRequest } from "../engine/index.ts";
 import { json, pdf } from "./answer.ts";
-import { busyProblem, PDF_ANSWER, problem } from "./openapi-answers.ts";
+import { operation, busyProblem, PDF_ANSWER, problem } from "./openapi-answers.ts";
 import { HttpProblem } from "./problem.ts";
 import { render, type Rendered, type Renderer } from "./render.ts";
 import type { Route } from "./routes.ts";
@@ -116,11 +116,10 @@ export const examplesRoute = (examples: Examples): Route => ({
 /** The route as the OpenAPI document (openapi.ts) lists it, where the examples are offered. */
 export const EXAMPLE_PATHS = {
   "/examples/{file}": {
-    get: {
-      operationId: "example",
-      summary:
-        "An example of the start page: `<name>.json` is its render request, `<name>.pdf` the PDF it prints.",
-      parameters: [
+    get: operation(
+      "example",
+      "An example of the start page: `<name>.json` is its render request, `<name>.pdf` the PDF it prints.",
+      [
         {
           name: "file",
           in: "path",
@@ -131,7 +130,7 @@ export const EXAMPLE_PATHS = {
           },
         },
       ],
-      responses: {
+      {
         "200": {
           description: "The PDF, or the request with its data.",
           headers: PDF_ANSWER.headers,
@@ -145,6 +144,6 @@ export const EXAMPLE_PATHS = {
         "500": problem("An unexpected error: internal-error."),
         "503": problem("The print engine failed on its own; try again later."),
       },
-    },
+    ),
   },
 };

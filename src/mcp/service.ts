@@ -2,7 +2,16 @@
 // line over stdio, the REST server over HTTP. The tools here are the protocol's side only; checking,
 // rendering, storing a PDF and the jobs are the host's, passed in as an McpService bound to one
 // caller. So this part imports only the engine and the SDK, and cli and server import it.
-import type { Code, JobState, RenderWarning, ReportList } from "../engine/index.ts";
+import type {
+  Code,
+  JobState,
+  ListedVersion,
+  RenderWarning,
+  BroughtBack,
+  ReportSummary,
+  Scope,
+  TrashedReport,
+} from "../engine/index.ts";
 
 /**
  * A request that failed, as REST answers it in Problem Details (docs/reference/rest-api.md):
@@ -76,6 +85,33 @@ export interface McpJobs {
   ): Promise<Outcome<{ readonly jobId: string; readonly done: "cancelled" | "removed" }>>;
 }
 
+/** An uploaded report as a model reads it, with the versions there are. */
+interface UploadedReport {
+  readonly name: string;
+  readonly version: number;
+  readonly report: object;
+  readonly versions: readonly ListedVersion[];
+}
+
+/** The uploaded reports as one caller may use them: only on a server that takes uploads. */
+export interface McpUploads {
+  read(name: string, version?: number): Promise<Outcome<UploadedReport>>;
+  create(name: string, report: unknown): Promise<Outcome<ReportSummary>>;
+  /** Keeps a new version, unless `basedOn` is not the newest one any more. */
+  replace(name: string, report: unknown, basedOn: number): Promise<Outcome<ReportSummary>>;
+  share(name: string, shared: boolean): Promise<Outcome<ReportSummary>>;
+  takeOver(name: string, version: number): Promise<Outcome<ReportSummary>>;
+  remove(name: string): Promise<Outcome<{ readonly name: string; readonly done: "deleted" }>>;
+  trash(): Promise<Outcome<{ readonly reports: readonly TrashedReport[] }>>;
+  bringBack(name: string): Promise<Outcome<BroughtBack>>;
+}
+
+/** Which reports list_reports is asked for: those of an area, or one by its name. */
+export interface ReportsWanted {
+  readonly area?: string;
+  readonly name?: string;
+}
+
 /** What the tools of one caller do, bound to that caller by the host. */
 export interface McpService {
   /**
@@ -85,10 +121,17 @@ export interface McpService {
   validate(request: unknown, signal: AbortSignal): Promise<Outcome<Validity>>;
   /** Renders a request within the time limit of a synchronous render and keeps the PDF. */
   render(request: unknown, signal: AbortSignal): Promise<Outcome<StoredPdf>>;
-  /** The reports on the server a request may name, as GET /v1/reports answers them. */
-  reports(): ReportList | Promise<ReportList>;
+  /**
+   * The reports on the server a request may name, as GET /v1/reports answers them. On a server that
+   * takes uploads, those `only` names, within the room a model has.
+   */
+  reports(only: ReportsWanted): Outcome<object> | Promise<Outcome<object>>;
   /** The caller's jobs; none over stdio. */
   readonly jobs?: McpJobs;
+  /** The uploaded reports; none over stdio, and on a server that takes no uploads. */
+  readonly uploads?: McpUploads | undefined;
+  /** What the caller may do; undefined where everyone may render, and nothing else is offered. */
+  readonly scopes?: ReadonlySet<Scope>;
   /**
    * A problem the tools found before the host ran anything, such as arguments that do not match a
    * tool's input schema, as the host answers it: over HTTP with REST's type, title and status where

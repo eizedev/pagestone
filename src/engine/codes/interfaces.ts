@@ -43,7 +43,7 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   ),
   "server-busy": entry(
     "critical",
-    "The wait list has no room, the request could not finish in time, or a limit of the jobs is reached.",
+    "The wait list has no room, the request could not finish in time, or a limit of the jobs or of the uploaded reports is reached.",
     "Send it again after the seconds `Retry-After` names, or as a job.",
     { see: "reference/rest-api.md#the-time-limit", status: 429 },
   ),
@@ -88,6 +88,48 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
     "The job's PDF, or its request, finds no room in the jobs' storage.",
     "Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes` or to check that `jobs.dir` has room and can be written.",
     { see: "reference/rest-api.md#jobs", status: 503 },
+  ),
+  "report-not-found": entry(
+    "critical",
+    "No such uploaded report the caller may see: it does not exist, was deleted, or is private and somebody else's. The answer is the same for each.",
+    "Use a name from the list of reports.",
+    { see: "concepts/uploaded-reports.md#who-may-do-what", status: 404 },
+  ),
+  "report-name-taken": entry(
+    "critical",
+    "Another report has the name, or had it and is in the trash. The answer does not say whose.",
+    "Choose another name. A new version of a report of your own goes to its own address, with `PUT`.",
+    { see: "concepts/uploaded-reports.md#names", status: 409 },
+  ),
+  "report-changed": entry(
+    "critical",
+    "Somebody changed the report since the version the change is based on. Nothing was changed; the message names the newest version.",
+    "Read the newest version, bring your change into it, and send it again with that number as `basedOn`.",
+    { see: "concepts/uploaded-reports.md#versions", status: 409 },
+  ),
+  "report-not-yours": entry(
+    "critical",
+    "The caller may print the report, but not do this to it: it is somebody else's or the operator's.",
+    "Ask whoever it belongs to, or upload your own copy under another name.",
+    { see: "concepts/uploaded-reports.md#who-may-do-what", status: 403 },
+  ),
+  "report-uploads-off": entry(
+    "critical",
+    "The operator switched uploads off. Reports that are there still print, and nobody can change or delete one.",
+    "Ask the operator, who sets `reports.uploads`.",
+    { see: "concepts/uploaded-reports.md#switching-uploads-off", status: 403 },
+  ),
+  "reports-store-full": entry(
+    "fault",
+    "The uploaded reports have no room left. What is there stays.",
+    "Delete reports nobody needs and empty the trash, or ask the operator to raise `reports.maxStoredBytes` or `reports.maxStored`, or to check that `storage.dir` has room.",
+    { see: "concepts/uploaded-reports.md#the-settings", status: 503 },
+  ),
+  "report-uploads-unavailable": entry(
+    "fault",
+    "The server cannot use its folder of uploaded reports now, or cannot write to it. The operator's reports still print.",
+    "Tell the operator: the log names the reason.",
+    { see: "concepts/uploaded-reports.md#the-folder", status: 503 },
   ),
   "webhooks-off": entry(
     "critical",

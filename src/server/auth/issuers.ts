@@ -6,7 +6,7 @@
 // so made-up `kid` values cannot make the server ask the provider again and again. There is no
 // revocation list: a token works until it expires.
 import { createLocalJWKSet, decodeJwt, errors, jwtVerify, type JWTPayload } from "jose";
-import type { IssuerEntry, Scope } from "../../engine/index.ts";
+import { printableName, scopesOf, type IssuerEntry, type Scope } from "../../engine/index.ts";
 import type { Log } from "../log.ts";
 import { readIssuerKeys } from "./discovery.ts";
 import { reasonOf, type AuthReason } from "./refusal.ts";
@@ -28,7 +28,9 @@ type Verdict =
       readonly kind: "signed-in";
       readonly issuer: string;
       readonly subject: string;
-      readonly scopes: readonly Scope[];
+      /** The user name to show, where the token has one. */
+      readonly username: string | undefined;
+      readonly scopes: ReadonlySet<Scope>;
     }
   /** Its issuer is configured, but its keys have not been read yet. */
   | { readonly kind: "not-loaded"; readonly issuer: string; readonly retryAfterSec: number }
@@ -177,14 +179,19 @@ class Issuer {
 }
 
 /** The scopes the values of a claim map to: an array's strings, or a text's space-separated words. */
-function scopesOf(value: unknown, map: IssuerEntry["scopes"]["map"]): Scope[] {
+function claimedScopes(value: unknown, map: IssuerEntry["scopes"]["map"]): Set<Scope> {
   const values = Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : typeof value === "string"
       ? value.split(/\s+/)
       : [];
-  const scopes = values.flatMap((item) => (Object.hasOwn(map, item) ? (map[item] ?? []) : []));
-  return [...new Set(scopes)].sort();
+  return scopesOf(values.flatMap((item) => (Object.hasOwn(map, item) ? (map[item] ?? []) : [])));
+}
+
+/** The user name in `claims`, short and printable, where the issuer gives one (OpenID Connect Core 5.1). */
+function usernameOf({ preferred_username: name }: JWTPayload): string | undefined {
+  const shown = typeof name === "string" ? printableName(name.trim()) : "";
+  return shown === "" ? undefined : shown;
 }
 
 /** The issuer `token` names, if it is a configured one, else why not: the name only picks the issuer. */
@@ -219,7 +226,8 @@ async function verdictOf(token: string, issuers: ReadonlyMap<string, Issuer>): P
     kind: "signed-in",
     issuer: entry.issuer,
     subject: claims.sub,
-    scopes: scopesOf(claims[claim], map),
+    username: usernameOf(claims),
+    scopes: claimedScopes(claims[claim], map),
   };
 }
 

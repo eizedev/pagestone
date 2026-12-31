@@ -60,6 +60,12 @@ export const requestSchema = {
         type: ["object", "string"],
         anyOf: [reportName, { $ref: REPORT_FILE }],
       },
+      reportVersion: {
+        type: "integer",
+        description:
+          "Prints this version of an uploaded report instead of its newest. Only with the name of a report.",
+        minimum: 1,
+      },
       values: givenValues,
       template: {
         type: "string",

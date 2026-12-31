@@ -62,6 +62,8 @@ test("good entries pass, an empty list too", () => {
   assert.deepEqual(checkTokens([entry({ expires: "2027-06-30" })]), {
     tokens: [entry({ expires: "2027-06-30" })],
   });
+  const renewed = [entry(), entry({ name: "new", owner: "reports", sha256: hashOf("b") })];
+  assert.deepEqual(checkTokens(renewed), { tokens: renewed }, "an owner may be another's name");
   assert.deepEqual(checkTokens([]), { tokens: [] });
 });
 
@@ -77,7 +79,7 @@ test("refuses a duplicate name or hash, an unknown scope and a hash that is not 
   );
   assert.equal(
     problemOf([entry({ scopes: ["admin"] })]),
-    "Token 1 has a scope that is not one of render.",
+    "Token 1 has a scope that is not one of render, reports:create, reports:change, reports:delete, reports:manage, user, manager.",
   );
   assert.equal(
     problemOf([entry({ sha256: Buffer.alloc(16).toString("base64url") })]),
@@ -91,7 +93,7 @@ test("refuses every other entry that is not as described, naming it by its place
     [["token"], "Token 1 is not an object."],
     [
       [entry({ token: "a token" })],
-      "Token 1 has a field that is not name, sha256, scopes or expires.",
+      "Token 1 has a field that is not name, owner, sha256, scopes or expires.",
     ],
     [[entry({ name: "" })], "Token 1 has no name."],
     [[entry({ name: "reports " })], "Token 1 has a name that starts or ends with a space."],
@@ -102,6 +104,11 @@ test("refuses every other entry that is not as described, naming it by its place
     [
       [entry({ name: "a".repeat(65) })],
       "Token 1 has a name that is not one printable line of at most 64 characters.",
+    ],
+    [[entry({ owner: "" })], "Token 1 has no owner."],
+    [
+      [entry({ owner: "a\nb" })],
+      "Token 1 has an owner that is not one printable line of at most 64 characters.",
     ],
     [[entry({ scopes: "render" })], "Token 1 has no list of scopes."],
     [[entry({ scopes: ["render", "render"] })], "Token 1 names a scope twice."],

@@ -60,6 +60,7 @@ import {
   type StorageSettings,
   type TemplateSettings,
 } from "./operator-folders.ts";
+import { UPLOAD_DEFAULTS, UPLOAD_SETTINGS } from "./uploads.ts";
 import {
   MAX_ALLOWED_HOSTS,
   MAX_KEY_FILES,
@@ -232,6 +233,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     unset: "none: every request sends its whole report",
     docs: "concepts/reports.md#the-folder",
   }),
+  ...UPLOAD_SETTINGS,
   setting(
     "folders.reloadMs",
     FOLDER_DEFAULTS.reloadMs,
@@ -291,7 +293,12 @@ export function settingsWith(values: SettingValues = {}): Settings {
       catalogue: undefined,
       broken: [],
     }),
-    reports: Object.freeze({ dir: all["reports.dir"] as string, stored: undefined, broken: [] }),
+    reports: Object.freeze({
+      ...group("reports", UPLOAD_DEFAULTS),
+      dir: all["reports.dir"] as string,
+      stored: undefined,
+      broken: [],
+    }),
     folders: group("folders", FOLDER_DEFAULTS),
     storage: group("storage", STORAGE_DEFAULTS),
     render: group("render", RENDER_DEFAULTS),

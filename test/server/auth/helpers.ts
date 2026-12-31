@@ -5,8 +5,14 @@ import type { IssuerEntry } from "../../../src/engine/index.ts";
 import { issuersOf, type Issuers } from "../../../src/server/auth/issuers.ts";
 import type { LocalIssuer } from "./issuer.ts";
 
-/** The mapping of every test issuer: the group report-writers gives render, staff nothing. */
-const MAP = { "report-writers": ["render"], staff: [] } as const;
+/** The mapping of every test issuer: a scope, no scope, the two sets, and the scope to upload alone. */
+const MAP = {
+  "report-writers": ["render"],
+  staff: [],
+  "report-users": ["user"],
+  "report-admins": ["manager"],
+  "report-uploaders": ["reports:create"],
+} as const;
 
 export const entryOf = (local: LocalIssuer): IssuerEntry => ({
   issuer: local.issuer,

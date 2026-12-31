@@ -6,7 +6,7 @@
 // report's data. The health probes write no line.
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { codeEntry, type JobStep } from "../engine/index.ts";
+import { codeEntry, type JobStep, type Scope } from "../engine/index.ts";
 import type { Fields, Level, Log } from "./log.ts";
 import { problemFields } from "./log-path.ts";
 import { HttpProblem } from "./problem.ts";
@@ -94,6 +94,12 @@ export interface Outcome {
   readonly reason?: string | undefined;
   /** The name of the static token it signed in with; never the token or its hash. */
   readonly caller?: string | undefined;
+  /** The name that owns what this token makes, where its entry sets one. */
+  readonly owner?: string | undefined;
+  /** What its token allows; undefined without sign-in. Not on the line. */
+  readonly scopes?: ReadonlySet<Scope> | undefined;
+  /** The user name its issuer's token gives, to show whose an uploaded report is. Not on the line. */
+  readonly username?: string | undefined;
   /** Why it did not sign in, on a 401: a reason of a fixed list, never a value of the token. */
   readonly authReason?: AuthReason | undefined;
   /**
@@ -166,7 +172,7 @@ export function logOnClose(
     const said = outcome();
     if (said === undefined) return;
     const { route, code, path, step, authReason, caller, issuer, subject, jobId, tool } = said;
-    const { warnings, report } = said;
+    const { warnings, report, owner } = said;
     const error = said.systemError;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
@@ -184,6 +190,7 @@ export function logOnClose(
       ...scopeFields(scope),
       route,
       token: caller,
+      owner,
       issuer,
       subject,
       jobId,

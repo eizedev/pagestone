@@ -5,6 +5,7 @@ import type { ServerResponse } from "node:http";
 import { COMMON_HEADERS, json, send } from "../answer.ts";
 import { publicPathOf } from "../auth/resource.ts";
 import { readSent } from "../body.ts";
+import { reportCallerOf } from "../reports/routes.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
 import { webhookOf } from "../webhooks/target.ts";
 import type { JobRecord, StoredResult } from "./store.ts";
@@ -50,7 +51,7 @@ const create: Handler = async (message, response, routes: Routes, { said }) => {
   const webhook = webhookOf(message, routes.settings.webhooks);
   const owner = routes.ownerOf(said);
   const received = await routes.jobs.admit(owner);
-  const record = await readSent(message, routes, { owner })
+  const record = await readSent(message, routes, reportCallerOf(routes, said, response))
     .then((sent) => {
       said.report = sent.report;
       return routes.jobs.create(owner, sent, webhook);

@@ -47,6 +47,7 @@ import { routesOf, type Configured } from "./shared.ts";
 import { webhookKeysOf } from "./webhooks/start.ts";
 import { openSandboxWarning, warnUnseenProxy, warnWhileRunning } from "./sandbox.ts";
 import { openServer } from "./open.ts";
+import { sayUploadsOff } from "./reports/watch.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
@@ -265,6 +266,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   }
   // the issuers are read once the server listens, so a server that cannot start asks none
   config.signIn?.issuers?.start();
+  sayUploadsOff(log, settings, config.signIn !== undefined);
+  await routes.uploads?.watch.start();
   await folders.start();
   const url = urlOf(server);
   log.write("info", "started", "started", startedFields(url, config, capacity, bundled), true);

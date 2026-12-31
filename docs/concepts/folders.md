@@ -7,7 +7,8 @@ description: Add, change and remove templates and report descriptions while the 
 
 The server takes over changes in the folders of [`templates.dir`](templates.md#your-own-templates) and
 [`reports.dir`](reports.md#the-folder) while it runs. Put a file in, change it or remove it, and it
-counts within about 20 seconds, without a restart. The [log](#what-the-log-says) says what the server
+counts within about 20 seconds, without a restart. [Uploaded reports](uploaded-reports.md) are in no such folder:
+their changes count at once. The [log](#what-the-log-says) says what the server
 took over.
 
 A command of the command line, and `pagestone mcp`, read the folders once, when they start.
@@ -48,7 +49,8 @@ code 1 and names every problem.
 ## After a restart
 
 Set [`storage.dir`](../reference/configuration.md#the-storage-folder), or the variable
-`PAGESTONE_STORAGE_DIR`, to a folder that outlives a restart, such as a volume. The server keeps the last
+`PAGESTONE_STORAGE_DIR`, to a folder that outlives a restart, such as a volume
+([in a container](uploaded-reports.md#in-a-container)). The server keeps the last
 good state of every template and report there. A file that is broken at the next start then prints in
 that state, and the log names the file and the reason.
 

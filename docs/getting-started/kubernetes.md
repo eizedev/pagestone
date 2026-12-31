@@ -138,7 +138,8 @@ or the new pod of an update waits for the old one's volume. Jobs
 do not survive a restart either way: the server removes the job files it finds when it starts.
 
 The root is read-only, so [`storage.dir`](../reference/configuration.md#the-storage-folder) needs a volume
-of its own too: a PersistentVolumeClaim, since an `emptyDir` goes with the pod.
+of its own too: a PersistentVolumeClaim, since an `emptyDir` goes with the pod. Name a subfolder of its mount, as for
+the jobs. The [uploaded reports](../concepts/uploaded-reports.md#the-folder) are in it, so back it up.
 
 ## Your own templates and reports { #folders }
 
@@ -216,6 +217,9 @@ volume, so another pod answers 404 for it. `/v1/render` and `/v1/validate` keep 
 requests and work on any pod. More replicas therefore need every request of a job sent to the
 pod that created it, such as by session affinity on the Service or the Ingress, or callers that
 use `/v1/render` only.
+
+With [uploaded reports](../concepts/uploaded-reports.md), run one pod. Several would need a network volume for their
+`storage.dir`, and none was [tested](../concepts/uploaded-reports.md#tested).
 
 ## Update { #update }
 

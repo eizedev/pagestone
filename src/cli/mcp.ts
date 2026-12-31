@@ -113,7 +113,7 @@ function stdioService(
       turn = rendered.catch(() => undefined);
       return rendered;
     },
-    reports: () => listReports(settings.reports.stored),
+    reports: () => ({ value: listReports(settings.reports.stored) }),
     // over stdio a problem has no HTTP fields
     refused: (problem) => problem,
   };

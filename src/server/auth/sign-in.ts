@@ -10,6 +10,7 @@ import type { IncomingMessage } from "node:http";
 import {
   hashBytes,
   isExpired,
+  scopesOf,
   tokenHash,
   type Scope,
   type Settings,
@@ -69,7 +70,7 @@ export function signInOf(
       const hash = hashBytes(entry.sha256);
       // the check of the settings lets only a hash of 32 bytes through
       if (hash === undefined) throw new RangeError(`the token ${entry.name} has no checked hash`);
-      return { entry, hash, scopes: new Set(entry.scopes) };
+      return { entry, hash, scopes: scopesOf(entry.scopes) };
     }),
   };
 }
@@ -78,11 +79,12 @@ export function signInOf(
 const ANYONE = "anyone";
 
 /**
- * The owner of a request's jobs: the name of the static token it signed in with, the issuer and
- * subject of an issuer's token, or without sign-in ANYONE. The prefixes keep the three apart.
+ * The owner of a request's jobs: the owner of the static token it signed in with, which is its name
+ * unless its entry says otherwise, the issuer and subject of an issuer's token, or without sign-in
+ * ANYONE. The prefixes keep the three apart.
  */
-export function ownerOf({ caller, issuer, subject }: Said): string {
-  if (caller !== undefined) return `token:${caller}`;
+export function ownerOf({ caller, owner = caller, issuer, subject }: Said): string {
+  if (owner !== undefined) return `token:${owner}`;
   if (issuer !== undefined && subject !== undefined) {
     return `oidc:${JSON.stringify([issuer, subject])}`;
   }
@@ -179,7 +181,7 @@ async function issuerScopes(
   issuers: Issuers,
   said: Said,
   metadata: string | undefined,
-): Promise<Set<Scope>> {
+): Promise<ReadonlySet<Scope>> {
   const verdict = await issuers.verify(token);
   // the configured issuer, for the operator to find the setting; nothing else of a refused token
   said.issuer = verdict.issuer;
@@ -194,14 +196,18 @@ async function issuerScopes(
     );
   }
   said.subject = verdict.subject;
-  return new Set(verdict.scopes);
+  said.username = verdict.username;
+  return verdict.scopes;
 }
 
+/** The scope or scopes of a route; of several, any one opens it. */
+export type Needed = Scope | readonly [Scope, ...Scope[]];
+
 /**
- * Lets `message` through to a route that needs `scope`, or throws its problem: 401 without a
+ * Lets `message` through to a route that needs `needed`, or throws its problem: 401 without a
  * known, valid token, 403 with one that lacks the scope, 503 while the keys of its issuer have not
  * been read. Who signed in goes into `said` for the request's log line and the owner of its jobs,
- * a 403's too: a static token's name, or an issuer's token's issuer and subject. Without sign-in,
+ * with what their token allows, a 403's too: a static token's name, or an issuer's token's issuer and subject. Without sign-in,
  * every caller is let through. `metadata`, the address of the resource's metadata (RFC 9728) on a
  * server with issuers, goes into the challenges of 401 and 403. The challenge names the missing scope
  * only to a static token: a client asks its issuer for the scope it finds there, and an issuer does
@@ -210,7 +216,7 @@ async function issuerScopes(
 export async function authorize(
   message: IncomingMessage,
   signIn: SignIn | undefined,
-  scope: Scope,
+  needed: Needed,
   said: Said,
   metadata?: string,
 ): Promise<void> {
@@ -223,9 +229,14 @@ export async function authorize(
   } else {
     const key = keyOf(token, signIn, said, metadata);
     said.caller = key.entry.name;
+    said.owner = key.entry.owner;
     scopes = key.scopes;
   }
-  if (scopes.has(scope)) return;
+  said.scopes = scopes;
+  const all: readonly Scope[] = typeof needed === "string" ? [needed] : needed;
+  if (all.some((scope) => scopes.has(scope))) return;
+  // the first is the one most callers of the route have
+  const [scope] = all as [Scope];
   const fields = ['error="insufficient_scope"', ...(issued ? [] : [`scope="${scope}"`])];
   throw new HttpProblem(
     {

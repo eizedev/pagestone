@@ -16,10 +16,13 @@ import {
   storedReport,
   brokenReport,
   unknownReport,
+  versionUnknown,
+  versionWithoutName,
 } from "../reports/stored.ts";
 import { brokenNamed } from "../util/operator-folder.ts";
 import { undeclaredPlaceholders } from "../reports/placeholders.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
+import { isPlainObject } from "../util/plain-object.ts";
 import type { SchemaError } from "./errors.ts";
 import { schemaErrors } from "./errors.ts";
 import { ErrorList, type AddError } from "./error-list.ts";
@@ -218,6 +221,9 @@ export function validateRequest(
   options: ValidateOptions = {},
 ): Validation<RenderRequest> {
   if (namesReport(document)) return checkNamed(document, options);
+  if (isPlainObject(document) && document.reportVersion !== undefined) {
+    return { valid: false, errors: [versionWithoutName()] };
+  }
   return check(REQUEST_FILE, document, "/tokens", options);
 }
 
@@ -250,6 +256,8 @@ function checkNamed(
   const sent = check<SentRequest>(REQUEST_FILE, document, undefined, options);
   if (!sent.valid) return { ...sent, ...known };
   if (stored === undefined) return { valid: false, errors: [unknownReport()] };
+  const version = versionUnknown(sent.value, stored);
+  if (version !== undefined) return { valid: false, errors: [version], ...known };
   const strange = dataUnknown(sent.value, stored, options.namesInProblems);
   if (strange.length > 0) return { valid: false, errors: strange, ...known };
   // what is left to name is the description's own: its data sets and its values

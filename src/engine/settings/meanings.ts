@@ -140,10 +140,21 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "The folder of the operator's own templates, one template per folder in it, offered beside the built-in ones. They are trusted code.",
   "reports.dir":
     "The folder of the reports on the server, one JSON file for each, which a request names in place of its report. Everyone who may render may use and list them.",
+  "reports.uploads":
+    "Whether people may upload reports of their own: auto takes them once storage.dir is set and a token or group has the right to; off lets nobody change what is there, which still prints.",
+  "reports.othersMayChange":
+    "Whether everyone who may change reports may also upload a new version of a report somebody else shared. Its owner and who manages reports always may.",
+  "reports.keepVersions":
+    "How many versions the server keeps of each uploaded report. A change removes the oldest over this number.",
+  "reports.trashDays":
+    "How many days a deleted report stays in the trash, from where it can be brought back. After that it is removed for good.",
+  "reports.maxStoredBytes":
+    "The most bytes of all uploaded reports together, old versions and the trash included. Over it, the server takes no more.",
+  "reports.maxStored": "The most uploaded reports there may be, the trash included.",
   "folders.reloadMs":
     "How long the server waits from one look at the folders of templates.dir and reports.dir to the next. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start.",
   "storage.dir":
-    "The folder where the server keeps what must outlive a restart: the last good state of the templates and reports of the operator's folders.",
+    "The folder where the server keeps what must outlive a restart: the last good state of the templates and reports of the operator's folders, and the reports people upload.",
   "browser.autoInstall":
     "Whether a missing or outdated print browser is installed without asking: by the command line at its first render, by the server at its start.",
   "browser.sandbox":

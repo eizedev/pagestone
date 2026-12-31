@@ -30,6 +30,12 @@ export function isReportName(name: string): boolean {
 /** The rule of a report's own name in words. */
 export const REPORT_NAME_RULE = `${NAME_PART_RULE}. The name ${RESERVED} is reserved`;
 
+/** The version of its report a request, not checked yet, asks for; undefined for the newest. */
+export const versionNamed = (document: unknown): number | undefined =>
+  namesReport(document) && Number.isInteger(document.reportVersion)
+    ? document.reportVersion
+    : undefined;
+
 /** The report a request, not checked yet, names; undefined where that can be no report's name. */
 export const reportNamed = (document: unknown): string | undefined =>
   namesReport(document) && isReportName(document.report) ? document.report : undefined;

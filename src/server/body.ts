@@ -12,13 +12,14 @@ import {
   parseDocument,
   reportNamed,
   validateOptionsOf,
+  versionNamed,
   type InvalidRequest,
   type RenderRequest,
   type Settings,
 } from "../engine/index.ts";
 import { boundaryOf, checkParts, unreadableForm } from "./multipart.ts";
 import { HttpProblem } from "./problem.ts";
-import type { ReportCaller, Reports } from "./reports.ts";
+import type { ReportCaller, Reports } from "./reports/reports.ts";
 
 /** A render request as a body brings it, with the content of its data sets sent as parts. */
 export interface Sent {
@@ -47,14 +48,16 @@ function tooLarge(limit: number): HttpProblem {
  * that grows past the limit is refused at once, and the rest of it flows on unread: stopping it
  * would reset the connection, and the caller would never see the answer (drain ends it). A caller
  * that left before, such as while it was signed in, ends the reading at once: its request sends no
- * event any more, so what waits for the body would wait for ever.
+ * event any more, so what waits for the body would wait for ever. `refusal` makes the problem of a
+ * body over the limit.
  */
 export function readBody(
   message: IncomingMessage,
   limit: number,
+  refusal: (limit: number) => HttpProblem = tooLarge,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(message.headers["content-length"] ?? Number.NaN);
-  if (declared > limit) return Promise.reject(tooLarge(limit));
+  if (declared > limit) return Promise.reject(refusal(limit));
   if (message.destroyed) return Promise.reject(new Error("The caller went away."));
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -68,7 +71,7 @@ export function readBody(
       message.off("data", collect);
       message.resume();
       chunks.length = 0;
-      reject(tooLarge(limit));
+      reject(refusal(limit));
     };
     message.on("data", collect);
     message.once("end", () => {
@@ -109,7 +112,7 @@ function syntax(detail: string, hint?: string): HttpProblem {
 }
 
 /** The settings a request is checked and rendered with, by the report it names (Reports). */
-type SettingsFor = (report: string | undefined) => Promise<Settings>;
+type SettingsFor = (report: string | undefined, version: number | undefined) => Promise<Settings>;
 
 /** The render request in `bytes`, parsed and checked against the schemas, with `contents`. */
 async function parsedRequest(
@@ -124,7 +127,7 @@ async function parsedRequest(
   }
   if ("document" in parsed) {
     const { document } = parsed;
-    const settings = await settingsFor(reportNamed(document));
+    const settings = await settingsFor(reportNamed(document), versionNamed(document));
     const checked = checkedRequest(document, validateOptionsOf(settings));
     if ("request" in checked) return { ...checked, contents, settings };
     throw invalid(checked);
@@ -241,7 +244,7 @@ export async function readSent(
   const form = formOf(contentType);
   const bytes = await readBody(message, settings.requestBytes);
   const { namesInProblems } = settings.render;
-  return sentRequest(bytes, form, contentType, namesInProblems, (report) =>
-    reports.settingsFor(caller, report),
+  return sentRequest(bytes, form, contentType, namesInProblems, (report, version) =>
+    reports.settingsFor(caller, report, version),
   );
 }

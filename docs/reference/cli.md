@@ -66,7 +66,8 @@ a larger file is refused before it is read, and standard input once it passes th
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once and shows the layers of its sandbox and the level `browser.sandbox` sets. |
 | `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
-| `--scope <scope>` | `token new` | A [scope](tokens.md#scopes) the token allows. Once per scope; at least one. |
+| `--scope <scope>` | `token new` | A [scope or set](tokens.md#scopes) the token allows. Once per scope; at least one. |
+| `--owner <name>` | `token new` | For a token that [replaces another](tokens.md#expiry-rotation-and-removal): the `owner` in that one's entry, or its name if it has none, so that the new one keeps its reports. |
 | `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
 | `--json` | all | Writes an error as one JSON object to standard error, and so do a render's warnings. `validate` writes its answer for a valid request, warnings included, as one JSON object to standard output ([errors](#errors)); `token new`, `explain` and `example` write their output as one JSON object too. |
 | `-h`, `--help` | all | Shows the help of the command. |

@@ -28,6 +28,11 @@
         { "$ref": "report-1.json" }
       ]
     },
+    "reportVersion": {
+      "type": "integer",
+      "description": "Prints this version of an uploaded report instead of its newest. Only with the name of a report.",
+      "minimum": 1
+    },
     "values": {
       "type": "object",
       "description": "The values the report declares, by name: a text, a number or an exact decimal as text such as \"1234.50\", or a date as text such as \"2026-12-31\". Each prints as data, never as Markdown or HTML.",

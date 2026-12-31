@@ -6,12 +6,9 @@
 import { isDeepStrictEqual } from "node:util";
 import { parseDocument } from "../schema/parse.ts";
 import { notJson, type SyntaxFault } from "../schema/syntax.ts";
-import type { ReportDescription } from "../schema/types.ts";
-import { validateDescription } from "../schema/validate.ts";
 import type { OfferedTemplates } from "../templates/folder.ts";
 import {
   brokenBy,
-  brokenNamed,
   byName,
   bytesOf,
   knownFirst,
@@ -21,6 +18,7 @@ import {
   overMost,
   type BrokenEntry,
 } from "../util/operator-folder.ts";
+import { errorsOf, problemsIn, reportFrom } from "./description.ts";
 import { findReports, type ReportFile } from "./find.ts";
 import { REPORT_NAME_RULE } from "./name.ts";
 import { storedReport, type StoredReport, type StoredReports } from "./stored.ts";
@@ -46,31 +44,6 @@ class ReportFileError extends Error {
     this.name = "ReportFileError";
     this.problems = problems;
   }
-}
-
-/** The fields that name a data set or a column, `columns` with a list of names; also a chart's `value`. */
-const NAMING = new Set(["name", "data", "column", "columns", "category", "x", "y"]);
-
-const isChart = (node: object): boolean => "type" in node && node.type === "chart";
-
-/**
- * Freezes a description, whole, and gives the names in it: the texts of the fields NAMING lists,
- * and every text and key of a pivot's `view`, which names columns in many places. `naming` says
- * whether `node` stands in such a field. Its depth is bounded by the check before.
- * @internal exported for its test, which compares NAMING with the schema
- */
-export function sealed(node: unknown, names = new Set<string>(), naming = false, view = false) {
-  if (typeof node === "string" && (naming || view)) names.add(node);
-  if (typeof node !== "object" || node === null) return names;
-  const list = Array.isArray(node);
-  // elsewhere a value is a text that prints, such as a key figure's
-  const isName = (key: string) => NAMING.has(key) || (key === "value" && isChart(node));
-  for (const [key, value] of Object.entries(node) as [string, unknown][]) {
-    if (view) names.add(key);
-    sealed(value, names, list ? naming : isName(key), view || key === "view");
-  }
-  Object.freeze(node);
-  return names;
 }
 
 const faultMessage = (fault: SyntaxFault): string =>
@@ -105,32 +78,10 @@ async function reportIn(
         : [{ path: "", message: faultMessage(parsed.fault) }];
     throw new ReportFileError(problems);
   }
-  const description = checked(parsed.document, templates);
-  const names = sealed(description);
-  return { report: Object.freeze({ name, description, names }), bytes: bytes.length };
-}
-
-/**
- * The description in `document`, or a ReportFileError. Its template is one the operator offers or a
- * broken one: that one's problem is the template's, and a request for the report names it.
- */
-function checked(document: unknown, { catalogue, broken }: OfferedTemplates): ReportDescription {
-  const result = validateDescription(document);
-  if (!result.valid) {
-    const problems = result.errors.map(({ path, message, hint }) => ({
-      path,
-      message: hint === "" ? message : `${message} ${hint}`,
-    }));
-    throw new ReportFileError(problems);
-  }
-  const { template } = result.value;
-  const known = (name: string) =>
-    Object.hasOwn(catalogue, name) || brokenNamed(broken, name) !== undefined;
-  if (template !== undefined && !known(template)) {
-    const message = `No template of this name. Use one of: ${Object.keys(catalogue).join(", ")}.`;
-    throw new ReportFileError([{ path: "/template", message }]);
-  }
-  return result.value;
+  const described = reportFrom(name, parsed.document);
+  const errors = errorsOf(described, templates);
+  if ("errors" in described || errors.length > 0) throw new ReportFileError(problemsIn(errors));
+  return { report: described, bytes: bytes.length };
 }
 
 /** The entry of a file that is no report; any other error is thrown on. */

@@ -1,13 +1,14 @@
 // An answer nobody takes: past server.stallTimeoutMs the server closes its connection, on every
 // route that sends one, and its place comes free. A caller that takes it slowly gets all of it.
 import assert from "node:assert/strict";
-import { rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { connect, type Socket } from "node:net";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import { rendersHeld } from "../../src/server/reading.ts";
 import { heldRequests } from "../../src/server/mcp/route.ts";
+import { monthly } from "../engine/reports/own.ts";
 import { waitFor } from "../wait.ts";
 import { create, until, type Status } from "./jobs-helpers.ts";
 import {
@@ -26,10 +27,11 @@ const LARGE = new Uint8Array(24 * 1024 * 1024).fill(0x20);
 /** The shortest limit worth setting here: the server looks at its connections once a second. */
 const STALL_MS = 1000;
 
-const serve = (docsDir = NO_DOCS): Promise<Started> => {
+const serve = (docsDir = NO_DOCS, env: NodeJS.ProcessEnv = {}): Promise<Started> => {
   const engine = fakeEngine();
   engine.print = () => Promise.resolve(LARGE);
-  return started({ PAGESTONE_SERVER_STALL_TIMEOUT_MS: String(STALL_MS) }, engine, docsDir);
+  const settings = { PAGESTONE_SERVER_STALL_TIMEOUT_MS: String(STALL_MS), ...env };
+  return started(settings, engine, docsDir);
 };
 
 /** A request sent on a connection of its own, whose answer is not read until the test reads it. */
@@ -47,15 +49,27 @@ function unread(running: Started, method: string, path: string, body = ""): Sock
   return socket;
 }
 
-/** Many calls in one request, whose answers together are LARGE and more. */
-const SCHEMAS = JSON.stringify(
-  Array.from({ length: 100 }, (_, id) => ({
-    jsonrpc: "2.0",
-    id,
-    method: "tools/call",
-    params: { name: "get_schema", arguments: { document: "report" } },
-  })),
-);
+/** A call whose answer is LARGE and more: the list of the reports of wideReports. */
+const LIST = JSON.stringify({
+  jsonrpc: "2.0",
+  id: 1,
+  method: "tools/call",
+  params: { name: "list_reports", arguments: {} },
+});
+
+/** A folder of reports with so many long column names that their list is LARGE. */
+function wideReports(folder: string): string {
+  mkdirSync(folder);
+  const report = monthly();
+  const types = Array.from({ length: 200 }, (_, index) => ({
+    column: `${String(index)}-${"c".repeat(450)}`,
+    type: "text",
+  }));
+  const wide = JSON.stringify({ ...report, data: report.data?.map((set) => ({ ...set, types })) });
+  for (let index = 0; index < 150; index += 1)
+    writeFileSync(join(folder, `r${String(index)}.json`), wide);
+  return folder;
+}
 
 /** Each route with an answer of any size: the request for it, and the places it holds meanwhile. */
 const ANSWERS: Readonly<
@@ -68,7 +82,7 @@ const ANSWERS: Readonly<
     }),
   "POST /mcp": (running) =>
     Promise.resolve({
-      socket: unread(running, "POST", "/mcp", SCHEMAS),
+      socket: unread(running, "POST", "/mcp", LIST),
       held: () => heldRequests(running.routes),
     }),
   "GET /v1/jobs/{id}/result": async (running) => {
@@ -90,7 +104,8 @@ for (const [route, ask] of Object.entries(ANSWERS)) {
   test(`${route}: an answer nobody takes ends past server.stallTimeoutMs, and the log says so`, async () => {
     const site = docsSite();
     writeFileSync(join(site, "large.pdf"), LARGE);
-    const running = await serve(site);
+    const reports = wideReports(join(dirname(site), "wide-reports"));
+    const running = await serve(site, { PAGESTONE_REPORTS_DIR: reports });
     const { socket, held } = await ask(running);
     try {
       if (held !== undefined) await waitFor("the request holds its place", () => held() === 1);

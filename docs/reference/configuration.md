@@ -343,11 +343,20 @@ of their own. Each `.json` file in it, or in a folder in it, is one report. In t
 [reports](../concepts/reports.md) page says how to write one, and has the
 [rules and limits of the folder](../concepts/reports.md#the-folder).
 
+The other settings are for the [reports people upload](../concepts/uploaded-reports.md), which the server keeps in
+[`storage.dir`](#the-storage-folder).
+
 <!-- The reports' table below is written by npm run settings. Do not edit it by hand. -->
 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `reports.dir` | `PAGESTONE_REPORTS_DIR` | none: every request sends its whole report | the path of a folder | [why](../concepts/reports.md#the-folder) |
+| `reports.uploads` | `PAGESTONE_REPORTS_UPLOADS` | `auto` | `auto`, `off` | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.othersMayChange` | `PAGESTONE_REPORTS_OTHERS_MAY_CHANGE` | `false` | `true` or `false` | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.keepVersions` | `PAGESTONE_REPORTS_KEEP_VERSIONS` | 20 | 1 to 1,000 | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.trashDays` | `PAGESTONE_REPORTS_TRASH_DAYS` | 30 | 0 to 3,650 | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.maxStoredBytes` | `PAGESTONE_REPORTS_MAX_STORED_BYTES` | 1,073,741,824 (1024 MiB) | 1 or more | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.maxStored` | `PAGESTONE_REPORTS_MAX_STORED` | 10,000 | 1 or more | [why](../concepts/uploaded-reports.md#the-settings) |
 
 <!-- End of the written table. -->
 
@@ -369,7 +378,8 @@ empty folder.
 
 ## The storage folder
 
-`storage.dir` names a folder of the server's own, for what must outlive a restart. In it, `last-good`
+`storage.dir` names a folder of the server's own, for what must outlive a restart. In it, `uploaded-reports` holds
+the [uploaded reports](../concepts/uploaded-reports.md#the-folder). `last-good`
 holds the last good state of the templates and reports of the operator's folders, so a file that is
 broken [after a restart](../concepts/folders.md#after-a-restart) still prints as before. The server
 creates the folder where it is missing, and only its own user may read what it writes. A command of the

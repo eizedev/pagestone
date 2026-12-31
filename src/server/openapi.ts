@@ -18,6 +18,7 @@ import {
   BODY_PROBLEMS,
   busyProblem,
   jsonAnswer,
+  operation,
   problem,
   PROBLEM,
   requestBody,
@@ -29,7 +30,11 @@ import {
 import { DOCS_PATHS } from "./docs.ts";
 import { EXAMPLE_PATHS } from "./examples.ts";
 import { PROBES } from "./readiness.ts";
+import { endpointScopes } from "../mcp/index.ts";
+import { MCP_PATH } from "./auth/resource.ts";
 import { MCP_PATHS, openMcpPaths } from "./mcp/openapi.ts";
+import { uploadPaths } from "./reports/openapi.ts";
+import { uploadScopes } from "./reports/routes.ts";
 import { schemaPaths } from "./schemas.ts";
 
 /** A status answer of a health route. */
@@ -42,25 +47,21 @@ const STATUS = {
 /** The routes without a request body: the document itself and the two health routes. */
 const GET_PATHS = {
   "/v1/openapi.json": {
-    get: {
-      operationId: "openapi",
-      summary: "This document.",
-      responses: { "200": jsonAnswer("The OpenAPI document.", { type: "object" }) },
-    },
+    get: operation("openapi", "This document.", [], {
+      "200": jsonAnswer("The OpenAPI document.", { type: "object" }),
+    }),
   },
   "/healthz": {
-    get: {
-      operationId: "health",
-      summary: "Whether the process answers. It starts no browser.",
-      responses: { "200": jsonAnswer("The process answers.", STATUS) },
-    },
+    get: operation("health", "Whether the process answers. It starts no browser.", [], {
+      "200": jsonAnswer("The process answers.", STATUS),
+    }),
   },
   "/readyz": {
-    get: {
-      operationId: "ready",
-      summary:
-        "Whether the server takes renders: its browser started, it is not shutting down, and with issuers but no static token the keys of at least one issuer are read.",
-      responses: {
+    get: operation(
+      "ready",
+      "Whether the server takes renders: its browser started, it is not shutting down, and with issuers but no static token the keys of at least one issuer are read.",
+      [],
+      {
         "200": jsonAnswer("The server takes renders.", {
           ...STATUS,
           properties: {
@@ -77,7 +78,7 @@ const GET_PATHS = {
           "The server does not take renders: its browser has not started or has work that ran past its time limit, it shuts down, or no issuer's keys have been read yet. not-ready.",
         ),
       },
-    },
+    ),
   },
 };
 
@@ -136,12 +137,12 @@ function postPaths(schema: string) {
 /** The list of the reports a request may name. */
 const REPORT_PATHS = {
   "/v1/reports": {
-    get: {
-      operationId: "listReports",
-      summary:
-        "The reports on the server a render request may name as its report, each with its values and data sets. Empty without any.",
-      responses: { "200": jsonAnswer("The reports, by name.", REPORT_LIST_SCHEMA) },
-    },
+    get: operation(
+      "listReports",
+      "The reports on the server a render request may name as its report, each with its values and data sets. Empty without any.",
+      [],
+      { "200": jsonAnswer("The reports, by name.", REPORT_LIST_SCHEMA) },
+    ),
   },
 };
 
@@ -156,13 +157,16 @@ const TOKEN_IN_ADDRESS = problem(
 /** `paths` with every operation changed by `change`, which is told the operation's path. */
 function eachOperation(
   paths: Paths,
-  change: (operation: Operation, path: string) => Operation,
+  change: (operation: Operation, path: string, method: string) => Operation,
 ): Paths {
   return Object.fromEntries(
     Object.entries(paths).map(([path, operations]) => [
       path,
       Object.fromEntries(
-        Object.entries(operations).map(([method, operation]) => [method, change(operation, path)]),
+        Object.entries(operations).map(([method, operation]) => [
+          method,
+          change(operation, path, method),
+        ]),
       ),
     ]),
   );
@@ -172,14 +176,16 @@ function eachOperation(
 const HEADERS_REFUSED =
   "The Host names no address of the server, or a browser page sent the request: host-refused, origin-refused.";
 
-/** The answers of an operation on `path`, with the 403 of the Host and Origin checks added. */
-function withGuard(responses: object, path: string): object {
-  if (PROBES.has(path)) return responses;
-  const own = (responses as Record<string, { description?: string } | undefined>)["403"];
-  const description =
-    own?.description === undefined ? HEADERS_REFUSED : `${own.description} Or: ${HEADERS_REFUSED}`;
-  return { ...responses, "403": { ...problem(description) } };
+/** `responses` with the problem of `status`, for `reason` beside its own if it has one. */
+function withReason(responses: object, status: string, reason: string) {
+  const own = (responses as Record<string, { description?: string } | undefined>)[status];
+  const description = own?.description === undefined ? reason : `${own.description} Or: ${reason}`;
+  return { ...responses, [status]: problem(description) };
 }
+
+/** The answers of an operation on `path`, with the 403 of the Host and Origin checks added. */
+const withGuard = (responses: object, path: string): object =>
+  PROBES.has(path) ? responses : withReason(responses, "403", HEADERS_REFUSED);
 
 /** The header of every answer (routes.ts), the id its log line and a problem's requestId give. */
 const REQUEST_ID_HEADER = {
@@ -213,18 +219,26 @@ function withCommonAnswers(operation: Operation, path: string): Operation {
 /** The name of the token's security scheme. */
 const BEARER = "bearer";
 
-/** What an operation that needs the scope `render` adds on a server with sign-in. */
-const SIGNED_IN = {
-  security: [{ [BEARER]: ["render"] }],
-  responses: {
-    "401": problem(
-      "No token, or an unknown or expired one: sign-in-required, with WWW-Authenticate.",
-    ),
-    "403": problem(
-      "The token does not have the scope the route needs: insufficient-scope, with scope.",
-    ),
-  },
-};
+/** The token an operation needs: one with any of `scopes`. */
+const tokenWith = (scopes: readonly string[]) => scopes.map((scope) => ({ [BEARER]: [scope] }));
+
+/** Why a route with a scope answers 403, besides its own reasons. */
+const NO_SCOPE =
+  "The token does not have the scope the route needs: insufficient-scope, with scope.";
+
+/** The scopes that open an operation, on a server that takes `uploads` or not. */
+function scopesFor(path: string, method: string, uploads: boolean): readonly string[] {
+  if (path === MCP_PATH) return endpointScopes(uploads);
+  return (uploads ? uploadScopes(path, method) : undefined) ?? ["render"];
+}
+
+/** The answers of an operation that needs a token, with those of the sign-in added. */
+const withSignIn = (responses: object): object => ({
+  ...withReason(responses, "403", NO_SCOPE),
+  "401": problem(
+    "No token, or an unknown or expired one: sign-in-required, with WWW-Authenticate.",
+  ),
+});
 
 /** Why a route with a scope answers 503 on a server with issuers, besides its own reasons. */
 const ISSUER_NOT_LOADED =
@@ -235,27 +249,30 @@ const ISSUER_NOT_LOADED =
  * Retry-After is required only where it is the operation's one 503.
  */
 function withIssuers(responses: object): object {
-  const own = (responses as Record<string, { description?: string } | undefined>)["503"];
-  const description =
-    own?.description === undefined
-      ? ISSUER_NOT_LOADED
-      : `${own.description} Or: ${ISSUER_NOT_LOADED}`;
+  const withIt = withReason(responses, "503", ISSUER_NOT_LOADED);
   const retryAfter = {
     description: "With sign-in-unavailable: seconds until it is worth sending the request again.",
-    required: own === undefined,
+    required: !Object.hasOwn(responses, "503"),
     schema: RETRY_AFTER_SCHEMA,
   };
-  return {
-    ...responses,
-    "503": { ...problem(description), headers: { "Retry-After": retryAfter } },
-  };
+  return { ...withIt, "503": { ...withIt["503"], headers: { "Retry-After": retryAfter } } };
+}
+
+/** What a server offers beside the routes every one has. */
+export interface Offered {
+  readonly docs?: boolean;
+  readonly startPage?: boolean;
+  readonly examples?: boolean;
+  readonly webhooks?: boolean;
+  readonly uploads?: boolean;
 }
 
 /**
  * The OpenAPI document for the operator's `branding`, with the token on the routes that need one
  * when the server has sign-in (`issuers` when OpenID Connect issuers sign in too), the routes of
- * the docs where they are served, the start page unless it is off, its examples where they are offered, and the webhooks' keys and
- * message where webhooks are on. A path it does not list answers 404.
+ * the docs where they are served, the start page unless it is off, its examples where they are
+ * offered, the webhooks' keys and message where webhooks are on, and the routes of the uploaded
+ * reports where the server takes them. A path it does not list answers 404.
  */
 export function openApiDocument(
   branding: Branding,
@@ -265,11 +282,18 @@ export function openApiDocument(
     startPage = false,
     examples = false,
     webhooks = false,
-  }: { docs?: boolean; startPage?: boolean; examples?: boolean; webhooks?: boolean } = {},
+    uploads = false,
+  }: Offered = {},
 ): object {
   const schemas = buildSchemas(branding.schemaBaseUrl);
   const schema = schemas["request-1.json"].$id;
-  const scoped = { ...postPaths(schema), ...jobPaths(schema), ...REPORT_PATHS, ...MCP_PATHS };
+  const reports = uploads ? uploadPaths(branding.schemaBaseUrl) : REPORT_PATHS;
+  const scoped = { ...postPaths(schema), ...jobPaths(schema), ...reports, ...MCP_PATHS };
+  const signedIn = (operation: Operation, path: string, method: string) => ({
+    ...operation,
+    security: tokenWith(scopesFor(path, method, uploads)),
+    responses: withSignIn(signIn?.issuers ? withIssuers(operation.responses) : operation.responses),
+  });
   return {
     openapi: "3.1.0",
     info: {
@@ -280,18 +304,9 @@ export function openApiDocument(
     },
     paths: eachOperation(
       {
-        ...(signIn
-          ? eachOperation(scoped, (operation) => ({
-              ...operation,
-              security: SIGNED_IN.security,
-              responses: {
-                ...(signIn.issuers ? withIssuers(operation.responses) : operation.responses),
-                ...SIGNED_IN.responses,
-              },
-            }))
-          : scoped),
+        ...(signIn ? eachOperation(scoped, signedIn) : scoped),
         ...GET_PATHS,
-        ...schemaPaths(Object.keys(schemas)),
+        ...schemaPaths([...Object.keys(schemas), ...(uploads ? ["description-1.json"] : [])]),
         ...(docs ? DOCS_PATHS : {}),
         ...openMcpPaths(signIn?.issuers === true, startPage),
         ...(examples ? EXAMPLE_PATHS : {}),

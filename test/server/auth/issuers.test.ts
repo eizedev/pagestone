@@ -36,15 +36,29 @@ describe("sign-in with an issuer's tokens", () => {
       kind: "signed-in",
       issuer: local.issuer,
       subject: "user-1",
-      scopes: ["render"],
+      username: undefined,
+      scopes: new Set(["render"]),
     });
     assert.ok(log.lines.some((line) => line.event === "issuer_loaded"));
+  });
+
+  it("reads the user name to show, printable and bounded, and no other type", async () => {
+    const nameIn = async (preferred_username: unknown) => {
+      const verdict = await issuers.verify(await local.sign({ preferred_username }));
+      assert.equal(verdict.kind, "signed-in");
+      return verdict.username;
+    };
+    assert.equal(await nameIn("alice"), "alice");
+    assert.equal(await nameIn(" al\u202eice\n"), "alice");
+    assert.equal((await nameIn("a".repeat(500)))?.length, 83);
+    assert.equal(await nameIn("\u0000"), undefined);
+    assert.equal(await nameIn({ name: "alice" }), undefined);
   });
 
   it("signs in with a token whose groups map to no scope, with no scopes", async () => {
     const verdict = await issuers.verify(await local.sign({ groups: ["staff"] }));
     assert.equal(verdict.kind, "signed-in");
-    assert.deepEqual(verdict.scopes, []);
+    assert.deepEqual(verdict.scopes, new Set());
   });
 
   it("accepts every algorithm of the list", async () => {
@@ -129,7 +143,7 @@ describe("the scopes of a claim", () => {
   async function scopesWith(groups: unknown): Promise<readonly string[]> {
     const verdict = await issuers.verify(await local.sign({ groups }));
     assert.equal(verdict.kind, "signed-in");
-    return verdict.scopes;
+    return [...verdict.scopes].sort();
   }
 
   it("maps an array's strings or a text's words, and nothing the map does not own", async () => {
@@ -138,6 +152,15 @@ describe("the scopes of a claim", () => {
     assert.deepEqual(await scopesWith("staff"), []);
     assert.deepEqual(await scopesWith(["__proto__", "constructor", "toString"]), []);
     assert.deepEqual(await scopesWith(undefined), []);
+  });
+
+  it("gives the scopes of a set, and those of several values together", async () => {
+    const user = ["render", "reports:change", "reports:create", "reports:delete"];
+    assert.deepEqual(await scopesWith(["report-users"]), user);
+    assert.deepEqual(await scopesWith(["report-writers", "report-admins"]), [
+      ...user,
+      "reports:manage",
+    ]);
   });
 
   it("reads a token with three parts as a JWT", () => {

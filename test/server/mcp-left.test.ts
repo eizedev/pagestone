@@ -25,9 +25,17 @@ async function leftBeforeTheLink(running: Started, before: () => void) {
   let jobId = "";
   const service = httpService(routes, {
     owner: "anyone",
+    reports: {
+      owner: "anyone",
+      scopes: new Set(["render"]),
+      byToken: false,
+      onLeft: () => undefined,
+      onOver: () => undefined,
+    },
     caller: "anyone",
     origin: running.server.url,
     signal: leaving.signal,
+    during: (work) => work(),
     failed: () => undefined,
     reached: (id) => (jobId = id),
     named: () => undefined,

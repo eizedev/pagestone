@@ -7,7 +7,8 @@ description: Keep the description of a report on the server and let callers send
 
 A request usually holds the whole report. For a report that prints every month from the same
 description, the operator can keep that description on the server. A caller then sends the report's
-name, its [values](values.md) and its [data](data.md), and every print looks the same:
+name, its [values](values.md) and its [data](data.md), and every print looks the same. People can also
+[upload reports of their own](uploaded-reports.md), if the operator lets them:
 
 ```json
 {
@@ -112,7 +113,7 @@ descriptions ([configuration](../reference/configuration.md#the-reports)). Its r
 - A link may lead to a file elsewhere in the folder. So a Kubernetes ConfigMap works as a volume: its
   files are links into a folder whose name starts with a dot. A link that leads out of the folder is
   never read.
-- The server loads the first 256 files by name. A file has at most 16 MiB, and all of them together at
+- The server loads the first 256 files by name from this folder. A file has at most 16 MiB, and all of them together at
   most 64 MiB, which the server keeps in memory. What is over a limit is not loaded.
 - A running server [takes changes over](folders.md) within about 20 seconds. A command of the command
   line reads the folder when it starts.
@@ -242,8 +243,15 @@ tool `list_reports` or `pagestone reports`:
   not in it, so declare each column a report relies on.
 - Without reports, the list is empty.
 
-Everyone who may render sees every report and may print it: there are no rights per report. So put
-nothing into a description that not every caller may read. The list shows nothing a caller sent.
+Everyone who may render sees every report of `reports.dir` and may print it: these have no rights per
+report. So put nothing into such a description that not every caller may read.
+
+On a server that takes [uploaded reports](uploaded-reports.md), the list also holds those the caller may print.
+Each has its `version`, `updatedAt`, whether it is `shared`, and whether it is `mine`. Who manages
+reports also sees the `owner` of each. `broken`, with the reason, marks one that does not print; only its owner
+and who manages reports see it. Two more fields can stand beside `reports`: `private`, for who manages reports, with the name and owner of others'
+private ones and `broken` where one does not print, and `"incomplete": true` when uploaded reports could not be read. `?area=sales` on REST gives
+the reports of one area only.
 
 ## Renaming a value or a column
 

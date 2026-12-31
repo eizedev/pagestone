@@ -43,6 +43,8 @@ export interface BrokenEntry {
    * or an error of the disk: a server that looks at its folders again tries them again.
    */
   readonly passing?: boolean;
+  /** For a report somebody uploaded, whose correction is theirs, not the operator's. */
+  readonly uploaded?: boolean;
 }
 
 /** Whether the entry `broken` is the one of `name`, or the folder it would be in. */

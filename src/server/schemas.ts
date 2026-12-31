@@ -2,15 +2,16 @@
 // the docs site publishes them under, so a caller who moves from the public copy to the server's
 // changes only the prefix (decision on #39). Each file is the published one with its top-level
 // `$id` under the operator's schemaBaseUrl; the schemas refer to each other by file name, so they
-// resolve below any base. Like the OpenAPI document, they need no sign-in: they hold only the shape
+// resolve below any base. A report description's is served only where callers upload one. Like the OpenAPI document, they need no sign-in: they hold only the shape
 // every installation shares. The configuration file's schema is the operator's and is not served.
 // Validation reads its own copies (src/engine/schema/) and never fetches these. The routes'
 // entries of the OpenAPI document are here too, beside the code they describe.
 import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { buildSchemas } from "../engine/index.ts";
+import { buildDescriptionSchema, buildSchemas } from "../engine/index.ts";
 import { COMMON_HEADERS, send } from "./answer.ts";
-import { jsonAnswer, problem } from "./openapi-answers.ts";
+import { operation, jsonAnswer, problem } from "./openapi-answers.ts";
+import type { Route } from "./routes.ts";
 
 /** The path the schemas are served under. */
 const SCHEMAS_PATH = "/v1/schemas/";
@@ -31,10 +32,11 @@ function served(body: unknown, type: string): Served {
 
 /**
  * Each answer under SCHEMAS_PATH by its path, for the schema base `base`: the list of the files,
- * and each file as `application/schema+json`.
+ * and each file as `application/schema+json`; with that of a report description for `uploads`.
  */
-export function servedSchemas(base: string): ReadonlyMap<string, Served> {
-  const schemas = Object.entries(buildSchemas(base));
+export function servedSchemas(base: string, uploads: boolean): ReadonlyMap<string, Served> {
+  const description = uploads ? buildDescriptionSchema(base) : {};
+  const schemas = Object.entries({ ...buildSchemas(base), ...description });
   const list = { schemas: schemas.map(([file, schema]) => ({ file, $id: schema.$id })) };
   return new Map([
     [SCHEMAS_PATH, served(list, "application/json")],
@@ -59,11 +61,7 @@ function matches(header: string | undefined, etag: string): boolean {
  * can still gain optional fields, so a file is never immutable: `no-cache` lets a cache keep it
  * and ask again with its ETag.
  */
-export function answerServed(
-  message: IncomingMessage,
-  response: ServerResponse,
-  answer: Served,
-): void {
+function answerServed(message: IncomingMessage, response: ServerResponse, answer: Served): void {
   const headers = { ...COMMON_HEADERS, "cache-control": "no-cache", etag: answer.etag };
   if (matches(message.headers["if-none-match"], answer.etag)) {
     response.writeHead(304, headers);
@@ -90,10 +88,11 @@ const NOT_MODIFIED = {
 export function schemaPaths(files: readonly string[]) {
   return {
     "/v1/schemas/": {
-      get: {
-        operationId: "schemas",
-        summary: "The JSON Schemas this server serves, each with its file name and $id.",
-        responses: {
+      get: operation(
+        "schemas",
+        "The JSON Schemas this server serves, each with its file name and $id.",
+        [],
+        {
           "200": jsonAnswer("The schema files.", {
             type: "object",
             required: ["schemas"],
@@ -110,17 +109,14 @@ export function schemaPaths(files: readonly string[]) {
           }),
           "304": NOT_MODIFIED,
         },
-      },
+      ),
     },
     "/v1/schemas/{file}": {
-      get: {
-        operationId: "schema",
-        summary:
-          "One JSON Schema, as the docs site publishes it, with its $id under the operator's schema base URL.",
-        parameters: [
-          { name: "file", in: "path", required: true, schema: { type: "string", enum: files } },
-        ],
-        responses: {
+      get: operation(
+        "schema",
+        "One JSON Schema, as the docs site publishes it, with its $id under the operator's schema base URL.",
+        [{ name: "file", in: "path", required: true, schema: { type: "string", enum: files } }],
+        {
           "200": {
             description: "The schema.",
             content: { "application/schema+json": { schema: { type: "object" } } },
@@ -128,7 +124,17 @@ export function schemaPaths(files: readonly string[]) {
           "304": NOT_MODIFIED,
           "404": problem("There is no schema of this name: not-found."),
         },
-      },
+      ),
     },
   };
 }
+
+/** The route of a schema or their list, open to everyone: its answer was made at the start. */
+export const schemaRoute = (answer: Served): Route => ({
+  scope: "open",
+  methods: {
+    GET: (message, response) => {
+      answerServed(message, response, answer);
+    },
+  },
+});

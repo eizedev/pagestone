@@ -170,7 +170,13 @@ into the file and restart the server. It writes no file and reads no configurati
 
 Options:
   --name <name>       The token's name: unique, it names the caller. Required.
-  --scope <scope>     What the token allows: render. Once per scope; at least one.
+  --scope <scope>     What the token allows. Once per scope; at least one:
+                      render, reports:create, reports:change, reports:delete,
+                      reports:manage, or a set of them: user (all but
+                      reports:manage) or manager (all).
+  --owner <name>      For a token that replaces another: the owner in that one's entry,
+                      or its name if it has none, so that the new one keeps its
+                      reports. Without it, the token's own name.
   --expires <day>     The last day the token is valid, written YYYY-MM-DD, in UTC.
                       Without it, the token has no end.
   --json              Write the token and the entry as one JSON object, and an error

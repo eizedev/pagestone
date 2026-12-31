@@ -17,6 +17,8 @@ export interface StoredReport {
    * to a caller, also without render.namesInProblems. They are the operator's, never the data's.
    */
   readonly names: ReadonlySet<string>;
+  /** Of an uploaded report: which of its versions this is. */
+  readonly version?: number;
 }
 
 /** The reports by name, in a map without a prototype. */
@@ -89,17 +91,44 @@ export const unknownReport = (): SchemaError =>
     "Use a name from the list of reports: GET /v1/reports, the MCP tool list_reports or the command `reports`.",
   );
 
+/** The error of a version that `stored`, the report of the request's name, does not have. */
+export function versionUnknown(
+  { reportVersion }: SentRequest,
+  { version }: StoredReport,
+): SchemaError | undefined {
+  if (reportVersion === undefined || reportVersion === version) return undefined;
+  const [message, hint] =
+    version === undefined
+      ? ["The report has no versions: it is the operator's.", "Leave out reportVersion."]
+      : [
+          "The report has no such version, or has it no longer.",
+          `Leave out reportVersion for the newest, version ${String(version)}, or use one of those the report still has.`,
+        ];
+  return error("/reportVersion", "report-version-unknown", message, hint);
+}
+
+/** The error of a version beside a whole report. */
+export const versionWithoutName = (): SchemaError =>
+  error(
+    "/reportVersion",
+    "report-version-unknown",
+    "Is only for a report named by its name.",
+    "Leave out reportVersion, or give the name of an uploaded report.",
+  );
+
 /**
  * The errors of a name whose report is broken, one for each problem in its file. A description is no
  * secret from who may render (decision 0015), so a caller can tell the operator what is wrong.
  */
-export const brokenReport = ({ problems }: BrokenEntry): SchemaError[] =>
+export const brokenReport = ({ problems, uploaded }: BrokenEntry): SchemaError[] =>
   problems.map(({ path, message }) =>
     error(
       "/report",
       "report-broken",
       `The report on the server is broken${path === "" ? "" : `, at ${path} of its file`}: ${message}`,
-      "Tell the operator of the server, who has to correct the file. Other reports still print.",
+      uploaded === true
+        ? "Whoever uploaded it has to correct it. Other reports still print."
+        : "Tell the operator of the server, who has to correct the file. Other reports still print.",
     ),
   );
 

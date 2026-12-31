@@ -16,11 +16,34 @@ All notable changes to Pagestone are listed here. The format follows
   `folders.reloadMs` changes how often the server looks, and `0` switches it off
   ([changing templates and reports](https://pagestone.dev/concepts/folders/),
   [#793](https://github.com/eizedev/pagestone/issues/793)).
-
 - The new setting `storage.dir` names a folder of the server's own. The server keeps the last good state
   of its templates and reports there, so a file that is broken after a restart still prints as before
   ([after a restart](https://pagestone.dev/concepts/folders/#after-a-restart),
   [#793](https://github.com/eizedev/pagestone/issues/793)).
+- A token can get more than `render`: `reports:create`, `reports:change`, `reports:delete` and
+  `reports:manage`, or several at once as `user` or `manager`, in `auth.tokens`, `auth.issuers` and
+  `token new --scope`. Tokens you have keep exactly the scopes they had
+  ([scopes](https://pagestone.dev/reference/tokens/#scopes),
+  [#799](https://github.com/eizedev/pagestone/issues/799)).
+- A token that replaces another can keep its reports: `owner` in its entry, or `token new --owner`,
+  names whose they are ([rotation](https://pagestone.dev/reference/tokens/#expiry-rotation-and-removal),
+  [#799](https://github.com/eizedev/pagestone/issues/799)).
+
+- People can upload their own reports and print them by name, over REST and MCP. A report is private until its
+  owner shares it, and has versions and a trash. It needs sign-in, `storage.dir` and one line per group, such
+  as `"report-users": ["user"]`. New settings are `reports.uploads`, `reports.othersMayChange`,
+  `reports.keepVersions`, `reports.trashDays`, `reports.maxStoredBytes` and `reports.maxStored`
+  ([uploaded reports](https://pagestone.dev/concepts/uploaded-reports/),
+  [#799](https://github.com/eizedev/pagestone/issues/799)).
+- A request can name the version of an uploaded report to print, with `reportVersion`
+  ([versions](https://pagestone.dev/concepts/uploaded-reports/#versions),
+  [#799](https://github.com/eizedev/pagestone/issues/799)).
+- MCP clients must reconnect: the tools take `reportVersion`, and a server that takes uploads has more tools
+  ([upgrading](https://pagestone.dev/upgrading/#mcp-uploads),
+  [#799](https://github.com/eizedev/pagestone/issues/799)).
+- The container image has a folder for `storage.dir`, `/var/lib/pagestone/storage`
+  ([in a container](https://pagestone.dev/concepts/uploaded-reports/#in-a-container),
+  [#799](https://github.com/eizedev/pagestone/issues/799)).
 
 ### Changed
 

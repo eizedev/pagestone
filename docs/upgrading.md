@@ -25,8 +25,9 @@ each release.
 
 ## Go back after an update { #way-back }
 
-Install the version you had before. Nothing needs converting back: the server keeps only its jobs,
-and [their files](reference/rest-api.md#jobs) end with every restart, also with this one.
+Install the version you had before. Nothing needs converting back. [The files of jobs](reference/rest-api.md#jobs)
+end with every restart, also with this one. [Uploaded reports](concepts/uploaded-reports.md) stay in `storage.dir`: a version
+before 0.4 does not know them and leaves them alone, so they are there again after the next update.
 
 An older version lacks the security fixes that came after it. 0.2.1 lacks those of
 [0.3.0](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md#030---2026-12-30). Go back to it only
@@ -139,6 +140,16 @@ is a [broken report](concepts/reports.md#a-broken-report) now, and the log names
 Who is affected: people whose report on the server has this name.
 
 What to do: rename the file, and use the new name in the requests.
+
+### MCP clients reconnect { #mcp-uploads }
+
+`render_report`, `validate_report` and `start_job` take a request with the new field `reportVersion`, and
+`get_schema` returns it. A server that takes [uploaded reports](concepts/uploaded-reports.md) also has
+[more tools](reference/mcp.md#uploaded-reports), and describes `list_reports` and `get_schema` anew.
+
+Who is affected: people who use the MCP tools.
+
+What to do: reconnect the client, or restart it.
 
 ### A changed file counts without a restart { #changes-count }
 

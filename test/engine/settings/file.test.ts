@@ -108,6 +108,8 @@ test("takes the API tokens, a list set only in the file, and names a wrong entry
         "the configuration file",
       ),
     ),
-    ["the configuration file, auth.tokens: Token 1 has a scope that is not one of render."],
+    [
+      "the configuration file, auth.tokens: Token 1 has a scope that is not one of render, reports:create, reports:change, reports:delete, reports:manage, user, manager.",
+    ],
   );
 });

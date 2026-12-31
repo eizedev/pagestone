@@ -246,9 +246,9 @@ What you set:
 - The [branding](../reference/branding.md), in the configuration file or with an `environment:`
   entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`, and a
   [logo in a container](../reference/branding.md#the-logo-in-a-container).
-- Your own [templates](../concepts/templates.md#your-own-templates), if any, as a read-only volume.
-- Your own reports on the server, if any, from a folder of their own
-  ([in a container](../concepts/reports.md#in-a-container)). `PAGESTONE_REPORTS` is not for them.
+- Read-only volumes for your own [templates](../concepts/templates.md#your-own-templates) and
+  [reports on the server](../concepts/reports.md#in-a-container), if any. `PAGESTONE_REPORTS` is not for them.
+  Reports that people upload need a [volume the server can write to](../concepts/uploaded-reports.md#in-a-container).
 
 Without Compose, `docker run` takes the same settings:
 

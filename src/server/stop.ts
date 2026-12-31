@@ -21,7 +21,8 @@ export function stopper(
     webhooks,
     log,
     signIn,
-  }: Pick<Routes, "engine" | "folders" | "jobs" | "webhooks" | "log" | "signIn">,
+    uploads,
+  }: Pick<Routes, "engine" | "folders" | "jobs" | "webhooks" | "log" | "signIn" | "uploads">,
   limit: number,
 ): () => Promise<void> {
   let closing: Promise<void> | undefined;
@@ -39,6 +40,7 @@ export function stopper(
     }, limit + STOP_GRACE_MS);
     await closed;
     await looked;
+    await uploads?.watch.close();
     clearTimeout(deadline);
     try {
       // the webhooks first: a job the stop cancels sends none

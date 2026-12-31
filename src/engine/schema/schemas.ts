@@ -20,8 +20,8 @@ export const SCHEMAS: Readonly<Record<SchemaFile, object>> = {
 };
 
 /**
- * The schema of a report description. It is the operator's, as the configuration file's is:
- * published with the docs, not served to callers.
+ * The schema of a report description: published with the docs, and served only where callers write
+ * one, on a server that takes uploads.
  */
 export const DESCRIPTION_SCHEMA: Readonly<Record<typeof DESCRIPTION_FILE, object>> = {
   [DESCRIPTION_FILE]: descriptionSchema,
@@ -32,13 +32,23 @@ export const DESCRIPTION_SCHEMA: Readonly<Record<typeof DESCRIPTION_FILE, object
  * of the branding setting schemaBaseUrl (util/base-address.ts). Each call returns new objects, so a
  * validator may mark them as its own.
  */
-export function buildSchemas(
+export const buildSchemas = (base?: string): Record<SchemaFile, { $id: string }> =>
+  addressed(SCHEMAS, base);
+
+/** The schema of a report description, as buildSchemas() gives the others. */
+export const buildDescriptionSchema = (
+  base?: string,
+): Record<typeof DESCRIPTION_FILE, { $id: string }> => addressed(DESCRIPTION_SCHEMA, base);
+
+/** Copies of `schemas` with an `$id` of `base` and their file name. */
+function addressed<File extends string>(
+  schemas: Readonly<Record<File, object>>,
   base: string = DEFAULT_SCHEMA_BASE,
-): Record<SchemaFile, { $id: string }> {
+): Record<File, { $id: string }> {
   if (baseAddress(base) === undefined) throw new Error(`The schema base ${BASE_ADDRESS_RULE}`);
-  const entries = Object.entries(SCHEMAS).map(([file, schema]) => [
+  const entries = Object.entries<object>(schemas).map(([file, schema]) => [
     file,
     { ...structuredClone(schema), $id: new URL(file, base).href },
   ]);
-  return Object.fromEntries(entries) as Record<SchemaFile, { $id: string }>;
+  return Object.fromEntries(entries) as Record<File, { $id: string }>;
 }

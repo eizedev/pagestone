@@ -556,7 +556,14 @@
                 "minLength": 1,
                 "maxLength": 64,
                 "pattern": "^\\S(.*\\S)?$",
-                "description": "Unique. It names the caller in the log and owns its jobs."
+                "description": "Unique. It names the caller in the log, and owns its jobs without an owner."
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\S(.*\\S)?$",
+                "description": "The name that owns the token's reports and jobs, by default its own. A token that replaces another gets that one's owner, or its name if it has none."
               },
               "sha256": {
                 "type": "string",
@@ -566,7 +573,17 @@
               "scopes": {
                 "type": "array",
                 "uniqueItems": true,
-                "items": { "enum": ["render"] },
+                "items": {
+                  "enum": [
+                    "render",
+                    "reports:create",
+                    "reports:change",
+                    "reports:delete",
+                    "reports:manage",
+                    "user",
+                    "manager"
+                  ]
+                },
                 "description": "What the token allows. A token without a scope reaches only the open routes."
               },
               "expires": {
@@ -635,7 +652,17 @@
                     "additionalProperties": {
                       "type": "array",
                       "uniqueItems": true,
-                      "items": { "enum": ["render"] }
+                      "items": {
+                        "enum": [
+                          "render",
+                          "reports:create",
+                          "reports:change",
+                          "reports:delete",
+                          "reports:manage",
+                          "user",
+                          "manager"
+                        ]
+                      }
                     }
                   }
                 }
@@ -832,6 +859,43 @@
         "dir": {
           "type": "string",
           "description": "The folder of the reports on the server, one JSON file for each, which a request names in place of its report. Everyone who may render may use and list them. The environment variable PAGESTONE_REPORTS_DIR wins over this file. The path of a folder; without it, none: every request sends its whole report. A relative path counts from the folder of this file."
+        },
+        "uploads": {
+          "type": "string",
+          "description": "Whether people may upload reports of their own: auto takes them once storage.dir is set and a token or group has the right to; off lets nobody change what is there, which still prints. The environment variable PAGESTONE_REPORTS_UPLOADS wins over this file.",
+          "enum": ["auto", "off"],
+          "default": "auto"
+        },
+        "othersMayChange": {
+          "type": "boolean",
+          "description": "Whether everyone who may change reports may also upload a new version of a report somebody else shared. Its owner and who manages reports always may. The environment variable PAGESTONE_REPORTS_OTHERS_MAY_CHANGE wins over this file.",
+          "default": false
+        },
+        "keepVersions": {
+          "type": "integer",
+          "description": "How many versions the server keeps of each uploaded report. A change removes the oldest over this number. The environment variable PAGESTONE_REPORTS_KEEP_VERSIONS wins over this file. Its range stops at every change writes the list of them.",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 20
+        },
+        "trashDays": {
+          "type": "integer",
+          "description": "How many days a deleted report stays in the trash, from where it can be brought back. After that it is removed for good. The environment variable PAGESTONE_REPORTS_TRASH_DAYS wins over this file. Its range stops at ten years.",
+          "minimum": 0,
+          "maximum": 3650,
+          "default": 30
+        },
+        "maxStoredBytes": {
+          "type": "integer",
+          "description": "The most bytes of all uploaded reports together, old versions and the trash included. Over it, the server takes no more. The environment variable PAGESTONE_REPORTS_MAX_STORED_BYTES wins over this file.",
+          "minimum": 1,
+          "default": 1073741824
+        },
+        "maxStored": {
+          "type": "integer",
+          "description": "The most uploaded reports there may be, the trash included. The environment variable PAGESTONE_REPORTS_MAX_STORED wins over this file.",
+          "minimum": 1,
+          "default": 10000
         }
       }
     },
@@ -856,7 +920,7 @@
       "properties": {
         "dir": {
           "type": "string",
-          "description": "The folder where the server keeps what must outlive a restart: the last good state of the templates and reports of the operator's folders. The environment variable PAGESTONE_STORAGE_DIR wins over this file. The path of a folder; without it, none: the server keeps nothing for its next start. A relative path counts from the folder of this file."
+          "description": "The folder where the server keeps what must outlive a restart: the last good state of the templates and reports of the operator's folders, and the reports people upload. The environment variable PAGESTONE_STORAGE_DIR wins over this file. The path of a folder; without it, none: the server keeps nothing for its next start. A relative path counts from the folder of this file."
         }
       }
     }
