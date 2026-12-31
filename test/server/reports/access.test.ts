@@ -261,7 +261,7 @@ test("who only uses another's shared report never learns who uploaded it", async
   await client.close();
 });
 
-test("sharing shows no version from before, and a create scope alone shares nothing", async (t) => {
+test("sharing shows no version from before", async (t) => {
   const { as } = await uploading(t, { PAGESTONE_REPORTS_OTHERS_MAY_CHANGE: "true" });
   await as("alice", "POST", "/v1/reports?name=a", titled("SECRET-FIRST"));
   await as("alice", "PUT", "/v1/reports/a", titled("Second"));
@@ -281,9 +281,21 @@ test("sharing shows no version from before, and a create scope alone shares noth
     const print = await as(person, "POST", "/v1/render", { ...named("a"), reportVersion: 1 });
     assert.match(await print.text(), /report-version-unknown/);
   }
-  const shares = await said(as("nora", "POST", "/v1/reports?name=b&shared=true", titled("1")));
-  assert.deepEqual(shares, [403, "insufficient-scope"]);
-  assert.equal((await as("nora", "POST", "/v1/reports?name=b", titled("1"))).status, 201);
+});
+
+test("who may only upload can share with the upload, and change nothing afterwards", async (t) => {
+  const { as } = await uploading(t);
+  const upload = await as("nora", "POST", "/v1/reports?name=a&shared=true", titled("1"));
+  assert.equal(upload.status, 201);
+  assert.equal((await as("dave", "POST", "/v1/render", named("a"))).status, 200);
+  for (const shared of [true, false]) {
+    const later = await said(as("nora", "PATCH", "/v1/reports/a", { shared }));
+    assert.deepEqual(later, [403, "insufficient-scope"]);
+  }
+  const change = await said(as("nora", "PUT", "/v1/reports/a", titled("2")));
+  assert.deepEqual(change, [403, "insufficient-scope"]);
+  const again = await said(as("nora", "POST", "/v1/reports?name=a&shared=true", titled("2")));
+  assert.deepEqual(again, [409, "report-name-taken"]);
 });
 
 test("who brings back another's private report learns nothing of it but the name", async (t) => {

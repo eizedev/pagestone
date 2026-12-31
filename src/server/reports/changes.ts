@@ -22,7 +22,6 @@ import {
 } from "../../engine/index.ts";
 import type { Folders } from "../folders.ts";
 import {
-  manages,
   may,
   reads,
   standingOf,
@@ -36,7 +35,6 @@ import {
   broken,
   changedMeanwhile,
   invalidDescription,
-  missingScope,
   nameTaken,
   noJson,
   noVersion,
@@ -124,10 +122,6 @@ export class ReportChanges {
     shared: boolean,
   ): Promise<ReportSummary> {
     this.#uploaded.assertOn();
-    // as for sharing it later
-    if (shared && !manages(caller) && !caller.scopes.has("reports:change")) {
-      throw missingScope("reports:change", "sharing a report");
-    }
     this.#uploads.take(caller);
     const { report, listed } = this.#checked(name, body);
     const { owner: key, name: shownName } = caller;

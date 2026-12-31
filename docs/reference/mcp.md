@@ -174,7 +174,7 @@ report.
 | Tool | Scope | What it does |
 | --- | --- | --- |
 | `get_report` | `render` or `reports:manage` | The report `name` with its version and the list of its versions; with `version`, an older one |
-| `create_report` | `reports:create` | Keeps `report` under a new `name`, private. `share_report` shares it |
+| `create_report` | `reports:create` | Keeps `report` under a new `name`, always private. `share_report` shares it |
 | `update_report` | `reports:change` or `reports:manage` | Keeps a new version. `basedOn` is required here, so a model never overwrites a change it has not read |
 | `share_report` | `reports:change` or `reports:manage` | Shares a report, or makes it private |
 | `restore_report_version` | `reports:change` or `reports:manage` | Makes an older `version` the newest |

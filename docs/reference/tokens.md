@@ -27,7 +27,7 @@ address protects.
 | Scope | What it allows |
 | --- | --- |
 | `render` | `POST /v1/render`, `POST /v1/validate` and the [jobs](rest-api.md#jobs). A job belongs to the [owner](#the-entries) of the static token that created it, or to the issuer and subject of an access token: any other caller gets 404 for it |
-| `reports:create` | [Upload a report](../concepts/uploaded-reports.md) under a new name |
+| `reports:create` | [Upload a report](../concepts/uploaded-reports.md) under a new name, private or shared |
 | `reports:change` | Change your own reports, share them, and go back to an old version |
 | `reports:delete` | Delete your own reports, and bring them back |
 | `reports:manage` | See, change, share, delete and bring back everyone's reports. Of another person's private report it shows only the name, the owner and whether it prints, and allows only to delete it and bring it back. It includes neither `render` nor `reports:create` |

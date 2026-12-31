@@ -6,7 +6,6 @@ import {
   StoreFull,
   type InvalidRequest,
   type SchemaError,
-  type Scope,
   type SyntaxFault,
 } from "../../engine/index.ts";
 import { HttpProblem, systemErrorOf } from "../problem.ts";
@@ -102,17 +101,6 @@ export const fileTooLarge = (limit: number): HttpProblem =>
     detail: `The report has more than ${String(limit)} bytes, the limit of an uploaded report.`,
     hint: "Use smaller pictures, or send the whole report with each request.",
   });
-
-/** The problem of a call that needs one more scope than its route, for `what`. */
-export const missingScope = (scope: Scope, what: string): HttpProblem =>
-  new HttpProblem(
-    {
-      code: "insufficient-scope",
-      detail: `The token does not have the scope ${scope}, which ${what} needs.`,
-      scope,
-    },
-    { "www-authenticate": 'Bearer error="insufficient_scope"' },
-  );
 
 /** The problem of an upload that is no JSON. */
 export function noJson(fault: SyntaxFault): HttpProblem {

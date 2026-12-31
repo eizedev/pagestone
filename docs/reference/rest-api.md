@@ -506,7 +506,7 @@ without sign-in it has none of them but `GET /v1/reports`, and the answer to the
 | Method and path | Scope | What it does |
 | --- | --- | --- |
 | `GET /v1/reports` | `render` or `reports:manage` | The [list](../concepts/reports.md#the-list). `?area=sales` gives those of one area |
-| `POST /v1/reports?name=` | `reports:create` | Keeps a new report: 201 with its address in `Location`. `&shared=true` shares it at once, which also needs `reports:change` |
+| `POST /v1/reports?name=` | `reports:create` | Keeps a new report: 201 with its address in `Location`. `&shared=true` shares it at once |
 | `GET /v1/reports/{name}` | `render` or `reports:manage` | The file as it was uploaded, byte for byte. The header `Report-Version` has its version |
 | `PUT /v1/reports/{name}` | `reports:change` or `reports:manage` | Keeps a new version. `?basedOn=3` only if 3 is still the newest |
 | `PATCH /v1/reports/{name}` | `reports:change` or `reports:manage` | Shares it with `{"shared": true}`, or makes it private with `{"shared": false}` |

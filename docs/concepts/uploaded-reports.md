@@ -179,9 +179,9 @@ the file at `$TRASH/sales/monthly-sla` and upload it under another name.
 | Another person's, private | nobody | nobody | nobody | `reports:manage`, which sees only the name, the owner and whether it prints |
 | The operator's, in `reports.dir` | `render` | in the folder only | not possible | in the folder only |
 
-To upload under a new name takes `reports:create`, and sharing with the upload also `reports:change`. A token with only that scope can neither list nor
-read a report, its own included. `reports:manage` lets its holder list and read shared reports without `render`,
-but not print. A manager who makes another person's report private no longer sees its content.
+To upload under a new name takes `reports:create`, private or, over REST, shared at once. With only that scope, a program
+delivers reports, but can neither list, read, change, take back nor delete one, its own included. A manager can take back what it
+shared. `reports:manage` lets its holder list and read shared reports without `render`, but not print. A manager who makes another person's report private no longer sees its content.
 
 A report belongs to the [owner](../reference/tokens.md#the-entries) of the static token that uploaded it, or to
 the issuer and subject of an access token. So a new token needs the `owner` of the
