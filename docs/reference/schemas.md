@@ -244,7 +244,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `maxSize` | a list, a text or an object is larger than the [limits](#limits) allow anywhere, also inside a pivot's `view`; the message names the limit. It is not checked further |
 | `maxValues` | the document holds more values than the limit below; it is not checked further |
 | `fieldName` | a field name is longer than the name limit or holds a control or formatting character; it is not checked further |
-| `maxListed` | a report for the server has more description, values and columns than the [list of the reports](../concepts/uploaded-reports.md#the-settings) shows of one, 64 KiB |
+| `maxListed` | a report for the server has more description, values and columns than the [list of the reports](../concepts/uploads-setup.md#the-settings) shows of one, 64 KiB |
 | `aliasMissing` | a token's alias points to a token that does not exist |
 | `aliasCycle` | aliases point to each other in a circle |
 | `typeMissing` | a token has no `$type`, and neither its group nor its alias target gives one |

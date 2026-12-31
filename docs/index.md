@@ -78,7 +78,7 @@ Compose and npm.
 - [**Compared with other tools**](compare.md)<br>Headless browsers, HTML-to-PDF services, typesetting and report servers, and when one of them is the better choice.
 - [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render, the three interfaces, and Pagestone in a chain of other tools.
 - [**Reports on the server**](concepts/reports.md)<br>Keep the description of a report on the server, so a caller sends only its name, values and data.
-- [**Uploaded reports**](concepts/uploaded-reports.md)<br>Let people upload reports of their own, private or shared, with versions and a trash.
+- [**Uploaded reports**](concepts/uploaded-reports.md)<br>Let people upload reports of their own, private or shared, with versions and a trash. [Setting up uploads](concepts/uploads-setup.md) is for the operator.
 - [**Recipes**](recipes/service-reports.md)<br>Step by step: monthly reports on a schedule, a download in a web application, reports in GitLab CI, and an e-invoice.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
 - [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and the ones it never makes.

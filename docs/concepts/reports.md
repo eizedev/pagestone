@@ -8,7 +8,8 @@ description: Keep the description of a report on the server and let callers send
 A request usually holds the whole report. For a report that prints every month from the same
 description, the operator can keep that description on the server. A caller then sends the report's
 name, its [values](values.md) and its [data](data.md), and every print looks the same. People can also
-[upload reports of their own](uploaded-reports.md), if the operator lets them:
+[upload reports of their own](uploaded-reports.md), if the operator lets them
+([uploads or a folder](uploads-setup.md#uploads-or-a-folder)):
 
 ```json
 {

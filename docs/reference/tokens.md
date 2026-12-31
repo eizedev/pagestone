@@ -40,7 +40,7 @@ Two names stand for several scopes, wherever a scope can stand:
 | `manager` | All five | People who look after everyone's reports |
 
 A release never adds a scope to a set, so an update gives nobody new rights. The scopes for reports have an effect
-only where the server [takes uploads](../concepts/uploaded-reports.md#switch-it-on), and
+only where the server [takes uploads](../concepts/uploads-setup.md#switch-it-on), and
 [who may do what](../concepts/uploaded-reports.md#who-may-do-what) shows them side by side.
 
 ## Making a token
