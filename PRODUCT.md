@@ -127,9 +127,9 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
 - **Fixed reports on the server (0.3.0):** named values, and report descriptions the server keeps. A
   caller names a report and sends only its values and data, so every report looks the same. Docs
   show how to build Pagestone into an existing flow.
-- **Next, self-service (0.4.0):** people upload their own report descriptions and call them by name. New
+- **Self-service (0.4.0):** people upload their own report descriptions and call them by name. New
   reports count without a restart.
-- **Your own look (0.5.0):** an operator's default design, template and fonts, and built-in
+- **Next, your own look (0.5.0):** an operator's default design, template and fonts, and built-in
   templates that look finished.
 - **Easier to feed and to run (0.6.0):** Excel input and a letter with an address window.
 - **Less preparation (0.7.0):** transforms (group, sum, percent), a table of contents with page

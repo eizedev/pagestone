@@ -17,7 +17,7 @@ print browser needs a setting that the shared runners of GitLab.com do not let y
 1. On the runner's machine, put the settings file beside the runner's configuration:
 
     ```bash
-    sudo curl -fsSL -o /etc/gitlab-runner/seccomp.json https://raw.githubusercontent.com/eizedev/pagestone/v0.3.0/docker/seccomp.json
+    sudo curl -fsSL -o /etc/gitlab-runner/seccomp.json https://raw.githubusercontent.com/eizedev/pagestone/v0.4.0/docker/seccomp.json
     ```
 
     If the runner itself runs in a container, put the file into the folder that is mounted there as

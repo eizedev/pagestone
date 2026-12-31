@@ -29,39 +29,52 @@ Install the version you had before. Nothing needs converting back. [The files of
 end with every restart, also with this one. [Uploaded reports](concepts/uploaded-reports.md) stay in `storage.dir`: a version
 before 0.4 does not know them and leaves them alone, so they are there again after the next update.
 
-An older version lacks the security fixes that came after it. 0.2.1 lacks those of
-[0.3.0](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md#030---2026-12-30). Go back to it only
+An older version lacks the security fixes that came after it, which the
+[changelog](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md) lists. Go back to it only
 where you trust everyone who can send it a request.
 
-1. Take out what only the newer version knows. The older one does not start on a setting in the
-   configuration file it does not know, such as `reports.dir` in 0.2.1: it fails with
-   `settings-invalid` and names it. Set as a variable, such as `PAGESTONE_REPORTS_DIR`, it only logs a
-   warning, and calls that name a report fail. It also refuses requests and templates that use newer
-   blocks or fields.
-2. Install the older version, here `0.2.1`:
+1. Keep a copy of the configuration file and the variables for the next update. Then take out what only the newer version
+   knows. 0.3.0 does not start, with exit code 2, on any of these from 0.4. Its message names the
+   setting:
+
+    - **A new setting in the file:** `storage`, `folders`, and all of `reports` but `dir`.
+    - **A new `PAGESTONE_REPORTS_` variable:** all but `PAGESTONE_REPORTS_DIR`, such as
+      `PAGESTONE_REPORTS_UPLOADS`. `PAGESTONE_STORAGE_DIR` and `PAGESTONE_FOLDERS_RELOAD_MS` may stay:
+      0.3.0 starts with them, does not use them and logs a warning.
+    - **A new [scope or set](reference/tokens.md#scopes)** in `auth.tokens` or `auth.issuers`: `user`,
+      `manager` and each `reports:` scope. Write `render` for `user` and `manager`, and remove the
+      `reports:` scopes. An empty list is fine: that token then opens nothing that needs a scope.
+    - **The field `owner`** of a token.
+    - **A broken template** in `templates.dir`. Correct it, or move it out.
+
+    What callers send fails too where it is new: the name of an uploaded report or of one in an
+    [area](concepts/reports.md#the-folder), such as `monitoring/sla-report`, `reportVersion`, and newer
+    blocks or fields. For 0.3.0, put a report of an area directly into `reports.dir` and call it by the
+    file's name.
+2. Install the older version, here `0.3.0`:
 
     - **npm, installed globally.** The second command downloads the older version's print browser
       again if it uses another build, since the update removed that one:
 
         ```bash
-        npm install --global pagestone@0.2.1
+        npm install --global pagestone@0.3.0
         pagestone install-browser
         ```
 
     - **npm as a service:** the commands of [its update](getting-started/service.md#update), with
-      `pagestone@0.2.1` in place of `pagestone@latest`.
-    - **MCP through `npx`:** write `pagestone@0.2.1` in place of `pagestone@0.3` in the
+      `pagestone@0.3.0` in place of `pagestone@latest`.
+    - **MCP through `npx`:** write `pagestone@0.3.0` in place of `pagestone@0.4` in the
       [client's configuration](reference/mcp.md#over-stdio), and install that version's browser:
 
         ```bash
-        npx -y pagestone@0.2.1 install-browser
+        npx -y pagestone@0.3.0 install-browser
         ```
 
     - **The container image:** [below](#container-way-back).
 
 3. Restart what still runs the newer version: the server, and the AI client that started
    `pagestone mcp`.
-4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.3`, name the
+4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.4`, name the
    newer one again. Then report the fault as an [issue](https://github.com/eizedev/pagestone/issues).
 
 ### The container image { #container-way-back }
@@ -70,7 +83,7 @@ Each image brings its own browser. Choose the image by what the update was:
 
 | The update was | Go back to |
 | --- | --- |
-| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.3.0-r2` after a bad `0.3.0-r3`; before `r1`, the release itself, `0.3.0` |
+| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.4.0-r2` after a bad `0.4.0-r3`; before `r1`, the release itself, `0.4.0` |
 | a new release | the last rebuild of the version before; `<version>` alone is the image as first released, without Debian's later fixes |
 
 These tags never move. The [package page](https://github.com/eizedev/pagestone/pkgs/container/pagestone)
@@ -81,17 +94,17 @@ Before you start the older image:
 - Name every Compose file you started the server with, in the same order, and set the same variables.
   Without your own file, the server loses what it sets, such as sign-in.
 - To check the signature first, use the [container page](getting-started/container.md)'s commands from
-  `digest=` with the older tag, such as `0.2.1`, in place of `0.3`. They set `PAGESTONE_IMAGE`, so
+  `digest=` with the older tag, such as `0.3.0`, in place of `0.4`. They set `PAGESTONE_IMAGE`, so
   leave out its line below.
 
-In the clone the container page makes, name the image and start it: here `0.2.1`, or its last rebuild
+In the clone the container page makes, name the image and start it: here `0.3.0`, or its last rebuild
 if the package page lists one. After a new release, first take the files of the version before. `--no-build` makes a wrong tag fail, instead of building the clone
 under its name:
 
 ```bash
-git fetch --depth 1 origin tag v0.2.1
-git checkout v0.2.1
-export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.2.1
+git fetch --depth 1 origin tag v0.3.0
+git checkout v0.3.0
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.3.0
 docker compose --file docker/compose.yaml up --no-build --detach --wait --wait-timeout 120
 ```
 
@@ -105,9 +118,46 @@ docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up -
 If such a host runs the `docker run` line instead, set `PAGESTONE_IMAGE` to the older tag as above, stop
 the container and run the line again.
 
-## In the next release { #next }
+## Releases
 
-### A broken template no longer stops the start { #broken-template }
+### From 0.3 to 0.4 { #from-0-3 }
+
+Requests and reports of 0.3 go on working, except where a section below says so. Uploads stay off until
+you switch them on.
+
+#### Take 0.4 { #take-0-4 }
+
+An image or a package pinned to `0.3`, as the pages of 0.3 showed it, never becomes 0.4, and 0.3 gets
+no more fixes. So change the pin:
+
+- **npm, installed globally:** run `npm install --global pagestone@0.4`, then
+  `pagestone install-browser`. Restart what still runs 0.3: a `pagestone-server` you started, and an
+  AI client that started `pagestone mcp`.
+- **npm as a service:** the commands of [its update](getting-started/service.md#update).
+- **MCP through `npx`:** write `pagestone@0.4` in place of `pagestone@0.3` in the
+  [client's configuration](reference/mcp.md#over-stdio), run
+  `npx -y pagestone@0.4 install-browser`, and restart the client.
+- **The container image from the Compose file:** in the clone, run
+  `git fetch --depth 1 origin tag v0.4.0` and `git checkout v0.4.0`. Then run both blocks of the
+  [container page](getting-started/container.md#container-image) again, from `digest=`.
+- **The container image from the Compose file without a clone**, as
+  [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
+  lines of the tab "Docker Compose" again, from the first `curl`.
+- **The container image from a `docker run` line:** write `:0.4` in place of `:0.3`, and fetch the
+  `seccomp.json` of `v0.4.0` if the line names one.
+- **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
+
+#### MCP takes one message per request { #mcp-one-message }
+
+`POST /mcp` takes one JSON-RPC message per request. An array of them, which only the MCP revision 2025-03-26
+knew, gets 400 with a JSON-RPC error, and none of them runs.
+
+Who is affected: people with an MCP client of their own that sends arrays.
+
+What to do: send each message in a request of its own. Clients made with an MCP SDK
+do so already, unless they were told to send arrays.
+
+#### A broken template no longer stops the start { #broken-template }
 
 One [broken template](reference/templates.md#a-broken-template) in `templates.dir` stopped the server
 and the command line with exit code 2. Now they start without it, and only a request that uses it
@@ -121,7 +171,7 @@ What to do: run `pagestone reports` with the server's settings before you start 
 code 1 and names every broken template and report. Or watch the server's log for the event
 `template_broken`.
 
-### A folder in `reports.dir` is an area { #report-areas }
+#### A folder in `reports.dir` is an area { #report-areas }
 
 The server ignored folders in [`reports.dir`](concepts/reports.md#the-folder). Now each is an area, and a
 `.json` file in it is a report, such as `monitoring/sla-report`.
@@ -132,7 +182,7 @@ may print them.
 
 What to do: move these files out of `reports.dir`, or give their folder a name that starts with a dot.
 
-### No report is named `versions` { #versions-reserved }
+#### No report is named `versions` { #versions-reserved }
 
 The name `versions` is reserved. A file `versions.json` in [`reports.dir`](concepts/reports.md#the-folder)
 is a [broken report](concepts/reports.md#a-broken-report) now, and the log names it.
@@ -141,7 +191,7 @@ Who is affected: people whose report on the server has this name.
 
 What to do: rename the file, and use the new name in the requests.
 
-### MCP clients reconnect { #mcp-uploads }
+#### MCP clients reconnect { #mcp-uploads }
 
 `render_report`, `validate_report` and `start_job` take a request with the new field `reportVersion`, and
 `get_schema` returns it. A server that takes [uploaded reports](concepts/uploaded-reports.md) also has
@@ -151,7 +201,7 @@ Who is affected: people who use the MCP tools.
 
 What to do: reconnect the client, or restart it.
 
-### A changed file counts without a restart { #changes-count }
+#### A changed file counts without a restart { #changes-count }
 
 The server read `templates.dir` and `reports.dir` only when it started. Now it takes changes over
 [while it runs](concepts/folders.md).
@@ -160,8 +210,6 @@ Who is affected: people who change files in these folders and expect them to cou
 
 What to do: prepare changes in another folder and copy them in when they are to count. Or switch the
 looks off with [`folders.reloadMs`](reference/configuration.md#the-folders) set to `0`.
-
-## Releases
 
 ### From 0.2 to 0.3 { #from-0-2 }
 

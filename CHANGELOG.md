@@ -7,6 +7,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
 ### Added
 
 - A running server takes over new, changed and removed templates and reports from `templates.dir` and
@@ -15,6 +17,7 @@ All notable changes to Pagestone are listed here. The format follows
   changes nothing. The log names what was taken over and what was not. The new setting
   `folders.reloadMs` changes how often the server looks, and `0` switches it off
   ([changing templates and reports](https://pagestone.dev/concepts/folders/),
+  [upgrading](https://pagestone.dev/upgrading/#changes-count),
   [#793](https://github.com/eizedev/pagestone/issues/793)).
 - The new setting `storage.dir` names a folder of the server's own. The server keeps the last good state
   of its templates and reports there, so a file that is broken after a restart still prints as before
@@ -28,7 +31,6 @@ All notable changes to Pagestone are listed here. The format follows
 - A token that replaces another can keep its reports: `owner` in its entry, or `token new --owner`,
   names whose they are ([rotation](https://pagestone.dev/reference/tokens/#expiry-rotation-and-removal),
   [#799](https://github.com/eizedev/pagestone/issues/799)).
-
 - People can upload their own reports and print them by name, over REST and MCP. A report is private until its
   owner shares it, and has versions and a trash. It needs sign-in, `storage.dir` and one line per group, such
   as `"report-users": ["user"]`. New settings are `reports.uploads`, `reports.othersMayChange`,
@@ -47,10 +49,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
-- The name `versions` is reserved: a report on the server cannot have it
+- **Breaking**, for an MCP client that sends several messages in one request: the endpoint takes one message per
+  request, as the protocol has since its revision 2025-06-18
+  ([upgrading](https://pagestone.dev/upgrading/#mcp-one-message)).
+- **Breaking**, for a report on the server named `versions`: the name is reserved, and a report on the server cannot have it
   ([upgrading](https://pagestone.dev/upgrading/#versions-reserved),
   [#793](https://github.com/eizedev/pagestone/issues/793)).
-- A folder in `reports.dir` is an area: `monitoring/sla-report.json` is the report
+- **Breaking**, for `.json` files in a folder below `reports.dir`: the folder is an area now, and the files are
+  reports that callers see and print. For example, `monitoring/sla-report.json` is the report
   `monitoring/sla-report`. Before, folders were left out
   ([the folder](https://pagestone.dev/concepts/reports/#the-folder),
   [upgrading](https://pagestone.dev/upgrading/#report-areas),
