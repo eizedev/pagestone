@@ -271,7 +271,9 @@ test("one caller's slow uploads leave room for others, and never stop making pri
 test("lists on their way are counted, so one caller fills neither memory nor every place", async (t) => {
   const server = await uploading(t);
   const { as } = server;
-  for (let index = 0; index < 60; index += 1) {
+  // A list of about 8 MiB, where more uploaded reports make it no larger: the system's buffers between
+  // server and caller take some MiB, and an answer that fits in them is no longer on its way.
+  for (let index = 0; index < 140; index += 1) {
     const path = `/v1/reports?name=r${String(index)}&shared=true`;
     assert.equal((await as("alice", "POST", path, wide(140))).status, 201);
   }
