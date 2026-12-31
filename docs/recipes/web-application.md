@@ -23,7 +23,7 @@ You need Node.js 24.15 or later for the sample portal, and the files of the
     === "Docker on Linux"
 
         ```bash
-        curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.4.0/docker/seccomp.json
+        curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.4.1/docker/seccomp.json
         docker run --rm --read-only --tmpfs /tmp:size=512m,mode=1777 \
           --memory 2g --memory-swap 2g --pids-limit 512 \
           --cap-drop ALL --security-opt no-new-privileges --security-opt seccomp=seccomp.json \

@@ -500,7 +500,7 @@ per caller. Without sign-in, the job's id is its only secret
 
 ## Uploaded reports
 
-A server that takes [uploaded reports](../concepts/uploaded-reports.md) has these routes. Without `storage.dir` or
+A server that takes [uploaded reports](../concepts/uploaded-reports.md) has these routes. Without [`storage.dir`](../concepts/uploads-setup.md#switch-it-on) or
 without sign-in it has none of them but `GET /v1/reports`, and the answer to the others says so.
 
 | Method and path | Scope | What it does |
@@ -511,10 +511,10 @@ without sign-in it has none of them but `GET /v1/reports`, and the answer to the
 | `PUT /v1/reports/{name}` | `reports:change` or `reports:manage` | Keeps a new version. `?basedOn=3` only if 3 is still the newest |
 | `PATCH /v1/reports/{name}` | `reports:change` or `reports:manage` | Shares it with `{"shared": true}`, or makes it private with `{"shared": false}` |
 | `DELETE /v1/reports/{name}` | `reports:delete` or `reports:manage` | Moves it to the trash: 204 |
-| `GET /v1/reports/{name}/versions` | `render` or `reports:manage` | Its versions, the newest first, each with its time and size |
+| `GET /v1/reports/{name}/versions` | `render` or `reports:manage` | Its versions, the newest first, each with its number (`version`), time (`at`) and size (`bytes`). `restored` names the older version it brought back |
 | `GET /v1/reports/{name}/versions/{version}` | `render` or `reports:manage` | The file of one version |
 | `POST /v1/reports/{name}/versions/{version}/restore` | `reports:change` or `reports:manage` | Makes that version the newest, under a new number. Takes `?basedOn=` too |
-| `GET /v1/trash/reports` | `reports:delete` or `reports:manage` | Your reports in the trash, each with the time it goes for good. A manager also sees the names and owners of others' |
+| `GET /v1/trash/reports` | `reports:delete` or `reports:manage` | Your reports in the trash, each with the time it was deleted (`deletedAt`) and goes for good (`removedAt`). A manager also sees the names and owners of others' |
 | `GET /v1/trash/reports/{name}` | `reports:delete` or `reports:manage` | The file of a report of your own there. It takes `render` or `reports:manage` too |
 | `POST /v1/trash/reports/{name}/restore` | `reports:delete` or `reports:manage` | Brings it back |
 | `DELETE /v1/trash/reports/{name}` | `reports:delete` or `reports:manage` | Removes it for good: 204 |

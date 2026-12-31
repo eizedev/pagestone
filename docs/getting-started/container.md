@@ -19,7 +19,7 @@ seccomp profile beside it, so fetch both with the release's tag. Then check the 
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), by the digest the tag names now:
 
 ```bash
-git clone --depth 1 --branch v0.4.0 https://github.com/eizedev/pagestone.git
+git clone --depth 1 --branch v0.4.1 https://github.com/eizedev/pagestone.git
 cd pagestone
 digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.4 --format '{{ .Manifest.Digest }}')
 export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone@$digest
@@ -248,7 +248,7 @@ What you set:
   [logo in a container](../reference/branding.md#the-logo-in-a-container).
 - Read-only volumes for your own [templates](../concepts/templates.md#your-own-templates) and
   [reports on the server](../concepts/reports.md#in-a-container), if any. `PAGESTONE_REPORTS` is not for them.
-  Reports that people upload need a [volume the server can write to](../concepts/uploaded-reports.md#in-a-container).
+  Reports that people upload need a [volume the server can write to](../concepts/uploads-setup.md#in-a-container).
 
 Without Compose, `docker run` takes the same settings:
 
