@@ -25,42 +25,56 @@ each release.
 
 ## Go back after an update { #way-back }
 
-Install the version you had before. Nothing needs converting back: the server keeps only its jobs,
-and [their files](reference/rest-api.md#jobs) end with every restart, also with this one.
+Install the version you had before. Nothing needs converting back. [The files of jobs](reference/rest-api.md#jobs)
+end with every restart, also with this one. [Uploaded reports](concepts/uploaded-reports.md) stay in `storage.dir`: a version
+before 0.4 does not know them and leaves them alone, so they are there again after the next update.
 
-An older version lacks the security fixes that came after it. 0.2.1 lacks those of
-[0.3.0](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md#030---2026-12-30). Go back to it only
+An older version lacks the security fixes that came after it, which the
+[changelog](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md) lists. Go back to it only
 where you trust everyone who can send it a request.
 
-1. Take out what only the newer version knows. The older one does not start on a setting in the
-   configuration file it does not know, such as `reports.dir` in 0.2.1: it fails with
-   `settings-invalid` and names it. Set as a variable, such as `PAGESTONE_REPORTS_DIR`, it only logs a
-   warning, and calls that name a report fail. It also refuses requests and templates that use newer
-   blocks or fields.
-2. Install the older version, here `0.2.1`:
+1. Keep a copy of the configuration file and the variables for the next update. Then take out what only the newer version
+   knows. 0.3.0 does not start, with exit code 2, on any of these from 0.4. Its message names the
+   setting:
+
+    - **A new setting in the file:** `storage`, `folders`, and all of `reports` but `dir`.
+    - **A new `PAGESTONE_REPORTS_` variable:** all but `PAGESTONE_REPORTS_DIR`, such as
+      `PAGESTONE_REPORTS_UPLOADS`. `PAGESTONE_STORAGE_DIR` and `PAGESTONE_FOLDERS_RELOAD_MS` may stay:
+      0.3.0 starts with them, does not use them and logs a warning.
+    - **A new [scope or set](reference/tokens.md#scopes)** in `auth.tokens` or `auth.issuers`: `user`,
+      `manager` and each `reports:` scope. Write `render` for `user` and `manager`, and remove the
+      `reports:` scopes. An empty list is fine: that token then opens nothing that needs a scope.
+    - **The field `owner`** of a token.
+    - **A broken template** in `templates.dir`. Correct it, or move it out.
+
+    What callers send fails too where it is new: the name of an uploaded report or of one in an
+    [area](concepts/reports.md#the-folder), such as `monitoring/sla-report`, `reportVersion`, and newer
+    blocks or fields. For 0.3.0, put a report of an area directly into `reports.dir` and call it by the
+    file's name.
+2. Install the older version, here `0.3.0`:
 
     - **npm, installed globally.** The second command downloads the older version's print browser
       again if it uses another build, since the update removed that one:
 
         ```bash
-        npm install --global pagestone@0.2.1
+        npm install --global pagestone@0.3.0
         pagestone install-browser
         ```
 
     - **npm as a service:** the commands of [its update](getting-started/service.md#update), with
-      `pagestone@0.2.1` in place of `pagestone@latest`.
-    - **MCP through `npx`:** write `pagestone@0.2.1` in place of `pagestone@0.3` in the
+      `pagestone@0.3.0` in place of `pagestone@latest`.
+    - **MCP through `npx`:** write `pagestone@0.3.0` in place of `pagestone@0.4` in the
       [client's configuration](reference/mcp.md#over-stdio), and install that version's browser:
 
         ```bash
-        npx -y pagestone@0.2.1 install-browser
+        npx -y pagestone@0.3.0 install-browser
         ```
 
     - **The container image:** [below](#container-way-back).
 
 3. Restart what still runs the newer version: the server, and the AI client that started
    `pagestone mcp`.
-4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.3`, name the
+4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.4`, name the
    newer one again. Then report the fault as an [issue](https://github.com/eizedev/pagestone/issues).
 
 ### The container image { #container-way-back }
@@ -69,7 +83,7 @@ Each image brings its own browser. Choose the image by what the update was:
 
 | The update was | Go back to |
 | --- | --- |
-| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.3.0-r2` after a bad `0.3.0-r3`; before `r1`, the release itself, `0.3.0` |
+| a weekly rebuild of the same version | the rebuild before it, `<version>-r<n>`, such as `0.4.0-r2` after a bad `0.4.0-r3`; before `r1`, the release itself, `0.4.0` |
 | a new release | the last rebuild of the version before; `<version>` alone is the image as first released, without Debian's later fixes |
 
 These tags never move. The [package page](https://github.com/eizedev/pagestone/pkgs/container/pagestone)
@@ -80,17 +94,17 @@ Before you start the older image:
 - Name every Compose file you started the server with, in the same order, and set the same variables.
   Without your own file, the server loses what it sets, such as sign-in.
 - To check the signature first, use the [container page](getting-started/container.md)'s commands from
-  `digest=` with the older tag, such as `0.2.1`, in place of `0.3`. They set `PAGESTONE_IMAGE`, so
+  `digest=` with the older tag, such as `0.3.0`, in place of `0.4`. They set `PAGESTONE_IMAGE`, so
   leave out its line below.
 
-In the clone the container page makes, name the image and start it: here `0.2.1`, or its last rebuild
+In the clone the container page makes, name the image and start it: here `0.3.0`, or its last rebuild
 if the package page lists one. After a new release, first take the files of the version before. `--no-build` makes a wrong tag fail, instead of building the clone
 under its name:
 
 ```bash
-git fetch --depth 1 origin tag v0.2.1
-git checkout v0.2.1
-export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.2.1
+git fetch --depth 1 origin tag v0.3.0
+git checkout v0.3.0
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.3.0
 docker compose --file docker/compose.yaml up --no-build --detach --wait --wait-timeout 120
 ```
 
@@ -105,6 +119,97 @@ If such a host runs the `docker run` line instead, set `PAGESTONE_IMAGE` to the 
 the container and run the line again.
 
 ## Releases
+
+### From 0.3 to 0.4 { #from-0-3 }
+
+Requests and reports of 0.3 go on working, except where a section below says so. Uploads stay off until
+you switch them on.
+
+#### Take 0.4 { #take-0-4 }
+
+An image or a package pinned to `0.3`, as the pages of 0.3 showed it, never becomes 0.4, and 0.3 gets
+no more fixes. So change the pin:
+
+- **npm, installed globally:** run `npm install --global pagestone@0.4`, then
+  `pagestone install-browser`. Restart what still runs 0.3: a `pagestone-server` you started, and an
+  AI client that started `pagestone mcp`.
+- **npm as a service:** the commands of [its update](getting-started/service.md#update).
+- **MCP through `npx`:** write `pagestone@0.4` in place of `pagestone@0.3` in the
+  [client's configuration](reference/mcp.md#over-stdio), run
+  `npx -y pagestone@0.4 install-browser`, and restart the client.
+- **The container image from the Compose file:** in the clone, run
+  `git fetch --depth 1 origin tag v0.4.0` and `git checkout v0.4.0`. Then run both blocks of the
+  [container page](getting-started/container.md#container-image) again, from `digest=`.
+- **The container image from the Compose file without a clone**, as
+  [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
+  lines of the tab "Docker Compose" again, from the first `curl`.
+- **The container image from a `docker run` line:** write `:0.4` in place of `:0.3`, and fetch the
+  `seccomp.json` of `v0.4.0` if the line names one.
+- **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
+
+#### MCP takes one message per request { #mcp-one-message }
+
+`POST /mcp` takes one JSON-RPC message per request. An array of them, which only the MCP revision 2025-03-26
+knew, gets 400 with a JSON-RPC error, and none of them runs.
+
+Who is affected: people with an MCP client of their own that sends arrays.
+
+What to do: send each message in a request of its own. Clients made with an MCP SDK
+do so already, unless they were told to send arrays.
+
+#### A broken template no longer stops the start { #broken-template }
+
+One [broken template](reference/templates.md#a-broken-template) in `templates.dir` stopped the server
+and the command line with exit code 2. Now they start without it, and only a request that uses it
+fails, with [`template-broken`](reference/problems.md#template-broken). Files and folders in
+`templates.dir` that are no template are left out.
+
+Who is affected: people who relied on the failed start to find a broken template, such as in a
+deployment.
+
+What to do: run `pagestone reports` with the server's settings before you start the server. It ends with exit
+code 1 and names every broken template and report. Or watch the server's log for the event
+`template_broken`.
+
+#### A folder in `reports.dir` is an area { #report-areas }
+
+The server ignored folders in [`reports.dir`](concepts/reports.md#the-folder). Now each is an area, and a
+`.json` file in it is a report, such as `monitoring/sla-report`.
+
+Who is affected: people who keep `.json` files in such a folder that callers must not see, such as
+drafts or old versions. The [list](concepts/reports.md#the-list) shows them, and everyone who may render
+may print them.
+
+What to do: move these files out of `reports.dir`, or give their folder a name that starts with a dot.
+
+#### No report is named `versions` { #versions-reserved }
+
+The name `versions` is reserved. A file `versions.json` in [`reports.dir`](concepts/reports.md#the-folder)
+is a [broken report](concepts/reports.md#a-broken-report) now, and the log names it.
+
+Who is affected: people whose report on the server has this name.
+
+What to do: rename the file, and use the new name in the requests.
+
+#### MCP clients reconnect { #mcp-uploads }
+
+`render_report`, `validate_report` and `start_job` take a request with the new field `reportVersion`, and
+`get_schema` returns it. A server that takes [uploaded reports](concepts/uploaded-reports.md) also has
+[more tools](reference/mcp.md#uploaded-reports), and describes `list_reports` and `get_schema` anew.
+
+Who is affected: people who use the MCP tools.
+
+What to do: reconnect the client, or restart it.
+
+#### A changed file counts without a restart { #changes-count }
+
+The server read `templates.dir` and `reports.dir` only when it started. Now it takes changes over
+[while it runs](concepts/folders.md).
+
+Who is affected: people who change files in these folders and expect them to count from the next restart.
+
+What to do: prepare changes in another folder and copy them in when they are to count. Or switch the
+looks off with [`folders.reloadMs`](reference/configuration.md#the-folders) set to `0`.
 
 ### From 0.2 to 0.3 { #from-0-2 }
 
@@ -168,121 +273,5 @@ What to do: where the order matters, check before you send the view that a custo
 
 ### From 0.1 to 0.2 { #from-0-1 }
 
-#### Take 0.2 { #take-0-2 }
-
-An image or a package pinned to `0.1`, as the pages of 0.1 showed it, never becomes 0.2, and 0.1 gets
-no more fixes. Read the breaks below, then change the pin:
-
-- **npm, installed globally:** run `npm install --global pagestone@0.2`, then
-  `pagestone install-browser`. Restart what still runs 0.1: a `pagestone-server` you started, and an
-  AI client that started `pagestone mcp`.
-- **npm as a service:** the commands of [its update](getting-started/service.md#update).
-- **MCP through `npx`:** write `pagestone@0.2` in place of `pagestone@0.1` in the
-  [client's configuration](reference/mcp.md#over-stdio), run
-  `npx -y pagestone@0.2 install-browser`, and restart the client.
-- **The container image from the Compose file:** in the clone, run
-  `git fetch --depth 1 origin tag v0.2.1` and `git checkout v0.2.1`. Then run both blocks of the
-  [container page](getting-started/container.md#container-image) again, from `digest=`.
-- **The container image from the Compose file without a clone**, as
-  [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
-  lines of the tab "Docker Compose" again, from the first `curl`.
-- **The container image from a `docker run` line:** write `:0.2` in place of `:0.1`, and fetch the
-  `seccomp.json` of `v0.2.1` if the line names one.
-- **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
-
-#### Diagrams are drawn with Mermaid 13
-
-Every [diagram](concepts/diagrams.md) looks different, and a few that printed before are refused.
-
-Who is affected: reports with diagrams. A diagram fails now if it has
-
-- more than 500 connections in a kind other than a flowchart, such as the messages of a sequence
-  diagram, the transitions of a state diagram or the relationships of a class diagram. These
-  connections count as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
-- more than 100 groups inside each other ([`diagram-content`](reference/problems.md#diagram-content)).
-
-A diagram with a link prints without it, with the warning
-[`diagram-content-dropped`](reference/problems.md#diagram-content-dropped). So a render that
-[fails on warnings](reference/problems.md#failing-on-warnings) fails for it, also where 0.1.1 left the
-link out without a warning, such as in a label. Before, a `click` with an address failed every render.
-A link in an unusual spelling can still be left out
-[without a warning](concepts/diagrams.md#what-a-diagram-can-and-cannot-do).
-
-A mind map with `::icon` lines prints the names of the icons now.
-
-Mermaid 13 brings no ELK layout, which 0.1 used for every flowchart. Flowcharts print with Mermaid's
-usual layout now, also one that asks for ELK with `flowchart-elk` or `layout: elk`. There is no
-warning, but boxes and lines can stand in other places.
-
-What to do:
-
-1. Print a report with each kind of diagram you use, and look at it before you update a server others
-   use. A diagram can take more or less room, so a page may break elsewhere.
-2. Split a diagram with too many connections, or raise
-   [`limits.diagram.edges`](concepts/diagrams.md#limits).
-3. If your renders fail on warnings, take the links out of your diagrams. `validate` does not find
-   them, since it draws no diagrams. Where readers need a link, put it into a text block beside the
-   diagram.
-4. Take the `::icon` lines out of a mind map.
-
-#### More of a report's text counts { #text-limits }
-
-The [print budget](concepts/limits.md#the-print-budget) has a new limit,
-`limits.budget.totalOtherTextBytes`: the text outside text blocks, such as in tables, takes at most
-2 MiB in the whole report.
-
-Who is affected: reports with more such text. They need a raised `limits.budget.pages`, pages larger
-than A4 or very small type: 100 pages of A4 in the default design hold about a quarter of the limit.
-Such a report fails with [`report-too-large`](reference/problems.md#report-too-large), and the
-message names the limit.
-
-What to do: raise the limit, up to 8 MiB. More text takes
-[more memory](reference/operations.md#the-print-budget).
-
-#### Some pictures, HTML texts and mirrors are refused { #refused-inputs }
-
-These inputs worked before. They are refused now, because the print browser reads them differently
-from other programs, or they cost too much to check.
-
-Who is affected: reports and scripts with
-
-- a JPEG whose header breaks the format before its size, or an SVG drawing with an element inside a
-  `<style>` element ([`block-image`](reference/problems.md#block-image))
-- an HTML text with more than 1,000 attributes on one element, or with more than 1,000 `option` and
-  `slot` elements ([`text-too-complex`](reference/problems.md#text-too-complex))
-- an HTML text whose `col` and `colgroup` elements span very many columns: each column counts as an
-  element now ([`report-too-large`](reference/problems.md#report-too-large))
-- a mirror for `pagestone install-browser` whose address does not start with `http://` or `https://`.
-
-What to do:
-
-- Save the JPEG again with an image program. In the drawing, write the style as text only.
-- Take the extra attributes and the `option` and `slot` elements out of the HTML text.
-- Let `span` name no more columns than the table has, or raise
-  [`limits.budget.totalTextElements`](concepts/limits.md#the-print-budget).
-- Write the mirror's whole address into [`PLAYWRIGHT_DOWNLOAD_HOST`](reference/cli.md).
-
-#### An answer nobody takes ends after 60 s { #stalled-answers }
-
-Who is affected: callers of the server that pause longer than 60 s in the middle of an answer, and
-proxies that pass answers on as their own caller reads them. The download breaks off, and the
-server's log line has the `reason` `stalled`. A slow download that goes on is not affected.
-
-What to do: raise [`server.stallTimeoutMs`](reference/rest-api.md#connections).
-
-#### A wide table warns with `table-split`
-
-A table whose columns do not fit side by side prints in
-[smaller text, then in parts](concepts/tables.md#wide-tables), instead of breaking its numbers.
-
-Who is affected: callers and scripts that look for the code `table-too-wide` in the warnings of a
-render, and templates of your own that name their `page`. A render that fails on warnings fails for `table-split` as it did for `table-too-wide`; a
-table that fits in smaller text gives no warning any more. When the parts take a report over a limit of its cells, text, pages or
-HTML, its tables print as a whole, with `table-too-wide` as before. That second attempt shares the
-[time limit](reference/rest-api.md#the-time-limit) of the job.
-
-What to do:
-
-- Look for [`table-split`](reference/problems.md#table-split) as well as `table-too-wide`.
-- In a template of your own that names its `page`, keep the cells at the design's text size and
-  padding. The columns are measured with them.
+[Upgrading from 0.1 to 0.2](upgrading-0-1.md) has its breaks and their steps. From 0.1 to a later
+release, read both pages.

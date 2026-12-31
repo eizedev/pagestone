@@ -324,9 +324,8 @@ a tag Node.js has no locale data for, or a time zone it does not know, is a prob
 beside the built-in ones. Each folder in it is one template: its `template.json` and its Liquid and
 CSS files. In the file it is `{ "templates": { "dir": "/srv/pagestone/templates" } }`. The
 [templates](../concepts/templates.md#your-own-templates) page says how to write one, and the
-[templates reference](templates.md#your-own-templates) the rules and limits of the folder. It is
-read once, before the server starts and when a command reads its settings; a folder or a template
-that cannot be used is a problem like a wrong value.
+[templates reference](templates.md#your-own-templates) the rules and limits of the folder. A folder that
+cannot be read when the server or a command starts is a problem like a wrong value; a [broken template](templates.md#a-broken-template) in it is not.
 
 <!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->
 
@@ -339,17 +338,58 @@ that cannot be used is a problem like a wrong value.
 ## The reports
 
 `reports.dir` names the folder of the reports on the server, which requests name in place of a report
-of their own. Each `.json` file in it is one report. In the file it is
+of their own. Each `.json` file in it, or in a folder in it, is one report. In the file it is
 `{ "reports": { "dir": "/srv/pagestone/reports" } }`. The
 [reports](../concepts/reports.md) page says how to write one, and has the
-[rules and limits of the folder](../concepts/reports.md#the-folder). It is read once, at the
-start, after `templates.dir`, since a report may name one of the operator's templates.
+[rules and limits of the folder](../concepts/reports.md#the-folder).
+
+The other settings are for the [reports people upload](../concepts/uploaded-reports.md), which the server keeps in
+[`storage.dir`](#the-storage-folder).
 
 <!-- The reports' table below is written by npm run settings. Do not edit it by hand. -->
 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `reports.dir` | `PAGESTONE_REPORTS_DIR` | none: every request sends its whole report | the path of a folder | [why](../concepts/reports.md#the-folder) |
+| `reports.uploads` | `PAGESTONE_REPORTS_UPLOADS` | `auto` | `auto`, `off` | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.othersMayChange` | `PAGESTONE_REPORTS_OTHERS_MAY_CHANGE` | `false` | `true` or `false` | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.keepVersions` | `PAGESTONE_REPORTS_KEEP_VERSIONS` | 20 | 1 to 1,000 | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.trashDays` | `PAGESTONE_REPORTS_TRASH_DAYS` | 30 | 0 to 3,650 | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.maxStoredBytes` | `PAGESTONE_REPORTS_MAX_STORED_BYTES` | 1,073,741,824 (1024 MiB) | 1 or more | [why](../concepts/uploaded-reports.md#the-settings) |
+| `reports.maxStored` | `PAGESTONE_REPORTS_MAX_STORED` | 10,000 | 1 or more | [why](../concepts/uploaded-reports.md#the-settings) |
+
+<!-- End of the written table. -->
+
+## The folders
+
+`folders.reloadMs` is the time from one look at the folders of `templates.dir` and `reports.dir` to
+the next. A running server takes a change over when two looks in a row see the same files, so after
+at most two of these times. `0` switches the looks off: a change then counts from the next start.
+[Changing templates and reports](../concepts/folders.md) says what happens to a broken file and an
+empty folder.
+
+<!-- The folders' table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `folders.reloadMs` | `PAGESTONE_FOLDERS_RELOAD_MS` | 10,000 (10 s) | 0 to 2,147,483,647 | [why](../concepts/folders.md#when-the-server-looks) |
+
+<!-- End of the written table. -->
+
+## The storage folder
+
+`storage.dir` names a folder of the server's own, for what must outlive a restart. In it, `uploaded-reports` holds
+the [uploaded reports](../concepts/uploaded-reports.md#the-folder). `last-good`
+holds the last good state of the templates and reports of the operator's folders, so a file that is
+broken [after a restart](../concepts/folders.md#after-a-restart) still prints as before. The server
+creates the folder where it is missing, and only its own user may read what it writes. A command of the
+command line does not use it.
+
+<!-- The storage table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `storage.dir` | `PAGESTONE_STORAGE_DIR` | none: the server keeps nothing for its next start | the path of a folder | [why](../concepts/folders.md#after-a-restart) |
 
 <!-- End of the written table. -->
 
@@ -411,9 +451,8 @@ the connections, the webhook keys and the folder of `jobs.dir`. Keep the previou
 that does not start can go back to it.
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too. So is a folder of
-  `templates.dir`, or a template in it, that cannot be used; its problem names the template and
-  the file. A folder of `reports.dir` that cannot be read is one as well, but a
-  [broken report](../concepts/reports.md#a-broken-report) in it is not: the server starts without it.
+  `templates.dir` or `reports.dir` that cannot be read. A [broken template](templates.md#a-broken-template)
+  or a [broken report](../concepts/reports.md#a-broken-report) in it is not: the server starts without it.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
 - A variable that starts with the prefix of a group of settings, such as `PAGESTONE_LIMITS_` or
   `PAGESTONE_BRANDING_`, but names no setting is a problem. So a typo after the prefix does not

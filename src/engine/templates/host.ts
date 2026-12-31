@@ -17,7 +17,10 @@ const EXTENSION = import.meta.url.endsWith(".ts") ? ".ts" : ".js";
 const WORKER = new URL(`./worker${EXTENSION}`, import.meta.url);
 
 /** Pagestone's own text for each code the worker or the host reports. */
-const MESSAGES: Record<Exclude<TemplateErrorCode, "template-unknown">, string> = {
+const MESSAGES: Record<
+  Exclude<TemplateErrorCode, "template-unknown" | "template-broken">,
+  string
+> = {
   "template-contract": "The template expects a field this render does not have.",
   "template-syntax": "The template is no valid Liquid, or names a filter that does not exist.",
   "template-render":
@@ -31,7 +34,7 @@ const MESSAGES: Record<Exclude<TemplateErrorCode, "template-unknown">, string> =
 
 /** The TemplateError of a code. */
 export function templateError(
-  code: Exclude<TemplateErrorCode, "template-unknown">,
+  code: Exclude<TemplateErrorCode, "template-unknown" | "template-broken">,
   position?: TemplatePosition,
   options?: TemplateErrorOptions,
 ): TemplateError {

@@ -5,30 +5,27 @@
 // nothing else reaches the caller. Each request but a health probe writes one log line
 // (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { listReports, type Scope } from "../engine/index.ts";
 import { answerProblem, json, pdf, REQUEST_ID } from "./answer.ts";
-import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
+import { authorize, refuseTokenInQuery, type Needed, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
 import { guardHeaders } from "./guard.ts";
-import { answerDocs, type DocsSite } from "./docs.ts";
+import { docsRoute, type DocsSite } from "./docs.ts";
 import { EXAMPLES_PATH, examplesRoute, type Examples } from "./examples.ts";
+import type { Folders } from "./folders.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
-import {
-  MCP_PATH,
-  METADATA_PATH,
-  METADATA_ROUTE,
-  metadataUrlOf,
-  publicPathOf,
-} from "./auth/resource.ts";
+import { MCP_PATH, METADATA_PATH, METADATA_ROUTE, metadataUrlOf } from "./auth/resource.ts";
 import { validity } from "../mcp/index.ts";
-import { MCP_ROUTE } from "./mcp/route.ts";
+import { mcpRoute } from "./mcp/route.ts";
 import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, PROBES, type ReadyState } from "./readiness.ts";
 import { checkReading, rendersHeld } from "./reading.ts";
 import { admit, check, render, type Renderer } from "./render.ts";
+import type { Reports } from "./reports/reports.ts";
+import { withoutUploads } from "./reports/problems.ts";
+import { reportCallerOf, uploadRoute, type Uploads } from "./reports/routes.ts";
 import {
   logOnClose,
   noteProblem,
@@ -37,10 +34,10 @@ import {
   type RequestScope,
   type Said,
 } from "./requests.ts";
-import { answerServed, type Served } from "./schemas.ts";
+import { schemaRoute, type Served } from "./schemas.ts";
 import { warningCodes } from "./warnings.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
-import { onClose } from "./closed.ts";
+import { abortedWhenGone, onOver, working } from "./closed.ts";
 import { timedOut, viaJobs } from "./timeouts.ts";
 
 /**
@@ -58,6 +55,12 @@ export interface Routes extends Renderer {
   readonly examples: Examples | undefined;
   readonly log: Log;
   readonly jobs: Jobs;
+  /** The operator's templates and reports, taken over as their folders change. */
+  readonly folders: Folders;
+  /** The reports on the server, as each caller may print and list them. */
+  readonly reports: Reports;
+  /** The reports people upload; undefined on a server without a folder for them or without sign-in. */
+  readonly uploads: Uploads | undefined;
   /** The webhooks of the jobs; undefined while webhooks.enabled is off. */
   readonly webhooks: Webhooks | undefined;
   /** The configured tokens; undefined without sign-in. */
@@ -71,39 +74,30 @@ export interface Routes extends Renderer {
   readonly callerOf: (address: string | undefined, said: Said) => string;
 }
 
-/** The render request of `message`'s body, within the operator's limit. */
-const sent = (message: IncomingMessage, routes: Routes): Promise<Sent> =>
-  readSent(message, routes.settings);
-
-/** A signal that aborts when the caller goes away before the answer is written. */
-function goneSignal(response: ServerResponse): AbortSignal {
-  const controller = new AbortController();
-  onClose(response, () => {
-    if (!response.writableFinished) controller.abort(new Error("The caller went away."));
-  });
-  return controller.signal;
-}
-
 /**
- * What answers a request on a route. `id` is the part of the path a route names `{id}`; `said`
- * takes what the request's log line needs, such as the id of the job it reached.
+ * What answers a request on a route. `id` is the part of the path a route names `{id}`, and
+ * `version` one it names `{version}`; `said` takes what the request's log line needs, such as the id of the job it reached.
  */
 export type Handler = (
   message: IncomingMessage,
   response: ServerResponse,
   routes: Routes,
-  at: { readonly id: string; readonly said: Said },
+  at: { readonly id: string; readonly version?: number | undefined; readonly said: Said },
 ) => unknown;
+
+export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /**
  * A route: the scope a token needs for it, and what answers each method it takes. The scope is
  * required, so a new route is open only when it says so.
  */
 export interface Route {
-  readonly scope: Scope | "open";
+  readonly scope: Needed | "open";
+  /** Methods that need another scope. */
+  readonly scopes?: Readonly<Partial<Record<Method, Needed>>>;
   /** Methods that need no sign-in on a route with a scope, such as a redirect. */
   readonly open?: readonly string[];
-  readonly methods: Readonly<Partial<Record<"GET" | "POST" | "DELETE", Handler>>>;
+  readonly methods: Readonly<Partial<Record<Method, Handler>>>;
 }
 
 /**
@@ -121,15 +115,15 @@ async function inTurn<T>(
 ): Promise<T> {
   // made before the body is read, so a caller that leaves between its last byte and its turn is
   // noticed too
-  const gone = goneSignal(response);
+  const gone = abortedWhenGone(response).signal;
   const caller = routes.callerOf(message.socket.remoteAddress, said);
   // a request the server has no room for is refused before its body is read
   admit(routes, caller);
-  // its body is held from the first byte until the answer is written
+  // its body is held from the first byte until the answer is written and nothing works on it
   const receiving = rendersHeld(routes);
   checkReading(routes, receiving, "render requests");
-  onClose(response, receiving.add(caller));
-  const asked = await sent(message, routes);
+  onOver(response, receiving.add(caller));
+  const asked = await readSent(message, routes, reportCallerOf(routes, said, response));
   said.report = asked.report;
   return work(asked, routes, gone, caller);
 }
@@ -165,8 +159,8 @@ const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/reports": {
     scope: "render",
     methods: {
-      GET: (_message, response, { settings }) => {
-        json(response, 200, listReports(settings.reports.stored));
+      GET: async (_message, response, routes, { said }) => {
+        json(response, 200, await routes.reports.list(reportCallerOf(routes, said, response)));
       },
     },
   },
@@ -218,16 +212,6 @@ function targetOf(target = "/"): URL {
   }
 }
 
-/** The route of the docs in `site`, open to everyone: `id` is the part of the path after `/docs`. */
-const docsRoute = (site: DocsSite): Route => ({
-  // the docs of the software, not data of the installation (decision on #38)
-  scope: "open",
-  methods: {
-    GET: (_message, response, routes, { id }) =>
-      answerDocs(response, site, id, publicPathOf(routes.settings.server)),
-  },
-});
-
 /** The path of the public keys that sign the webhooks. */
 const WEBHOOK_KEYS = "/v1/webhook-keys";
 
@@ -244,26 +228,24 @@ const webhookKeysRoute = (webhooks: Webhooks): Route => ({
   },
 });
 
-/** The route of a schema or their list, open to everyone: its answer was made at the start. */
-const schemaRoute = (answer: Served): Route => ({
-  scope: "open",
-  methods: {
-    GET: (message, response) => {
-      answerServed(message, response, answer);
-    },
-  },
-});
+/** A route, its path as the route table, the schemas or the docs name it, and the parts in `path`. */
+interface Found {
+  readonly route: Route;
+  readonly named: string;
+  readonly id: string;
+  readonly version?: number | undefined;
+}
 
 /**
  * The route of `path`: its path as the route table, the schemas or the docs name it, and the
- * part `{id}` of it.
+ * parts `{id}` and `{version}` of it. `method` tells apart two routes one path fits.
  */
-function found(
-  path: string,
-  routes: Routes,
-): { route: Route; named: string; id: string } | undefined {
+function found(path: string, method: string, routes: Routes): Found | undefined {
+  const upload = routes.uploads && uploadRoute(path, method);
+  if (upload !== undefined) return upload;
   if (Object.hasOwn(ROUTES, path)) return { route: ROUTES[path] as Route, named: path, id: "" };
-  if (path === MCP_PATH) return { route: MCP_ROUTE, named: path, id: "" };
+  if (path === MCP_PATH)
+    return { route: mcpRoute(routes.uploads !== undefined), named: path, id: "" };
   if (path === METADATA_PATH && routes.signIn?.issuers !== undefined) {
     return { route: METADATA_ROUTE, named: path, id: "" };
   }
@@ -275,6 +257,11 @@ function found(
   }
   const schema = routes.schemas.get(path);
   if (schema !== undefined) return { route: schemaRoute(schema), named: path, id: "" };
+  return foundBelow(path, routes);
+}
+
+/** The route of a path that names a page of the docs, an example or a job. */
+function foundBelow(path: string, routes: Routes): Found | undefined {
   if (routes.docs !== undefined && (path === "/docs" || path.startsWith("/docs/"))) {
     // the route's name, never the page the caller asked for
     return { route: docsRoute(routes.docs), named: "/docs/{page}", id: path.slice("/docs".length) };
@@ -297,12 +284,16 @@ function found(
 function routeOf(message: IncomingMessage, routes: Routes, said: Said) {
   const target = targetOf(message.url);
   refuseTokenInQuery(target);
-  const at = found(target.pathname, routes);
+  const method = message.method ?? "";
+  const at = found(target.pathname, method, routes);
   if (at === undefined) {
     said.reason = "not_found";
-    throw new HttpProblem({ code: "not-found", detail: "There is no such route." });
+    throw new HttpProblem({
+      code: "not-found",
+      detail: "There is no such route.",
+      ...(routes.uploads === undefined && withoutUploads(target.pathname)),
+    });
   }
-  const method = message.method ?? "";
   const { methods } = at.route;
   const handler = Object.hasOwn(methods, method)
     ? methods[method as keyof typeof methods]
@@ -311,14 +302,20 @@ function routeOf(message: IncomingMessage, routes: Routes, said: Said) {
     said.reason = "method_not_allowed";
     const allow = Object.keys(methods).join(", ");
     throw new HttpProblem(
-      { code: "method-not-allowed", detail: `The route takes ${allow} only.` },
+      {
+        code: "method-not-allowed",
+        detail: `The route takes ${allow} only.`,
+        ...(routes.uploads === undefined && withoutUploads(target.pathname)),
+      },
       { allow },
     );
   }
   // a fixed text of the route table or a schema's, never the path as the caller sent it
   said.route = `${method} ${at.named}`;
-  const open = at.route.scope === "open" || at.route.open?.includes(method) === true;
-  return { handler, id: at.id, probe: PROBES.has(at.named), route: at.route, open };
+  const { route, id, version } = at;
+  const scope = route.scopes?.[method as Method] ?? route.scope;
+  const needed = scope === "open" || route.open?.includes(method) === true ? undefined : scope;
+  return { handler, id, version, probe: PROBES.has(at.named), needed };
 }
 
 /** Writes the `error` line of an error nobody planned for: its kind, its message only at debug. */
@@ -340,7 +337,13 @@ function logUnexpected(
 }
 
 /** Answers one request: its route, or a problem. */
-export async function handle(
+export const handle = (
+  message: IncomingMessage,
+  response: ServerResponse,
+  routes: Routes,
+): Promise<void> => working(response, () => answered(message, response, routes));
+
+async function answered(
   message: IncomingMessage,
   response: ServerResponse,
   routes: Routes,
@@ -351,15 +354,15 @@ export async function handle(
   let probe = false;
   logOnClose(routes.log, scope, response, () => (probe ? undefined : said));
   try {
-    const { handler, id, probe: isProbe, route, open } = routeOf(message, routes, said);
+    const { handler, id, version, probe: isProbe, needed } = routeOf(message, routes, said);
     probe = isProbe;
     // a probe names the server as its platform reaches it, often by an address no setting knows
     if (!isProbe) guardHeaders(message, routes);
-    if (!open && route.scope !== "open") {
+    if (needed !== undefined) {
       const metadata = metadataUrlOf(message, routes);
-      await authorize(message, routes.signIn, route.scope, said, metadata);
+      await authorize(message, routes.signIn, needed, said, metadata);
     }
-    await handler(message, response, routes, { id, said });
+    await handler(message, response, routes, { id, version, said });
   } catch (error) {
     // a caller that went away, as its body was read or its answer written: nobody to answer, and
     // no fault of the server's

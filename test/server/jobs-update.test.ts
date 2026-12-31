@@ -47,7 +47,11 @@ test("a webhook's record never brings back a job removed meanwhile", async () =>
   const settings = settingsWith();
   const jobs = new Jobs({ store, settings: settings.jobs, renderer: rendererOf(settings) });
   try {
-    const sent = { request: invoice(), contents: new Map<string, Uint8Array>() };
+    const sent = {
+      request: invoice(),
+      contents: new Map<string, Uint8Array>(),
+      settings: settingsWith(),
+    };
     const { id } = await jobs.create("alice", sent);
     await waitFor(
       "the job succeeded",

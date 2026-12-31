@@ -12,7 +12,9 @@ Five answers about the server as it comes. Ask whoever will run it which
   [returned at once](#the-server) is not kept, nor is its data. For one to
   [fetch later](reference/rest-api.md#jobs), the server saves the data until printing starts and the PDF
   for an hour. Its event log holds [no report data](reference/operations.md#privacy), but the caller's
-  address, each saved PDF's ID and, with sign-in, the caller's name.
+  address, each saved PDF's ID and, with sign-in, the caller's name. Where the operator switches on
+  [uploaded reports](concepts/uploaded-reports.md), the server keeps each one with the user name of who uploaded it,
+  until it is deleted and its time in the trash is over.
 - **Connections:** the server sends no usage data. It contacts only what its operator switches on
   ([full list](network-requests.md)).
 - **Access:** only programs on the same computer reach the server. They need no
@@ -63,7 +65,7 @@ the start of its title, or as its file alone where all of it counts.
 ## What Pagestone trusts
 
 - **Untrusted:** everything a caller sends. That is the data, the Markdown and HTML text, the
-  report schema, the design tokens, pictures and diagram source, and over REST and MCP the caller
+  report schema, uploaded reports, the design tokens, pictures and diagram source, and over REST and MCP the caller
   and the AI model themselves.
 - **Trusted:** the operator's configuration, its token and key files, the templates in
   `templates.dir` ([your own templates](concepts/templates.md#your-own-templates)) and the reports in
@@ -113,6 +115,8 @@ the start of its title, or as its file alone where all of it counts.
 | An OpenID Connect issuer is reached only over `https`, or plain `http` to loopback with `auth.allowInsecureIssuers`. | `src/server/auth/discovery.ts` | `test/server/auth/oidc.test.ts`: `refuses an issuer on plain http without auth.allowInsecureIssuers` |
 | Every route except the health probes refuses a foreign `Host` and any `Origin`, before sign-in and before the body is read. The check stands before all routes; the tests try it on some of them. | `src/server/guard.ts`, `src/mcp/http.ts` | `test/server/guard.test.ts`: `a foreign Host is refused on every route`, `an Origin is refused`; `test/server/mcp.test.ts`: `refuses a foreign Host and any Origin`; `test/server/auth.test.ts`: `a server with tokens checks the Origin before the sign-in` |
 | With sign-in, a job belongs to the token that created it; another token gets 404. A job and its PDF are gone after `jobs.ttlMs`. | `src/server/jobs/store.ts`, `src/server/jobs/jobs.ts` | `test/server/auth.test.ts`: `belong to the token that created them: another token gets 404 for each`; `test/server/jobs.test.ts`: `a job past its time to live answers 404 and its PDF is gone` |
+| Nobody uploads a report until the operator gives them the right, and an update gives nobody a new one. | `src/engine/auth/scopes.ts`, `src/server/reports/routes.ts` | `test/server/reports/uploads.test.ts`; `test/server/reports/mcp.test.ts`: `without uploads, the tools and their descriptions are those of every server` |
+| Another person's private report answers as a name nobody has, on REST, over MCP and in a render. Who manages reports learns only its name, its owner and whether it prints ([who may do what](concepts/uploaded-reports.md#who-may-do-what)). | `src/server/reports/access.ts` | `test/server/reports/access.test.ts`; `test/server/reports/mcp.test.ts`: `a private report answers every tool like a name nobody has` |
 | A render that `/v1/render` answers leaves neither its request nor its PDF in the server's temporary folder, home folder or `jobs.dir`. | `src/server/render.ts`, `src/engine/pdf/chromium/pdf-stream.ts` | `test/server/nothing-kept.test.ts`: `a render answered at once leaves neither its request nor its PDF on the disk` |
 | On Linux and macOS, the PDFs of jobs are readable by the server's user only. | `src/server/jobs/store.ts` | `test/server/jobs-store.test.ts`: `the PDFs are readable by the server's user only` |
 | Parallel renders, the wait list, the request bodies read at once and each caller's jobs are bounded; past a bound the answer is 429 at once. | `src/server/slots.ts`, `src/server/reading.ts`, `src/server/jobs/admission.ts` | `test/server/concurrency.test.ts`: `past limits.concurrency.waitList gets 429 at once`, `the render routes read as many bodies at once as the server renders and lets wait`; `test/server/jobs-limits.test.ts`; `test/server/mcp-limits.test.ts` |
@@ -180,6 +184,10 @@ behind a proxy the proxy's. `off` leaves it out ([the log's settings](reference/
   ([the PDF](reference/mcp.md#the-pdf)).
 - **A template in `templates.dir` is the operator's code.** Its worker bounds time, memory and
   output, but does not defend against the template's author.
+- **A name nobody else can take** tells that someone has a private report or one in the trash under it
+  ([names](concepts/uploaded-reports.md#names)).
+- **A static token is one person to the server.** Whoever has it sees the private
+  [uploaded reports](concepts/uploaded-reports.md#private-and-shared) of its owner.
 - **A report in `reports.dir` is open to every caller.** Whoever may render sees it in the list and may
   print it ([the list](concepts/reports.md#the-list)). Who names a [broken one](concepts/reports.md#a-broken-report)
   reads what is wrong in its file.

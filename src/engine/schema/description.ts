@@ -1,5 +1,5 @@
-// The JSON Schema of a report description: a report the operator keeps on the server, in a file of
-// reports.dir (reports/folder.ts), which a request then names. It is a render request without what
+// The JSON Schema of a report description: a report kept on the server, in a file of reports.dir
+// (reports/folder.ts) or uploaded by a caller (reports/uploads/), which a request then names. It is a render request without what
 // each caller sends, its values and the content of its data sets, and with a text for the list of
 // reports. So a request becomes one by leaving those out.
 import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
@@ -19,7 +19,7 @@ export const descriptionSchema = {
   $id: DESCRIPTION_FILE,
   title: `Report description, schema version ${String(DESCRIPTION_VERSION)}`,
   ...object(
-    "A report the operator keeps on the server: everything of a render request but the values and the data, which each request for it sends. The field names are public interface.",
+    "A report kept on the server: everything of a render request but the values and the data, which each request for it sends. The field names are public interface.",
     {
       $schema: schemaAddress(LIMITS.address),
       schemaVersion: schemaVersion(DESCRIPTION_VERSION),

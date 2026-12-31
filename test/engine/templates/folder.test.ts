@@ -2,7 +2,7 @@
 // ones, read within limits, a link followed only within the folder, and the limits the templates
 // reference states. folder-problems.test.ts holds what cannot be used.
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
@@ -15,7 +15,14 @@ import {
 } from "../../../src/engine/templates/folder.ts";
 import { TEMPLATE_LIMITS } from "../../../src/engine/templates/limits.ts";
 import { OperatorFolderError } from "../../../src/engine/util/operator-folder.ts";
-import { QUARTERLY, quarterly, SECRET, templateFolder, TURNING } from "./own.ts";
+import {
+  QUARTERLY,
+  quarterly,
+  SECRET,
+  templateFolder,
+  TURNING,
+  type TemplateFiles,
+} from "./own.ts";
 
 const CONTEXT = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
 const REPORT: Report = {
@@ -27,7 +34,7 @@ const REPORT: Report = {
 test("the example of the templates page renders as written, beside the built-in templates", async () => {
   const folder = templateFolder({ quarterly: QUARTERLY });
   try {
-    const catalogue = await readTemplateFolder(folder.dir);
+    const { catalogue } = await readTemplateFolder(folder.dir);
     const names = [...Object.keys(builtinTemplates()), "quarterly"].sort();
     assert.deepEqual(Object.keys(catalogue).sort(), names);
     assert.equal(catalogue.quarterly?.version, "1.0.0");
@@ -53,7 +60,7 @@ test("the templates page's section element turns the pages of an own template", 
     q: quarterly({ "template.json": turning, "quarterly.liquid": liquid }),
   });
   try {
-    const catalogue = await readTemplateFolder(folder.dir);
+    const { catalogue } = await readTemplateFolder(folder.dir);
     const report: Report = {
       ...REPORT,
       sections: [...REPORT.sections, { title: "Wide", orientation: "landscape", blocks: [] }],
@@ -66,8 +73,63 @@ test("the templates page's section element turns the pages of an own template", 
   }
 });
 
+/** The error of a `templates.dir` that cannot be read. */
+async function unreadable(templates: TemplateFiles, dir: (folder: string) => string) {
+  const folder = templateFolder(templates);
+  try {
+    const error: unknown = await readTemplateFolder(dir(folder.dir)).then(
+      () => assert.fail("the folder was taken"),
+      (rejected: unknown) => rejected,
+    );
+    assert.ok(error instanceof OperatorFolderError, String(error));
+    assert.ok(!`${error.at} ${error.message}`.includes(folder.dir), error.message);
+    return [error.at, error.message];
+  } finally {
+    chmodSync(folder.dir, 0o700);
+    folder.remove();
+  }
+}
+
+test("a folder that does not exist, is a file or cannot be entered", async () => {
+  assert.deepEqual(await unreadable({}, (dir) => join(dir, "missing")), [
+    "",
+    "The folder does not exist.",
+  ]);
+  assert.deepEqual(await unreadable({ q: QUARTERLY }, (dir) => join(dir, "q", "template.json")), [
+    "",
+    "It is not a folder.",
+  ]);
+  // Windows has no such permission, and root enters every folder
+  if (process.platform === "win32" || process.getuid?.() === 0) return;
+  const [at, message] = await unreadable({ q: QUARTERLY }, (dir) => {
+    chmodSync(dir, 0o600);
+    return dir;
+  });
+  assert.equal(at, "");
+  assert.match(message ?? "", /lacks the execute permission/);
+});
+
+test("more templates than the limit: the first by name are taken, the others named", async () => {
+  const { templates: most } = TEMPLATE_FOLDER_LIMITS;
+  const many = Object.fromEntries(
+    Array.from({ length: most + 1 }, (_, i) => [`t${String(i).padStart(2, "0")}`, QUARTERLY]),
+  );
+  // what is no template does not count
+  const folder = templateFolder({ ...many, assets: {} });
+  try {
+    const { catalogue, broken } = await readTemplateFolder(folder.dir);
+    assert.ok(Object.hasOwn(catalogue, `t${String(most - 1)}`));
+    assert.deepEqual(
+      broken.map((entry) => [entry.name, entry.most]),
+      [[`t${String(most)}`, most]],
+    );
+  } finally {
+    folder.remove();
+  }
+});
+
 test("without a folder, the built-in templates", async () => {
-  assert.equal(await readTemplateFolder(""), builtinTemplates());
+  assert.deepEqual(await readTemplateFolder(""), { catalogue: builtinTemplates(), broken: [] });
 });
 
 test("a name that starts with a dot is skipped, in the folder and in a template", async () => {
@@ -75,7 +137,7 @@ test("a name that starts with a dot is skipped, in the folder and in a template"
   try {
     writeFileSync(join(folder.dir, ".DS_Store"), SECRET);
     mkdirSync(join(folder.dir, "..data"));
-    const catalogue = await readTemplateFolder(folder.dir);
+    const { catalogue } = await readTemplateFolder(folder.dir);
     assert.deepEqual(Object.keys(catalogue.quarterly?.files ?? {}).sort(), [
       "quarterly.css",
       "quarterly.liquid",
@@ -94,17 +156,47 @@ test("a link may lead to a file in the folder, never out of it", async () => {
     // a stylesheet two templates share
     const shared = join(folder.dir, "quarterly", "quarterly.css");
     symlinkSync(shared, join(second, "shared.css"));
-    const catalogue = await readTemplateFolder(folder.dir);
+    const { catalogue } = await readTemplateFolder(folder.dir);
     assert.equal(catalogue.second?.files["shared.css"], QUARTERLY["quarterly.css"]);
     symlinkSync(join(outside.dir, "elsewhere", "page.css"), join(second, "page.css"));
-    const error = await readTemplateFolder(folder.dir).catch((e: unknown) => e);
-    assert.ok(error instanceof OperatorFolderError);
-    assert.equal(error.at, "second/page.css");
-    assert.match(error.message, /leads out of templates\.dir/);
-    assert.ok(!error.message.includes(outside.dir));
+    const { broken } = await readTemplateFolder(folder.dir);
+    assert.deepEqual(
+      broken.map(({ file, name }) => [file, name]),
+      [["second/page.css", "second"]],
+    );
+    assert.match(broken[0]?.problems[0]?.message ?? "", /leads out of templates\.dir/);
+    assert.ok(!JSON.stringify(broken).includes(outside.dir));
   } finally {
     folder.remove();
     outside.remove();
+  }
+});
+
+test("each broken template stands beside the others, and what is no template is left out", async () => {
+  const folder = templateFolder({
+    good: QUARTERLY,
+    half: { "quarterly.liquid": "x" },
+    json: quarterly({ "template.json": "{" }),
+    liquid: quarterly({ "quarterly.liquid": "{% for %}" }),
+    // no manifest and no Liquid file, as in lost+found
+    "lost+found": { "0001.css": "" },
+    empty: {},
+  });
+  try {
+    writeFileSync(join(folder.dir, "README.md"), SECRET);
+    const { catalogue, broken } = await readTemplateFolder(folder.dir);
+    const names = [...Object.keys(builtinTemplates()), "good"].sort();
+    assert.deepEqual(Object.keys(catalogue).sort(), names);
+    assert.deepEqual(
+      broken.map(({ file, name }) => [file, name]),
+      [
+        ["half/template.json", "half"],
+        ["json/template.json", "json"],
+        ["liquid/quarterly.liquid", "liquid"],
+      ],
+    );
+  } finally {
+    folder.remove();
   }
 });
 

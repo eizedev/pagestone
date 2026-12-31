@@ -181,7 +181,8 @@ letters, digits, `.`, `_` and `-`.
 | Field | Required | What it is |
 | --- | --- | --- |
 | `schemaVersion` | yes | `1` |
-| `report` | yes | the report, or the name of a [report on the server](../concepts/reports.md#rendering-a-report-by-its-name); then the request gives only `values`, `data` and `failOn` |
+| `report` | yes | the report, or the name of a [report on the server](../concepts/reports.md#rendering-a-report-by-its-name); then the request gives only `values`, `data`, `failOn` and `reportVersion` |
+| `reportVersion` | no | the version of an [uploaded report](../concepts/uploaded-reports.md#versions) to print in place of its newest; only with a name |
 | `values` | no | the [named values](../concepts/values.md) the report declares, by name |
 | `template` | no | the name of one of the operator's templates, `report` by default |
 | `tokens` | no | design tokens for this report |
@@ -243,6 +244,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `maxSize` | a list, a text or an object is larger than the [limits](#limits) allow anywhere, also inside a pivot's `view`; the message names the limit. It is not checked further |
 | `maxValues` | the document holds more values than the limit below; it is not checked further |
 | `fieldName` | a field name is longer than the name limit or holds a control or formatting character; it is not checked further |
+| `maxListed` | a report for the server has more description, values and columns than the [list of the reports](../concepts/uploaded-reports.md#the-settings) shows of one, 64 KiB |
 | `aliasMissing` | a token's alias points to a token that does not exist |
 | `aliasCycle` | aliases point to each other in a circle |
 | `typeMissing` | a token has no `$type`, and neither its group nor its alias target gives one |
@@ -313,6 +315,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `languageTag` | 35 | characters of a language tag of the locale settings |
 | `timeZone` | 64 | characters of the time zone of the locale settings |
 | `template` | 64 | characters of a template's name |
+| `reportName` | 129 | characters of the name of a [report on the server](../concepts/reports.md#the-folder): its area's and its own, 64 each, and the slash |
 | `address` | 2000 | characters of `$schema` |
 | `tokenDepth` | 8 | levels of groups in a token tree |
 | `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |

@@ -1,36 +1,42 @@
-// A folder of templates.dir, or a template in it, that cannot be used: each problem names the
+// A template of templates.dir that cannot be used: each problem names the
 // template and its file, relative to the folder, and never a path of the machine or what a file holds.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import {
   readTemplateFolder,
   TEMPLATE_FOLDER_LIMITS,
 } from "../../../src/engine/templates/folder.ts";
 import { TEMPLATE_LIMITS } from "../../../src/engine/templates/limits.ts";
-import { OperatorFolderError } from "../../../src/engine/util/operator-folder.ts";
 import { QUARTERLY, quarterly, SECRET, templateFolder, type TemplateFiles } from "./own.ts";
 
 /** The manifest of the example with `change` laid over it, as the text of template.json. */
 const manifest = (change: Record<string, unknown>) =>
   JSON.stringify({ ...(JSON.parse(QUARTERLY["template.json"] ?? "") as object), ...change });
 
-/** The error readTemplateFolder gives for the folder of `templates`, checked for what it shows. */
-async function refusal(templates: TemplateFiles, dir?: (folder: string) => string) {
+/** Checks that a problem shows neither what a file holds nor a path of the machine. */
+function shownSafely(shown: readonly string[], dir: string) {
+  for (const text of shown) {
+    assert.ok(!text.includes(SECRET), text);
+    assert.ok(!text.includes(dir), text);
+  }
+}
+
+/** The one broken template of the folder of `templates`, its built-in ones all there. */
+async function refusal(templates: TemplateFiles, change?: (folder: string) => void) {
   const folder = templateFolder(templates);
   try {
-    const error: unknown = await readTemplateFolder(dir?.(folder.dir) ?? folder.dir).then(
-      () => assert.fail("the folder was taken"),
-      (rejected: unknown) => rejected,
-    );
-    assert.ok(error instanceof OperatorFolderError, String(error));
-    for (const shown of [error.message, error.at]) {
-      assert.ok(!shown.includes(SECRET), shown);
-      assert.ok(!shown.includes(folder.dir), shown);
-    }
-    return error;
+    change?.(folder.dir);
+    const { catalogue, broken } = await readTemplateFolder(folder.dir);
+    assert.deepEqual(catalogue, builtinTemplates());
+    const [entry, ...more] = broken;
+    assert.ok(entry !== undefined && more.length === 0, JSON.stringify(broken));
+    const message = entry.problems.map((problem) => problem.message).join();
+    shownSafely([entry.file, message], folder.dir);
+    return { at: entry.file, message };
   } finally {
     folder.remove();
   }
@@ -254,25 +260,11 @@ for (const [what, templates, at, message] of CASES) {
 test("a folder in a template", async () => {
   const error = await refusal({ q: QUARTERLY }, (dir) => {
     mkdirSync(join(dir, "q", "parts"));
-    return dir;
   });
   assert.deepEqual([error.at, error.message.startsWith("It is a folder")], ["q/parts", true]);
 });
 
-test("a folder that does not exist, or is a file", async () => {
-  const missing = await refusal({}, (dir) => join(dir, "missing"));
-  assert.deepEqual([missing.at, missing.message], ["", "The folder does not exist."]);
-  const file = await refusal({ q: QUARTERLY }, (dir) => join(dir, "q", "template.json"));
-  assert.deepEqual([file.at, file.message], ["", "It is not a folder."]);
-});
-
-test("more templates or files than the limits, refused before they are read", async () => {
-  const many = Object.fromEntries(
-    Array.from({ length: TEMPLATE_FOLDER_LIMITS.templates + 1 }, (_, i) => [`t${String(i)}`, {}]),
-  );
-  const templates = await refusal(many);
-  assert.equal(templates.at, "");
-  assert.match(templates.message, /more than 32 templates/);
+test("more files than a template may hold", async () => {
   const files = Object.fromEntries(
     Array.from({ length: TEMPLATE_FOLDER_LIMITS.files }, (_, i) => [`p${String(i)}.liquid`, ""]),
   );
@@ -285,18 +277,9 @@ test("a name with control characters is shown without them", async () => {
   assert.equal(error.at, "q[31m");
 });
 
-test("a file beside the templates", async () => {
-  const error = await refusal({ quarterly: QUARTERLY }, (dir) => {
-    writeFileSync(join(dir, "README.md"), SECRET);
-    return dir;
-  });
-  assert.deepEqual([error.at, /a folder of its own/.test(error.message)], ["README.md", true]);
-});
-
 test("a named pipe, which is never opened", { skip: process.platform === "win32" }, async () => {
   const error = await refusal({ q: QUARTERLY }, (dir) => {
     execFileSync("mkfifo", [join(dir, "q", "pipe.css")]);
-    return dir;
   });
   assert.deepEqual([error.at, error.message], ["q/pipe.css", "It is not a regular file."]);
 });

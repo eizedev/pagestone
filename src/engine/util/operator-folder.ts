@@ -1,10 +1,10 @@
 // Reading a folder of the operator's that a setting names: templates.dir (templates/folder.ts) and
 // reports.dir (reports/folder.ts). Hidden entries are left out, a link may lead to another place in
 // the folder but never out of it, so a folder Kubernetes mounts from a ConfigMap works, and every
-// file and list is bounded before it is read. A problem names the entry relative to the folder,
+// file is bounded before it is read. A problem names the entry relative to the folder,
 // never a file's content.
 import type { Stats } from "node:fs";
-import { opendir, realpath, stat } from "node:fs/promises";
+import { access, constants, opendir, realpath, stat } from "node:fs/promises";
 import { sep } from "node:path";
 import { printableName } from "./printable.ts";
 import { NotRegularFileError, readAtMost } from "./read-file.ts";
@@ -15,13 +15,119 @@ import { NotRegularFileError, readAtMost } from "./read-file.ts";
  */
 export class OperatorFolderError extends Error {
   readonly at: string;
+  /** Whether the cause may be gone at the next try, with the same files: BrokenEntry.passing. */
+  readonly passing: boolean;
 
-  constructor(at: string, message: string) {
+  constructor(at: string, message: string, passing = false) {
     super(message);
     this.name = "OperatorFolderError";
     this.at = at;
+    this.passing = passing;
   }
 }
+
+/** An entry of a setting's folder that cannot be used, or that is over the folder's limits. */
+export interface BrokenEntry {
+  /** The entry, or the file in it the problems are about, relative to the folder, as a message shows it. */
+  readonly file: string;
+  /** The name a request would pick it by, unless the entry's name gives none. */
+  readonly name: string | undefined;
+  /** Every problem, with its place in the file as a JSON Pointer, "" for the file itself. */
+  readonly problems: readonly { readonly path: string; readonly message: string }[];
+  /** For an entry over the number the folder may hold: that number. */
+  readonly most?: number;
+  /** For a folder of reports that cannot be read: its name, the first part of theirs. */
+  readonly area?: string;
+  /**
+   * Whether the same files may be fine at the next try, as after a trial render on a busy machine
+   * or an error of the disk: a server that looks at its folders again tries them again.
+   */
+  readonly passing?: boolean;
+  /** For a report somebody uploaded, whose correction is theirs, not the operator's. */
+  readonly uploaded?: boolean;
+}
+
+/** Whether the entry `broken` is the one of `name`, or the folder it would be in. */
+const isOf = ({ name, area }: BrokenEntry, wanted: string): boolean =>
+  name === wanted || (area !== undefined && wanted.startsWith(`${area}/`));
+
+/** The broken entry a request for `name` meets, or undefined. */
+export const brokenNamed = (broken: readonly BrokenEntry[], name: string) =>
+  broken.find((entry) => isOf(entry, name));
+
+/** The names of `last`, what a folder held before, that the entry `broken` keeps as they were. */
+export const lastOf = (broken: BrokenEntry, last: Readonly<Record<string, unknown>>): string[] =>
+  Object.keys(last).filter((name) => isOf(broken, name));
+
+/** `error` as the broken entry `name`, or thrown on when it is none of the folder. */
+export function brokenBy(error: unknown, name: string | undefined): BrokenEntry {
+  if (!(error instanceof OperatorFolderError)) throw error;
+  const { at: file, message, passing } = error;
+  return { file, name, problems: [{ path: "", message }], ...(passing && { passing }) };
+}
+
+/**
+ * `entries` with those in `last` first: a new one never pushes one that printed before over a limit.
+ */
+export const knownFirst = <T>(
+  entries: readonly T[],
+  last: Readonly<Record<string, unknown>>,
+  nameOf: (entry: T) => string | undefined,
+): T[] => {
+  const known = (entry: T) => Object.hasOwn(last, nameOf(entry) ?? "");
+  return [...entries.filter(known), ...entries.filter((entry) => !known(entry))];
+};
+
+/** The entries of `found` in the order of their names, frozen, in a map without a prototype. */
+export const byName = <T>(found: ReadonlyMap<string, T>): Readonly<Record<string, T>> =>
+  Object.freeze(
+    Object.assign(
+      Object.create(null) as Record<string, T>,
+      Object.fromEntries([...found].sort(([a], [b]) => (a < b ? -1 : 1))),
+    ),
+  );
+
+/** What the entries of an operator's folder are, and what each is on the disk. */
+const ON_DISK = Object.freeze({ reports: "file", templates: "folder" });
+
+/**
+ * The problems of the broken entries of `setting` for the operator, each with its file and its place
+ * in it, and that it still prints where `prints` says so. Those over the number the folder may hold
+ * share one, since nothing bounds how many there are.
+ */
+export function brokenProblems(
+  broken: readonly BrokenEntry[],
+  setting: string,
+  what: keyof typeof ON_DISK,
+  prints: (entry: BrokenEntry) => boolean,
+) {
+  const problems = broken
+    .filter(({ most }) => most === undefined)
+    .flatMap((entry) =>
+      entry.problems.map(({ path, message }) => ({
+        source: `${setting}, ${entry.file}${path === "" ? "" : ` at ${path}`}`,
+        message: prints(entry) ? `${message} Its last good state still prints.` : message,
+      })),
+    );
+  const over = broken.filter(({ most }) => most !== undefined);
+  const [first] = over;
+  if (first === undefined) return problems;
+  const unit = ON_DISK[what];
+  const count = over.length === 1 ? `1 ${unit} is` : `${String(over.length)} ${unit}s are`;
+  const message = `The folder holds more than ${String(first.most)} ${what}: ${count} not loaded, by name from ${first.file} on.`;
+  return [...problems, { source: setting, message }];
+}
+
+/** The entry `file` that is over the `most` entries its folder may hold. */
+export const overMost = (
+  file: string,
+  name: string | undefined,
+  most: number,
+  what: string,
+): BrokenEntry => {
+  const message = `It is not loaded: the folder holds more than ${String(most)} ${what}.`;
+  return { file, name, problems: [{ path: "", message }], most };
+};
 
 /** A folder a setting names: its real path, and the setting's key for a problem. */
 export interface OperatorFolder {
@@ -32,45 +138,34 @@ export interface OperatorFolder {
 /** `at` as a problem names it: each part printable and short. */
 export const shownAt = (...parts: string[]) => parts.map(printableName).join("/");
 
-/** Why a path cannot be read, in words. */
-function unreadable(error: unknown, what: "file" | "folder"): string {
-  if (error instanceof NotRegularFileError) return "It is not a regular file.";
-  const code = (error as NodeJS.ErrnoException).code;
-  return code === "ENOENT" ? `The ${what} does not exist.` : `The ${what} cannot be read.`;
+/** The system's errors that stay until someone changes the folder; any other may pass. */
+const LASTING = new Set(["ENOENT", "EACCES", "EPERM", "ELOOP", "ENOTDIR", "ENAMETOOLONG"]);
+
+/** The problem of the entry `at` whose path cannot be read, in words. */
+function unreadable(at: string, error: unknown, what: "file" | "folder"): OperatorFolderError {
+  if (error instanceof NotRegularFileError) {
+    return new OperatorFolderError(at, "It is not a regular file.");
+  }
+  const { code = "" } = error as NodeJS.ErrnoException;
+  const why = code === "ENOENT" ? "does not exist" : "cannot be read";
+  return new OperatorFolderError(at, `The ${what} ${why}.`, !LASTING.has(code));
 }
 
-/**
- * The names in `folder`, at most `max` of them, sorted; a hidden name, starting with `.`, is left
- * out without counting.
- */
-export async function namesIn(
-  folder: string,
-  max: number,
-  at: string,
-  what: string,
-): Promise<string[]> {
+/** The names in `folder`, sorted; a hidden name, starting with `.`, is left out. */
+export async function namesIn(folder: string, at: string): Promise<string[]> {
   const names: string[] = [];
   let entries;
   try {
     entries = await opendir(folder);
   } catch (error) {
-    throw new OperatorFolderError(at, unreadable(error, "folder"));
+    throw unreadable(at, error, "folder");
   }
   try {
-    // closed by the loop, also when it stops early
     for await (const entry of entries) {
-      if (entry.name.startsWith(".")) continue;
-      if (names.length === max) {
-        throw new OperatorFolderError(
-          at,
-          `It holds more than ${String(max)} ${what}, the most it may.`,
-        );
-      }
-      names.push(entry.name);
+      if (!entry.name.startsWith(".")) names.push(entry.name);
     }
   } catch (error) {
-    if (error instanceof OperatorFolderError) throw error;
-    throw new OperatorFolderError(at, unreadable(error, "folder"));
+    throw unreadable(at, error, "folder");
   }
   return names.sort();
 }
@@ -91,7 +186,7 @@ export async function inside(
     real = await realpath(path);
     found = await stat(real);
   } catch (error) {
-    throw new OperatorFolderError(at, unreadable(error, what));
+    throw unreadable(at, error, what);
   }
   // a root of "/" ends with the separator already
   if (!real.startsWith(root.endsWith(sep) ? root : root + sep)) {
@@ -112,7 +207,7 @@ export async function bytesOf(
     // the path's links are resolved (inside), so a link in its place now is refused
     content = await readAtMost(path, bytes + 1, { follow: false });
   } catch (error) {
-    throw new OperatorFolderError(at, unreadable(error, "file"));
+    throw unreadable(at, error, "file");
   }
   if (content.length > bytes) throw new OperatorFolderError(at, tooLarge);
   return content;
@@ -133,15 +228,31 @@ export async function textOf(
   }
 }
 
-/** The folder `dir`, absolute or from the working folder, that `setting` names. */
+/**
+ * The folder `dir`, absolute or from the working folder, that `setting` names. It has to let its
+ * files be read too: a list of names is not enough.
+ */
 export async function openFolder(dir: string, setting: string): Promise<OperatorFolder> {
+  let root: string;
   try {
-    const root = await realpath(dir);
+    root = await realpath(dir);
     if (!(await stat(root)).isDirectory()) throw new NotRegularFileError();
-    return { root, setting };
   } catch (error) {
-    const why =
-      error instanceof NotRegularFileError ? "It is not a folder." : unreadable(error, "folder");
-    throw new OperatorFolderError("", why);
+    if (!(error instanceof NotRegularFileError)) throw unreadable("", error, "folder");
+    throw new OperatorFolderError("", "It is not a folder.");
   }
+  try {
+    await access(root, constants.R_OK);
+  } catch (error) {
+    throw unreadable("", error, "folder");
+  }
+  try {
+    await access(root, constants.X_OK);
+  } catch {
+    throw new OperatorFolderError(
+      "",
+      "The folder can be listed, but its files cannot be read: it lacks the execute permission.",
+    );
+  }
+  return { root, setting };
 }

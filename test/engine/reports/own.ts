@@ -1,9 +1,9 @@
 // The reports on the server for the tests: a folder for reports.dir made from its files, and the
 // example of docs/concepts/reports.md, read from the page itself, so what the page shows is what
 // the tests render.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { RenderRequest, ReportDescription } from "../../../src/engine/schema/types.ts";
 
 const PAGE = readFileSync(new URL("../../../docs/concepts/reports.md", import.meta.url), "utf8");
@@ -47,10 +47,11 @@ export function whole(): RenderRequest {
   };
 }
 
-/** A temporary folder for reports.dir with these files, a value that is no text as JSON. */
+/** A temporary folder for reports.dir with these files, `area/file` too, a value that is no text as JSON. */
 export function reportFolder(files: Record<string, unknown>): { dir: string; remove: () => void } {
   const dir = mkdtempSync(join(tmpdir(), "pagestone-reports-"));
   for (const [file, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
     writeFileSync(join(dir, file), typeof content === "string" ? content : JSON.stringify(content));
   }
   return {

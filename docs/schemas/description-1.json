@@ -3,7 +3,7 @@
   "$id": "https://pagestone.dev/schemas/description-1.json",
   "title": "Report description, schema version 1",
   "type": "object",
-  "description": "A report the operator keeps on the server: everything of a render request but the values and the data, which each request for it sends. The field names are public interface.",
+  "description": "A report kept on the server: everything of a render request but the values and the data, which each request for it sends. The field names are public interface.",
   "additionalProperties": false,
   "properties": {
     "$schema": {

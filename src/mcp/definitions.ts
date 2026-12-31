@@ -2,7 +2,7 @@
 // and annotations. The names are public interface and chosen once (decision on #40). The
 // descriptions are fixed text: no operator setting and no value of a request goes into them.
 // tools.ts offers them and runs them.
-import { JOB_STATES, REPORT_LIST_SCHEMA, WARNINGS_SCHEMA } from "../engine/index.ts";
+import { JOB_STATES, REPORT_LIST_SCHEMA, WARNINGS_SCHEMA, type Scope } from "../engine/index.ts";
 import { SCHEMA_DOCUMENTS } from "./schema.ts";
 
 export type Json = Record<string, unknown>;
@@ -50,14 +50,14 @@ const JOB: Json = {
   required: ["jobId", "state", "createdAt"],
 };
 
-const object = (properties: Json, required: string[]): Json => ({
+export const object = (properties: Json, required: string[]): Json => ({
   type: "object",
   properties,
   required,
   additionalProperties: false,
 });
 
-/** One tool: what a client lists, and whether it needs the host's jobs. */
+/** One tool: what a client lists, which scopes open it, and whether it needs the host's jobs. */
 export interface ToolDefinition {
   readonly title: string;
   readonly description: string;
@@ -67,6 +67,8 @@ export interface ToolDefinition {
   readonly destructive: boolean;
   readonly idempotent: boolean;
   readonly jobs: boolean;
+  /** Any of these opens it; `render` where it names none. */
+  readonly scopes?: readonly Scope[];
 }
 
 /** Every tool by its name. */

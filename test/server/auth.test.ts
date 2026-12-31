@@ -24,7 +24,13 @@ function configWith(tokens: unknown, file = "config.json"): string {
 const sha256 = (token: string) => tokenHash(token).toString("base64url");
 
 /** The tokens the server knows: one for each case a caller can be in. */
-const TOKENS = { render: newToken(), none: newToken(), old: newToken(), last: newToken() };
+const TOKENS = {
+  render: newToken(),
+  renewed: newToken(),
+  none: newToken(),
+  old: newToken(),
+  last: newToken(),
+};
 
 /** Sends the invoice to `path` with `headers`. */
 function post(running: Started, path: string, headers: Record<string, string> = {}) {
@@ -43,6 +49,7 @@ let running: Started;
 before(async () => {
   const config = configWith([
     { name: "reports", sha256: sha256(TOKENS.render), scopes: ["render"] },
+    { name: "new", owner: "reports", sha256: sha256(TOKENS.renewed), scopes: ["user"] },
     { name: "no-scope", sha256: sha256(TOKENS.none), scopes: [] },
     { name: "old", sha256: sha256(TOKENS.old), scopes: ["render"], expires: "2000-01-31" },
     { name: "last", sha256: sha256(TOKENS.last), scopes: ["render"], expires: "2999-12-31" },
@@ -110,7 +117,7 @@ suite("a server with tokens tells", () => {
 
   test("names the token of each request by its name, a 403's too, never the token or its hash", async () => {
     const lines = [];
-    for (const token of [TOKENS.render, TOKENS.none]) {
+    for (const token of [TOKENS.render, TOKENS.renewed, TOKENS.none]) {
       const response = await post(running, "/v1/validate", bearer(token));
       await response.arrayBuffer();
       lines.push(await lineOf(running, response));
@@ -119,6 +126,8 @@ suite("a server with tokens tells", () => {
       lines.map(({ route, status, token, level }) => [route, status, token, level]),
       [
         ["POST /v1/validate", 200, "reports", "info"],
+        // not its owner: the operator looks for the token that was used
+        ["POST /v1/validate", 200, "new", "info"],
         ["POST /v1/validate", 403, "no-scope", "warn"],
       ],
     );
@@ -222,9 +231,12 @@ suite("the jobs of a server with tokens", () => {
       const other = await fetch(url, { method, headers: bearer(TOKENS.last) });
       assert.deepEqual(await problemOf(other), [404, "job-not-found"], `${method} ${url.pathname}`);
     }
-    const own = await fetch(job, { headers: bearer(TOKENS.render) });
-    assert.equal(own.status, 200);
-    await own.arrayBuffer();
+    // the token itself, and the one that replaces it: its entry names the same owner
+    for (const token of [TOKENS.render, TOKENS.renewed]) {
+      const own = await fetch(job, { headers: bearer(token) });
+      assert.equal(own.status, 200);
+      await own.arrayBuffer();
+    }
   });
 
   test("need a token with the scope render", async () => {

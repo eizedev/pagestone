@@ -276,7 +276,10 @@ export interface RenderRequest {
 }
 
 /** A request as a caller sends it, whose report may be the name of one the server has. */
-export type SentRequest = Omit<RenderRequest, "report"> & { report: Report | string };
+export type SentRequest = Omit<RenderRequest, "report"> & {
+  report: Report | string;
+  reportVersion?: number;
+};
 
 /** A report the operator keeps on the server: description-1.json. */
 export interface ReportDescription extends Omit<RenderRequest, "values" | "failOn" | "data"> {

@@ -86,6 +86,7 @@ const OPTIONS = {
   token: {
     ...COMMON,
     name: { type: "string" },
+    owner: { type: "string" },
     scope: { type: "string", multiple: true },
     expires: { type: "string" },
   },

@@ -67,6 +67,7 @@ test("names every setting that holds a path, and no other", () => {
     "branding.logo",
     "jobs.dir",
     "reports.dir",
+    "storage.dir",
     "templates.dir",
     "webhooks.keyFiles",
   ]);

@@ -1,7 +1,7 @@
 // The tool get_schema: a schema a request is written against, whole or the part for one block
 // type. The whole request schema with the report and token schemas is large, so the tools that
 // take a request describe it briefly and a model asks here for what it needs (decision on #40).
-import { buildSchemas } from "../engine/index.ts";
+import { buildDescriptionSchema, buildSchemas } from "../engine/index.ts";
 import type { Outcome } from "./service.ts";
 
 /** The documents get_schema returns, by their name in the tool's input. */
@@ -11,7 +11,8 @@ export const SCHEMA_DOCUMENTS = {
   tokens: "tokens-1.json",
 } as const satisfies Record<string, string>;
 
-export type SchemaDocument = keyof typeof SCHEMA_DOCUMENTS;
+/** One of them, or on a server that takes uploads the description of a report to upload. */
+export type SchemaDocument = keyof typeof SCHEMA_DOCUMENTS | "description";
 
 /** A JSON object, as the schemas are. */
 type Json = Record<string, unknown>;
@@ -57,7 +58,10 @@ export function schemaOf(
   block?: string,
 ): Outcome<{ readonly document: SchemaDocument; readonly block?: string; readonly schema: Json }> {
   const schemas = buildSchemas(base);
-  const schema = schemas[SCHEMA_DOCUMENTS[document]] as Json;
+  const schema: Json =
+    document === "description"
+      ? { ...buildDescriptionSchema(base)["description-1.json"] }
+      : { ...schemas[SCHEMA_DOCUMENTS[document]] };
   if (block === undefined) return { value: { document, schema } };
   const parts = blockParts(schemas[SCHEMA_DOCUMENTS.report]);
   const part = document === "report" ? parts.get(block) : undefined;

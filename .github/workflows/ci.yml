@@ -95,7 +95,8 @@ jobs:
   npm:
     needs: gate
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The whole test suite takes six to eleven minutes here, depending on the runner.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

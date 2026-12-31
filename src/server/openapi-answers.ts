@@ -13,6 +13,22 @@ export type Operation = { responses: object; [field: string]: unknown };
 /** The operations of the document, by path and method. */
 export type Paths = Record<string, Record<string, Operation>>;
 
+/** The part `name` of a path, a text. */
+export const inPath = (name: string) => ({
+  name,
+  in: "path",
+  required: true,
+  schema: { type: "string" },
+});
+
+/** An operation that takes no body. */
+export const operation = (
+  operationId: string,
+  summary: string,
+  parameters: readonly object[],
+  responses: object,
+): Operation => ({ operationId, summary, ...(parameters.length > 0 && { parameters }), responses });
+
 /** The answer of every problem: Problem Details (RFC 9457) with the fields of `pagestone render --json`. */
 export const PROBLEM: { readonly required: readonly string[]; readonly [field: string]: unknown } =
   {
@@ -141,6 +157,18 @@ export const jsonAnswer = (description: string, schema: object): Schema => ({
   content: { "application/json": { schema } },
 });
 
+/** A body of JSON that matches `schema`. */
+export const jsonBody = (schema: object): Schema => ({
+  required: true,
+  content: { "application/json": { schema } },
+});
+
+/** The answer of a route that sends a PDF printed before. */
+export const PDF = {
+  description: "The PDF, finished and checked.",
+  content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
+};
+
 /** The headers of a PDF that prints with warnings (src/server/warnings.ts). */
 const WARNING_HEADERS = {
   "Report-Warnings": {
@@ -154,8 +182,4 @@ const WARNING_HEADERS = {
 };
 
 /** The answer of a route that prints: the PDF, with the headers of its warnings. */
-export const PDF_ANSWER = {
-  description: "The PDF, finished and checked.",
-  headers: WARNING_HEADERS,
-  content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
-};
+export const PDF_ANSWER = { ...PDF, headers: WARNING_HEADERS };

@@ -1,5 +1,5 @@
 // Static API tokens (#34): what a token entry of the configuration holds, how a token is made and
-// hashed, and the scopes a token can grant. The configuration's check (settings/check.ts), the
+// hashed. The configuration's check (settings/check.ts), the
 // REST server's sign-in and the command `token new` all use these rules, so an entry the command
 // prints is one the server takes.
 //
@@ -8,22 +8,20 @@
 import { createHash, randomBytes } from "node:crypto";
 import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
+import { GRANTS, isGrant, type Grant } from "./scopes.ts";
 
-/**
- * Every scope a token can grant. `render` allows rendering and validating, and the jobs, uploads
- * and MCP tools that come with #32 and #40. Scope names are public interface.
- */
-export const SCOPES = ["render"] as const;
-
-export type Scope = (typeof SCOPES)[number];
-
-/** One token as the configuration holds it: its name, the hash of the token, its scopes. */
+/** One token as the configuration holds it: its name, the hash of the token, what it grants. */
 export interface TokenEntry {
-  /** Unique; it names the caller and owns that caller's jobs. */
+  /** Unique; it names the caller. */
   readonly name: string;
+  /**
+   * The name that owns the caller's jobs and reports, its own without one: a new token that replaces
+   * another gets that one's, so that nothing is lost.
+   */
+  readonly owner?: string;
   /** SHA-256 of the token, in base64url. */
   readonly sha256: string;
-  readonly scopes: readonly Scope[];
+  readonly scopes: readonly Grant[];
   /** The last day the token is valid, `YYYY-MM-DD`, in UTC; none for a token without an end. */
   readonly expires?: string;
 }
@@ -72,12 +70,13 @@ export function isExpired(entry: TokenEntry, now: Date): boolean {
   return now.getTime() >= end.getTime();
 }
 
-/** What is wrong with a name, or undefined for a good one. */
-export function nameProblem(name: unknown): string | undefined {
-  if (typeof name !== "string" || name.trim() === "") return "has no name.";
-  if (name !== name.trim()) return "has a name that starts or ends with a space.";
+/** What is wrong with the name in `field`, or undefined for a good one. */
+export function nameProblem(name: unknown, field: "name" | "owner" = "name"): string | undefined {
+  const one = field === "name" ? "a name" : "an owner";
+  if (typeof name !== "string" || name.trim() === "") return `has no ${field}.`;
+  if (name !== name.trim()) return `has ${one} that starts or ends with a space.`;
   if (name.length > TOKEN_NAME_LENGTH || name !== name.replace(UNPRINTABLE, "")) {
-    return `has a name that is not one printable line of at most ${String(TOKEN_NAME_LENGTH)} characters.`;
+    return `has ${one} that is not one printable line of at most ${String(TOKEN_NAME_LENGTH)} characters.`;
   }
   return undefined;
 }
@@ -85,9 +84,8 @@ export function nameProblem(name: unknown): string | undefined {
 /** What is wrong with a list of scopes, or undefined for a good one. */
 function scopesProblem(scopes: unknown): string | undefined {
   if (!Array.isArray(scopes)) return "has no list of scopes.";
-  const known = new Set<string>(SCOPES);
-  if (!scopes.every((scope) => typeof scope === "string" && known.has(scope))) {
-    return `has a scope that is not one of ${SCOPES.join(", ")}.`;
+  if (!scopes.every(isGrant)) {
+    return `has a scope that is not one of ${GRANTS.join(", ")}.`;
   }
   return new Set(scopes).size === scopes.length ? undefined : "names a scope twice.";
 }
@@ -101,17 +99,23 @@ export function expiresProblem(expires: unknown): string | undefined {
 }
 
 /** The fields an entry may have. */
-const FIELDS = new Set(["name", "sha256", "scopes", "expires"]);
+const FIELDS = new Set(["name", "owner", "sha256", "scopes", "expires"]);
 
 /** What is wrong with one entry, or undefined for a good one. */
 function entryProblem(entry: unknown): string | undefined {
   if (!isPlainObject(entry)) return "is not an object.";
   const unknown = Object.keys(entry).find((field) => !FIELDS.has(field));
-  if (unknown !== undefined) return "has a field that is not name, sha256, scopes or expires.";
+  if (unknown !== undefined)
+    return "has a field that is not name, owner, sha256, scopes or expires.";
   if (typeof entry.sha256 !== "string" || hashBytes(entry.sha256) === undefined) {
     return "has a sha256 that is no base64url of 32 bytes.";
   }
-  return nameProblem(entry.name) ?? scopesProblem(entry.scopes) ?? expiresProblem(entry.expires);
+  return (
+    nameProblem(entry.name) ??
+    (entry.owner === undefined ? undefined : nameProblem(entry.owner, "owner")) ??
+    scopesProblem(entry.scopes) ??
+    expiresProblem(entry.expires)
+  );
 }
 
 /**

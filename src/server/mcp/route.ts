@@ -8,18 +8,25 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
-import { packageVersion, unreadableText } from "../../engine/index.ts";
+import { isPlainObject, packageVersion, unreadableText } from "../../engine/index.ts";
 import { warningCodes } from "../warnings.ts";
-import { createMcpHttp, ENVELOPE, ENVELOPE_BYTES, TOOL_SCOPE, TOOLS } from "../../mcp/index.ts";
+import {
+  createMcpHttp,
+  ENVELOPE,
+  ENVELOPE_BYTES,
+  endpointScopes,
+  isTool,
+} from "../../mcp/index.ts";
 import { COMMON_HEADERS, json, send } from "../answer.ts";
 import { readBody } from "../body.ts";
-import { noteProblem } from "../requests.ts";
+import { noteProblem, type Said } from "../requests.ts";
 import { busy, HttpProblem } from "../problem.ts";
 import { retryAfter } from "../render-times.ts";
+import { reportCallerOf } from "../reports/routes.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
 import { baseOf, MCP_PATH, publicPathOf } from "../auth/resource.ts";
-import { httpService } from "./service.ts";
-import { onClose } from "../closed.ts";
+import { httpService, type McpCaller } from "./service.ts";
+import { abortedWhenGone, onClose, onOver, working } from "../closed.ts";
 
 /** What a server's endpoint keeps: the SDK's handler, the calls that run, and how many requests. */
 interface Mount {
@@ -67,7 +74,7 @@ function admitRequest(mount: Mount, routes: Routes, response: ServerResponse): v
     );
   }
   mount.inFlight += 1;
-  onClose(response, () => {
+  onOver(response, () => {
     mount.inFlight -= 1;
   });
 }
@@ -115,33 +122,23 @@ function parsed(bytes: Uint8Array): unknown {
   }
 }
 
-/** The method of a JSON-RPC message, or undefined for a batch or anything else. */
-function methodOf(message: unknown): unknown {
-  return typeof message === "object" && message !== null && !Array.isArray(message)
-    ? (message as { method?: unknown }).method
-    : undefined;
+/** What the endpoint reads of a JSON-RPC message itself; the SDK checks the rest. */
+interface Message {
+  readonly method?: unknown;
+  /** Of a request; a notification has none. */
+  readonly id?: unknown;
+  readonly params?: { readonly name?: unknown; readonly requestId?: unknown } | null;
 }
 
 /** The tool a tools/call names, for the log: only one of the tools' names, never the caller's text. */
-function toolOf(message: unknown): string | undefined {
-  if (typeof message !== "object" || message === null) return undefined;
-  const { method, params } = message as { method?: unknown; params?: { name?: unknown } };
+function toolOf({ method, params }: Message): string | undefined {
   const name = method === "tools/call" ? params?.name : undefined;
-  return typeof name === "string" && Object.hasOwn(TOOLS, name) ? name : undefined;
+  return typeof name === "string" && isTool(name) ? name : undefined;
 }
 
 /** The id of the call a notifications/cancelled names, or undefined for any other message. */
-function cancelledId(message: unknown): unknown {
-  if (typeof message !== "object" || message === null) return undefined;
-  const { method, params } = message as { method?: unknown; params?: { requestId?: unknown } };
-  return method === "notifications/cancelled" ? params?.requestId : undefined;
-}
-
-/** The JSON-RPC id of a request, or undefined for a notification or a batch. */
-function requestId(message: unknown): unknown {
-  if (typeof message !== "object" || message === null || Array.isArray(message)) return undefined;
-  return (message as { id?: unknown }).id;
-}
+const cancelledId = ({ method, params }: Message): unknown =>
+  method === "notifications/cancelled" ? params?.requestId : undefined;
 
 /** The request as the SDK takes it: its method, headers and bytes, at the address it reached. */
 function webRequest(
@@ -170,21 +167,42 @@ function write(response: ServerResponse, answer: Response): void {
   send(response, Readable.fromWeb(body as NodeReadableStream<Uint8Array>));
 }
 
+/** Answers with a JSON-RPC error of the endpoint's own. */
+const answerError = (
+  response: ServerResponse,
+  status: number,
+  id: unknown,
+  code: number,
+  message: string,
+) => {
+  const echoed = typeof id === "string" || typeof id === "number" ? id : null;
+  json(response, status, { jsonrpc: "2.0", id: echoed, error: { code, message } });
+};
+
 /**
  * The answer to subscriptions/listen: this server has no events to send, and a stream that stays
  * open would hold one of the endpoint's places for as long as its client keeps it.
  */
 function noSubscriptions(response: ServerResponse, id: unknown): void {
-  if (id === undefined) {
-    // a notification gets no answer
-    response.writeHead(202, COMMON_HEADERS);
-    response.end();
+  if (id !== undefined) {
+    answerError(response, 200, id, -32601, "This server has no subscriptions.");
     return;
   }
-  const error = { code: -32601, message: "This server has no subscriptions." };
-  const echoed = typeof id === "string" || typeof id === "number" ? id : null;
-  json(response, 200, { jsonrpc: "2.0", id: echoed, error });
+  // a notification gets no answer
+  response.writeHead(202, COMMON_HEADERS);
+  response.end();
 }
+
+/**
+ * The answer to several messages in one request, which the protocol took until 2025-06-18: every limit
+ * and log line here is one request's, so it holds one message. As the transport says, 400 and an error
+ * without an id.
+ */
+const noBatch = (response: ServerResponse): void => {
+  const message =
+    "A request holds one JSON-RPC message, not an array of them. Send each in a request of its own.";
+  answerError(response, 400, null, -32600, message);
+};
 
 /** Registers the call `key` as running until its answer is written or its caller left. */
 function register(
@@ -199,51 +217,64 @@ function register(
   onClose(response, () => mount.running.delete(key));
 }
 
+/** Who sent `message`, for the tools' service: what it does for them is noted in `said`, for the log. */
+const callerOf = (
+  message: IncomingMessage,
+  response: ServerResponse,
+  routes: Routes,
+  said: Said,
+  signal: AbortSignal,
+): McpCaller => ({
+  owner: routes.ownerOf(said),
+  reports: reportCallerOf(routes, said, response),
+  caller: routes.callerOf(message.socket.remoteAddress, said),
+  origin: baseOf(message, routes.settings.server),
+  signal,
+  during: (work) => working(response, work),
+  failed: (problem, error) => {
+    noteProblem(said, problem, error);
+  },
+  reached: (jobId) => {
+    said.jobId = jobId;
+  },
+  named: (report) => {
+    said.report = report;
+  },
+  warned: (warnings) => {
+    said.warnings = warningCodes(warnings);
+  },
+});
+
 const post: Handler = async (message, response, routes, { said }) => {
   // a caller that left during the sign-in is not counted, nor answered
   if (message.destroyed || response.destroyed) return;
   const mount = mountOf(routes);
   admitRequest(mount, routes, response);
-  const gone = new AbortController();
-  onClose(response, () => {
-    if (!response.writableFinished) gone.abort(new Error("The caller went away."));
-  });
+  const gone = abortedWhenGone(response);
   const bytes = await readBody(message, routes.settings.requestBytes + ENVELOPE_BYTES);
   const body = parsed(bytes);
-  if (methodOf(body) === "subscriptions/listen") {
-    noSubscriptions(response, requestId(body));
+  if (Array.isArray(body)) {
+    noBatch(response);
+    return;
+  }
+  const call: Message = isPlainObject(body) ? body : {};
+  if (call.method === "subscriptions/listen") {
+    noSubscriptions(response, call.id);
     return;
   }
   const owner = routes.ownerOf(said);
   const address = message.socket.remoteAddress;
-  const cancels = callKey(owner, address, cancelledId(body));
+  const cancels = callKey(owner, address, cancelledId(call));
   if (cancels !== undefined) mount.running.get(cancels)?.abort();
-  register(mount, callKey(owner, address, requestId(body)), gone, response);
-  const origin = baseOf(message, routes.settings.server);
-  said.tool = toolOf(body);
-  const service = httpService(routes, {
-    owner,
-    caller: routes.callerOf(address, said),
-    origin,
-    signal: gone.signal,
-    failed: (problem, error) => {
-      noteProblem(said, problem, error);
-    },
-    reached: (jobId) => {
-      said.jobId = jobId;
-    },
-    named: (report) => {
-      said.report = report;
-    },
-    warned: (warnings) => {
-      said.warnings = warningCodes(warnings);
-    },
-  });
+  register(mount, callKey(owner, address, call.id), gone, response);
+  said.tool = toolOf(call);
+  const service = httpService(routes, callerOf(message, response, routes, said, gone.signal));
   const info = {
     title: routes.settings.branding.name,
     version: packageVersion(),
     schemaBase: routes.settings.branding.schemaBaseUrl,
   };
+  const origin = baseOf(message, routes.settings.server);
   const request = webRequest(message, bytes, origin, gone.signal);
   write(response, await mount.http.fetch(request, body, { service, info }));
 };
@@ -275,9 +306,12 @@ const get: Handler = (message, response, routes) => {
   response.end();
 };
 
-/** The route of the MCP endpoint: sign-in for POST; GET, which only redirects, and DELETE are open. */
-export const MCP_ROUTE: Route = {
-  scope: TOOL_SCOPE,
+/**
+ * The route of the MCP endpoint, on a server that takes `uploads` or not: sign-in for POST; GET,
+ * which only redirects, and DELETE are open.
+ */
+export const mcpRoute = (uploads: boolean): Route => ({
+  scope: endpointScopes(uploads),
   open: ["GET", "DELETE"],
   methods: {
     POST: post,
@@ -286,4 +320,4 @@ export const MCP_ROUTE: Route = {
       throw notAllowed();
     },
   },
-};
+});

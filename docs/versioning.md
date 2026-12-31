@@ -54,6 +54,8 @@ an optional field, a route or a flag, is not breaking.
   answers that the OpenAPI document lists, such as `Location`, `Retry-After`, `X-Request-Id`,
   `Report-Warnings` and `Report-Warnings-Count`, and the OpenAPI document itself. From 1.0.0 on, a break of the API needs a new path, `/v2`. The health routes `/healthz`
   and `/readyz` and their answers count too.
+- **Sign-in**: the names of the [scopes and sets](reference/tokens.md#scopes), and which scopes a set
+  holds. A release that adds a scope puts it into no set, so nobody gets rights by an update.
 - **Webhooks**: the `Webhook-Url` header, the [message](reference/webhooks.md#the-message) with its
   types and fields, and its [signature](reference/webhooks.md#verifying-a-webhook): its headers, its
   scheme and the route of the public keys.

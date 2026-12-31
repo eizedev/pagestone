@@ -3,7 +3,8 @@
 // the request. They run after the schema passed. A message names fields, never a value; the data
 // set and the column only with the setting render.namesInProblems (problem-names.ts).
 import { namesSuffix } from "../problem-names.ts";
-import type { BrokenReport, StoredReports } from "../reports/stored.ts";
+import type { StoredReports } from "../reports/stored.ts";
+import type { BrokenEntry } from "../util/operator-folder.ts";
 import type { SchemaError } from "./errors.ts";
 import type { Block, ContentBlock, RenderRequest } from "./types.ts";
 
@@ -15,7 +16,7 @@ export interface ValidateOptions {
   /** The operator's reports a request may name, as loadSettings reads them from reports.dir. */
   readonly reports?: StoredReports;
   /** The files of reports.dir that are no reports, whose names fail with what is wrong in them. */
-  readonly broken?: readonly BrokenReport[];
+  readonly broken?: readonly BrokenEntry[];
 }
 
 /** The names an error is about, as the end of its message, when the options let it name them. */

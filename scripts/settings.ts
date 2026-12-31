@@ -31,6 +31,10 @@ export const STARTS = {
     "<!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->",
   reports:
     "<!-- The reports' table below is written by npm run settings. Do not edit it by hand. -->",
+  folders:
+    "<!-- The folders' table below is written by npm run settings. Do not edit it by hand. -->",
+  storage:
+    "<!-- The storage table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 

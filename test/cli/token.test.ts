@@ -48,12 +48,22 @@ test("as text, shows the token once and the entry as JSON to copy", async () => 
   assert.equal(text.split(token).length, 2, "the token is shown once");
 });
 
+test("gives a token that replaces another its owner, and takes a set of scopes", async () => {
+  const args = ["--name", "reports-2027", "--owner", "reports", "--scope", "user", "--json"];
+  const { code, stdout } = await pagestone(["token", "new", ...args]);
+  assert.equal(code, EXIT_CODES.ok);
+  const { entry } = JSON.parse(stdout.toString()) as { entry: TokenEntry };
+  assert.deepEqual([entry.name, entry.owner, entry.scopes], ["reports-2027", "reports", ["user"]]);
+  assert.ok("tokens" in checkTokens([entry]));
+});
+
 test("refuses what would make no valid token, as a usage error", async () => {
   const cases: [string[], RegExp][] = [
     [["--scope", "render"], /Give the token a name with --name/],
     [["--name", "a\tb", "--scope", "render"], /one printable line/],
+    [["--name", "ci", "--owner", " x", "--scope", "render"], /The owner must be one printable/],
     [["--name", "ci"], /Give at least one --scope/],
-    [["--name", "ci", "--scope", "admin"], /"admin" is not a scope\. The scopes are: render/],
+    [["--name", "ci", "--scope", "admin"], /"admin" is not a scope or a set\. They are: render/],
     [["--name", "ci", "--scope", "render", "--expires", "2027-02-30"], /YYYY-MM-DD/],
     [["--name", "ci", "--scope", "render", "--expires", "2000-01-01"], /2000-01-01 has passed/],
   ];

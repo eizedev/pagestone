@@ -11,7 +11,12 @@
 // with the job. A job takes its turn in the wait list that is fair per caller, as its owner, but
 // counts only against the jobs' limits, not against the wait list's (slots.ts).
 import { randomBytes } from "node:crypto";
-import { JobTimeoutError, type Branding, type JobSettings } from "../../engine/index.ts";
+import {
+  JobTimeoutError,
+  type Branding,
+  type JobSettings,
+  type Settings,
+} from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
 import { HttpProblem, problemOfError, type Problem } from "../problem.ts";
 import { timeoutHint } from "../timeouts.ts";
@@ -34,6 +39,7 @@ import type {
   JobState,
   JobStore,
   JobWebhook,
+  StoredRequest,
   StoredResult,
 } from "./store.ts";
 
@@ -160,7 +166,7 @@ export class Jobs {
     const controller = new AbortController();
     this.#running.set(record.id, controller);
     // a run records its own failures; a store that fails while recording one leaves nothing to do
-    const run = this.#run(record, controller.signal).catch(() => undefined);
+    const run = this.#run(record, sent.settings, controller.signal).catch(() => undefined);
     this.#runs.add(run);
     void run.then(() => this.#runs.delete(run));
     return record;
@@ -175,11 +181,12 @@ export class Jobs {
 
   /**
    * Runs a job to its end: waits for a place, takes its request from the store, renders, keeps the
-   * PDF, or records why not.
+   * PDF, or records why not. It renders with the `settings` its request was checked with, so a
+   * template or report that changes while it waits changes nothing for it.
    */
-  async #run(record: JobRecord, signal: AbortSignal): Promise<void> {
+  async #run(record: JobRecord, settings: Settings, signal: AbortSignal): Promise<void> {
     let finished: JobRecord;
-    let sent: Sent | undefined;
+    let sent: StoredRequest | undefined;
     try {
       const release = await this.#renderer.slots.take(signal, {
         caller: record.owner,
@@ -189,7 +196,8 @@ export class Jobs {
         sent = await this.#store.takeRequest(record.id);
         if (sent === undefined) throw new Error("The job's request is no longer in the store.");
         await this.#update(record.id, { state: "running", startedAt: this.#now() });
-        const rendered = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
+        const { timeoutMs } = this.#settings;
+        const rendered = await renderNow({ ...sent, settings }, this.#renderer, timeoutMs, signal);
         // a cancel that came as the render ended still wins
         signal.throwIfAborted();
         finished = await this.#keep(record.id, rendered);

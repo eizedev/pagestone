@@ -3,7 +3,8 @@
 // publishes it beside the schemas of the documents a caller sends; it is the operator's, so the
 // server neither serves nor validates against it.
 import { ISSUER_LIMITS } from "../auth/issuers.ts";
-import { SCOPES, TOKEN_NAME_LENGTH } from "../auth/tokens.ts";
+import { GRANTS } from "../auth/scopes.ts";
+import { TOKEN_NAME_LENGTH } from "../auth/tokens.ts";
 import { DRAFT } from "../schema/build.ts";
 import { MEASURED_IN } from "./ceilings.ts";
 import { UNBOUNDED } from "./define.ts";
@@ -42,6 +43,8 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
     "The operator's locale defaults for every render. A request's own locale settings come first.",
   templates: "The operator's own templates, offered beside the built-in ones.",
   reports: "The reports on the server, which a request names in place of its own.",
+  folders: "How the server takes over changes in the folders of the templates and the reports.",
+  storage: "The folder of the server's own that outlives a restart.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -55,7 +58,15 @@ const TOKEN_ENTRY = {
       minLength: 1,
       maxLength: TOKEN_NAME_LENGTH,
       pattern: "^\\S(.*\\S)?$",
-      description: "Unique. It names the caller in the log and owns its jobs.",
+      description: "Unique. It names the caller in the log, and owns its jobs without an owner.",
+    },
+    owner: {
+      type: "string",
+      minLength: 1,
+      maxLength: TOKEN_NAME_LENGTH,
+      pattern: "^\\S(.*\\S)?$",
+      description:
+        "The name that owns the token's reports and jobs, by default its own. A token that replaces another gets that one's owner, or its name if it has none.",
     },
     sha256: {
       type: "string",
@@ -66,7 +77,7 @@ const TOKEN_ENTRY = {
     scopes: {
       type: "array",
       uniqueItems: true,
-      items: { enum: [...SCOPES] },
+      items: { enum: [...GRANTS] },
       description: "What the token allows. A token without a scope reaches only the open routes.",
     },
     expires: {
@@ -125,7 +136,7 @@ const ISSUER_ENTRY = {
           maxProperties: ISSUER_LIMITS.mapValues,
           description:
             "A value of the claim and the scopes it gives. A value not listed gives none.",
-          additionalProperties: { type: "array", uniqueItems: true, items: { enum: [...SCOPES] } },
+          additionalProperties: { type: "array", uniqueItems: true, items: { enum: [...GRANTS] } },
         },
       },
     },
@@ -309,6 +320,8 @@ export function configSchema(): object {
       locale: group("locale"),
       templates: group("templates"),
       reports: group("reports"),
+      folders: group("folders"),
+      storage: group("storage"),
     },
   };
 }

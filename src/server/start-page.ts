@@ -7,7 +7,7 @@
 // that allows its own style alone; server.startPage off answers 404 instead.
 import { createHash } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { EXAMPLES, markup, type Html } from "../engine/index.ts";
+import { docsLink, EXAMPLES, markup, type Html } from "../engine/index.ts";
 import { COMMON_HEADERS, send } from "./answer.ts";
 import { baseOf, MCP_PATH, publicPathOf } from "./auth/resource.ts";
 import { EXAMPLES_PATH } from "./examples.ts";
@@ -27,7 +27,8 @@ const CSP = `default-src 'none'; style-src 'sha256-${STYLE_HASH}'; base-uri 'non
 /**
  * The configuration of an MCP client for `endpoint`, once for each way its owner signs in: through
  * the provider, which the client finds in the resource's metadata, and with a static token in the
- * Authorization header. A server with both shows both.
+ * Authorization header. A server with both shows both. The server does not know which of the
+ * provider's scopes a client asks for, so the page sends the visitor to the operator for them.
  */
 function clientConfigs(endpoint: string, { settings, signIn }: Routes): Html {
   const config = (headers?: Readonly<Record<string, string>>) => {
@@ -38,9 +39,11 @@ function clientConfigs(endpoint: string, { settings, signIn }: Routes): Html {
   if (signIn === undefined) return config();
   const withToken = config({ Authorization: "Bearer <token>" });
   if (signIn.issuers === undefined) return withToken;
+  const setup = docsLink(settings.branding, "reference/mcp/#signing-in-from-an-mcp-client");
+  const more = setup === undefined ? markup`` : markup` <a href="${setup}">How it is set up</a>`;
   const provider = markup`${config()}
 <p>Your MCP client signs you in with this service's sign-in provider, so you need no token. To start the sign-in in Claude Code, run <code>/mcp</code>.</p>
-<p>If your client reports that it cannot register with the provider, ask the people who run this service for a client ID and a port. Then add this line above the <code>"url"</code> line: <code>"oauth": { "clientId": "&lt;client ID&gt;", "callbackPort": &lt;port&gt; },</code></p>`;
+<p>If your client reports that it cannot register with the provider, or you sign in and still get <code>insufficient-scope</code>, ask the people who run this service for a client ID, a port and the scopes to ask the provider for. Then add this line above the <code>"url"</code> line: <code>"oauth": { "clientId": "&lt;client ID&gt;", "callbackPort": &lt;port&gt;, "scopes": "&lt;scopes&gt;" },</code>${more}</p>`;
   if (signIn.keys.length === 0) return provider;
   return markup`${provider}
 <p>If your client cannot sign in this way, ask the people who run this service for an API token and use this:</p>

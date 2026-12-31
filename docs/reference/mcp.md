@@ -29,7 +29,7 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `pagestone install-browser`, or give `--auto-install` (or set `browser.autoInstall`), and it
 installs the browser before it serves. That first start downloads more than 100 MB before the
 client gets an answer, which may pass a client's start timeout: run `pagestone install-browser` once
-instead. Without a global install, write `npx -y pagestone@0.3` in place of `pagestone`, here and
+instead. Without a global install, write `npx -y pagestone@0.4` in place of `pagestone`, here and
 below. Without the browser, every render fails with `browser-missing` in the tool result.
 
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
@@ -46,7 +46,7 @@ show only that it failed.
   "mcpServers": {
     "reports": {
       "command": "npx",
-      "args": ["-y", "pagestone@0.3", "mcp", "--output", "/home/me/reports"],
+      "args": ["-y", "pagestone@0.4", "mcp", "--output", "/home/me/reports"],
       "env": { "PAGESTONE_LIMITS_JOB_TIMEOUT_MS": "120000" }
     }
   }
@@ -112,11 +112,14 @@ leave out `headers` for the provider or a server without sign-in:
 }
 ```
 
+- **One message.** A request holds one JSON-RPC message, as the protocol says since its revision 2025-06-18. An
+  array of them gets 400 with a JSON-RPC error, and none of them runs.
 - **No sessions.** Each request gets a server of its own; `Mcp-Session-Id` and `Last-Event-ID`
   change nothing. A `GET` or `DELETE` answers 405 with `Allow: POST`. A browser that opens
   `/mcp` is sent to the [start page](#the-start-page).
 - **Sign-in and limits.** A call needs a token with the scope `render`
-  ([tokens](tokens.md)). Its renders take their turn in the same wait list as REST, count against
+  ([tokens](tokens.md)); where the server takes [uploaded reports](#uploaded-reports), any scope opens the
+  endpoint, and the client sees the tools its token may use. Its renders take their turn in the same wait list as REST, count against
   the same [limits](rest-api.md#the-time-limit), and its jobs are the token's jobs on REST too.
 - **The body** may have [`limits.requestBytes`](../concepts/limits.md#the-size-of-a-request) and
   64 KiB for the JSON-RPC envelope; a larger one gets 413 before it is read. A body nested deeper
@@ -161,6 +164,34 @@ The tools that take a request describe it briefly; a model asks `get_schema` for
 Their names and schemas are public interface ([versioning](../versioning.md)). A client may keep
 the list of tools for five minutes. A release that changes a tool's description or schema says so;
 clients see it once their list expires or they reconnect.
+
+### Uploaded reports
+
+A server that takes [uploaded reports](../concepts/uploaded-reports.md) has more tools over HTTP. A client sees only those
+its token may use, and the [same rules](../concepts/uploaded-reports.md#who-may-do-what) as on REST hold for each
+report.
+
+| Tool | Scope | What it does |
+| --- | --- | --- |
+| `get_report` | `render` or `reports:manage` | The report `name` with its version and the list of its versions; with `version`, an older one |
+| `create_report` | `reports:create` | Keeps `report` under a new `name`, always private. `share_report` shares it |
+| `update_report` | `reports:change` or `reports:manage` | Keeps a new version. `basedOn` is required here, so a model never overwrites a change it has not read |
+| `share_report` | `reports:change` or `reports:manage` | Shares a report, or makes it private |
+| `restore_report_version` | `reports:change` or `reports:manage` | Makes an older `version` the newest |
+| `delete_report` | `reports:delete` or `reports:manage` | Moves a report to the trash |
+| `list_deleted_reports` | `reports:delete` or `reports:manage` | What is in the trash, and until when |
+| `restore_report` | `reports:delete` or `reports:manage` | Brings a report back |
+
+- `list_reports` has the [fields of uploaded reports](../concepts/reports.md#the-list) and room for 48 KiB, as a model reads
+  only so much at once: some 50 usual reports with all a request needs. Past that, your own reports and the operator's
+  come first. Of the others you see less, down to the name with `mine`, and in a very full list some are left out. `note` says what is missing. With `name` it shows one report
+  whole, with `area` those of an area. The list of deleted reports has the same room.
+- `get_schema` also takes the `document` `description`, the schema of a report to upload.
+- The descriptions tell the model to share, delete, replace or bring back a report only when its user asked for it. `update_report`,
+  `share_report`, `restore_report_version`, `delete_report` and `restore_report` also have the hint `destructiveHint`, so a careful
+  client asks you first. A model can still get this wrong: give an AI client a token with only the scopes it needs.
+- No tool removes a report for good. That is on [REST](rest-api.md#uploaded-reports) only.
+- `get_report` returns the report as JSON. The file byte for byte is on REST.
 
 ## Results and errors
 
@@ -250,9 +281,11 @@ registration" until you, as the operator, do this once:
 3. If the provider puts the client ID, not the server's resource, into the token's `aud`, add it to
    the issuer's `audience` ([the entries](tokens.md#openid-connect)) and restart the server.
    Otherwise the server answers 401.
-4. Give the client ID and the port to the people who use the server.
+4. Find the provider's scopes that put the claim the server maps into the token: `openid profile` for
+   `groups` in Authentik.
+5. Give the client ID, the port and these scopes to the people who use the server.
 
-They add both to the server's entry, in
+They add all three to the server's entry, in
 [Claude Code's `oauth` object](https://code.claude.com/docs/en/mcp#use-pre-configured-oauth-credentials):
 
 ```json
@@ -261,15 +294,16 @@ They add both to the server's entry, in
     "reports": {
       "type": "http",
       "url": "https://reports.example.com/mcp",
-      "oauth": { "clientId": "pagestone", "callbackPort": 8090 }
+      "oauth": { "clientId": "pagestone", "callbackPort": 8090, "scopes": "openid profile" }
     }
   }
 }
 ```
 
-If a person signs in but gets 403 `insufficient-scope`, the token may lack the claim the server
-maps. Name the provider's scope that carries it in an `oauth` object of the entry, such as
-`"scopes": "openid profile"` for `groups` in Authentik.
+If a person signs in but gets 403 `insufficient-scope`, their token holds no value the server maps to
+the scope that the answer names in `scope`. That is a scope of Pagestone, so do not add it to the
+entry's `scopes`. Either the person is not in a group that gives it, or the entry's `scopes` lack the
+provider's scope that carries the claim. Correct that, then sign in again.
 
 A token whose `aud` names the resource signs in on REST too. So with `server.publicUrl` set, an
 issuer whose tokens name it needs no `audience` of its own.
@@ -278,7 +312,9 @@ issuer whose tokens name it needs no `audience` of its own.
 
 `GET /` shows a small page: what the service is, [examples](#examples-on-the-start-page) to try, and
 the address of its MCP endpoint with a client's configuration for the server's [way of signing in](#over-http). A server with issuers and
-static tokens shows both, the one without a token first.
+static tokens shows both, the one without a token first. With issuers, it tells the visitor to ask you
+for the client ID, the port and the provider's scopes where the client needs them, and links the
+[setup](#signing-in-from-an-mcp-client), unless `branding.docsUrl` is `none`.
 
 The page links to the [OpenAPI document](rest-api.md#the-openapi-document). Where the server serves
 the [docs](rest-api.md#the-docs), it links to them and names the address of their `llms.txt` for an

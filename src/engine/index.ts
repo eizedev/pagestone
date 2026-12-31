@@ -21,7 +21,7 @@ export { UNPRINTABLE } from "./util/printable.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
 export { tokens } from "./tokens/generated/default.ts";
 // the JSON Schemas with an $id from a base URL, and the validation of what a caller sends
-export { buildSchemas, DEFAULT_SCHEMA_BASE } from "./schema/schemas.ts";
+export { buildDescriptionSchema, buildSchemas, DEFAULT_SCHEMA_BASE } from "./schema/schemas.ts";
 export {
   validateReport,
   validateRequest,
@@ -30,10 +30,12 @@ export {
 } from "./schema/validate.ts";
 export { unreadableText, type Envelope } from "./schema/text-scan.ts";
 export { LIMITS as SCHEMA_LIMITS } from "./schema/limits.ts";
-export { notJson } from "./schema/syntax.ts";
+export { notJson, type SyntaxFault } from "./schema/syntax.ts";
 export {
+  checkedRequest,
   parseDocument,
   parseRequest,
+  type InvalidRequest,
   type ParsedRequest,
   type RequestFault,
 } from "./schema/parse.ts";
@@ -218,8 +220,8 @@ export {
   type Setting,
   type Settings,
   type SettingValues,
-  type TemplateSettings,
 } from "./settings/settings.ts";
+export type { TemplateSettings } from "./settings/operator-folders.ts";
 export { UNBOUNDED, VARIABLE_PREFIXES, variableOf } from "./settings/define.ts";
 export { BRANDING_VARIABLES } from "./settings/branding.ts";
 export type { ConcurrencySettings } from "./settings/concurrency.ts";
@@ -236,20 +238,21 @@ export {
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
 export { CLI_NAME_VARIABLE } from "./settings/define.ts";
-export { loadSettings } from "./settings/folders.ts";
-// static API tokens (#34): how one is made and hashed, its scopes, and the check of an entry
+export { folderProblems, loadSettings, reloadFolders } from "./settings/folders.ts";
+export { LastGood, lastGoodDir } from "./settings/last-good.ts";
+// static API tokens (#34): how one is made and hashed, and the check of an entry
 export {
   expiresProblem,
   hashBytes,
   isExpired,
   nameProblem,
   newToken,
-  SCOPES,
   TOKEN_NAME_LENGTH,
   tokenHash,
-  type Scope,
   type TokenEntry,
 } from "./auth/tokens.ts";
+// what a token may allow: the scopes, and the sets that grant several
+export { GRANTS, isGrant, scopesOf, type Grant, type Scope } from "./auth/scopes.ts";
 // OpenID Connect issuers (#35): what an entry of auth.issuers holds, and its check
 export { ISSUER_LIMITS, type IssuerEntry } from "./auth/issuers.ts";
 // the version every interface reports, and the versions of the libraries the package carries
@@ -300,19 +303,16 @@ export {
   type Template,
   type TemplateField,
 } from "./templates/catalogue.ts";
-export { builtinTemplates, DEFAULT_TEMPLATE } from "./templates/builtin.ts";
+export { builtinTemplates, DEFAULT_TEMPLATE, ownTemplates } from "./templates/builtin.ts";
 // the operator's own templates, from the folder templates.dir names
 export { readTemplateFolder, TEMPLATE_FOLDER_LIMITS } from "./templates/folder.ts";
+export { lookAt } from "./util/folder-look.ts";
 export { OperatorFolderError } from "./util/operator-folder.ts";
-// the operator's reports, from the folder reports.dir names, and what a list of them shows
-export { REPORT_FOLDER_LIMITS } from "./reports/folder.ts";
-export { brokenProblems } from "./reports/stored.ts";
-export {
-  listReports,
-  REPORT_LIST_SCHEMA,
-  type ListedReport,
-  type ReportList,
-} from "./reports/list.ts";
+// the reports on the server, the operator's and those people upload
+export * from "./reports/index.ts";
+export { brokenNamed } from "./util/operator-folder.ts";
+export { printableName } from "./util/printable.ts";
+export { warning } from "./warnings.ts";
 export { EXAMPLES, exampleRequest, readExampleFile, type Example } from "./examples.ts";
 export type { TemplatePage } from "./templates/page-room.ts";
 export {

@@ -3,8 +3,13 @@
 // their webhooks (docs/reference/webhooks.md).
 import { JOB_STATES, WARNINGS_SCHEMA } from "../../engine/index.ts";
 import {
+  inPath,
   BODY_PROBLEMS,
   busyProblem,
+  jsonAnswer,
+  jsonBody,
+  PDF,
+  operation,
   problem,
   PROBLEM,
   requestBody,
@@ -78,41 +83,35 @@ const jobAnswer = (description: string) => ({
 const NO_JOB = problem("No such job of the caller: job-not-found. Also after it expired.");
 
 /** The id of a job in the path, as POST /v1/jobs answered it. */
-const ID_PARAMETER = { name: "id", in: "path", required: true, schema: { type: "string" } };
+const ID_PARAMETER = inPath("id");
 
 /** The routes of a job that exists, by its id in the path. */
 const JOB_PATHS = {
   "/v1/jobs/{id}": {
-    get: {
-      operationId: "getJob",
-      parameters: [ID_PARAMETER],
-      summary: "The status of a job.",
-      responses: { "200": jobAnswer("The job's status."), "404": NO_JOB },
-    },
-    delete: {
-      operationId: "deleteJob",
-      parameters: [ID_PARAMETER],
-      summary:
-        "Cancel a job that waits or runs (it shows cancelled once its render has stopped), or remove a finished one with its PDF.",
-      responses: { "204": { description: "Cancelled or removed." }, "404": NO_JOB },
-    },
+    get: operation("getJob", "The status of a job.", [ID_PARAMETER], {
+      "200": jobAnswer("The job's status."),
+      "404": NO_JOB,
+    }),
+    delete: operation(
+      "deleteJob",
+      "Cancel a job that waits or runs (it shows cancelled once its render has stopped), or remove a finished one with its PDF.",
+      [ID_PARAMETER],
+      { "204": { description: "Cancelled or removed." }, "404": NO_JOB },
+    ),
   },
   "/v1/jobs/{id}/result": {
-    get: {
-      operationId: "getJobResult",
-      parameters: [ID_PARAMETER],
-      summary: "The PDF of a job that succeeded. Fetching it neither keeps nor removes it.",
-      responses: {
-        "200": {
-          description: "The PDF, finished and checked.",
-          content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
-        },
+    get: operation(
+      "getJobResult",
+      "The PDF of a job that succeeded. Fetching it neither keeps nor removes it.",
+      [ID_PARAMETER],
+      {
+        "200": PDF,
         "404": NO_JOB,
         "409": problem(
           "The job has no PDF: job-not-finished while it waits or runs, job-no-result once it failed or was cancelled.",
         ),
       },
-    },
+    ),
   },
 };
 
@@ -165,25 +164,19 @@ export const jobPaths = (schema: string): Paths => ({
 /** The route of the webhooks' public keys, listed where webhooks are on. */
 export const WEBHOOK_KEY_PATHS: Paths = {
   "/v1/webhook-keys": {
-    get: {
-      operationId: "getWebhookKeys",
-      summary: "The public keys that verify the webhooks, newest first, as whpk_ and base64.",
-      responses: {
-        "200": {
-          description: "The keys.",
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                additionalProperties: false,
-                required: ["keys"],
-                properties: { keys: { type: "array", items: { type: "string" } } },
-              },
-            },
-          },
-        },
+    get: operation(
+      "getWebhookKeys",
+      "The public keys that verify the webhooks, newest first, as whpk_ and base64.",
+      [],
+      {
+        "200": jsonAnswer("The keys.", {
+          type: "object",
+          additionalProperties: false,
+          required: ["keys"],
+          properties: { keys: { type: "array", items: { type: "string" } } },
+        }),
       },
-    },
+    ),
   },
 };
 
@@ -215,35 +208,28 @@ export const WEBHOOKS: Paths = {
           ...signed("One Ed25519 signature per key, as v2a,<base64>, separated by spaces."),
         },
       ],
-      requestBody: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: {
-              type: "object",
-              required: ["type", "timestamp", "data"],
-              properties: {
-                type: { type: "string", enum: ["job.succeeded", "job.failed"] },
-                timestamp: {
-                  type: "string",
-                  format: "date-time",
-                  description: "When the job finished.",
-                },
-                data: {
-                  type: "object",
-                  required: ["id", "state", "status"],
-                  properties: {
-                    id: { type: "string" },
-                    state: { type: "string", enum: ["succeeded", "failed"] },
-                    status: { type: "string", description: "The job's status address." },
-                    warnings: WARNINGS_SCHEMA,
-                  },
-                },
-              },
+      requestBody: jsonBody({
+        type: "object",
+        required: ["type", "timestamp", "data"],
+        properties: {
+          type: { type: "string", enum: ["job.succeeded", "job.failed"] },
+          timestamp: {
+            type: "string",
+            format: "date-time",
+            description: "When the job finished.",
+          },
+          data: {
+            type: "object",
+            required: ["id", "state", "status"],
+            properties: {
+              id: { type: "string" },
+              state: { type: "string", enum: ["succeeded", "failed"] },
+              status: { type: "string", description: "The job's status address." },
+              warnings: WARNINGS_SCHEMA,
             },
           },
         },
-      },
+      }),
       responses: {
         "2XX": { description: "Delivers the message." },
         "429": { description: "Tried again later, as a 5xx, a timeout or a network error is." },

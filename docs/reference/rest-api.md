@@ -146,8 +146,8 @@ Without sign-in, the server knows callers only by their address, and a job only 
 - **The proxy sets the limits per caller.** The server has no rate limit and no list of allowed
   networks. Behind a proxy, rate limits and network limits belong to the proxy.
 
-With sign-in, the owner of jobs and calls is a static token, by its name, or the issuer and subject
-of an OpenID Connect access token. The table shows what that changes:
+With sign-in, the owner of jobs and calls is a static token, by its `owner` or else its name, or the
+issuer and subject of an OpenID Connect access token. The table shows what that changes:
 
 | | Without sign-in | With sign-in (tokens or OpenID Connect) |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ of an OpenID Connect access token. The table shows what that changes:
 | [Webhooks](webhooks.md), where `webhooks.enabled` is `true` | Anyone can have the server send signed `POST` requests to port 443 of a public `https` host, or to one of `webhooks.allowedHosts` where set ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)). Beyond loopback, the server does not start without that list. All callers share one turn | A token with `render` can; deliveries take turns per owner |
 | [MCP over HTTP](mcp.md#over-http), cancelling included | Anyone; a cancel stops any client's call with the same id from the same address | A token with `render`; a cancel stops only the owner's calls from the same address |
 | `jobs.maxPerOwner`, `jobs.maxLinkedPerOwner`, turns in the wait list | All callers count as one; turns per address | Per owner |
-| [Scopes](tokens.md) | None checked | `render`, the only scope; an issuer's token gets it from its claims |
+| [Scopes](tokens.md) | None checked | Checked per route; an issuer's token gets them from its claims |
 | [Open routes](#routes), where served: `/`, `/examples/` (never with sign-in), `/docs/`, `/healthz`, `/readyz`, `/v1/openapi.json`, `/v1/schemas/`, `/v1/webhook-keys`, `/v1/downloads/{key}` | Open | Open; with issuers, the resource's metadata too |
 | [Host and Origin](#host-and-origin), on every route but `/healthz` and `/readyz` | Checked | Checked |
 | The caller in a request's [line](operations.md#lines) | `address` only | `address`, and `token` (the token's name) or `issuer` and `subject` |
@@ -240,10 +240,11 @@ proxy in front should close its own idle connections to the server sooner.
 | `GET /v1/jobs/{id}` | `render` | The status of a job. |
 | `GET /v1/jobs/{id}/result` | `render` | The PDF of a job that succeeded. |
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
-| `POST /mcp` | `render` | The [MCP endpoint](mcp.md#over-http) for AI clients. |
+| `POST /mcp` | `render`; with uploads on, any [scope](tokens.md#scopes) | The [MCP endpoint](mcp.md#over-http) for AI clients. |
 | `GET /v1/downloads/{key}` | open | The PDF an [MCP tool linked](mcp.md#the-pdf), by the key in its link. |
 | `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }` with its `warnings`, if any, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves diagrams, which it does not draw or measure, and the template's own run to the render. |
 | `GET /v1/reports` | `render` | The [reports on the server](../concepts/reports.md#the-list) a request can name, each with the values and data it takes: `{ "reports": [...] }`. Empty without any. |
+| `/v1/reports/...`, `/v1/trash/reports...` | [by route](#uploaded-reports) | With uploads on: upload, change, share and delete [reports of your own](../concepts/uploaded-reports.md). |
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
@@ -492,17 +493,49 @@ request again. A render stops within moments, except while it reads the data or 
 which it finishes first ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)).
 
 Only the caller that created a job sees it: to anyone else it answers 404, as a job that does not
-exist. With sign-in, the caller is the static [token](tokens.md) it signed in with, by its name, or the
-issuer and subject of its [access token](tokens.md#openid-connect), and `jobs.maxPerOwner` counts
+exist. With sign-in, the caller is the static [token](tokens.md) it signed in with, by its `owner` or else
+its name, or the issuer and subject of its [access token](tokens.md#openid-connect), and `jobs.maxPerOwner` counts
 per caller. Without sign-in, the job's id is its only secret
 ([running without sign-in](#running-without-sign-in)).
+
+## Uploaded reports
+
+A server that takes [uploaded reports](../concepts/uploaded-reports.md) has these routes. Without `storage.dir` or
+without sign-in it has none of them but `GET /v1/reports`, and the answer to the others says so.
+
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `GET /v1/reports` | `render` or `reports:manage` | The [list](../concepts/reports.md#the-list). `?area=sales` gives those of one area |
+| `POST /v1/reports?name=` | `reports:create` | Keeps a new report: 201 with its address in `Location`. `&shared=true` shares it at once |
+| `GET /v1/reports/{name}` | `render` or `reports:manage` | The file as it was uploaded, byte for byte. The header `Report-Version` has its version |
+| `PUT /v1/reports/{name}` | `reports:change` or `reports:manage` | Keeps a new version. `?basedOn=3` only if 3 is still the newest |
+| `PATCH /v1/reports/{name}` | `reports:change` or `reports:manage` | Shares it with `{"shared": true}`, or makes it private with `{"shared": false}` |
+| `DELETE /v1/reports/{name}` | `reports:delete` or `reports:manage` | Moves it to the trash: 204 |
+| `GET /v1/reports/{name}/versions` | `render` or `reports:manage` | Its versions, the newest first, each with its time and size |
+| `GET /v1/reports/{name}/versions/{version}` | `render` or `reports:manage` | The file of one version |
+| `POST /v1/reports/{name}/versions/{version}/restore` | `reports:change` or `reports:manage` | Makes that version the newest, under a new number. Takes `?basedOn=` too |
+| `GET /v1/trash/reports` | `reports:delete` or `reports:manage` | Your reports in the trash, each with the time it goes for good. A manager also sees the names and owners of others' |
+| `GET /v1/trash/reports/{name}` | `reports:delete` or `reports:manage` | The file of a report of your own there. It takes `render` or `reports:manage` too |
+| `POST /v1/trash/reports/{name}/restore` | `reports:delete` or `reports:manage` | Brings it back |
+| `DELETE /v1/trash/reports/{name}` | `reports:delete` or `reports:manage` | Removes it for good: 204 |
+
+A scope opens the route. [Who may do what](../concepts/uploaded-reports.md#who-may-do-what) says for which reports.
+A name with an area has its `/` in the path as it is, or as `%2F`.
+
+- The body of an upload is the description as `application/json`, at most 16 MiB. As many are read at once as
+  the server renders and lets wait, half of them one caller's. The next gets 429 with `Retry-After`.
+- At most 16 lists, files and old versions to go back to are on their way at once. The next waits up to ten
+  seconds for its turn, then it gets 429 with `Retry-After`. A fifth one of the same caller gets it at once.
+- A change answers with the report's `name`, `version`, `updatedAt` and `shared`, and with `warnings` if there
+  are any. Bringing back another person's private report gives only its `name`.
 
 ## The schemas
 
 The server serves the [JSON Schemas](schemas.md) of what a caller sends, so a caller or a language
 model finds them also where the public docs cannot be reached. Each file has the name the docs site
 publishes it under: a caller who moves from `https://pagestone.dev/schemas/report-1.json` to the
-server changes only the prefix, to `/v1/schemas/report-1.json`. The configuration file's schema is
+server changes only the prefix, to `/v1/schemas/report-1.json`. A server that takes [uploads](#uploaded-reports)
+serves the schema of a description too, `description-1.json`. The configuration file's schema is
 the operator's, published on the docs site only. The list is at `/v1/schemas/`, with the slash;
 `/v1/schemas` answers 404.
 

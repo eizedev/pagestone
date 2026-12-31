@@ -10,7 +10,8 @@ import { DATA_CODES } from "./data.ts";
 import type { CodeEntry } from "./entry.ts";
 import { CLI_CODES, SERVER_CODES } from "./interfaces.ts";
 import { PRINTING_CODES, TEMPLATE_CODES } from "./printing.ts";
-import { REQUEST_CODES, WARNING_CODES } from "./request.ts";
+import { REQUEST_CODES } from "./request.ts";
+import { WARNING_CODES } from "./warnings.ts";
 
 export { CODE_AREAS, type CodeArea, type CodeEntry, type CodeLevel } from "./entry.ts";
 

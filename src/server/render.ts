@@ -22,7 +22,10 @@ import { busy } from "./problem.ts";
 import { retryAfter, type RenderTimes } from "./render-times.ts";
 import { WaitListFull, type Slots } from "./slots.ts";
 
-/** What every render of a server shares: its engine, its settings with the branding, its places. */
+/**
+ * What every render of a server shares: its engine, its settings with the branding, its places. A
+ * render takes the templates and reports from the settings its request was checked with (Sent).
+ */
 export interface Renderer {
   readonly engine: ChromiumEngine;
   readonly settings: Settings;
@@ -89,13 +92,13 @@ export function render(
  * the signal stop a check that has started too, as render's does.
  */
 export function check(
-  { request, contents, report }: Sent,
+  { request, contents, report, settings }: Sent,
   renderer: Renderer,
   signal: AbortSignal,
   caller: string,
   { stopRender = false }: { stopRender?: boolean } = {},
 ): Promise<readonly RenderWarning[]> {
-  const { settings, logo } = renderer;
+  const { logo } = renderer;
   // the logo as a render has it, so a cover counts it against the budget here too
   const options = { ...renderOptionsOf(settings, report), contents, ...(logo && { logo }) };
   return inPlace(renderer, signal, caller, (left) =>
@@ -141,13 +144,13 @@ async function inPlace<T>(
 }
 
 /**
- * The PDF of a checked request with the server's settings and logo, rendered at once
+ * The PDF of a checked request with the settings it was checked with and the server's logo, rendered at once
  * within `timeoutMs`, with its warnings. `signal` stops it, as the time limit does: a job its
  * caller cancels.
  */
 export async function renderNow(
-  { request, contents, report }: Sent,
-  { engine, settings, logo, times }: Renderer,
+  { request, contents, report, settings }: Sent,
+  { engine, logo, times }: Renderer,
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<Rendered> {

@@ -36,7 +36,7 @@ pagestone render --help
 | `example [name]` | Writes the files of an [example](../getting-started/examples.md) into the current folder, says what each is and names the command that prints it. Without a name, it writes the showcase. It never replaces a file: if one of them is there, or the PDF that command writes, it writes none and fails with `file-exists`. |
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints no PDF: it lists the warnings and says that the request is valid ([errors](#errors)). It leaves diagrams, which it does not draw or measure, the template's own run and the pages to `render`, so a [wide table](../concepts/tables.md#wide-tables) can warn with another code there. |
-| `reports` | Lists the [reports on the server](../concepts/reports.md) of the folder `reports.dir` names: what each shows, and the values and data it takes. `--json` writes them as `GET /v1/reports` answers. With a [broken report](../concepts/reports.md#a-broken-report) in the folder, it names each problem and fails with `report-broken`. |
+| `reports` | Lists the [reports on the server](../concepts/reports.md) of the folder `reports.dir` names: what each shows, and the values and data it takes. `--json` writes them as `GET /v1/reports` answers. With a [broken report](../concepts/reports.md#a-broken-report) in the folder, it names each problem and fails with `report-broken`; with only a [broken template](templates.md#a-broken-template), with `template-broken`. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
 | `explain <code>` | Prints what a code of an error or a warning means: its level, the exit code and the HTTP status it leads to, what happened and what to do. It adds an example where one helps, and the docs page with more. `--json` writes one object of `code`, `level`, `exit`, `status`, `meaning`, `action`, `example`, `docs` and `see`, the last two links; a field a code does not have is left out. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
 | `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
@@ -66,7 +66,8 @@ a larger file is refused before it is read, and standard input once it passes th
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once and shows the layers of its sandbox and the level `browser.sandbox` sets. |
 | `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
-| `--scope <scope>` | `token new` | A [scope](tokens.md#scopes) the token allows. Once per scope; at least one. |
+| `--scope <scope>` | `token new` | A [scope or set](tokens.md#scopes) the token allows. Once per scope; at least one. |
+| `--owner <name>` | `token new` | For a token that [replaces another](tokens.md#expiry-rotation-and-removal): the `owner` in that one's entry, or its name if it has none, so that the new one keeps its reports. |
 | `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
 | `--json` | all | Writes an error as one JSON object to standard error, and so do a render's warnings. `validate` writes its answer for a valid request, warnings included, as one JSON object to standard output ([errors](#errors)); `token new`, `explain` and `example` write their output as one JSON object too. |
 | `-h`, `--help` | all | Shows the help of the command. |
@@ -288,7 +289,7 @@ With `--json`, the same error is one JSON object on one line:
 | `path` | the place in the request as a JSON Pointer, such as `/data/0` or `/report/sections/1/blocks/0/sort` |
 | `errors` | for `request-invalid`: every error validation found, as the [schemas page](schemas.md#errors) describes |
 | `budget` | for `report-too-large`: the setting, its limit and what was counted ([limits](../concepts/limits.md#a-report-over-its-budget)) |
-| `settings` | for `settings-invalid`: every wrong setting, each with its `source` (the variable, or the file and the key in it) and its `message`. For `report-broken`: every problem of the broken reports, its `source` the file and the place in it. As text, each is a line of its own |
+| `settings` | for `settings-invalid`: every wrong setting, each with its `source` (the variable, or the file and the key in it) and its `message`. For `report-broken` and `template-broken`: every problem of the broken reports and templates, its `source` the file and the place in it. As text, each is a line of its own |
 | `step` | for `job-timeout`: the step that was running when the time ran out ([the time limit](../concepts/index.md#the-time-limit-of-a-render)) |
 | `issues` | for `block-view`: every issue of a pivot's view: pivotkit's `code` and the issue's `path` in the request ([blocks](blocks.md#errors)). As text, each is a line of its own |
 | `warnings` | for `render-warnings`: the warnings the render stopped on |

@@ -139,7 +139,11 @@ async function ownJobs(
   return { jobs, close };
 }
 
-const sent = () => ({ request: invoice(), contents: new Map<string, Uint8Array>() });
+const sent = () => ({
+  request: invoice(),
+  contents: new Map<string, Uint8Array>(),
+  settings: settingsWith(),
+});
 
 test("another owner's job answers as one that does not exist", async () => {
   // the jobs take the owner from the routes, which test/server/auth.test.ts covers with sign-in

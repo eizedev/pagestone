@@ -14,8 +14,10 @@ import { extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DocsSettings } from "../engine/index.ts";
 import { COMMON_HEADERS, send } from "./answer.ts";
-import { problem } from "./openapi-answers.ts";
+import { inPath, operation, problem } from "./openapi-answers.ts";
+import { publicPathOf } from "./auth/resource.ts";
 import { HttpProblem } from "./problem.ts";
+import type { Route } from "./routes.ts";
 
 /** The path the docs are served under. */
 const DOCS_PATH = "/docs/";
@@ -136,7 +138,7 @@ function redirect(response: ServerResponse, location: string): void {
  * its `index.html`, a folder without its slash by a redirect, and anything else with 404. `prefix`
  * is the path a proxy serves the server under (publicPathOf), put in front of the redirects.
  */
-export async function answerDocs(
+async function answerDocs(
   response: ServerResponse,
   site: DocsSite,
   after: string,
@@ -184,19 +186,14 @@ const WITH_SLASH = {
 /** The routes of the docs as the OpenAPI document (openapi.ts) lists them, where they are served. */
 export const DOCS_PATHS = {
   "/docs": {
-    get: {
-      operationId: "docsHome",
-      summary: "The docs: a redirect to /docs/.",
-      responses: { "308": WITH_SLASH },
-    },
+    get: operation("docsHome", "The docs: a redirect to /docs/.", [], { "308": WITH_SLASH }),
   },
   "/docs/{page}": {
-    get: {
-      operationId: "docs",
-      summary:
-        "A page or file of the docs, by its path on the docs site; the path may hold slashes, and a folder answers with its index.html.",
-      parameters: [{ name: "page", in: "path", required: true, schema: { type: "string" } }],
-      responses: {
+    get: operation(
+      "docs",
+      "A page or file of the docs, by its path on the docs site; the path may hold slashes, and a folder answers with its index.html.",
+      [inPath("page")],
+      {
         "200": {
           description:
             "The page or file, with a content security policy of the server's own origin.",
@@ -205,6 +202,16 @@ export const DOCS_PATHS = {
         "308": WITH_SLASH,
         "404": problem("The docs have no such page: not-found."),
       },
-    },
+    ),
   },
 };
+
+/** The route of the docs in `site`, open to everyone: `id` is the part of the path after `/docs`. */
+export const docsRoute = (site: DocsSite): Route => ({
+  // the docs of the software, not data of the installation (decision on #38)
+  scope: "open",
+  methods: {
+    GET: (_message, response, routes, { id }) =>
+      answerDocs(response, site, id, publicPathOf(routes.settings.server)),
+  },
+});

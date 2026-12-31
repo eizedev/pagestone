@@ -58,6 +58,8 @@ export const TEMPLATE_LIMITS: TemplateLimits = Object.freeze({
 export type TemplateErrorCode =
   /** The request names a template the operator does not offer. */
   | "template-unknown"
+  /** The request names a template of the operator's that has a problem. */
+  | "template-broken"
   /** The template expects a field the render does not have. */
   | "template-contract"
   /** The template's source is no valid Liquid, or names a filter that does not exist. */

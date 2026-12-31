@@ -6,9 +6,9 @@
 import {
   codeEntry,
   JobTimeoutError,
-  listReports,
+  reportNamed,
   type RenderWarning,
-  type Settings,
+  versionNamed,
 } from "../../engine/index.ts";
 import {
   checkRequest,
@@ -16,6 +16,7 @@ import {
   type McpJobs,
   type McpService,
   type Outcome,
+  type ReportsWanted,
   type StoredPdf,
   type ToolProblem,
   type Validity,
@@ -27,18 +28,25 @@ import { statusOf } from "../jobs/routes.ts";
 import { HttpProblem, problemOfError, systemErrorOf } from "../problem.ts";
 import { timeoutHint } from "../timeouts.ts";
 import { check, render } from "../render.ts";
+import type { ReportCaller } from "../reports/reports.ts";
 import type { Routes } from "../routes.ts";
+import { listForModel, only } from "./list.ts";
+import { uploadsFor } from "./uploads.ts";
 
 /** Who calls, and where the links of their PDFs point. */
 export interface McpCaller {
   /** The owner of the jobs the caller creates (Routes.ownerOf). */
   readonly owner: string;
+  /** The caller, as the rules of the reports know them. */
+  readonly reports: ReportCaller;
   /** The caller's turn in the wait list (Routes.callerOf). */
   readonly caller: string;
   /** The origin the caller reached the server at, such as http://localhost:8080. */
   readonly origin: string;
   /** Aborts when the caller goes away or cancels the call. */
   readonly signal: AbortSignal;
+  /** Does the work of a call: its request is not over before the work ends (../closed.ts). */
+  readonly during: <T>(work: () => Promise<T>) => Promise<T>;
   /** Notes a failed call's problem, and the error it came from, for the request's log line. */
   readonly failed: (problem: ToolProblem, error: unknown) => void;
   /** Notes the job a call created or reached, once it is the caller's, for the log line. */
@@ -68,14 +76,14 @@ function toolProblem(error: unknown, routes: Routes, rendering = false): ToolPro
 }
 
 /** The outcome of `work`, a render or not, or the problem it threw, noted for the log by `at`. */
-async function outcome<T>(
+export async function outcome<T>(
   work: () => Promise<T>,
   routes: Routes,
   at: McpCaller,
   rendering = false,
 ): Promise<Outcome<T>> {
   try {
-    return { value: await work() };
+    return { value: await at.during(work) };
   } catch (error) {
     const problem = toolProblem(error, routes, rendering);
     at.failed(problem, error);
@@ -107,12 +115,17 @@ function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus
  * A checked request of `at` as the render takes it, or the problem REST would answer with; the
  * report on the server it names is noted for the log either way.
  */
-function sentOf(request: unknown, settings: Settings, at: McpCaller): Sent {
+async function sentOf(request: unknown, routes: Routes, at: McpCaller): Promise<Sent> {
+  const settings = await routes.reports.settingsFor(
+    at.reports,
+    reportNamed(request),
+    versionNamed(request),
+  );
   const checked = checkRequest(request, settings);
   const { report } = checked;
   at.named(report);
   if ("problem" in checked) throw new HttpProblem(checked.problem);
-  return { request: checked.value, contents: new Map(), ...(report && { report }) };
+  return { request: checked.value, contents: new Map(), settings, ...(report && { report }) };
 }
 
 /**
@@ -146,7 +159,7 @@ async function renderKept(
   signal: AbortSignal,
 ): Promise<StoredPdf> {
   const gone = AbortSignal.any([signal, at.signal]);
-  const sent = sentOf(request, routes.settings, at);
+  const sent = await sentOf(request, routes, at);
   const record = await routes.jobs.keep(at.owner, () =>
     render(sent, routes, gone, at.caller, { stopRender: true }),
   );
@@ -168,7 +181,7 @@ async function checked(
   request: unknown,
   signal: AbortSignal,
 ): Promise<Validity> {
-  const sent = sentOf(request, routes.settings, at);
+  const sent = await sentOf(request, routes, at);
   const stop = AbortSignal.any([signal, at.signal]);
   // a check its client cancels stops, as a render does (decision on #40)
   const warnings = await check(sent, routes, stop, at.caller, { stopRender: true });
@@ -190,7 +203,7 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
     );
   return {
     start: (request) =>
-      job(() => routes.jobs.create(at.owner, sentOf(request, routes.settings, at))),
+      job(async () => routes.jobs.create(at.owner, await sentOf(request, routes, at))),
     get: (id) => job(() => routes.jobs.get(at.owner, id)),
     cancel: (id) =>
       outcome(
@@ -205,14 +218,28 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
   };
 }
 
+/** The reports for a model: all there are on a server without uploads, else what has room. */
+async function reportsFor(
+  { reports, uploads }: Routes,
+  at: McpCaller,
+  { area, name }: ReportsWanted,
+): Promise<object> {
+  const list = await reports.list(at.reports, area);
+  if (uploads === undefined) return list;
+  // one report is what a model asks for when the list had no room for it
+  return name === undefined ? listForModel(list) : only(name, list);
+}
+
 /** The tools' service for one caller of the server of `routes`. */
 export function httpService(routes: Routes, at: McpCaller): McpService {
   return {
     validate: (request, signal) => outcome(() => checked(routes, at, request, signal), routes, at),
     render: (request, signal) =>
       outcome(() => renderKept(routes, at, request, signal), routes, at, true),
-    reports: () => listReports(routes.settings.reports.stored),
+    reports: (only) => outcome(() => reportsFor(routes, at, only), routes, at),
     jobs: jobsOf(routes, at),
+    scopes: at.reports.scopes,
+    uploads: routes.uploads && uploadsFor(routes.uploads, at, (work) => outcome(work, routes, at)),
     refused: (problem) => {
       // a code no REST answer carries, such as schema-block-unknown, goes out as the tools wrote it
       if (codeEntry(problem.code)?.status === undefined) {

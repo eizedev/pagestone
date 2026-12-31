@@ -107,8 +107,11 @@ test("the Compose file keeps the jobs in a volume, in the folder the image makes
   const compose = read("docker/compose.yaml");
   // the server refuses jobs.dir with access for others and writes there only as its owner; an
   // empty volume takes the mode and the owner
-  const folder = /--owner 10001 --group 10001 --mode 0700 (\S+)$/m.exec(dockerfile)?.[1];
-  assert.equal(folder, "/var/lib/pagestone/jobs");
+  const made = /--owner 10001 --group 10001 --mode 0700 (\S+)(?: \\)?$/gm;
+  const folders = [...dockerfile.matchAll(made)].map(([, path]) => path);
+  const folder = "/var/lib/pagestone/jobs";
+  // the one for storage.dir waits for an operator who mounts a volume there
+  assert.deepEqual(folders, [folder, "/var/lib/pagestone/storage"]);
   // owned by the user the image and the Compose file run as
   assert.match(dockerfile, /useradd --uid 10001 /);
   assert.match(compose, /^\s+user: "10001:10001"$/m);

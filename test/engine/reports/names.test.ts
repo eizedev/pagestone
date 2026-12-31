@@ -2,7 +2,7 @@
 // column's name is among those reports/folder.ts collects, so a new one cannot be forgotten.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sealed } from "../../../src/engine/reports/folder.ts";
+import { sealed } from "../../../src/engine/reports/description.ts";
 import { isColumnName } from "../../../src/engine/schema/blocks/values.ts";
 import { DESCRIPTION_SCHEMA } from "../../../src/engine/schema/schemas.ts";
 import { reportSchema } from "../../../src/engine/schema/report.ts";

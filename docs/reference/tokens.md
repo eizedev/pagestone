@@ -19,15 +19,29 @@ and it listens only on loopback unless `server.allowUnauthenticated` is `true`
 
 ## Scopes
 
-A scope says what a token allows. `render` is the only scope: there is no read-only or
-administrator scope. A token without a scope reaches only the
+A scope says what a token allows. A token without a scope reaches only the
 [open routes](rest-api.md#routes), which need no token: a client or a webhook receiver reads them
 before it has one. The one with a report is a [linked PDF](mcp.md#the-pdf), which the key in its
 address protects.
 
 | Scope | What it allows |
 | --- | --- |
-| `render` | `POST /v1/render`, `POST /v1/validate` and the [jobs](rest-api.md#jobs). A job belongs to the static token that created it, or to the issuer and subject of an access token: any other caller gets 404 for it |
+| `render` | `POST /v1/render`, `POST /v1/validate` and the [jobs](rest-api.md#jobs). A job belongs to the [owner](#the-entries) of the static token that created it, or to the issuer and subject of an access token: any other caller gets 404 for it |
+| `reports:create` | [Upload a report](../concepts/uploaded-reports.md) under a new name, private or shared |
+| `reports:change` | Change your own reports, share them, and go back to an old version |
+| `reports:delete` | Delete your own reports, and bring them back |
+| `reports:manage` | See, change, share, delete and bring back everyone's reports. Of another person's private report it shows only the name, the owner and whether it prints, and allows only to delete it and bring it back. It includes neither `render` nor `reports:create` |
+
+Two names stand for several scopes, wherever a scope can stand:
+
+| Set | Its scopes | For |
+| --- | --- | --- |
+| `user` | `render`, `reports:create`, `reports:change`, `reports:delete` | People who print and keep their own reports |
+| `manager` | All five | People who look after everyone's reports |
+
+A release never adds a scope to a set, so an update gives nobody new rights. The scopes for reports have an effect
+only where the server [takes uploads](../concepts/uploaded-reports.md#switch-it-on), and
+[who may do what](../concepts/uploaded-reports.md#who-may-do-what) shows them side by side.
 
 ## Making a token
 
@@ -86,6 +100,7 @@ a `PAGESTONE_AUTH_` variable stops the start.
 | Field | What it holds |
 | --- | --- |
 | `name` | The caller's name: unique, one printable line of at most 64 characters. |
+| `owner` | Optional. The name that owns the token's reports and jobs, by the same rules. Without it, the token's `name`. Tokens with the same owner share their reports, jobs and limits per caller, so set it only for a token that [replaces another](#expiry-rotation-and-removal). |
 | `sha256` | The SHA-256 of the token in base64url, as `token new` prints it. |
 | `scopes` | The [scopes](#scopes) the token allows. `token new` needs at least one `--scope`; an entry written by hand may have none, and its token then gets 403 `insufficient-scope` on every route that needs one. |
 | `expires` | Optional. The last day the token is valid, `YYYY-MM-DD`, in UTC. Without it, the token has no end. |
@@ -120,9 +135,14 @@ Errors are [Problem Details](rest-api.md#answers) with the `WWW-Authenticate` he
 | --- | --- | --- | --- |
 | No token | 401 | `sign-in-required` | `Bearer` |
 | An unknown or expired token, or another kind of `Authorization` | 401 | `sign-in-required` | `Bearer error="invalid_token"` |
-| A valid token without the scope the route needs | 403 | `insufficient-scope`, with the scope in `scope` | `Bearer error="insufficient_scope", scope="render"` |
+| A valid token without the scope the route needs | 403 | `insufficient-scope`, with the scope in `scope` | `Bearer error="insufficient_scope", scope="render"`; for an issuer's token without `scope` |
 | A token in the address | 400 | `request-syntax` | `Bearer error="invalid_request"` |
 | An issuer's token while the server has not read that issuer's keys | 503 | `sign-in-unavailable`, with `Retry-After` | none |
+
+With [issuers](#openid-connect), the header of every 401 and 403 also holds `resource_metadata`, the
+address where an MCP client [finds the provider](mcp.md#signing-in-from-an-mcp-client). A client asks
+the provider for the scope a 403 names in this header. The provider does not know Pagestone's scopes,
+so for its tokens only the body names the missing one.
 
 A token in the address is refused first, on every route. Then a path that does not exist answers
 404 and a wrong method 405, with or without a token; 401 and 403 come only on a route that exists
@@ -162,12 +182,17 @@ lets the requests it has finish and cancels its jobs
 - **Expiry.** A token is valid through its last day, in UTC, and gets 401 from the next day on. At
   the start, the server logs a `token_expired` line at `warn` for each expired entry, with its name,
   and starts. Remove or renew the entry.
-- **Rotation without a gap.** Make a new token under a new name, such as `reports-2027`, add its
-  entry with the same scopes and restart. Give the new token to the application, then remove the
-  old entry and restart again. Names are unique, so the new entry needs a name of its own.
+- **Rotation without a gap.** Make a new token with the same scopes, under a new name and with the
+  owner of the old one: the old entry's `owner`, or its name when it has none. For the token
+  `reports`, that is `token new --name reports-2027 --owner reports`, and a year later
+  `--name reports-2028 --owner reports`. Add the entry and restart. Give the new token to the
+  application, then remove the old entry and restart again. With another owner or none, the new
+  token does not reach the private reports of the old one. Correct `owner` and restart, and it does.
 - **Replacement at once.** Put the new hash into the old entry and restart. The old token gets
   401 from then on, even where the application has not switched yet.
-- **Removal.** Remove the entry and restart. The token gets 401 from then on.
+- **Removal.** Remove the entry and restart. The token gets 401 from then on. Do not
+  use its name, or its `owner`, for another application later: that one would own what the old one
+  made.
 
 ## OpenID Connect
 

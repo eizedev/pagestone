@@ -7,7 +7,8 @@ description: Keep the description of a report on the server and let callers send
 
 A request usually holds the whole report. For a report that prints every month from the same
 description, the operator can keep that description on the server. A caller then sends the report's
-name, its [values](values.md) and its [data](data.md), and every print looks the same:
+name, its [values](values.md) and its [data](data.md), and every print looks the same. People can also
+[upload reports of their own](uploaded-reports.md), if the operator lets them:
 
 ```json
 {
@@ -104,17 +105,20 @@ The setting `reports.dir`, or the variable `PAGESTONE_REPORTS_DIR`, names the fo
 descriptions ([configuration](../reference/configuration.md#the-reports)). Its rules:
 
 - Each file is one report, and its name without `.json` is the report's name. It starts with a
-  lower-case letter or a digit, then holds only those, `-`, `_` and dots, at most 64 characters.
-- Only `.json` files count. Any other file, a folder and a name that starts with a dot are left out.
+  lower-case letter or a digit, then holds only those, `-`, `_` and dots, at most 64 characters. The
+  name `versions` is reserved.
+- A folder in it is an area, and its name comes first: `monitoring/sla-report.json` is the report
+  `monitoring/sla-report`. An area's name follows the same rule. A folder in an area is left out.
+- Only `.json` files count. Any other file and a name that starts with a dot are left out.
 - A link may lead to a file elsewhere in the folder. So a Kubernetes ConfigMap works as a volume: its
   files are links into a folder whose name starts with a dot. A link that leads out of the folder is
   never read.
-- The server loads the first 256 files by name. A file has at most 16 MiB, and all of them together at
+- The server loads the first 256 files by name from this folder. A file has at most 16 MiB, and all of them together at
   most 64 MiB, which the server keeps in memory. What is over a limit is not loaded.
-- Everything is read once: when the server starts, and when a command of the command line reads its
-  settings. A change counts from the next start.
+- A running server [takes changes over](folders.md) within about 20 seconds. A command of the command
+  line reads the folder when it starts.
 
-The start checks each file as far as it can without values and data:
+The server checks each file as far as it can without values and data:
 
 - its JSON and its fields
 - the name of its template, its tokens and its locale
@@ -132,18 +136,23 @@ A column that only a block names shows once data comes: declare it in `types` wi
 A file with a problem, or over a limit, is a broken report. It stops only itself: the server starts,
 and every other report and request prints. The operator and the caller learn of it:
 
-- The [log](../reference/operations.md#events) has an `error` line for each problem at every start, with
-  the event `report_broken`, the file and the place in it. Files beyond the first 256 share one line.
+- The [log](../reference/operations.md#events) has an `error` line for each problem, with the event
+  `report_broken`, the file and the place in it. Files beyond the first 256 share one line.
 - A request that names the report fails with
   [`report-broken`](../reference/problems.md#report-broken), with the same problems and places. The
-  [list](#the-list) leaves the report out.
-- `pagestone reports` names each problem after the list and ends with exit code 1. So check the
-  folder before you restart the server:
+  [list](#the-list) leaves the report out. A report that was fine before still prints as it
+  was ([a broken file](folders.md#a-broken-file)).
+- `pagestone reports` names each problem after the list and ends with exit code 1. So check a file
+  before you bring it to the server. It names [broken templates](../reference/templates.md#a-broken-template)
+  too:
 
 ```text
 pagestone: 1 report is broken and cannot be used. (report-broken)
   reports.dir, monthly-sla.json at /report/title: Uses a value the report does not declare. Value "custmer". Declare the value in the report's `values`, or correct the name here.
 ```
+
+A report whose template is broken is not broken itself: it is in the list, and a request for it fails
+with [`template-broken`](../reference/problems.md#template-broken) until the template is repaired.
 
 Only a folder that is missing or cannot be read is a wrong setting, which stops the start.
 
@@ -234,8 +243,15 @@ tool `list_reports` or `pagestone reports`:
   not in it, so declare each column a report relies on.
 - Without reports, the list is empty.
 
-Everyone who may render sees every report and may print it: there are no rights per report. So put
-nothing into a description that not every caller may read. The list shows nothing a caller sent.
+Everyone who may render sees every report of `reports.dir` and may print it: these have no rights per
+report. So put nothing into such a description that not every caller may read.
+
+On a server that takes [uploaded reports](uploaded-reports.md), the list also holds those the caller may print.
+Each has its `version`, `updatedAt`, whether it is `shared`, and whether it is `mine`. Who manages
+reports also sees the `owner` of each. `broken`, with the reason, marks one that does not print; only its owner
+and who manages reports see it. Two more fields can stand beside `reports`: `private`, for who manages reports, with the name and owner of others'
+private ones and `broken` where one does not print, and `"incomplete": true` when uploaded reports could not be read. `?area=sales` on REST gives
+the reports of one area only.
 
 ## Renaming a value or a column
 
@@ -244,11 +260,11 @@ old one:
 
 1. Copy the file to a new name, such as `monthly-sla-2.json`, and rename the value or the column in
    the copy.
-2. Restart the server. Both reports are in the list.
+2. Put the copy into the folder. Soon both reports are in the list.
 3. Move the callers to the new name, one after the other. The
    [log](../reference/operations.md#lines) names the report of each request, so it shows who still
    uses the old one.
-4. Delete the old file, and restart.
+4. Delete the old file.
 
 A new required value or column breaks callers in the same way. A changed text, block or design does
-not: change the file and restart.
+not: change the file.

@@ -23,7 +23,7 @@ data:
 reports:
   stage: reports
   image:
-    name: ghcr.io/eizedev/pagestone:0.3
+    name: ghcr.io/eizedev/pagestone:0.4
     # the image starts the server by default, and a job needs its shell
     entrypoint: [""]
   script:

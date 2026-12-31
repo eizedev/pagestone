@@ -51,8 +51,16 @@ import { BRANDING_SETTINGS, brandingOf } from "./branding.ts";
 import { LOCALE_SETTINGS, localeOf } from "./locale.ts";
 import type { Branding } from "../branding.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
-import { storedReport, type BrokenReport, type StoredReports } from "../reports/stored.ts";
-import type { Catalogue } from "../templates/catalogue.ts";
+import { storedReport } from "../reports/stored.ts";
+import {
+  FOLDER_DEFAULTS,
+  type FolderSettings,
+  type ReportSettings,
+  STORAGE_DEFAULTS,
+  type StorageSettings,
+  type TemplateSettings,
+} from "./operator-folders.ts";
+import { UPLOAD_DEFAULTS, UPLOAD_SETTINGS } from "./uploads.ts";
 import {
   MAX_ALLOWED_HOSTS,
   MAX_KEY_FILES,
@@ -89,6 +97,10 @@ export interface Settings extends RenderLimits {
   readonly templates: TemplateSettings;
   /** The operator's reports, which a request may name. */
   readonly reports: ReportSettings;
+  /** How the REST server takes over changes in the folders of both. */
+  readonly folders: FolderSettings;
+  /** The folder of the REST server's own that outlives a restart. */
+  readonly storage: StorageSettings;
   /** How every render answers what it prints (#330). */
   readonly render: RenderSettings;
   /**
@@ -124,27 +136,6 @@ export interface DocsSettings {
 
 /** The docs of a server that sets nothing: served while the name is Pagestone's. */
 const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
-
-/** The operator's own templates (docs/concepts/templates.md#your-own-templates). */
-export interface TemplateSettings {
-  /** The folder of the operator's templates, made absolute by the check; empty for none. */
-  readonly dir: string;
-  /**
-   * The built-in templates and those of `dir`, once loadSettings (folders.ts) has read them;
-   * undefined before, and renderOptionsOf refuses settings with a folder it has not read.
-   */
-  readonly catalogue: Catalogue | undefined;
-}
-
-/** The operator's reports (docs/concepts/reports.md). */
-interface ReportSettings {
-  /** The folder of the reports, made absolute by the check; empty for none. */
-  readonly dir: string;
-  /** The reports of `dir`, once loadSettings has read them, as TemplateSettings.catalogue. */
-  readonly stored: StoredReports | undefined;
-  /** The files of `dir` that are no reports: each stops only the requests that name it. */
-  readonly broken: readonly BrokenReport[];
-}
 
 /** Where templates.dir has its reason. */
 const TEMPLATES_DOCS = "concepts/templates.md#your-own-templates";
@@ -242,6 +233,22 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     unset: "none: every request sends its whole report",
     docs: "concepts/reports.md#the-folder",
   }),
+  ...UPLOAD_SETTINGS,
+  setting(
+    "folders.reloadMs",
+    FOLDER_DEFAULTS.reloadMs,
+    0,
+    "concepts/folders.md#when-the-server-looks",
+    TIMEOUT_BOUND,
+  ),
+  Object.freeze({
+    kind: "folder",
+    key: "storage.dir",
+    variable: variableOf("storage.dir"),
+    default: "",
+    unset: "none: the server keeps nothing for its next start",
+    docs: "concepts/folders.md#after-a-restart",
+  }),
   flag("browser.autoInstall", BROWSER_DEFAULTS.autoInstall, BROWSER_DOCS),
   choice("browser.sandbox", SANDBOX_LEVELS, BROWSER_DEFAULTS.sandbox, SANDBOX_DOCS),
   flag("webhooks.enabled", WEBHOOK_DEFAULTS.enabled, WEBHOOK_DOCS),
@@ -281,8 +288,19 @@ export function settingsWith(values: SettingValues = {}): Settings {
     locale: localeOf(values),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     // the folder's templates are read by loadSettings, which checks the folder
-    templates: Object.freeze({ dir: all["templates.dir"] as string, catalogue: undefined }),
-    reports: Object.freeze({ dir: all["reports.dir"] as string, stored: undefined, broken: [] }),
+    templates: Object.freeze({
+      dir: all["templates.dir"] as string,
+      catalogue: undefined,
+      broken: [],
+    }),
+    reports: Object.freeze({
+      ...group("reports", UPLOAD_DEFAULTS),
+      dir: all["reports.dir"] as string,
+      stored: undefined,
+      broken: [],
+    }),
+    folders: group("folders", FOLDER_DEFAULTS),
+    storage: group("storage", STORAGE_DEFAULTS),
     render: group("render", RENDER_DEFAULTS),
     browser: group("browser", BROWSER_DEFAULTS),
     auth: Object.freeze({
@@ -328,6 +346,7 @@ export function renderOptionsOf(
 ): Pick<
   RenderOptions,
   | "catalogue"
+  | "brokenTemplates"
   | "timeoutMs"
   | "budget"
   | "blockLimits"
@@ -342,11 +361,11 @@ export function renderOptionsOf(
   | "locale"
   | "branding"
 > {
-  const { dir, catalogue } = settings.templates;
+  const { dir, catalogue, broken } = settings.templates;
   if (dir !== "" && catalogue === undefined) throw new TypeError("templates.dir is not read yet.");
   const stored = storedReport(settings.reports.stored, report);
   return {
-    ...(catalogue === undefined ? {} : { catalogue }),
+    ...(catalogue === undefined ? {} : { catalogue, brokenTemplates: broken }),
     ...(stored === undefined ? {} : { operatorNames: stored.names }),
     timeoutMs: settings.jobTimeoutMs,
     failOn: settings.render.failOn,

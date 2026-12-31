@@ -1,0 +1,128 @@
+---
+title: Upgrading from 0.1 to 0.2
+description: What to change in your setup when you go from Pagestone 0.1 to 0.2 - the pin of the image or the package, and each break with who is affected and what to do.
+---
+
+# Upgrading from 0.1 to 0.2 { #from-0-1 }
+
+This page holds the breaks of 0.2. The [upgrading page](upgrading.md) has those of later releases, and
+the way back after an update.
+
+## Take 0.2 { #take-0-2 }
+
+An image or a package pinned to `0.1`, as the pages of 0.1 showed it, never becomes 0.2, and 0.1 gets
+no more fixes. Read the breaks below, then change the pin:
+
+- **npm, installed globally:** run `npm install --global pagestone@0.2`, then
+  `pagestone install-browser`. Restart what still runs 0.1: a `pagestone-server` you started, and an
+  AI client that started `pagestone mcp`.
+- **npm as a service:** the commands of [its update](getting-started/service.md#update).
+- **MCP through `npx`:** write `pagestone@0.2` in place of `pagestone@0.1` in the
+  [client's configuration](reference/mcp.md#over-stdio), run
+  `npx -y pagestone@0.2 install-browser`, and restart the client.
+- **The container image from the Compose file:** in the clone, run
+  `git fetch --depth 1 origin tag v0.2.1` and `git checkout v0.2.1`. Then run both blocks of the
+  [container page](getting-started/container.md#container-image) again, from `digest=`.
+- **The container image from the Compose file without a clone**, as
+  [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
+  lines of the tab "Docker Compose" again, from the first `curl`.
+- **The container image from a `docker run` line:** write `:0.2` in place of `:0.1`, and fetch the
+  `seccomp.json` of `v0.2.1` if the line names one.
+- **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
+
+## Diagrams are drawn with Mermaid 13
+
+Every [diagram](concepts/diagrams.md) looks different, and a few that printed before are refused.
+
+Who is affected: reports with diagrams. A diagram fails now if it has
+
+- more than 500 connections in a kind other than a flowchart, such as the messages of a sequence
+  diagram, the transitions of a state diagram or the relationships of a class diagram. These
+  connections count as edges now ([`diagram-too-many-edges`](reference/problems.md#diagram-too-many-edges))
+- more than 100 groups inside each other ([`diagram-content`](reference/problems.md#diagram-content)).
+
+A diagram with a link prints without it, with the warning
+[`diagram-content-dropped`](reference/problems.md#diagram-content-dropped). So a render that
+[fails on warnings](reference/problems.md#failing-on-warnings) fails for it, also where 0.1.1 left the
+link out without a warning, such as in a label. Before, a `click` with an address failed every render.
+A link in an unusual spelling can still be left out
+[without a warning](concepts/diagrams.md#what-a-diagram-can-and-cannot-do).
+
+A mind map with `::icon` lines prints the names of the icons now.
+
+Mermaid 13 brings no ELK layout, which 0.1 used for every flowchart. Flowcharts print with Mermaid's
+usual layout now, also one that asks for ELK with `flowchart-elk` or `layout: elk`. There is no
+warning, but boxes and lines can stand in other places.
+
+What to do:
+
+1. Print a report with each kind of diagram you use, and look at it before you update a server others
+   use. A diagram can take more or less room, so a page may break elsewhere.
+2. Split a diagram with too many connections, or raise
+   [`limits.diagram.edges`](concepts/diagrams.md#limits).
+3. If your renders fail on warnings, take the links out of your diagrams. `validate` does not find
+   them, since it draws no diagrams. Where readers need a link, put it into a text block beside the
+   diagram.
+4. Take the `::icon` lines out of a mind map.
+
+## More of a report's text counts { #text-limits }
+
+The [print budget](concepts/limits.md#the-print-budget) has a new limit,
+`limits.budget.totalOtherTextBytes`: the text outside text blocks, such as in tables, takes at most
+2 MiB in the whole report.
+
+Who is affected: reports with more such text. They need a raised `limits.budget.pages`, pages larger
+than A4 or very small type: 100 pages of A4 in the default design hold about a quarter of the limit.
+Such a report fails with [`report-too-large`](reference/problems.md#report-too-large), and the
+message names the limit.
+
+What to do: raise the limit, up to 8 MiB. More text takes
+[more memory](reference/operations.md#the-print-budget).
+
+## Some pictures, HTML texts and mirrors are refused { #refused-inputs }
+
+These inputs worked before. They are refused now, because the print browser reads them differently
+from other programs, or they cost too much to check.
+
+Who is affected: reports and scripts with
+
+- a JPEG whose header breaks the format before its size, or an SVG drawing with an element inside a
+  `<style>` element ([`block-image`](reference/problems.md#block-image))
+- an HTML text with more than 1,000 attributes on one element, or with more than 1,000 `option` and
+  `slot` elements ([`text-too-complex`](reference/problems.md#text-too-complex))
+- an HTML text whose `col` and `colgroup` elements span very many columns: each column counts as an
+  element now ([`report-too-large`](reference/problems.md#report-too-large))
+- a mirror for `pagestone install-browser` whose address does not start with `http://` or `https://`.
+
+What to do:
+
+- Save the JPEG again with an image program. In the drawing, write the style as text only.
+- Take the extra attributes and the `option` and `slot` elements out of the HTML text.
+- Let `span` name no more columns than the table has, or raise
+  [`limits.budget.totalTextElements`](concepts/limits.md#the-print-budget).
+- Write the mirror's whole address into [`PLAYWRIGHT_DOWNLOAD_HOST`](reference/cli.md).
+
+## An answer nobody takes ends after 60 s { #stalled-answers }
+
+Who is affected: callers of the server that pause longer than 60 s in the middle of an answer, and
+proxies that pass answers on as their own caller reads them. The download breaks off, and the
+server's log line has the `reason` `stalled`. A slow download that goes on is not affected.
+
+What to do: raise [`server.stallTimeoutMs`](reference/rest-api.md#connections).
+
+## A wide table warns with `table-split`
+
+A table whose columns do not fit side by side prints in
+[smaller text, then in parts](concepts/tables.md#wide-tables), instead of breaking its numbers.
+
+Who is affected: callers and scripts that look for the code `table-too-wide` in the warnings of a
+render, and templates of your own that name their `page`. A render that fails on warnings fails for `table-split` as it did for `table-too-wide`; a
+table that fits in smaller text gives no warning any more. When the parts take a report over a limit of its cells, text, pages or
+HTML, its tables print as a whole, with `table-too-wide` as before. That second attempt shares the
+[time limit](reference/rest-api.md#the-time-limit) of the job.
+
+What to do:
+
+- Look for [`table-split`](reference/problems.md#table-split) as well as `table-too-wide`.
+- In a template of your own that names its `page`, keep the cells at the design's text size and
+  padding. The columns are measured with them.

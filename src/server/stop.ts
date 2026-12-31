@@ -16,16 +16,19 @@ export function stopper(
   server: Server,
   {
     engine,
+    folders,
     jobs,
     webhooks,
     log,
     signIn,
-  }: Pick<Routes, "engine" | "jobs" | "webhooks" | "log" | "signIn">,
+    uploads,
+  }: Pick<Routes, "engine" | "folders" | "jobs" | "webhooks" | "log" | "signIn" | "uploads">,
   limit: number,
 ): () => Promise<void> {
   let closing: Promise<void> | undefined;
   const stop = async () => {
     signIn?.issuers?.close();
+    const looked = folders.close();
     const closed = new Promise<void>((resolve) => {
       server.close(() => {
         resolve();
@@ -36,6 +39,8 @@ export function stopper(
       server.closeAllConnections();
     }, limit + STOP_GRACE_MS);
     await closed;
+    await looked;
+    await uploads?.watch.close();
     clearTimeout(deadline);
     try {
       // the webhooks first: a job the stop cancels sends none

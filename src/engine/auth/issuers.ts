@@ -4,7 +4,7 @@
 // (settings/schema.ts) use these rules, so the file an editor accepts is one the server takes.
 import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
-import { SCOPES, type Scope } from "./tokens.ts";
+import { GRANTS, isGrant, type Grant } from "./scopes.ts";
 
 /** One issuer of auth.issuers. */
 export interface IssuerEntry {
@@ -18,7 +18,7 @@ export interface IssuerEntry {
   /** The values of one claim, mapped to scopes; a value the map does not name gives none. */
   readonly scopes: {
     readonly claim: string;
-    readonly map: Readonly<Record<string, readonly Scope[]>>;
+    readonly map: Readonly<Record<string, readonly Grant[]>>;
   };
 }
 
@@ -67,13 +67,10 @@ function scopesProblem(scopes: unknown): string | undefined {
   if (!isPlainObject(map) || Object.keys(map).length > ISSUER_LIMITS.mapValues) {
     return `has no map in scopes, or one of more than ${String(ISSUER_LIMITS.mapValues)} values.`;
   }
-  const known = new Set<string>(SCOPES);
   for (const granted of Object.values(map)) {
     const good =
-      Array.isArray(granted) &&
-      granted.every((scope) => typeof scope === "string" && known.has(scope)) &&
-      new Set(granted).size === granted.length;
-    if (!good) return `maps a value to something other than a list of ${SCOPES.join(", ")}.`;
+      Array.isArray(granted) && granted.every(isGrant) && new Set(granted).size === granted.length;
+    if (!good) return `maps a value to something other than a list of ${GRANTS.join(", ")}.`;
   }
   return undefined;
 }

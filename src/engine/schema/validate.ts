@@ -16,9 +16,13 @@ import {
   storedReport,
   brokenReport,
   unknownReport,
+  versionUnknown,
+  versionWithoutName,
 } from "../reports/stored.ts";
+import { brokenNamed } from "../util/operator-folder.ts";
 import { undeclaredPlaceholders } from "../reports/placeholders.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
+import { isPlainObject } from "../util/plain-object.ts";
 import type { SchemaError } from "./errors.ts";
 import { schemaErrors } from "./errors.ts";
 import { ErrorList, type AddError } from "./error-list.ts";
@@ -217,6 +221,9 @@ export function validateRequest(
   options: ValidateOptions = {},
 ): Validation<RenderRequest> {
   if (namesReport(document)) return checkNamed(document, options);
+  if (isPlainObject(document) && document.reportVersion !== undefined) {
+    return { valid: false, errors: [versionWithoutName()] };
+  }
   return check(REQUEST_FILE, document, "/tokens", options);
 }
 
@@ -230,18 +237,27 @@ function checkNamed(
 ): Validation<RenderRequest> {
   const asText = reportAsText(document);
   if (asText !== undefined) return { valid: false, errors: [asText] };
-  const broken = options.broken?.find(({ name }) => name === document.report);
-  if (broken !== undefined) {
-    return { valid: false, errors: brokenReport(broken), report: document.report };
+  const stored = storedReport(options.reports, document.report);
+  // a broken one the server still has in its last good state renders as that
+  const broken = stored === undefined && brokenNamed(options.broken ?? [], document.report);
+  if (broken) {
+    // the log names the report only where the name is the operator's, not the caller's
+    const { name } = broken;
+    return {
+      valid: false,
+      errors: brokenReport(broken),
+      ...(name !== undefined && { report: name }),
+    };
   }
   // before the schema: what may not be sent at all is not also checked for its form
   const fixed = fixedErrors(document);
-  const stored = storedReport(options.reports, document.report);
   const known = stored === undefined ? {} : { report: stored.name };
   if (fixed.length > 0) return { valid: false, errors: fixed, ...known };
   const sent = check<SentRequest>(REQUEST_FILE, document, undefined, options);
   if (!sent.valid) return { ...sent, ...known };
   if (stored === undefined) return { valid: false, errors: [unknownReport()] };
+  const version = versionUnknown(sent.value, stored);
+  if (version !== undefined) return { valid: false, errors: [version], ...known };
   const strange = dataUnknown(sent.value, stored, options.namesInProblems);
   if (strange.length > 0) return { valid: false, errors: strange, ...known };
   // what is left to name is the description's own: its data sets and its values

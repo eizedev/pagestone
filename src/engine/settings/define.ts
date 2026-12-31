@@ -21,6 +21,8 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   browser: "PAGESTONE_BROWSER_",
   templates: "PAGESTONE_TEMPLATES_",
   reports: "PAGESTONE_REPORTS_",
+  folders: "PAGESTONE_FOLDERS_",
+  storage: "PAGESTONE_STORAGE_",
 });
 
 /**
