@@ -102,7 +102,11 @@ suite("the renders' times", () => {
   test("count a render that hit the time limit, which held its slot that long", async () => {
     const renderer = rendererOf(settingsWith());
     holdPrints(renderer.engine);
-    const sent = { request: invoice(), contents: new Map<string, Uint8Array>() };
+    const sent = {
+      request: invoice(),
+      contents: new Map<string, Uint8Array>(),
+      settings: settingsWith(),
+    };
     renderer.times.record(100);
     await assert.rejects(renderNow(sent, renderer, 300), JobTimeoutError);
     // the render that ran about 300 ms counts, longer than the mean: (100 + about 300) / 2

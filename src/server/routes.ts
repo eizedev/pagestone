@@ -5,13 +5,14 @@
 // nothing else reaches the caller. Each request but a health probe writes one log line
 // (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { listReports, type Scope } from "../engine/index.ts";
+import type { Scope } from "../engine/index.ts";
 import { answerProblem, json, pdf, REQUEST_ID } from "./answer.ts";
 import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
 import { guardHeaders } from "./guard.ts";
 import { answerDocs, type DocsSite } from "./docs.ts";
 import { EXAMPLES_PATH, examplesRoute, type Examples } from "./examples.ts";
+import type { Folders } from "./folders.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
 import {
@@ -29,6 +30,7 @@ import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, PROBES, type ReadyState } from "./readiness.ts";
 import { checkReading, rendersHeld } from "./reading.ts";
 import { admit, check, render, type Renderer } from "./render.ts";
+import type { Reports } from "./reports.ts";
 import {
   logOnClose,
   noteProblem,
@@ -58,6 +60,10 @@ export interface Routes extends Renderer {
   readonly examples: Examples | undefined;
   readonly log: Log;
   readonly jobs: Jobs;
+  /** The operator's templates and reports, taken over as their folders change. */
+  readonly folders: Folders;
+  /** The reports on the server, as each caller may print and list them. */
+  readonly reports: Reports;
   /** The webhooks of the jobs; undefined while webhooks.enabled is off. */
   readonly webhooks: Webhooks | undefined;
   /** The configured tokens; undefined without sign-in. */
@@ -70,10 +76,6 @@ export interface Routes extends Renderer {
   /** Who sends a request, for the turns of the wait list: its owner, or its address without sign-in. */
   readonly callerOf: (address: string | undefined, said: Said) => string;
 }
-
-/** The render request of `message`'s body, within the operator's limit. */
-const sent = (message: IncomingMessage, routes: Routes): Promise<Sent> =>
-  readSent(message, routes.settings);
 
 /** A signal that aborts when the caller goes away before the answer is written. */
 function goneSignal(response: ServerResponse): AbortSignal {
@@ -129,7 +131,7 @@ async function inTurn<T>(
   const receiving = rendersHeld(routes);
   checkReading(routes, receiving, "render requests");
   onClose(response, receiving.add(caller));
-  const asked = await sent(message, routes);
+  const asked = await readSent(message, routes, { owner: routes.ownerOf(said) });
   said.report = asked.report;
   return work(asked, routes, gone, caller);
 }
@@ -165,8 +167,8 @@ const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/reports": {
     scope: "render",
     methods: {
-      GET: (_message, response, { settings }) => {
-        json(response, 200, listReports(settings.reports.stored));
+      GET: async (_message, response, routes, { said }) => {
+        json(response, 200, await routes.reports.list({ owner: routes.ownerOf(said) }));
       },
     },
   },

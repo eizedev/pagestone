@@ -15,7 +15,7 @@
 // log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
 import type { Server } from "node:http";
 import {
-  builtinTemplates,
+  ownTemplates,
   bundledVersions,
   BLOCK_LIMITS,
   BrandingError,
@@ -28,36 +28,23 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
-import {
-  type SignIn,
-  authOf,
-  callerOf,
-  expiredTokens,
-  ownerOf,
-  readyOf,
-  signInOf,
-} from "./auth/sign-in.ts";
+import { authOf, expiredTokens, readyOf, signInOf } from "./auth/sign-in.ts";
 import { publicResourceOf } from "./auth/resource.ts";
-import { DOCS_DIR, docsWanted, readDocsSite, type DocsSite } from "./docs.ts";
-import { Examples } from "./examples.ts";
-import { Jobs } from "./jobs/jobs.ts";
-import { logJob } from "./jobs/log.ts";
+import { DOCS_DIR, docsWanted, readDocsSite } from "./docs.ts";
 import { FolderError, FolderStore } from "./jobs/store.ts";
 import { createLog, type Log, type LogStream } from "./log.ts";
-import { openApiDocument } from "./openapi.ts";
-import { servedSchemas } from "./schemas.ts";
-import { startBrowser, startingState, type ReadyState } from "./readiness.ts";
+import { startBrowser, startingState } from "./readiness.ts";
 import { BROWSER_STEPS, gatedEngine, prepareBrowser, type BrowserSteps } from "./browser.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit, warnBroken, warnUnread } from "./settings.ts";
 import { stopper } from "./stop.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
 import { connectionsProblem, createHttpServer } from "./connections.ts";
-import { RenderTimes } from "./render-times.ts";
-import { Slots, type SlotLimits } from "./slots.ts";
-import type { SigningKey } from "./webhooks/keys.ts";
+import type { SlotLimits } from "./slots.ts";
 import type { SendMeans } from "./webhooks/send.ts";
-import { webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
+import { Folders } from "./folders.ts";
+import { routesOf, type Configured } from "./shared.ts";
+import { webhookKeysOf } from "./webhooks/start.ts";
 import { openSandboxWarning, warnUnseenProxy, warnWhileRunning } from "./sandbox.ts";
 import { openServer } from "./open.ts";
 
@@ -133,24 +120,6 @@ function urlOf(server: Server): string {
   if (address === null || typeof address === "string") return String(address);
   const host = address.family === "IPv6" ? `[${address.address}]` : address.address;
   return `http://${host}:${String(address.port)}`;
-}
-
-/** What a server is configured with once it may start. */
-interface Configured {
-  readonly settings: Settings;
-  readonly log: Log;
-  /** The operator's logo, read from the file branding.logo names. */
-  readonly logo: Picture | undefined;
-  readonly signIn: SignIn | undefined;
-  /** The docs to serve, if the operator wants them and the installation has them. */
-  readonly docs: DocsSite | undefined;
-  /** What the `started` line says of them: `served`, `off`, or `none` where the site is missing. */
-  readonly docsState: "served" | "off" | "none";
-  /** The keys that sign the webhooks; undefined while they are off. */
-  readonly webhookKeys: readonly SigningKey[] | undefined;
-  readonly webhookMeans: SendMeans | undefined;
-  /** The warning of a server open to anyone with its sandbox lowered, repeated while it runs. */
-  readonly openSetuid: string | undefined;
 }
 
 /**
@@ -246,59 +215,6 @@ function folderTrouble(error: unknown, log: Log): typeof START_EXIT_CODE {
   return START_EXIT_CODE;
 }
 
-/** What the routes of a server share, with its jobs in `store`. */
-function routesOf(
-  { settings, log, logo, signIn, docs, webhookKeys, webhookMeans }: Configured,
-  store: FolderStore,
-  engine: ChromiumEngine,
-  ready: Readonly<ReadyState>,
-  slots: SlotLimits,
-): Routes {
-  const { branding } = settings;
-  const renderer = {
-    engine,
-    settings,
-    logo,
-    slots: new Slots(slots),
-    times: new RenderTimes(),
-  };
-  const using = { settings, log, means: webhookMeans };
-  const webhooks = webhooksOf(webhookKeys, using, (id, webhook) => {
-    jobs.recordWebhook(id, webhook).catch(() => undefined);
-  });
-  const onFinished = (record: Parameters<typeof logJob>[1]) => {
-    logJob(log, record);
-    webhooks?.enqueue(record);
-  };
-  const onRemoved = (id: string) => {
-    webhooks?.drop(id);
-  };
-  const startPage = settings.server.startPage === "on";
-  // whoever opens the page may print them, so only where whoever reaches the server may render
-  const offered = startPage && settings.server.examples === "on" && signIn === undefined;
-  const examples = offered ? new Examples(renderer) : undefined;
-  const jobs = new Jobs({ store, settings: settings.jobs, renderer, onFinished, onRemoved });
-  return {
-    ...renderer,
-    jobs,
-    webhooks,
-    ownerOf,
-    callerOf,
-    ready,
-    openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }, {
-      docs: docs !== undefined,
-      startPage,
-      examples: examples !== undefined,
-      webhooks: webhooks !== undefined,
-    }),
-    schemas: servedSchemas(branding.schemaBaseUrl),
-    docs,
-    examples,
-    log,
-    signIn,
-  };
-}
-
 /**
  * Starts the server, or writes why it does not to `stderr` and returns the exit code: 2 for a
  * wrong setting or an address it refuses, 1 when it cannot listen.
@@ -320,7 +236,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const engine = gate?.engine ?? own;
   const ready = startingState(engine, readyOf(config.signIn));
   const capacity = await slotLimitsOf(settings);
-  const routes = routesOf(config, store, engine, ready, capacity.limits);
+  const folders = new Folders(settings, log);
+  const routes = routesOf(config, folders, store, engine, ready, capacity.limits);
   options.onRoutes?.(routes);
   const server = createHttpServer(settings.server, log, (message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
@@ -348,6 +265,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   }
   // the issuers are read once the server listens, so a server that cannot start asks none
   config.signIn?.issuers?.start();
+  await folders.start();
   const url = urlOf(server);
   log.write("info", "started", "started", startedFields(url, config, capacity, bundled), true);
   const stopAll = warnWhileRunning(config.openSetuid, log, settings.server.host, stop);
@@ -374,7 +292,7 @@ function startedFields(
     webhooks: settings.webhooks.enabled ? "on" : "off",
     // the level browser.sandbox sets; the ready line names the layers the browser runs with
     sandboxLevel: settings.browser.sandbox,
-    templates: ownTemplates(settings),
+    templates: ownNames(settings),
     reports: Object.keys(settings.reports.stored ?? {}).join(",") || "none",
     ...slotFields(capacity),
     // the libraries the package carries, which npm ls and npm audit cannot see
@@ -383,12 +301,8 @@ function startedFields(
 }
 
 /** The operator's own templates from templates.dir, as the start line names them: "none" without. */
-function ownTemplates(settings: Settings): string {
-  const builtin = builtinTemplates();
-  const own = Object.keys(settings.templates.catalogue ?? builtin).filter(
-    (name) => !Object.hasOwn(builtin, name),
-  );
-  return own.length === 0 ? "none" : own.join(",");
+function ownNames(settings: Settings): string {
+  return Object.keys(ownTemplates(settings.templates.catalogue ?? {})).join(",") || "none";
 }
 
 /** The start line's fields on the slots: how many, where the number came from, the wait list. */

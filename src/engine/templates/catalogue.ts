@@ -5,7 +5,7 @@
 // given by code that uses the engine.
 import type { BlockLimits } from "../blocks/limits.ts";
 import { LIMITS } from "../schema/limits.ts";
-import type { BrokenEntry } from "../util/operator-folder.ts";
+import { brokenNamed, type BrokenEntry } from "../util/operator-folder.ts";
 import type { TemplatePage } from "./page-room.ts";
 import { TemplateError } from "./limits.ts";
 
@@ -213,7 +213,7 @@ export function findTemplate(
   // an own property only: Object.prototype's names are no templates
   const template = Object.hasOwn(catalogue, name) ? catalogue[name] : undefined;
   if (template === undefined) {
-    const found = broken.find((entry) => entry.name === name);
+    const found = brokenNamed(broken, name);
     if (found !== undefined) {
       const why = found.problems.map(({ message }) => message).join(" ");
       throw new TemplateError(

@@ -16,7 +16,11 @@ function renderer(limit: number, mean = 10) {
   return shared;
 }
 
-const sent = () => ({ request: invoice(), contents: new Map<string, Uint8Array>() });
+const sent = () => ({
+  request: invoice(),
+  contents: new Map<string, Uint8Array>(),
+  settings: settingsWith(),
+});
 const never = new AbortController().signal;
 const ask = { caller: "someone", bounded: false };
 

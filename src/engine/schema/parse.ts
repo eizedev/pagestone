@@ -9,10 +9,15 @@ import { unreadableText } from "./text-scan.ts";
 import { validateRequest } from "./validate.ts";
 import { isPlainObject } from "../util/plain-object.ts";
 
+/** A request that does not match the schemas, with every error. */
+export type InvalidRequest = {
+  readonly code: "request-invalid";
+  readonly errors: readonly SchemaError[];
+} & NamedReport;
+
 /** Why bytes are no request: not JSON in UTF-8, or not valid, with every error. */
 export type RequestFault =
-  | { readonly code: "request-syntax"; readonly fault: SyntaxFault }
-  | ({ readonly code: "request-invalid"; readonly errors: readonly SchemaError[] } & NamedReport);
+  { readonly code: "request-syntax"; readonly fault: SyntaxFault } | InvalidRequest;
 
 /** The report on the server a request names, once the server has it (Validation). */
 interface NamedReport {
@@ -62,7 +67,15 @@ function withValues(document: unknown, values: ParseOptions["values"]): unknown 
 export function parseRequest(bytes: Uint8Array, options: ParseOptions = {}): ParsedRequest {
   const parsed = parseDocument(bytes);
   if ("code" in parsed) return parsed;
-  const checked = validateRequest(withValues(parsed.document, options.values), options);
+  return checkedRequest(withValues(parsed.document, options.values), options);
+}
+
+/** The render request `document`, as parseDocument gives it, checked against the schemas. */
+export function checkedRequest(
+  document: unknown,
+  options: ValidateOptions,
+): ({ readonly request: RenderRequest } & NamedReport) | InvalidRequest {
+  const checked = validateRequest(document, options);
   const named = checked.report === undefined ? {} : { report: checked.report };
   return checked.valid
     ? { request: checked.value, ...named }

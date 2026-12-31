@@ -76,6 +76,8 @@ export const LIMITS = Object.freeze({
   diagram: CEILINGS["limits.diagram.sourceBytes"].max,
   /** The name of a template a request picks, in characters. */
   template: 64,
+  /** The name of a report on the server, in characters: its area's and its own, 64 each, and the slash. */
+  reportName: 129,
   /** The `$schema` address of a document, in characters. */
   address: 2000,
   /** Group levels of a design token tree. The default design uses three. */

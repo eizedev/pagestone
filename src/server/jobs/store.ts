@@ -82,10 +82,13 @@ export interface StoredResult {
   readonly bytes: number;
 }
 
-/** What keeps jobs and their PDFs. Every method may be slow, as a store may be remote. */
 /** What a job's record may change after it was created: never its id, owner or creation time. */
 export type JobChange = Partial<Omit<JobRecord, "id" | "owner" | "createdAt">>;
 
+/** A job's request as the store keeps it: its settings are the server's, which stay in memory. */
+export type StoredRequest = Omit<Sent, "settings">;
+
+/** What keeps jobs and their PDFs. Every method may be slow, as a store may be remote. */
 export interface JobStore {
   /** Adds a job, or replaces the one with its id. */
   put(record: JobRecord): Promise<void>;
@@ -98,9 +101,9 @@ export interface JobStore {
   /** Every job, for the limits and the removal of expired ones. */
   all(): Promise<readonly JobRecord[]>;
   /** Keeps the request of a job until it renders. */
-  putRequest(id: string, sent: Sent): Promise<void>;
+  putRequest(id: string, sent: StoredRequest): Promise<void>;
   /** The request of a job, removed from the store; undefined when there is none. */
-  takeRequest(id: string): Promise<Sent | undefined>;
+  takeRequest(id: string): Promise<StoredRequest | undefined>;
   /** Keeps the PDF of a job; it is never served half written. */
   putResult(id: string, pdf: Uint8Array): Promise<void>;
   /** The PDF of a job, or undefined when there is none. */
@@ -192,11 +195,11 @@ export class FolderStore implements JobStore {
     }
   }
 
-  putRequest(id: string, sent: Sent): Promise<void> {
+  putRequest(id: string, sent: StoredRequest): Promise<void> {
     return this.#write(id, "request", requestFile(sent));
   }
 
-  async takeRequest(id: string): Promise<Sent | undefined> {
+  async takeRequest(id: string): Promise<StoredRequest | undefined> {
     let file: Buffer;
     try {
       file = await readFile(this.#file(id, "request"));
@@ -278,14 +281,14 @@ export class FolderStore implements JobStore {
  * A request as a file: a line of JSON with the request, the report on the server it named and the name and size of each part, then
  * the parts' bytes. JSON.stringify writes no line break, so the first one ends the line.
  */
-function requestFile({ request, contents, report }: Sent): Uint8Array[] {
+function requestFile({ request, contents, report }: StoredRequest): Uint8Array[] {
   const parts = [...contents].map(([name, bytes]) => [name, bytes.byteLength] as const);
   const head = Buffer.from(`${JSON.stringify({ request, parts, report })}\n`);
   return [head, ...contents.values()];
 }
 
 /** The request a file of requestFile holds. */
-function sentOf(file: Buffer): Sent {
+function sentOf(file: Buffer): StoredRequest {
   const end = file.indexOf(0x0a);
   if (end < 0) throw new Error("A job's request file has no head.");
   const { request, parts, report } = JSON.parse(file.subarray(0, end).toString()) as {

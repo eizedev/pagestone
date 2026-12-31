@@ -2,6 +2,7 @@
 // design tokens, data sets and locale settings. The report and the tokens are whole documents of their own
 // schemas, each with its own `schemaVersion`, so a report or a design kept in a file goes into a
 // request as it is.
+import { REPORT_NAME_PATTERN } from "../reports/name.ts";
 import { TEMPLATE_NAME_PATTERN } from "../templates/catalogue.ts";
 import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { dataSet } from "./data.ts";
@@ -38,9 +39,9 @@ const locale = object(
 const reportName = {
   type: "string",
   description:
-    "The name of a report the server has, such as monthly-sla: lower-case letters, digits, -, _ and dots, starting with a letter or a digit.",
-  pattern: TEMPLATE_NAME_PATTERN,
-  maxLength: LIMITS.template,
+    "The name of a report the server has, such as monthly-sla, or monitoring/monthly-sla for one in the area monitoring: each part has lower-case letters, digits, -, _ and dots, starting with a letter or a digit.",
+  pattern: REPORT_NAME_PATTERN,
+  maxLength: LIMITS.reportName,
 } as const;
 
 /** The schema of a render request, without its absolute `$id`. */

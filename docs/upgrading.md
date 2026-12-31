@@ -116,9 +116,39 @@ fails, with [`template-broken`](reference/problems.md#template-broken). Files an
 Who is affected: people who relied on the failed start to find a broken template, such as in a
 deployment.
 
-What to do: run `pagestone reports` with the server's settings before the restart. It ends with exit
+What to do: run `pagestone reports` with the server's settings before you start the server. It ends with exit
 code 1 and names every broken template and report. Or watch the server's log for the event
 `template_broken`.
+
+### A folder in `reports.dir` is an area { #report-areas }
+
+The server ignored folders in [`reports.dir`](concepts/reports.md#the-folder). Now each is an area, and a
+`.json` file in it is a report, such as `monitoring/sla-report`.
+
+Who is affected: people who keep `.json` files in such a folder that callers must not see, such as
+drafts or old versions. The [list](concepts/reports.md#the-list) shows them, and everyone who may render
+may print them.
+
+What to do: move these files out of `reports.dir`, or give their folder a name that starts with a dot.
+
+### No report is named `versions` { #versions-reserved }
+
+The name `versions` is reserved. A file `versions.json` in [`reports.dir`](concepts/reports.md#the-folder)
+is a [broken report](concepts/reports.md#a-broken-report) now, and the log names it.
+
+Who is affected: people whose report on the server has this name.
+
+What to do: rename the file, and use the new name in the requests.
+
+### A changed file counts without a restart { #changes-count }
+
+The server read `templates.dir` and `reports.dir` only when it started. Now it takes changes over
+[while it runs](concepts/folders.md).
+
+Who is affected: people who change files in these folders and expect them to count from the next restart.
+
+What to do: prepare changes in another folder and copy them in when they are to count. Or switch the
+looks off with [`folders.reloadMs`](reference/configuration.md#the-folders) set to `0`.
 
 ## Releases
 

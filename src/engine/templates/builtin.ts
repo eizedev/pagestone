@@ -66,3 +66,11 @@ export function builtinTemplates(): Catalogue {
   catalogue ??= createCatalogue(BUILTIN());
   return catalogue;
 }
+
+/** The operator's own templates of `catalogue`: those that are not built in. */
+export function ownTemplates(catalogue: Catalogue): Catalogue {
+  const builtin = builtinTemplates();
+  return Object.fromEntries(
+    Object.entries(catalogue).filter(([name]) => !Object.hasOwn(builtin, name)),
+  );
+}

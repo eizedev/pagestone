@@ -112,14 +112,14 @@ the folder:
   Of more templates, the first 32 by name are loaded.
   `template.json` has at most 64 KiB. A template's Liquid and CSS files have at most 1,000,000
   bytes together: what the worker [parses](../concepts/templates.md#limits) for one render.
-- Everything is read once: when the server starts, and when a command of the command line reads its
-  settings. A change counts from the next start. A render reads no file.
+- A running server [takes changes over](../concepts/folders.md) within about 20 seconds. A command of
+  the command line reads the folder when it starts. A render reads no file.
 - Each template then renders twice as a trial. The first time it gets a short report: the title
   `Trial` and one section that holds one empty block, turned when the template sets
   `turnsSections`. The second time it gets no title and none of
   the template's optional fields, and two sections: one with a title and no block, one with a block
   and no title. So Liquid that does not parse, or a variable or a partial that does not exist,
-  shows at the start rather than in the first report. The problem names the file, line and column. When
+  shows when the template is read rather than in the first report. The problem names the file, line and column. When
   the missing variable is a field a contract can name, the problem names it too: an optional field
   printed without `{% if %}`, or one the contract leaves out. It names no other variable, since a
   problem never quotes the template. A template must print such short reports too: guard a second
@@ -131,13 +131,14 @@ the folder:
 A template that breaks one of these rules is a broken template. It stops only itself: the server
 starts, and every report that uses another template prints. The operator and the caller learn of it:
 
-- The [log](operations.md#events) has an `error` line for each broken template at every start, with the
-  event `template_broken`, the file and the first problem found in it. Templates beyond the first 32
+- The [log](operations.md#events) has an `error` line for each broken template, with the event `template_broken`, the file and the first problem found in it. Templates beyond the first 32
   share one line.
 - A request that names the template fails with [`template-broken`](problems.md#template-broken), with the
-  same file and problem. So does one for a [report on the server](../concepts/reports.md) that uses it.
-- `pagestone reports` names every broken template and report and ends with exit code 1. So check the
-  folder before you restart the server:
+  same file and problem. So does one for a [report on the server](../concepts/reports.md) that uses it. A
+  template that was fine before still prints as it was
+  ([a broken file](../concepts/folders.md#a-broken-file)).
+- `pagestone reports` names every broken template and report and ends with exit code 1. So check a
+  template before you bring it to the server:
 
 ```text
 pagestone: 1 template is broken and cannot be used. (template-broken)

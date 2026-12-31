@@ -1,27 +1,29 @@
 // The operator's reports from the folder the setting reports.dir names
 // (docs/concepts/reports.md): one JSON file for each, named after the report. Everything is read
-// and checked once, when an interface reads its settings, as far as a report can be checked
-// without its values and its data; a render reads no file. A file that cannot be used is kept as a
+// and checked when an interface reads its settings, and again when a server sees a change, as far as
+// a report can be checked without its values and its data; a render reads no file. A file that cannot be used is kept as a
 // broken report, with every problem in it at its place, and the others are read all the same.
-import { extname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { parseDocument } from "../schema/parse.ts";
-import { LIMITS } from "../schema/limits.ts";
 import { notJson, type SyntaxFault } from "../schema/syntax.ts";
 import type { ReportDescription } from "../schema/types.ts";
 import { validateDescription } from "../schema/validate.ts";
-import { TEMPLATE_NAME_PATTERN } from "../templates/catalogue.ts";
 import type { OfferedTemplates } from "../templates/folder.ts";
 import {
-  inside,
-  namesIn,
+  brokenBy,
+  brokenNamed,
+  byName,
+  bytesOf,
+  knownFirst,
+  lastOf,
   openFolder,
   OperatorFolderError,
   overMost,
   type BrokenEntry,
-  shownAt,
-  bytesOf,
 } from "../util/operator-folder.ts";
-import type { StoredReport, StoredReports } from "./stored.ts";
+import { findReports, type ReportFile } from "./find.ts";
+import { REPORT_NAME_RULE } from "./name.ts";
+import { storedReport, type StoredReport, type StoredReports } from "./stored.ts";
 
 const MIB = 1024 * 1024;
 
@@ -35,9 +37,6 @@ export const REPORT_FOLDER_LIMITS = Object.freeze({
   totalBytes: 64 * MIB,
 });
 
-const EXTENSION = ".json";
-const NAME = new RegExp(TEMPLATE_NAME_PATTERN, "u");
-
 /** Why a file of reports.dir is no report: every problem in it, each at its place in the file. */
 class ReportFileError extends Error {
   readonly problems: BrokenEntry["problems"];
@@ -47,12 +46,6 @@ class ReportFileError extends Error {
     this.name = "ReportFileError";
     this.problems = problems;
   }
-}
-
-/** The report's name from its file's, or undefined where that is no name a request could give. */
-function nameOf(file: string): string | undefined {
-  const name = file.slice(0, -EXTENSION.length);
-  return NAME.test(name) && name.length <= LIMITS.template ? name : undefined;
 }
 
 /** The fields that name a data set or a column, `columns` with a list of names; also a chart's `value`. */
@@ -83,17 +76,16 @@ export function sealed(node: unknown, names = new Set<string>(), naming = false,
 const faultMessage = (fault: SyntaxFault): string =>
   fault.kind === "empty" ? "The file is empty." : notJson("The file", fault).message;
 
-/** The report `name` in the file `real` of `size` bytes, checked; `left` is how many bytes all may still take. */
+/** The report in a file, checked; `left` is how many bytes all may still take. */
 async function reportIn(
-  { real, at, size }: { real: string; at: string; size: number },
-  name: string | undefined,
+  { real, at, size, name }: ReportFile,
   left: number,
   templates: OfferedTemplates,
 ): Promise<{ report: StoredReport; bytes: number }> {
   if (name === undefined) {
     throw new OperatorFolderError(
       at,
-      `A report's name, the file's without .json, starts with a lower-case letter or a digit, then holds only those, -, _ and dots, at most ${String(LIMITS.template)} characters.`,
+      `A report's name, the file's without .json, ${REPORT_NAME_RULE}.`,
     );
   }
   const { reportBytes, totalBytes } = REPORT_FOLDER_LIMITS;
@@ -133,7 +125,7 @@ function checked(document: unknown, { catalogue, broken }: OfferedTemplates): Re
   }
   const { template } = result.value;
   const known = (name: string) =>
-    Object.hasOwn(catalogue, name) || broken.some((entry) => entry.name === name);
+    Object.hasOwn(catalogue, name) || brokenNamed(broken, name) !== undefined;
   if (template !== undefined && !known(template)) {
     const message = `No template of this name. Use one of: ${Object.keys(catalogue).join(", ")}.`;
     throw new ReportFileError([{ path: "/template", message }]);
@@ -141,47 +133,62 @@ function checked(document: unknown, { catalogue, broken }: OfferedTemplates): Re
   return result.value;
 }
 
-/** The problems of a file that is no report; any other error is thrown on. */
-function problemsOf(error: unknown): BrokenEntry["problems"] {
-  if (error instanceof ReportFileError) return error.problems;
-  if (error instanceof OperatorFolderError) return [{ path: "", message: error.message }];
-  throw error;
+/** The entry of a file that is no report; any other error is thrown on. */
+const brokenFile = (error: unknown, { at: file, name }: ReportFile): BrokenEntry =>
+  error instanceof ReportFileError
+    ? { file, name, problems: error.problems }
+    : brokenBy(error, name);
+
+/** The reports of a folder that requests may name, and the entries of it that cannot be used. */
+export interface OfferedReports {
+  readonly stored: StoredReports;
+  readonly broken: readonly BrokenEntry[];
 }
 
 /**
- * The reports in the folder `dir`, absolute or from the working folder, and its broken ones; none
- * for "". Each may name one of `templates`. A folder in it, and a file that is no .json file,
- * is left out. Throws an OperatorFolderError only for a `dir` that cannot be read.
+ * The reports in the folder `dir`, absolute or from the working folder, and in the folders in it,
+ * and the broken ones; none for "". Each may name one of `templates`. Any other file is left out.
+ * Of `last`, the reports before, a broken one stays as it was, and so does one whose template is
+ * broken now, while the template it had then still prints; an unchanged one is the same object.
+ * Throws an OperatorFolderError only for a `dir` that cannot be read.
  */
 export async function readReportFolder(
   dir: string,
   templates: OfferedTemplates,
-): Promise<{ stored: StoredReports; broken: readonly BrokenEntry[] }> {
-  const stored = Object.create(null) as Record<string, StoredReport>;
-  const broken: BrokenEntry[] = [];
-  if (dir === "") return { stored: Object.freeze(stored), broken };
+  last: StoredReports = {},
+): Promise<OfferedReports> {
+  const stored = new Map<string, StoredReport>();
+  if (dir === "") return { stored: byName(stored), broken: [] };
+  const prints = ({ description: { template } }: StoredReport) =>
+    template === undefined || Object.hasOwn(templates.catalogue, template);
   const folder = await openFolder(dir, "reports.dir");
-  const most = REPORT_FOLDER_LIMITS.reports;
-  let left = REPORT_FOLDER_LIMITS.totalBytes;
-  let files = 0;
-  for (const file of await namesIn(folder.root, "")) {
-    if (extname(file) !== EXTENSION) continue;
-    const at = shownAt(file);
-    const name = nameOf(file);
+  const { files, broken } = await findReports(folder, (area) =>
+    Object.keys(last).some((name) => name.startsWith(`${area}/`)),
+  );
+  const { reports: most, totalBytes } = REPORT_FOLDER_LIMITS;
+  let left = totalBytes;
+  for (const [index, file] of knownFirst(files, last, ({ name }) => name).entries()) {
+    if (index >= most) {
+      broken.push(overMost(file.at, file.name, most, "reports"));
+      continue;
+    }
     try {
-      const { real, folder: isFolder, size } = await inside(folder, join(folder.root, file), at);
-      if (isFolder) continue;
-      files += 1;
-      if (files > most) {
-        broken.push(overMost(at, name, most, "reports"));
-        continue;
-      }
-      const { report, bytes } = await reportIn({ real, at, size }, name, left, templates);
+      const { report, bytes } = await reportIn(file, left, templates);
       left -= bytes;
-      stored[report.name] = report;
+      const before = storedReport(last, report.name);
+      const stays =
+        before !== undefined &&
+        (isDeepStrictEqual(before.description, report.description) ||
+          (!prints(report) && prints(before)));
+      stored.set(report.name, stays ? before : report);
     } catch (error) {
-      broken.push({ file: at, name, problems: problemsOf(error) });
+      broken.push(brokenFile(error, file));
     }
   }
-  return { stored: Object.freeze(stored), broken: Object.freeze(broken) };
+  for (const name of broken.flatMap((entry) => lastOf(entry, last))) {
+    const before = storedReport(last, name);
+    if (before !== undefined && prints(before)) stored.set(name, before);
+  }
+  broken.sort((a, b) => (a.file < b.file ? -1 : 1));
+  return { stored: byName(stored), broken: Object.freeze(broken) };
 }

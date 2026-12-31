@@ -50,7 +50,7 @@ const create: Handler = async (message, response, routes: Routes, { said }) => {
   const webhook = webhookOf(message, routes.settings.webhooks);
   const owner = routes.ownerOf(said);
   const received = await routes.jobs.admit(owner);
-  const record = await readSent(message, routes.settings)
+  const record = await readSent(message, routes, { owner })
     .then((sent) => {
       said.report = sent.report;
       return routes.jobs.create(owner, sent, webhook);

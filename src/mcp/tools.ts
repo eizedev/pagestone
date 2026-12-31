@@ -188,7 +188,7 @@ function run(
     case "render_report":
       return service.render(args["request"], signal);
     case "list_reports":
-      return { value: service.reports() };
+      return Promise.resolve(service.reports()).then((value) => ({ value }));
     case "get_schema": {
       const found = schemaOf(
         info.schemaBase,

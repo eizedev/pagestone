@@ -86,7 +86,7 @@ export interface McpService {
   /** Renders a request within the time limit of a synchronous render and keeps the PDF. */
   render(request: unknown, signal: AbortSignal): Promise<Outcome<StoredPdf>>;
   /** The reports on the server a request may name, as GET /v1/reports answers them. */
-  reports(): ReportList;
+  reports(): ReportList | Promise<ReportList>;
   /** The caller's jobs; none over stdio. */
   readonly jobs?: McpJobs;
   /**

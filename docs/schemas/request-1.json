@@ -21,9 +21,9 @@
       "anyOf": [
         {
           "type": "string",
-          "description": "The name of a report the server has, such as monthly-sla: lower-case letters, digits, -, _ and dots, starting with a letter or a digit.",
-          "pattern": "^[a-z0-9][a-z0-9._-]*$",
-          "maxLength": 64
+          "description": "The name of a report the server has, such as monthly-sla, or monitoring/monthly-sla for one in the area monitoring: each part has lower-case letters, digits, -, _ and dots, starting with a letter or a digit.",
+          "pattern": "^[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)?$",
+          "maxLength": 129
         },
         { "$ref": "report-1.json" }
       ]

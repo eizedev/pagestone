@@ -216,7 +216,7 @@ export const REQUEST_CODES = inArea(
     "report-broken": entry(
       "critical",
       "The request names a report on the server whose file has a problem, or which is over a limit of the folder. It is one of the `errors` of `request-invalid`, one for each problem, with its place in the file. The command `reports` ends with this code where the folder holds a broken report.",
-      "Tell the operator, who corrects the file and starts the server again. The command `reports` names every problem.",
+      "Tell the operator, who corrects the file: a running server takes that over by itself. The command `reports` names every problem.",
       {
         example: "A `template` the server does not have.",
         see: "concepts/reports.md#a-broken-report",

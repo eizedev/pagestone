@@ -56,7 +56,9 @@ export class Examples {
     if (known !== undefined && Date.now() < known.againFrom) return known.result;
     // it runs to its end when its caller leaves: others may wait for it, and the next one will ask
     const { signal } = new AbortController();
-    const result = render({ request, contents: new Map() }, this.#renderer, signal, caller);
+    const { settings } = this.#renderer;
+    const sent = { request, contents: new Map<string, Uint8Array>(), settings };
+    const result = render(sent, this.#renderer, signal, caller);
     const printing: Printing = { result, againFrom: Infinity };
     this.#printed.set(name, printing);
     result.catch((error: unknown) => {

@@ -65,7 +65,11 @@ test("a waiting job keeps its request in the folder until it renders; a cancelle
   const renderer = rendererOf(settings);
   const held = holdPrints(renderer.engine);
   const jobs = new Jobs({ store: kept, settings: settings.jobs, renderer });
-  const sent = () => ({ request: invoice(), contents: new Map<string, Uint8Array>() });
+  const sent = () => ({
+    request: invoice(),
+    contents: new Map<string, Uint8Array>(),
+    settings: settingsWith(),
+  });
   const fileOf = (id: string) => join(dir, `${id}.request`);
   try {
     // the renderer has one slot: the first job renders, the next two wait
@@ -98,7 +102,11 @@ function heldJobs(kept: JobStore) {
   return { jobs: new Jobs({ store: kept, settings: settings.jobs, renderer }), held };
 }
 
-const request = () => ({ request: invoice(), contents: new Map<string, Uint8Array>() });
+const request = () => ({
+  request: invoice(),
+  contents: new Map<string, Uint8Array>(),
+  settings: settingsWith(),
+});
 
 test("a request the folder cannot take creates no job and answers 503", async () => {
   const { store: kept, done } = await store();

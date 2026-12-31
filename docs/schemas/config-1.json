@@ -834,6 +834,31 @@
           "description": "The folder of the reports on the server, one JSON file for each, which a request names in place of its report. Everyone who may render may use and list them. The environment variable PAGESTONE_REPORTS_DIR wins over this file. The path of a folder; without it, none: every request sends its whole report. A relative path counts from the folder of this file."
         }
       }
+    },
+    "folders": {
+      "type": "object",
+      "description": "How the server takes over changes in the folders of the templates and the reports.",
+      "additionalProperties": false,
+      "properties": {
+        "reloadMs": {
+          "type": "integer",
+          "description": "How long the server waits from one look at the folders of templates.dir and reports.dir to the next. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start. The environment variable PAGESTONE_FOLDERS_RELOAD_MS wins over this file. Its range stops at the longest timer Node.js keeps.",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "default": 10000
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "description": "The folder of the server's own that outlives a restart.",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "The folder where the server keeps what must outlive a restart: the last good state of the templates and reports of the operator's folders. The environment variable PAGESTONE_STORAGE_DIR wins over this file. The path of a folder; without it, none: the server keeps nothing for its next start. A relative path counts from the folder of this file."
+        }
+      }
     }
   }
 }

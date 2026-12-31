@@ -59,7 +59,7 @@ export async function settingsOrExit(
   env: NodeJS.ProcessEnv,
   stderr: LogStream,
 ): Promise<Settings | typeof SETTINGS_EXIT_CODE> {
-  const resolved = await loadSettings(layers);
+  const resolved = await loadSettings(layers, { useLastGood: true });
   if ("settings" in resolved) return resolved.settings;
   writeProblems(resolved.problems, env, stderr);
   return SETTINGS_EXIT_CODE;
@@ -95,10 +95,14 @@ const BROKEN_EVENTS = {
 
 /**
  * Names every problem of the broken templates and reports, at every level but off: a broken one
- * stops nothing but itself, so the log is where the operator learns of it.
+ * stops nothing but itself, so the log is where the operator learns of it. Those that `before` had
+ * too were named when they came up.
  */
-export function warnBroken(log: Log, settings: Settings): void {
-  for (const { code, source, message } of folderProblems(settings)) {
+export function warnBroken(log: Log, settings: Settings, before?: Settings): void {
+  const known = new Set(before && folderProblems(before).map((each) => JSON.stringify(each)));
+  for (const problem of folderProblems(settings)) {
+    if (known.has(JSON.stringify(problem))) continue;
+    const { code, source, message } = problem;
     log.write("error", BROKEN_EVENTS[code], `${source}: ${message}`, { code }, true);
   }
 }

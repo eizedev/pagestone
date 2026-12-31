@@ -7,8 +7,31 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A running server takes over new, changed and removed templates and reports from `templates.dir` and
+  `reports.dir` within about 20 seconds. A render or job that began goes on with the files it began
+  with. A broken file keeps its last good state, and a folder that is suddenly empty or cannot be read
+  changes nothing. The log names what was taken over and what was not. The new setting
+  `folders.reloadMs` changes how often the server looks, and `0` switches it off
+  ([changing templates and reports](https://pagestone.dev/concepts/folders/),
+  [#793](https://github.com/eizedev/pagestone/issues/793)).
+
+- The new setting `storage.dir` names a folder of the server's own. The server keeps the last good state
+  of its templates and reports there, so a file that is broken after a restart still prints as before
+  ([after a restart](https://pagestone.dev/concepts/folders/#after-a-restart),
+  [#793](https://github.com/eizedev/pagestone/issues/793)).
+
 ### Changed
 
+- The name `versions` is reserved: a report on the server cannot have it
+  ([upgrading](https://pagestone.dev/upgrading/#versions-reserved),
+  [#793](https://github.com/eizedev/pagestone/issues/793)).
+- A folder in `reports.dir` is an area: `monitoring/sla-report.json` is the report
+  `monitoring/sla-report`. Before, folders were left out
+  ([the folder](https://pagestone.dev/concepts/reports/#the-folder),
+  [upgrading](https://pagestone.dev/upgrading/#report-areas),
+  [#793](https://github.com/eizedev/pagestone/issues/793)).
 - A broken template in `templates.dir` stops only the requests that use it, with the new code
   `template-broken`. Before, it stopped the server and the command line. The log names every broken
   template with its file and problem (event `template_broken`), and so does `pagestone reports`. Files

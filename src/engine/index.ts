@@ -32,8 +32,10 @@ export { unreadableText, type Envelope } from "./schema/text-scan.ts";
 export { LIMITS as SCHEMA_LIMITS } from "./schema/limits.ts";
 export { notJson } from "./schema/syntax.ts";
 export {
+  checkedRequest,
   parseDocument,
   parseRequest,
+  type InvalidRequest,
   type ParsedRequest,
   type RequestFault,
 } from "./schema/parse.ts";
@@ -218,8 +220,8 @@ export {
   type Setting,
   type Settings,
   type SettingValues,
-  type TemplateSettings,
 } from "./settings/settings.ts";
+export type { TemplateSettings } from "./settings/operator-folders.ts";
 export { UNBOUNDED, VARIABLE_PREFIXES, variableOf } from "./settings/define.ts";
 export { BRANDING_VARIABLES } from "./settings/branding.ts";
 export type { ConcurrencySettings } from "./settings/concurrency.ts";
@@ -236,7 +238,8 @@ export {
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
 export { CLI_NAME_VARIABLE } from "./settings/define.ts";
-export { folderProblems, loadSettings } from "./settings/folders.ts";
+export { folderProblems, loadSettings, reloadFolders } from "./settings/folders.ts";
+export { LastGood, lastGoodDir } from "./settings/last-good.ts";
 // static API tokens (#34): how one is made and hashed, its scopes, and the check of an entry
 export {
   expiresProblem,
@@ -300,12 +303,14 @@ export {
   type Template,
   type TemplateField,
 } from "./templates/catalogue.ts";
-export { builtinTemplates, DEFAULT_TEMPLATE } from "./templates/builtin.ts";
+export { builtinTemplates, DEFAULT_TEMPLATE, ownTemplates } from "./templates/builtin.ts";
 // the operator's own templates, from the folder templates.dir names
 export { readTemplateFolder, TEMPLATE_FOLDER_LIMITS } from "./templates/folder.ts";
+export { lookAt } from "./util/folder-look.ts";
 export { OperatorFolderError } from "./util/operator-folder.ts";
 // the operator's reports, from the folder reports.dir names, and what a list of them shows
 export { REPORT_FOLDER_LIMITS } from "./reports/folder.ts";
+export { reportNamed } from "./reports/name.ts";
 export {
   listReports,
   REPORT_LIST_SCHEMA,

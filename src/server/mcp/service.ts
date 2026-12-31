@@ -3,13 +3,7 @@
 // A render_report counts as a linked PDF of its caller from its start, and its PDF is kept as a
 // finished job for its link (Jobs.keep). The link of render_report and of a job that succeeded opens it with a download key of its
 // own, as a user's client has no token.
-import {
-  codeEntry,
-  JobTimeoutError,
-  listReports,
-  type RenderWarning,
-  type Settings,
-} from "../../engine/index.ts";
+import { codeEntry, JobTimeoutError, reportNamed, type RenderWarning } from "../../engine/index.ts";
 import {
   checkRequest,
   type JobStatus,
@@ -107,12 +101,13 @@ function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus
  * A checked request of `at` as the render takes it, or the problem REST would answer with; the
  * report on the server it names is noted for the log either way.
  */
-function sentOf(request: unknown, settings: Settings, at: McpCaller): Sent {
+async function sentOf(request: unknown, routes: Routes, at: McpCaller): Promise<Sent> {
+  const settings = await routes.reports.settingsFor(at, reportNamed(request));
   const checked = checkRequest(request, settings);
   const { report } = checked;
   at.named(report);
   if ("problem" in checked) throw new HttpProblem(checked.problem);
-  return { request: checked.value, contents: new Map(), ...(report && { report }) };
+  return { request: checked.value, contents: new Map(), settings, ...(report && { report }) };
 }
 
 /**
@@ -146,7 +141,7 @@ async function renderKept(
   signal: AbortSignal,
 ): Promise<StoredPdf> {
   const gone = AbortSignal.any([signal, at.signal]);
-  const sent = sentOf(request, routes.settings, at);
+  const sent = await sentOf(request, routes, at);
   const record = await routes.jobs.keep(at.owner, () =>
     render(sent, routes, gone, at.caller, { stopRender: true }),
   );
@@ -168,7 +163,7 @@ async function checked(
   request: unknown,
   signal: AbortSignal,
 ): Promise<Validity> {
-  const sent = sentOf(request, routes.settings, at);
+  const sent = await sentOf(request, routes, at);
   const stop = AbortSignal.any([signal, at.signal]);
   // a check its client cancels stops, as a render does (decision on #40)
   const warnings = await check(sent, routes, stop, at.caller, { stopRender: true });
@@ -190,7 +185,7 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
     );
   return {
     start: (request) =>
-      job(() => routes.jobs.create(at.owner, sentOf(request, routes.settings, at))),
+      job(async () => routes.jobs.create(at.owner, await sentOf(request, routes, at))),
     get: (id) => job(() => routes.jobs.get(at.owner, id)),
     cancel: (id) =>
       outcome(
@@ -211,7 +206,7 @@ export function httpService(routes: Routes, at: McpCaller): McpService {
     validate: (request, signal) => outcome(() => checked(routes, at, request, signal), routes, at),
     render: (request, signal) =>
       outcome(() => renderKept(routes, at, request, signal), routes, at, true),
-    reports: () => listReports(routes.settings.reports.stored),
+    reports: () => routes.reports.list(at),
     jobs: jobsOf(routes, at),
     refused: (problem) => {
       // a code no REST answer carries, such as schema-block-unknown, goes out as the tools wrote it

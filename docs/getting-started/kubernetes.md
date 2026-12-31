@@ -137,6 +137,38 @@ claim that only one node may mount (`ReadWriteOnce`) needs `strategy: Recreate` 
 or the new pod of an update waits for the old one's volume. Jobs
 do not survive a restart either way: the server removes the job files it finds when it starts.
 
+The root is read-only, so [`storage.dir`](../reference/configuration.md#the-storage-folder) needs a volume
+of its own too: a PersistentVolumeClaim, since an `emptyDir` goes with the pod.
+
+## Your own templates and reports { #folders }
+
+Mount the folders of [`templates.dir`](../concepts/templates.md#your-own-templates) and
+[`reports.dir`](../concepts/reports.md) read-only, from a ConfigMap or a volume. For reports in a
+ConfigMap named `reports`, add to the container and the pod of the Deployment:
+
+```yaml
+          env:
+            - name: PAGESTONE_REPORTS_DIR
+              value: /descriptions
+          volumeMounts:
+            - name: descriptions
+              mountPath: /descriptions
+              readOnly: true
+      volumes:
+        - name: descriptions
+          configMap:
+            name: reports
+```
+
+To bring in a change, apply the ConfigMap again. Kubernetes updates the files in the pod after a
+while, and the server then [takes them over](../concepts/folders.md) without a new rollout. The log has the
+event `folders_changed`.
+
+- Mount the whole volume, without `subPath`: Kubernetes never updates a file mounted with it.
+- A ConfigMap holds at most 1 MiB, and its keys have no `/`. For an [area](../concepts/reports.md#the-folder)
+  give the key a path under `items`, such as `path: monitoring/sla-report.json`. A template is a folder,
+  so its files need such paths too. For more or larger files, use a volume.
+
 ## Service, Ingress and the Host check { #service }
 
 ```yaml

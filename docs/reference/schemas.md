@@ -313,6 +313,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `languageTag` | 35 | characters of a language tag of the locale settings |
 | `timeZone` | 64 | characters of the time zone of the locale settings |
 | `template` | 64 | characters of a template's name |
+| `reportName` | 129 | characters of the name of a [report on the server](../concepts/reports.md#the-folder): its area's and its own, 64 each, and the slash |
 | `address` | 2000 | characters of `$schema` |
 | `tokenDepth` | 8 | levels of groups in a token tree |
 | `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |
