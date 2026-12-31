@@ -4,6 +4,7 @@
 import type { SchemaError } from "../schema/errors.ts";
 import { LIMITS } from "../schema/limits.ts";
 import type { DataSet, RenderRequest, ReportDescription, SentRequest } from "../schema/types.ts";
+import type { BrokenEntry } from "../util/operator-folder.ts";
 import { isPlainObject } from "../util/plain-object.ts";
 import { namesSuffix } from "../problem-names.ts";
 
@@ -20,39 +21,6 @@ export interface StoredReport {
 
 /** The reports by name, in a map without a prototype. */
 export type StoredReports = Readonly<Record<string, StoredReport>>;
-
-/** A file of reports.dir that is no report, or that is over the folder's limits. */
-export interface BrokenReport {
-  /** The file's name, as a message shows it. */
-  readonly file: string;
-  /** The report's name, unless the file's name gives none. */
-  readonly name: string | undefined;
-  /** Every problem, with its place in the file as a JSON Pointer, "" for the file itself. */
-  readonly problems: readonly { readonly path: string; readonly message: string }[];
-  /** For a file over the number of reports the folder may hold: that number. */
-  readonly most?: number;
-}
-
-/**
- * The problems of broken reports for the operator, each with its file and its place in it. The files
- * over the number of reports share one, since nothing bounds how many there are.
- */
-export function brokenProblems(broken: readonly BrokenReport[]) {
-  const problems = broken
-    .filter(({ most }) => most === undefined)
-    .flatMap(({ file, problems }) =>
-      problems.map(({ path, message }) => ({
-        source: `reports.dir, ${file}${path === "" ? "" : ` at ${path}`}`,
-        message,
-      })),
-    );
-  const over = broken.filter(({ most }) => most !== undefined);
-  const [first] = over;
-  if (first === undefined) return problems;
-  const count = over.length === 1 ? "1 file is" : `${String(over.length)} files are`;
-  const message = `The folder holds more than ${String(first.most)} reports: ${count} not loaded, by name from ${first.file} on.`;
-  return [...problems, { source: "reports.dir", message }];
-}
 
 /** The report of a name, or undefined. */
 export const storedReport = (
@@ -125,7 +93,7 @@ export const unknownReport = (): SchemaError =>
  * The errors of a name whose report is broken, one for each problem in its file. A description is no
  * secret from who may render (decision 0015), so a caller can tell the operator what is wrong.
  */
-export const brokenReport = ({ problems }: BrokenReport): SchemaError[] =>
+export const brokenReport = ({ problems }: BrokenEntry): SchemaError[] =>
   problems.map(({ path, message }) =>
     error(
       "/report",

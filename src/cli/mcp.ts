@@ -10,7 +10,7 @@ import { Readable, Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
-  brokenProblems,
+  folderProblems,
   checkRender,
   chromiumOptionsOf,
   createChromiumEngine,
@@ -128,7 +128,7 @@ export async function serveMcp(
 ): Promise<ExitCode> {
   const folder = await outputFolder(output);
   const warn = warnTo(io.stderr);
-  for (const { source, message } of brokenProblems(settings.reports.broken)) {
+  for (const { source, message } of folderProblems(settings)) {
     warn(`${source}: ${message}`);
   }
   const { service, close } = stdioService(folder, { settings, stderr: io.stderr });

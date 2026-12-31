@@ -45,7 +45,7 @@ test("starts with the settings when all are right, the built-in templates and no
       write: (text: string) => (written += text),
     },
   );
-  const templates = { dir: "", catalogue: builtinTemplates() };
+  const templates = { dir: "", catalogue: builtinTemplates(), broken: [] };
   const reports = { dir: "", stored: Object.create(null) as object, broken: [] };
   assert.deepEqual(result, { ...settingsWith(), templates, reports });
   assert.equal(written, "");

@@ -27,6 +27,7 @@ import { TemplateError } from "./templates/limits.ts";
 import { TEXT_LIMITS, type TextLimits } from "./text/limits.ts";
 import { limitsWith } from "./util/limits.ts";
 import { valueWarnings } from "./values/check.ts";
+import type { BrokenEntry } from "./util/operator-folder.ts";
 import { fillRequest } from "./values/fill.ts";
 import { failOnOf, stopOnWarnings, type FailOn, type RenderWarning } from "./warnings.ts";
 
@@ -48,6 +49,8 @@ export interface RenderOptions {
    * loadSettings reads them from templates.dir. Default: the built-in templates.
    */
   readonly catalogue?: Catalogue;
+  /** The operator's templates that cannot be used, as loadSettings finds them. */
+  readonly brokenTemplates?: readonly BrokenEntry[];
   /**
    * The most milliseconds the whole render may take, in place of JOB_LIMITS.timeoutMs (60 s). The
    * operator sets it, never a caller: the server's setting limits.jobTimeoutMs.
@@ -220,6 +223,12 @@ function stepLimits(options: CheckOptions & Pick<RenderOptions, "diagramLimits">
   };
 }
 
+/** The templates the options offer, and those that cannot be used. */
+const templatesOf = ({ catalogue, brokenTemplates }: CheckOptions) => ({
+  ...(catalogue === undefined ? {} : { catalogue }),
+  ...(brokenTemplates === undefined ? {} : { brokenTemplates }),
+});
+
 type StepLimits = ReturnType<typeof stepLimits>;
 
 /**
@@ -292,7 +301,7 @@ export async function renderPdf(
           const html = await renderDocument(filled, document, {
             job,
             budget,
-            ...(options.catalogue === undefined ? {} : { catalogue: options.catalogue }),
+            ...templatesOf(options),
             mermaid: options.mermaid,
             diagramLimits: limits.diagram,
           });
@@ -332,9 +341,9 @@ export async function checkRender(
           budget,
           warn: warnings.warn,
         });
-        const catalogue = options.catalogue === undefined ? {} : { catalogue: options.catalogue };
         await withParts(
-          (parts) => checkDocument(filled, { ...context, parts }, { job, budget, ...catalogue }),
+          (parts) =>
+            checkDocument(filled, { ...context, parts }, { job, budget, ...templatesOf(options) }),
           warnings.mark(),
         );
         return warnings.settle();

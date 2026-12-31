@@ -3,24 +3,25 @@
 // and checked once, when an interface reads its settings, as far as a report can be checked
 // without its values and its data; a render reads no file. A file that cannot be used is kept as a
 // broken report, with every problem in it at its place, and the others are read all the same.
-import { access, constants } from "node:fs/promises";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { parseDocument } from "../schema/parse.ts";
 import { LIMITS } from "../schema/limits.ts";
 import { notJson, type SyntaxFault } from "../schema/syntax.ts";
 import type { ReportDescription } from "../schema/types.ts";
 import { validateDescription } from "../schema/validate.ts";
-import { TEMPLATE_NAME_PATTERN, type Catalogue } from "../templates/catalogue.ts";
+import { TEMPLATE_NAME_PATTERN } from "../templates/catalogue.ts";
+import type { OfferedTemplates } from "../templates/folder.ts";
 import {
   inside,
   namesIn,
   openFolder,
   OperatorFolderError,
-  type OperatorFolder,
+  overMost,
+  type BrokenEntry,
   shownAt,
   bytesOf,
 } from "../util/operator-folder.ts";
-import type { BrokenReport, StoredReport, StoredReports } from "./stored.ts";
+import type { StoredReport, StoredReports } from "./stored.ts";
 
 const MIB = 1024 * 1024;
 
@@ -39,9 +40,9 @@ const NAME = new RegExp(TEMPLATE_NAME_PATTERN, "u");
 
 /** Why a file of reports.dir is no report: every problem in it, each at its place in the file. */
 class ReportFileError extends Error {
-  readonly problems: BrokenReport["problems"];
+  readonly problems: BrokenEntry["problems"];
 
-  constructor(problems: BrokenReport["problems"]) {
+  constructor(problems: BrokenEntry["problems"]) {
     super("The file is no report.");
     this.name = "ReportFileError";
     this.problems = problems;
@@ -87,7 +88,7 @@ async function reportIn(
   { real, at, size }: { real: string; at: string; size: number },
   name: string | undefined,
   left: number,
-  catalogue: Catalogue,
+  templates: OfferedTemplates,
 ): Promise<{ report: StoredReport; bytes: number }> {
   if (name === undefined) {
     throw new OperatorFolderError(
@@ -112,13 +113,16 @@ async function reportIn(
         : [{ path: "", message: faultMessage(parsed.fault) }];
     throw new ReportFileError(problems);
   }
-  const description = checked(parsed.document, catalogue);
+  const description = checked(parsed.document, templates);
   const names = sealed(description);
   return { report: Object.freeze({ name, description, names }), bytes: bytes.length };
 }
 
-/** The description in `document`, with a template the operator offers, or a ReportFileError. */
-function checked(document: unknown, catalogue: Catalogue): ReportDescription {
+/**
+ * The description in `document`, or a ReportFileError. Its template is one the operator offers or a
+ * broken one: that one's problem is the template's, and a request for the report names it.
+ */
+function checked(document: unknown, { catalogue, broken }: OfferedTemplates): ReportDescription {
   const result = validateDescription(document);
   if (!result.valid) {
     const problems = result.errors.map(({ path, message, hint }) => ({
@@ -128,7 +132,9 @@ function checked(document: unknown, catalogue: Catalogue): ReportDescription {
     throw new ReportFileError(problems);
   }
   const { template } = result.value;
-  if (template !== undefined && !Object.hasOwn(catalogue, template)) {
+  const known = (name: string) =>
+    Object.hasOwn(catalogue, name) || broken.some((entry) => entry.name === name);
+  if (template !== undefined && !known(template)) {
     const message = `No template of this name. Use one of: ${Object.keys(catalogue).join(", ")}.`;
     throw new ReportFileError([{ path: "/template", message }]);
   }
@@ -136,43 +142,30 @@ function checked(document: unknown, catalogue: Catalogue): ReportDescription {
 }
 
 /** The problems of a file that is no report; any other error is thrown on. */
-function problemsOf(error: unknown): BrokenReport["problems"] {
+function problemsOf(error: unknown): BrokenEntry["problems"] {
   if (error instanceof ReportFileError) return error.problems;
   if (error instanceof OperatorFolderError) return [{ path: "", message: error.message }];
   throw error;
 }
 
-/** The names in the folder, which has to let its files be read too: a list of names is not enough. */
-async function filesIn({ root }: OperatorFolder): Promise<string[]> {
-  const names = await namesIn(root, Infinity, "", "reports");
-  try {
-    await access(root, constants.X_OK);
-  } catch {
-    throw new OperatorFolderError(
-      "",
-      "The folder can be listed, but its files cannot be read: it lacks the execute permission.",
-    );
-  }
-  return names.filter((name) => name.endsWith(EXTENSION));
-}
-
 /**
  * The reports in the folder `dir`, absolute or from the working folder, and its broken ones; none
- * for "". Each may name a template of `catalogue`. A folder in it, and a file that is no .json file,
+ * for "". Each may name one of `templates`. A folder in it, and a file that is no .json file,
  * is left out. Throws an OperatorFolderError only for a `dir` that cannot be read.
  */
 export async function readReportFolder(
   dir: string,
-  catalogue: Catalogue,
-): Promise<{ stored: StoredReports; broken: readonly BrokenReport[] }> {
+  templates: OfferedTemplates,
+): Promise<{ stored: StoredReports; broken: readonly BrokenEntry[] }> {
   const stored = Object.create(null) as Record<string, StoredReport>;
-  const broken: BrokenReport[] = [];
+  const broken: BrokenEntry[] = [];
   if (dir === "") return { stored: Object.freeze(stored), broken };
   const folder = await openFolder(dir, "reports.dir");
   const most = REPORT_FOLDER_LIMITS.reports;
   let left = REPORT_FOLDER_LIMITS.totalBytes;
   let files = 0;
-  for (const file of await filesIn(folder)) {
+  for (const file of await namesIn(folder.root, "")) {
+    if (extname(file) !== EXTENSION) continue;
     const at = shownAt(file);
     const name = nameOf(file);
     try {
@@ -180,11 +173,10 @@ export async function readReportFolder(
       if (isFolder) continue;
       files += 1;
       if (files > most) {
-        const message = `It is not loaded: the folder holds more than ${String(most)} reports.`;
-        broken.push({ file: at, name, problems: [{ path: "", message }], most });
+        broken.push(overMost(at, name, most, "reports"));
         continue;
       }
-      const { report, bytes } = await reportIn({ real, at, size }, name, left, catalogue);
+      const { report, bytes } = await reportIn({ real, at, size }, name, left, templates);
       left -= bytes;
       stored[report.name] = report;
     } catch (error) {

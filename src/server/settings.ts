@@ -1,10 +1,10 @@
 // How the server starts with its settings: every problem of every source on standard error, as
 // text or as JSON lines in the log's format, and exit code 2, or the settings it serves with, and
-// a line for the PAGESTONE_ variables nothing reads and for each problem of a broken report. The
+// a line for the PAGESTONE_ variables nothing reads and for each problem of a broken template or report. The
 // settings themselves, their check and their sources are the engine's (src/engine/settings/),
 // shared with the command line.
 import {
-  brokenProblems,
+  folderProblems,
   loadSettings,
   settingsFromEnvironment,
   wrongCount,
@@ -87,12 +87,18 @@ export function warnUnread(log: Log, layers: readonly SettingsLayer[]): void {
   );
 }
 
+/** The event of each code of a broken entry of the operator's folders. */
+const BROKEN_EVENTS = {
+  "template-broken": "template_broken",
+  "report-broken": "report_broken",
+} as const;
+
 /**
- * Names every problem of the broken reports, at every level but off: a broken report stops nothing
- * but itself, so the log is where the operator learns of it.
+ * Names every problem of the broken templates and reports, at every level but off: a broken one
+ * stops nothing but itself, so the log is where the operator learns of it.
  */
-export function warnBroken(log: Log, { reports }: Settings): void {
-  for (const { source, message } of brokenProblems(reports.broken)) {
-    log.write("error", "report_broken", `${source}: ${message}`, { code: "report-broken" }, true);
+export function warnBroken(log: Log, settings: Settings): void {
+  for (const { code, source, message } of folderProblems(settings)) {
+    log.write("error", BROKEN_EVENTS[code], `${source}: ${message}`, { code }, true);
   }
 }

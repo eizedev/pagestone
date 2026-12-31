@@ -29,6 +29,7 @@ import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { fontFamilyWarnings } from "../tokens/font-family.ts";
 import { smallTextWarnings } from "../tokens/small-text.ts";
+import type { BrokenEntry } from "../util/operator-folder.ts";
 import { warnAt, warning, type Warn } from "../warnings.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
@@ -55,6 +56,8 @@ export interface DocumentInput {
 export interface DocumentOptions {
   /** The templates to pick from. Default: the built-in templates. */
   readonly catalogue?: Catalogue;
+  /** The operator's templates that have a problem: a request that names one is told so. */
+  readonly brokenTemplates?: readonly BrokenEntry[];
   /** Limits to use instead of the defaults in TEMPLATE_LIMITS. */
   readonly limits?: Partial<TemplateLimits>;
   /** Limits of each diagram to use instead of the defaults in DIAGRAM_LIMITS. */
@@ -306,6 +309,7 @@ async function sectionsOf(
   const template = findTemplate(
     options.catalogue ?? builtinTemplates(),
     input.template ?? DEFAULT_TEMPLATE,
+    options.brokenTemplates,
   );
   const job = options.job ?? untimedJob();
   const designWarnings = [...smallTextWarnings(input.tokens), ...fontFamilyWarnings(input.tokens)];

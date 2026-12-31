@@ -236,7 +236,7 @@ export {
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
 export { CLI_NAME_VARIABLE } from "./settings/define.ts";
-export { loadSettings } from "./settings/folders.ts";
+export { folderProblems, loadSettings } from "./settings/folders.ts";
 // static API tokens (#34): how one is made and hashed, its scopes, and the check of an entry
 export {
   expiresProblem,
@@ -306,7 +306,6 @@ export { readTemplateFolder, TEMPLATE_FOLDER_LIMITS } from "./templates/folder.t
 export { OperatorFolderError } from "./util/operator-folder.ts";
 // the operator's reports, from the folder reports.dir names, and what a list of them shows
 export { REPORT_FOLDER_LIMITS } from "./reports/folder.ts";
-export { brokenProblems } from "./reports/stored.ts";
 export {
   listReports,
   REPORT_LIST_SCHEMA,

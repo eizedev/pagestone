@@ -325,8 +325,8 @@ beside the built-in ones. Each folder in it is one template: its `template.json`
 CSS files. In the file it is `{ "templates": { "dir": "/srv/pagestone/templates" } }`. The
 [templates](../concepts/templates.md#your-own-templates) page says how to write one, and the
 [templates reference](templates.md#your-own-templates) the rules and limits of the folder. It is
-read once, before the server starts and when a command reads its settings; a folder or a template
-that cannot be used is a problem like a wrong value.
+read once, before the server starts and when a command reads its settings. A folder that cannot be
+read is a problem like a wrong value; a [broken template](templates.md#a-broken-template) in it is not.
 
 <!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->
 
@@ -411,9 +411,8 @@ the connections, the webhook keys and the folder of `jobs.dir`. Keep the previou
 that does not start can go back to it.
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too. So is a folder of
-  `templates.dir`, or a template in it, that cannot be used; its problem names the template and
-  the file. A folder of `reports.dir` that cannot be read is one as well, but a
-  [broken report](../concepts/reports.md#a-broken-report) in it is not: the server starts without it.
+  `templates.dir` or `reports.dir` that cannot be read. A [broken template](templates.md#a-broken-template)
+  or a [broken report](../concepts/reports.md#a-broken-report) in it is not: the server starts without it.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
 - A variable that starts with the prefix of a group of settings, such as `PAGESTONE_LIMITS_` or
   `PAGESTONE_BRANDING_`, but names no setting is a problem. So a typo after the prefix does not

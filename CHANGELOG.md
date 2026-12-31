@@ -7,6 +7,16 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A broken template in `templates.dir` stops only the requests that use it, with the new code
+  `template-broken`. Before, it stopped the server and the command line. The log names every broken
+  template with its file and problem (event `template_broken`), and so does `pagestone reports`. Files
+  and folders that are no template are left out
+  ([a broken template](https://pagestone.dev/reference/templates/#a-broken-template),
+  [upgrading](https://pagestone.dev/upgrading/#broken-template),
+  [#812](https://github.com/eizedev/pagestone/issues/812)).
+
 ## [0.3.0] - 2026-12-30
 
 ### Added
@@ -98,7 +108,7 @@ All notable changes to Pagestone are listed here. The format follows
 ## [0.2.0] - 2026-12-27
 
 0.1 gets no more fixes, and an image or a package pinned to `0.1` stays there:
-[take 0.2](https://pagestone.dev/upgrading/#take-0-2).
+[take 0.2](https://pagestone.dev/upgrading-0-1/#take-0-2).
 
 Before you update a server that others use:
 
@@ -122,7 +132,7 @@ Before you update a server that others use:
 - **If `pagestone install-browser` downloads from a mirror,** write its address with `http://` or
   `https://`. Any other address is refused now.
 
-[Upgrading](https://pagestone.dev/upgrading/#from-0-1) has the steps.
+[Upgrading](https://pagestone.dev/upgrading-0-1/#from-0-1) has the steps.
 
 ### Security
 
@@ -134,7 +144,7 @@ a password or a token from your own settings.
   `limits.budget.totalOtherTextBytes` counts the bytes of the text outside text blocks over the whole
   report. The default is 2 MiB, more than 100 pages of A4 hold in type of 5 pt. Larger pages or a
   raised `limits.budget.pages` can hold more. A report over it fails with `report-too-large`.
-  [What to do](https://pagestone.dev/upgrading/#text-limits)
+  [What to do](https://pagestone.dev/upgrading-0-1/#text-limits)
 - A heatmap whose values are nearly equal, such as 0.3 and 0.1 + 0.2, no longer keeps the render from
   ending. Nor does a line or bar chart with such values that sets an end of its value axis.
 - The text of a table or a pivot counts towards the limit of its block before the block is built, so
@@ -147,13 +157,13 @@ a password or a token from your own settings.
 - **Breaking**, for unusual HTML texts: an element with more than 1,000 attributes, or a text with
   more than 1,000 `option` and `slot` elements, is refused with `text-too-complex`. A `col` or
   `colgroup` counts as many text elements as it spans columns, towards
-  `limits.budget.totalTextElements`. [What to do](https://pagestone.dev/upgrading/#refused-inputs)
+  `limits.budget.totalTextElements`. [What to do](https://pagestone.dev/upgrading-0-1/#refused-inputs)
 - The cost of a drawing counts each `<style>` rule as the print browser applies it, also a rule that
   selects the root by its size.
 - **Breaking**, for unusual pictures: a drawing with an element inside a `<style>` element, and a JPEG
   whose header breaks the format before its size, are refused with `block-image`. The size of a JPEG
   is read from the same place as the print browser reads it.
-  [What to do](https://pagestone.dev/upgrading/#refused-inputs)
+  [What to do](https://pagestone.dev/upgrading-0-1/#refused-inputs)
 - A very long number or a long run of spaces in a drawing, such as in its `width` or a dash array, is
   read in one pass, so the drawing is checked or refused at once.
 - The engine refuses a print browser with one of four more switches that weaken its sandbox:
@@ -165,7 +175,7 @@ a password or a token from your own settings.
   one with an `@` or a `/` in it.
 - **Breaking**, for a mirror whose address does not start with `http://` or `https://`:
   `pagestone install-browser` refuses it before the install starts, with `browser-install`, and the
-  message does not show it. [What to do](https://pagestone.dev/upgrading/#refused-inputs)
+  message does not show it. [What to do](https://pagestone.dev/upgrading-0-1/#refused-inputs)
 
 ### Added
 
@@ -202,7 +212,7 @@ a password or a token from your own settings.
   different. Colours, font and text size still come from your design, long labels fit in more kinds
   of diagram, and a large flowchart is drawn in less than half the time
   ([#513](https://github.com/eizedev/pagestone/issues/513)).
-  [What to do](https://pagestone.dev/upgrading/#diagrams-are-drawn-with-mermaid-13)
+  [What to do](https://pagestone.dev/upgrading-0-1/#diagrams-are-drawn-with-mermaid-13)
   - A diagram with more than 500 connections, such as the messages of a sequence diagram, or with more
     than 100 nested groups is refused.
   - A link that Mermaid reads prints without its address, with a warning. A link in an unusual
@@ -214,7 +224,7 @@ a password or a token from your own settings.
   its page prints in smaller text, down to 7.5 pt, instead of breaking a number or a date. Where that
   is not enough, its columns print in several parts, one below the other, and it warns with
   `table-split` ([#694](https://github.com/eizedev/pagestone/issues/694)).
-  [What to do](https://pagestone.dev/upgrading/#a-wide-table-warns-with-table-split)
+  [What to do](https://pagestone.dev/upgrading-0-1/#a-wide-table-warns-with-table-split)
   - A pivot and line items print in smaller text too, but not in parts.
   - A table block that printed without a warning keeps its text size.
   - **Breaking** also for templates of your own that
@@ -235,7 +245,7 @@ a password or a token from your own settings.
   `stalled`. A download may take longer than that as long as it goes on. The new setting
   [`server.stallTimeoutMs`](https://pagestone.dev/reference/rest-api/#connections) sets the time:
   raise it for callers that pause longer.
-  [What to do](https://pagestone.dev/upgrading/#stalled-answers)
+  [What to do](https://pagestone.dev/upgrading-0-1/#stalled-answers)
 - A caller that leaves while its [access
   token](https://pagestone.dev/reference/tokens/#openid-connect) is checked no longer keeps a place
   for new jobs until the server restarts.

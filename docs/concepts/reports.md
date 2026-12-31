@@ -138,12 +138,16 @@ and every other report and request prints. The operator and the caller learn of 
   [`report-broken`](../reference/problems.md#report-broken), with the same problems and places. The
   [list](#the-list) leaves the report out.
 - `pagestone reports` names each problem after the list and ends with exit code 1. So check the
-  folder before you restart the server:
+  folder before you restart the server. It names [broken templates](../reference/templates.md#a-broken-template)
+  too:
 
 ```text
 pagestone: 1 report is broken and cannot be used. (report-broken)
   reports.dir, monthly-sla.json at /report/title: Uses a value the report does not declare. Value "custmer". Declare the value in the report's `values`, or correct the name here.
 ```
+
+A report whose template is broken is not broken itself: it is in the list, and a request for it fails
+with [`template-broken`](../reference/problems.md#template-broken) until the template is repaired.
 
 Only a folder that is missing or cannot be read is a wrong setting, which stops the start.
 

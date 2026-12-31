@@ -51,7 +51,8 @@ import { BRANDING_SETTINGS, brandingOf } from "./branding.ts";
 import { LOCALE_SETTINGS, localeOf } from "./locale.ts";
 import type { Branding } from "../branding.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
-import { storedReport, type BrokenReport, type StoredReports } from "../reports/stored.ts";
+import { storedReport, type StoredReports } from "../reports/stored.ts";
+import type { BrokenEntry } from "../util/operator-folder.ts";
 import type { Catalogue } from "../templates/catalogue.ts";
 import {
   MAX_ALLOWED_HOSTS,
@@ -134,6 +135,8 @@ export interface TemplateSettings {
    * undefined before, and renderOptionsOf refuses settings with a folder it has not read.
    */
   readonly catalogue: Catalogue | undefined;
+  /** The templates of `dir` that cannot be used: each stops only the requests that use it. */
+  readonly broken: readonly BrokenEntry[];
 }
 
 /** The operator's reports (docs/concepts/reports.md). */
@@ -143,7 +146,7 @@ interface ReportSettings {
   /** The reports of `dir`, once loadSettings has read them, as TemplateSettings.catalogue. */
   readonly stored: StoredReports | undefined;
   /** The files of `dir` that are no reports: each stops only the requests that name it. */
-  readonly broken: readonly BrokenReport[];
+  readonly broken: readonly BrokenEntry[];
 }
 
 /** Where templates.dir has its reason. */
@@ -281,7 +284,11 @@ export function settingsWith(values: SettingValues = {}): Settings {
     locale: localeOf(values),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     // the folder's templates are read by loadSettings, which checks the folder
-    templates: Object.freeze({ dir: all["templates.dir"] as string, catalogue: undefined }),
+    templates: Object.freeze({
+      dir: all["templates.dir"] as string,
+      catalogue: undefined,
+      broken: [],
+    }),
     reports: Object.freeze({ dir: all["reports.dir"] as string, stored: undefined, broken: [] }),
     render: group("render", RENDER_DEFAULTS),
     browser: group("browser", BROWSER_DEFAULTS),
@@ -328,6 +335,7 @@ export function renderOptionsOf(
 ): Pick<
   RenderOptions,
   | "catalogue"
+  | "brokenTemplates"
   | "timeoutMs"
   | "budget"
   | "blockLimits"
@@ -342,11 +350,11 @@ export function renderOptionsOf(
   | "locale"
   | "branding"
 > {
-  const { dir, catalogue } = settings.templates;
+  const { dir, catalogue, broken } = settings.templates;
   if (dir !== "" && catalogue === undefined) throw new TypeError("templates.dir is not read yet.");
   const stored = storedReport(settings.reports.stored, report);
   return {
-    ...(catalogue === undefined ? {} : { catalogue }),
+    ...(catalogue === undefined ? {} : { catalogue, brokenTemplates: broken }),
     ...(stored === undefined ? {} : { operatorNames: stored.names }),
     timeoutMs: settings.jobTimeoutMs,
     failOn: settings.render.failOn,

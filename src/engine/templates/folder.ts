@@ -3,16 +3,19 @@
 // the folder: a manifest, template.json, with what the template is besides its files, and its
 // Liquid and CSS files beside it. Everything is read once, when an interface reads its settings,
 // within TEMPLATE_FOLDER_LIMITS, checked by createCatalogue as the built-in templates are, and
-// rendered once as a trial in the worker; a render reads no file. The first problem stops the
-// reading: it names the template and the file, relative to the folder, never a file's content.
+// rendered once as a trial in the worker; a render reads no file. A template that cannot be used is
+// kept as a broken one, with the first problem found in it, and the others are read all the same. A
+// problem names the template and the file, relative to the folder, never a file's content.
 import { extname, join } from "node:path";
 import {
   inside,
   namesIn,
   openFolder,
   OperatorFolderError,
+  overMost,
   shownAt,
   textOf,
+  type BrokenEntry,
   type OperatorFolder,
 } from "../util/operator-folder.ts";
 import { isPlainObject } from "../util/plain-object.ts";
@@ -122,29 +125,48 @@ function refused(error: TemplateDefinitionError, name: string): OperatorFolderEr
   return new OperatorFolderError(at, `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`);
 }
 
-/** The template in the folder `name` of `root`, checked as createCatalogue checks it. */
+/** An entry of templates.dir that is a template: its folder, and the names of the files in it. */
+interface Found {
+  readonly folder: string;
+  readonly names: readonly string[];
+}
+
+/**
+ * The template's folder `name` of `root`, or undefined for an entry that is no template: a file, or
+ * a folder with neither a manifest nor a Liquid file, such as `lost+found`.
+ */
+async function foundIn(root: OperatorFolder, name: string): Promise<Found | undefined> {
+  const at = shownAt(name);
+  const path = join(root.root, name);
+  const { real: folder, folder: isFolder } = await inside(root, path, at, "folder");
+  if (!isFolder) return undefined;
+  const names = await namesIn(folder, at);
+  const isTemplate = names.some(
+    (file) => file === MANIFEST || extname(file).toLowerCase() === ".liquid",
+  );
+  return isTemplate ? { folder, names } : undefined;
+}
+
+/** The template `name` found in `root`, checked as createCatalogue checks it. */
 async function templateIn(
   root: OperatorFolder,
   name: string,
+  { folder, names }: Found,
   builtin: Catalogue,
 ): Promise<Template> {
-  const at = shownAt(name);
-  const { real: folder, folder: isFolder } = await inside(
-    root,
-    join(root.root, name),
-    at,
-    "folder",
-  );
-  if (!isFolder) {
-    throw new OperatorFolderError(at, "It is not a folder: each template is a folder of its own.");
-  }
   if (Object.hasOwn(builtin, name)) {
     throw new OperatorFolderError(
-      at,
+      shownAt(name),
       "A built-in template has this name: give the folder another.",
     );
   }
-  const names = await namesIn(folder, TEMPLATE_FOLDER_LIMITS.files, at, "files");
+  const { files: most } = TEMPLATE_FOLDER_LIMITS;
+  if (names.length > most) {
+    throw new OperatorFolderError(
+      shownAt(name),
+      `It holds more than ${String(most)} files, the most it may.`,
+    );
+  }
   if (!names.includes(MANIFEST)) {
     throw new OperatorFolderError(
       shownAt(name, MANIFEST),
@@ -231,7 +253,7 @@ const marks = (html: string, name: string) =>
 
 /**
  * Renders the template in its worker, within its limits, with TRIAL and once more bare: a Liquid
- * error, a partial or a variable that does not exist stops the start, not the first report. A path
+ * error, a partial or a variable that does not exist shows at the start, not in the first report. A path
  * only longer content takes, such as a second section, is left to the render.
  */
 async function tried(template: Template, name: string): Promise<void> {
@@ -259,19 +281,39 @@ async function tried(template: Template, name: string): Promise<void> {
   }
 }
 
+/** The templates requests may pick, by name, and the operator's that cannot be used. */
+export interface OfferedTemplates {
+  readonly catalogue: Catalogue;
+  readonly broken: readonly BrokenEntry[];
+}
+
 /**
  * The built-in templates and the operator's from the folder `dir`, absolute or from the working
- * folder; only the built-in ones for "". Throws a OperatorFolderError for the first problem: a
- * folder that cannot be used, a template that is not well-formed or over a limit, or one with a
- * built-in one's name.
+ * folder, with the broken ones beside them; only the built-in ones for "". A broken template is one
+ * that is not well-formed or over a limit, or has a built-in one's name. An entry that is no template
+ * is left out. Throws an OperatorFolderError only for a `dir` that cannot be read.
  */
-export async function readTemplateFolder(dir: string): Promise<Catalogue> {
+export async function readTemplateFolder(dir: string): Promise<OfferedTemplates> {
   const builtin = builtinTemplates();
-  if (dir === "") return builtin;
+  if (dir === "") return { catalogue: builtin, broken: [] };
   const root = await openFolder(dir, "templates.dir");
   const own: Template[] = [];
-  for (const name of await namesIn(root.root, TEMPLATE_FOLDER_LIMITS.templates, "", "templates")) {
-    own.push(await templateIn(root, name, builtin));
+  const broken: BrokenEntry[] = [];
+  const { templates: most } = TEMPLATE_FOLDER_LIMITS;
+  let found = 0;
+  for (const name of await namesIn(root.root, "")) {
+    try {
+      const template = await foundIn(root, name);
+      if (template === undefined) continue;
+      found += 1;
+      if (found > most) broken.push(overMost(shownAt(name), name, most, "templates"));
+      else own.push(await templateIn(root, name, template, builtin));
+    } catch (error) {
+      if (!(error instanceof OperatorFolderError)) throw error;
+      const { at, message } = error;
+      broken.push({ file: at, name, problems: [{ path: "", message }] });
+    }
   }
-  return createCatalogue([...Object.values(builtin), ...own]);
+  const catalogue = createCatalogue([...Object.values(builtin), ...own]);
+  return { catalogue, broken: Object.freeze(broken) };
 }

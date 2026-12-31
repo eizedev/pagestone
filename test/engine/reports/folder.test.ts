@@ -6,11 +6,10 @@ import { chmodSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from "no
 import { join } from "node:path";
 import { test } from "node:test";
 import { REPORT_FOLDER_LIMITS } from "../../../src/engine/reports/folder.ts";
-import { brokenProblems } from "../../../src/engine/reports/stored.ts";
 import type { ReportDescription } from "../../../src/engine/schema/types.ts";
 import { validateRequest } from "../../../src/engine/schema/validate.ts";
 import { settingsFromObject } from "../../../src/engine/settings/check.ts";
-import { loadSettings } from "../../../src/engine/settings/folders.ts";
+import { folderProblems, loadSettings } from "../../../src/engine/settings/folders.ts";
 import { settingsWith, validateOptionsOf } from "../../../src/engine/settings/settings.ts";
 import { monthly, reportFolder } from "./own.ts";
 
@@ -27,9 +26,7 @@ async function namesIn(dir: string): Promise<string[]> {
 async function brokenIn(dir: string): Promise<string[]> {
   const loaded = await load(dir);
   assert.ok("settings" in loaded, JSON.stringify(loaded));
-  return brokenProblems(loaded.settings.reports.broken).map(
-    ({ source, message }) => `${source}: ${message}`,
-  );
+  return folderProblems(loaded.settings).map(({ source, message }) => `${source}: ${message}`);
 }
 
 /** Those of a folder with these files, beside a good report, which is always read. */

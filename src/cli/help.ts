@@ -118,8 +118,9 @@ const REPORTS = `Usage: {name} reports [options]
 
 Lists the reports of the folder the setting reports.dir names: what each shows, the values
 it takes, and its data sets with the columns it checks. A request names one of them in
-place of its report, and render and validate take it with --report. A broken report is named
-after the list, and the command then fails: so a folder can be checked before a restart.
+place of its report, and render and validate take it with --report. A broken report or
+template is named after the list, and the command then fails: so the folders can be checked
+before a restart.
 
 Options:
 ${CONFIG_OPTION}

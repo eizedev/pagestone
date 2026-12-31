@@ -1,6 +1,6 @@
 // The operator's own templates on the command line: render and validate offer the templates of
-// templates.dir beside the built-in ones, and a template that cannot be used stops them as a
-// wrong setting, naming the template and its file.
+// templates.dir beside the built-in ones, a broken one stops only the requests that name it, and
+// `reports` names every broken one.
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -51,24 +51,28 @@ test("a name the operator does not offer lists the templates on offer, their own
   assert.match(String(problem(result.stderr).message), /report, .*quarterly/);
 });
 
-test("a template that cannot be used stops render and validate as a wrong setting", async () => {
-  const broken = templateFolder({ quarterly: { ...QUARTERLY, "notes.md": "x" } });
+test("beside a broken template the others print, and reports names it and fails", async () => {
+  const broken = templateFolder({ quarterly: QUARTERLY, notes: { ...QUARTERLY, "notes.md": "x" } });
+  const run = (command: string[], stdin = "") =>
+    pagestone(command, {
+      stdin,
+      env: { PAGESTONE_TEMPLATES_DIR: broken.dir },
+      cwd: work.dir,
+    });
   try {
-    for (const command of ["validate", "render"]) {
-      const result = await pagestone([command, ...args], {
-        stdin: request("report"),
-        env: { PAGESTONE_TEMPLATES_DIR: broken.dir },
-        cwd: work.dir,
-      });
-      assert.equal(result.code, EXIT_CODES.usage, result.stderr);
-      const found = problem(result.stderr) as { code: string; settings?: { source: string }[] };
-      assert.equal(found.code, "settings-invalid");
-      assert.deepEqual(
-        found.settings?.map(({ source }) => source),
-        ["templates.dir, quarterly/notes.md"],
-      );
-      assert.ok(!result.stderr.includes(broken.dir), result.stderr);
-    }
+    const output = join(work.dir, "beside.pdf");
+    const good = await run(["render", ...args, "--output", output], request("quarterly"));
+    assert.equal(good.code, EXIT_CODES.ok, good.stderr);
+    assert.equal(readFileSync(output).subarray(0, 5).toString("latin1"), "%PDF-");
+    const named = await run(["validate", ...args], request("notes"));
+    assert.equal(named.code, EXIT_CODES.input);
+    assert.equal(problem(named.stderr).code, "template-broken");
+    assert.match(String(problem(named.stderr).message), /notes\/notes\.md: A template holds only/);
+    const listed = await run(["reports"]);
+    assert.equal(listed.code, EXIT_CODES.input);
+    assert.match(listed.stderr, /1 template is broken and cannot be used\. \(template-broken\)/);
+    assert.match(listed.stderr, /^ {2}templates\.dir, notes\/notes\.md: A template holds only/m);
+    assert.ok(!listed.stderr.includes(broken.dir), listed.stderr);
   } finally {
     broken.remove();
   }

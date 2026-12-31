@@ -1,6 +1,6 @@
 // The command `reports`: the reports of reports.dir a request may name, with what each takes, as
 // GET /v1/reports lists them.
-import { brokenProblems, listReports, type ListedReport, type Settings } from "../engine/index.ts";
+import { folderProblems, listReports, type ListedReport, type Settings } from "../engine/index.ts";
 import type { Io } from "./commands.ts";
 import { COMMAND } from "./name.ts";
 import { jsonLine, textLines } from "./output.ts";
@@ -46,15 +46,23 @@ function reportsText({ reports }: Settings, json: boolean): string {
   ]);
 }
 
-/** Writes the list to `stdout`, then fails with every problem of the broken reports, if any. */
+/** How many of `what` are broken, as a sentence starts or goes on; "" for none. */
+const countOf = (count: number, what: string) =>
+  count === 0 ? "" : `${String(count)} ${what}${count === 1 ? "" : "s"}`;
+
+/**
+ * Writes the list to `stdout`, then fails with every problem of the broken reports, and of the
+ * broken templates, which a report may name, if there are any.
+ */
 export function showReports(settings: Settings, json: boolean, stdout: Io["stdout"]): void {
   stdout.write(reportsText(settings, json));
-  const { broken } = settings.reports;
-  if (broken.length === 0) return;
-  const count = broken.length === 1 ? "1 report is" : `${String(broken.length)} reports are`;
+  const reports = settings.reports.broken.length;
+  const templates = settings.templates.broken.length;
+  if (reports + templates === 0) return;
+  const counts = [countOf(reports, "report"), countOf(templates, "template")].filter(Boolean);
   throw new CliError({
-    code: "report-broken",
-    message: `${count} broken and cannot be used.`,
-    settings: brokenProblems(broken),
+    code: reports > 0 ? "report-broken" : "template-broken",
+    message: `${counts.join(" and ")} ${reports + templates === 1 ? "is" : "are"} broken and cannot be used.`,
+    settings: folderProblems(settings).map(({ source, message }) => ({ source, message })),
   });
 }

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
 import { renderOptionsOf, SETTINGS, settingsWith } from "../../../src/engine/settings/settings.ts";
-import { loadSettings } from "../../../src/engine/settings/folders.ts";
+import { folderProblems, loadSettings } from "../../../src/engine/settings/folders.ts";
 import { QUARTERLY, templateFolder } from "../templates/own.ts";
 
 test("templates.dir is a folder with its variable, none by default", async () => {
@@ -16,7 +16,11 @@ test("templates.dir is a folder with its variable, none by default", async () =>
   assert.equal(setting.default, "");
   const loaded = await loadSettings([settingsFromEnvironment({})]);
   assert.ok("settings" in loaded);
-  assert.deepEqual(loaded.settings.templates, { dir: "", catalogue: builtinTemplates() });
+  assert.deepEqual(loaded.settings.templates, {
+    dir: "",
+    catalogue: builtinTemplates(),
+    broken: [],
+  });
 });
 
 test("offers the folder's templates beside the built-in ones, set in a variable or the file", async () => {
@@ -37,16 +41,16 @@ test("offers the folder's templates beside the built-in ones, set in a variable 
   }
 });
 
-test("a template that cannot be used is a problem of the setting, naming the template and the file", async () => {
+test("a broken template stops no setting and names its file; a missing folder does", async () => {
   const folder = templateFolder({ quarterly: { ...QUARTERLY, "template.json": "{}" } });
   try {
     const loaded = await loadSettings([
       settingsFromEnvironment({ PAGESTONE_TEMPLATES_DIR: folder.dir }),
     ]);
-    assert.ok("problems" in loaded);
+    assert.ok("settings" in loaded);
     assert.deepEqual(
-      loaded.problems.map(({ source }) => source),
-      ["templates.dir, quarterly/template.json"],
+      folderProblems(loaded.settings).map(({ source, code }) => [source, code]),
+      [["templates.dir, quarterly/template.json", "template-broken"]],
     );
     const missing = await loadSettings([
       settingsFromEnvironment({ PAGESTONE_TEMPLATES_DIR: `${folder.dir}/missing` }),
@@ -97,9 +101,9 @@ test("the problem the templates reference shows is what a wrong version gives", 
     const loaded = await loadSettings([
       settingsFromEnvironment({ PAGESTONE_TEMPLATES_DIR: folder.dir }),
     ]);
-    assert.ok("problems" in loaded);
-    const [problem] = loaded.problems;
-    assert.equal(`${String(problem?.source)}: ${String(problem?.message)}`, shown);
+    assert.ok("settings" in loaded);
+    const [problem] = folderProblems(loaded.settings);
+    assert.equal(`  ${String(problem?.source)}: ${String(problem?.message)}`, shown);
   } finally {
     folder.remove();
   }

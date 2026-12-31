@@ -100,9 +100,8 @@ the folder:
   holds only those, `-`, `_` and dots, at most 64 characters. A built-in template's name is refused,
   so an own template never takes the place of a built-in one unseen. Callers see the names in the
   message of `template-unknown`.
-- `templates.dir` holds only templates. Any other entry is refused, a stray file or a folder
-  without `template.json` alike. So name a folder of its own, not the top of a volume that holds
-  `lost+found`.
+- A folder with a `template.json` or a `.liquid` file is a template. Any other entry of
+  `templates.dir` is left out, such as a stray file or `lost+found`.
 - The files lie directly in the template's folder: Liquid files (`.liquid`), CSS files (`.css`) and
   `template.json`, no other kind and no folder. A file's name follows the rule of a template's name.
   A name that starts with a dot is skipped, in `templates.dir` and in each template's folder: systems
@@ -110,6 +109,7 @@ the folder:
 - A link may lead to a file elsewhere in `templates.dir`, never out of it. So a second template can
   link a stylesheet of the first, or one in a folder whose name starts with a dot.
 - The folder holds at most 32 templates, a template at most 32 files, `template.json` included.
+  Of more templates, the first 32 by name are loaded.
   `template.json` has at most 64 KiB. A template's Liquid and CSS files have at most 1,000,000
   bytes together: what the worker [parses](../concepts/templates.md#limits) for one render.
 - Everything is read once: when the server starts, and when a command of the command line reads its
@@ -119,19 +119,33 @@ the folder:
   `turnsSections`. The second time it gets no title and none of
   the template's optional fields, and two sections: one with a title and no block, one with a block
   and no title. So Liquid that does not parse, or a variable or a partial that does not exist,
-  stops the start rather than the first report. The problem names the file, line and column. When
+  shows at the start rather than in the first report. The problem names the file, line and column. When
   the missing variable is a field a contract can name, the problem names it too: an optional field
   printed without `{% if %}`, or one the contract leaves out. It names no other variable, since a
   problem never quotes the template. A template must print such short reports too: guard a second
   section with `{% if sections.size > 1 %}`. What only longer content reaches shows when that
   report renders.
 
-A folder or a template that cannot be used is a wrong setting: the server does not start, and
-`render`, `validate` and `mcp` stop with [`settings-invalid`](cli.md#errors). The
-problem names the template and its file. It never quotes a Liquid or CSS file; of `template.json`
-it quotes at most the name of a field it does not know. It names the first problem found:
+### A broken template
+
+A template that breaks one of these rules is a broken template. It stops only itself: the server
+starts, and every report that uses another template prints. The operator and the caller learn of it:
+
+- The [log](operations.md#events) has an `error` line for each broken template at every start, with the
+  event `template_broken`, the file and the first problem found in it. Templates beyond the first 32
+  share one line.
+- A request that names the template fails with [`template-broken`](problems.md#template-broken), with the
+  same file and problem. So does one for a [report on the server](../concepts/reports.md) that uses it.
+- `pagestone reports` names every broken template and report and ends with exit code 1. So check the
+  folder before you restart the server:
 
 ```text
-The server does not start: 1 setting is wrong.
-templates.dir, quarterly/template.json: Its version is major.minor.patch, such as 1.0.0.
+pagestone: 1 template is broken and cannot be used. (template-broken)
+  templates.dir, quarterly/template.json: Its version is major.minor.patch, such as 1.0.0.
 ```
+
+A problem never quotes a Liquid or CSS file; of `template.json` it quotes at most the name of a field
+it does not know.
+
+Only a folder that is missing or cannot be read is a wrong setting. It stops the start, and every
+command that reads the settings, with [`settings-invalid`](cli.md#errors).

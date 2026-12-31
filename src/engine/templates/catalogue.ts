@@ -5,6 +5,7 @@
 // given by code that uses the engine.
 import type { BlockLimits } from "../blocks/limits.ts";
 import { LIMITS } from "../schema/limits.ts";
+import type { BrokenEntry } from "../util/operator-folder.ts";
 import type { TemplatePage } from "./page-room.ts";
 import { TemplateError } from "./limits.ts";
 
@@ -200,11 +201,26 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
   return Object.freeze(catalogue);
 }
 
-/** The template of a name, or a TemplateError "template-unknown". */
-export function findTemplate(catalogue: Catalogue, name: string): Template {
+/**
+ * The template of a name, or a TemplateError: "template-broken", with what is wrong, for one of
+ * `broken`, else "template-unknown".
+ */
+export function findTemplate(
+  catalogue: Catalogue,
+  name: string,
+  broken: readonly BrokenEntry[] = [],
+): Template {
   // an own property only: Object.prototype's names are no templates
   const template = Object.hasOwn(catalogue, name) ? catalogue[name] : undefined;
   if (template === undefined) {
+    const found = broken.find((entry) => entry.name === name);
+    if (found !== undefined) {
+      const why = found.problems.map(({ message }) => message).join(" ");
+      throw new TemplateError(
+        "template-broken",
+        `The template on the server is broken, ${found.file}: ${why}`,
+      );
+    }
     throw new TemplateError(
       "template-unknown",
       `No template of this name. Use one of: ${Object.keys(catalogue).join(", ")}.`,
