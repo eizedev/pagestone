@@ -7,6 +7,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-02
+
 ### Added
 
 - An operator can give every report their own design and default template: `design.file` names a file with
@@ -52,7 +54,8 @@ All notable changes to Pagestone are listed here. The format follows
   ([values](https://pagestone.dev/concepts/line-bar-charts/#values),
   [#797](https://github.com/eizedev/pagestone/issues/797)).
 - The defaults of `color.status.ok` and `color.status.critical` are darker, `#157554` and `#c62828`, as they
-  now colour small text. A design that sets its own needs a contrast of 4.5:1 to the page.
+  now colour small text. A design that sets its own needs a contrast of 4.5:1 to the page, and a design with
+  a dark page needs to set both ([upgrading](https://pagestone.dev/upgrading/#from-0-4)).
 
 ## [0.4.1] - 2026-12-31
 

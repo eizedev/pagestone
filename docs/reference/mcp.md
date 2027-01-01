@@ -29,7 +29,7 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `pagestone install-browser`, or give `--auto-install` (or set `browser.autoInstall`), and it
 installs the browser before it serves. That first start downloads more than 100 MB before the
 client gets an answer, which may pass a client's start timeout: run `pagestone install-browser` once
-instead. Without a global install, write `npx -y pagestone@0.4` in place of `pagestone`, here and
+instead. Without a global install, write `npx -y pagestone@0.5` in place of `pagestone`, here and
 below. Without the browser, every render fails with `browser-missing` in the tool result.
 
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
@@ -46,7 +46,7 @@ show only that it failed.
   "mcpServers": {
     "reports": {
       "command": "npx",
-      "args": ["-y", "pagestone@0.4", "mcp", "--output", "/home/me/reports"],
+      "args": ["-y", "pagestone@0.5", "mcp", "--output", "/home/me/reports"],
       "env": { "PAGESTONE_LIMITS_JOB_TIMEOUT_MS": "120000" }
     }
   }

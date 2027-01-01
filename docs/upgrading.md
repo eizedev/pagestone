@@ -34,8 +34,16 @@ An older version lacks the security fixes that came after it, which the
 where you trust everyone who can send it a request.
 
 1. Keep a copy of the configuration file and the variables for the next update. Then take out what only the newer version
-   knows. 0.3.0 does not start, with exit code 2, on any of these from 0.4. Its message names the
-   setting:
+   knows. The older version does not start on it, with exit code 2, and its message names the setting.
+
+    0.4 and every version before it stop on these from 0.5:
+
+    - **A new setting in the file:** `design`, `fonts` and `templates.default`.
+    - **The variable `PAGESTONE_TEMPLATES_DEFAULT`.** `PAGESTONE_DESIGN_FILE` and `PAGESTONE_FONTS_DIR` may
+      stay: 0.4 logs a warning and prints in the neutral design.
+    - **A `branding.logo` that is an SVG or broken.** Name a PNG or a JPEG.
+
+    0.3 also stops on these from 0.4:
 
     - **A new setting in the file:** `storage`, `folders`, and all of `reports` but `dir`.
     - **A new `PAGESTONE_REPORTS_` variable:** all but `PAGESTONE_REPORTS_DIR`, such as
@@ -47,38 +55,34 @@ where you trust everyone who can send it a request.
     - **The field `owner`** of a token.
     - **A broken template** in `templates.dir`. Correct it, or move it out.
 
-    From 0.5, every 0.4 version stops on `design`, `fonts` and `templates.default` in the file, on
-    `PAGESTONE_TEMPLATES_DEFAULT`, and on a `branding.logo` that is an SVG or broken. `PAGESTONE_DESIGN_FILE`
-    and `PAGESTONE_FONTS_DIR` may stay: 0.4 logs a warning and prints in the neutral design.
-
     What callers send fails too where it is new: the name of an uploaded report or of one in an
     [area](concepts/reports.md#the-folder), such as `monitoring/sla-report`, `reportVersion`, and newer
     blocks or fields. For 0.3.0, put a report of an area directly into `reports.dir` and call it by the
     file's name.
-2. Install the older version, here `0.3.0`:
+2. Install the older version, here `0.4.1`:
 
     - **npm, installed globally.** The second command downloads the older version's print browser
       again if it uses another build, since the update removed that one:
 
         ```bash
-        npm install --global pagestone@0.3.0
+        npm install --global pagestone@0.4.1
         pagestone install-browser
         ```
 
     - **npm as a service:** the commands of [its update](getting-started/service.md#update), with
-      `pagestone@0.3.0` in place of `pagestone@latest`.
-    - **MCP through `npx`:** write `pagestone@0.3.0` in place of `pagestone@0.4` in the
+      `pagestone@0.4.1` in place of `pagestone@latest`.
+    - **MCP through `npx`:** write `pagestone@0.4.1` in place of `pagestone@0.5` in the
       [client's configuration](reference/mcp.md#over-stdio), and install that version's browser:
 
         ```bash
-        npx -y pagestone@0.3.0 install-browser
+        npx -y pagestone@0.4.1 install-browser
         ```
 
     - **The container image:** [below](#container-way-back).
 
 3. Restart what still runs the newer version: the server, and the AI client that started
    `pagestone mcp`.
-4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.4`, name the
+4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.5`, name the
    newer one again. Then report the fault as an [issue](https://github.com/eizedev/pagestone/issues).
 
 ### The container image { #container-way-back }
@@ -98,17 +102,17 @@ Before you start the older image:
 - Name every Compose file you started the server with, in the same order, and set the same variables.
   Without your own file, the server loses what it sets, such as sign-in.
 - To check the signature first, use the [container page](getting-started/container.md)'s commands from
-  `digest=` with the older tag, such as `0.3.0`, in place of `0.4`. They set `PAGESTONE_IMAGE`, so
+  `digest=` with the older tag, such as `0.4.1`, in place of `0.5`. They set `PAGESTONE_IMAGE`, so
   leave out its line below.
 
-In the clone the container page makes, name the image and start it: here `0.3.0`, or its last rebuild
+In the clone the container page makes, name the image and start it: here `0.4.1`, or its last rebuild
 if the package page lists one. After a new release, first take the files of the version before. `--no-build` makes a wrong tag fail, instead of building the clone
 under its name:
 
 ```bash
-git fetch --depth 1 origin tag v0.3.0
-git checkout v0.3.0
-export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.3.0
+git fetch --depth 1 origin tag v0.4.1
+git checkout v0.4.1
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.4.1
 docker compose --file docker/compose.yaml up --no-build --detach --wait --wait-timeout 120
 ```
 
@@ -122,9 +126,47 @@ docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up -
 If such a host runs the `docker run` line instead, set `PAGESTONE_IMAGE` to the older tag as above, stop
 the container and run the line again.
 
-## In the next release { #next }
+## Releases
 
-### Some Liquid filters and loops print something else { #template-filters }
+### From 0.4 to 0.5 { #from-0-4 }
+
+Requests and reports of 0.4 go on working. Without the new settings, two things print differently:
+
+- **A [key figure](reference/blocks.md#key-figure) with a target:** the target, a check or a cross, and the
+  deviation stand below the value. The green and the red of the default design are darker, and the deviation
+  prints in them. A design with a dark page that sets no `color.status.ok` and `color.status.critical` needs
+  both now, in light values, or the deviation is hard to read.
+- **Bars with [`labels`](concepts/line-bar-charts.md#values):** when a value has no room, the others now
+  print, with the warning `chart-values-skipped`. A render that fails on warnings (`failOn`) fails for such a
+  chart.
+
+A broken [`branding.logo`](reference/branding.md#the-logo) no longer stops the start. `render` and
+`validate` fail only for a report with a cover that has no logo of its own. Whoever relied on the start to
+find a broken logo now watches the server's log for the event `logo_broken`.
+
+#### Take 0.5 { #take-0-5 }
+
+An image or a package pinned to `0.4`, as the pages of 0.4 showed it, never becomes 0.5, and 0.4 gets
+no more fixes. So change the pin:
+
+- **npm, installed globally:** run `npm install --global pagestone@0.5`, then
+  `pagestone install-browser`. Restart what still runs 0.4: a `pagestone-server` you started, and an
+  AI client that started `pagestone mcp`.
+- **npm as a service:** the commands of [its update](getting-started/service.md#update).
+- **MCP through `npx`:** write `pagestone@0.5` in place of `pagestone@0.4` in the
+  [client's configuration](reference/mcp.md#over-stdio), run
+  `npx -y pagestone@0.5 install-browser`, and restart the client.
+- **The container image from the Compose file:** in the clone, run
+  `git fetch --depth 1 origin tag v0.5.0` and `git checkout v0.5.0`. Then run both blocks of the
+  [container page](getting-started/container.md#container-image) again, from `digest=`.
+- **The container image from the Compose file without a clone**, as
+  [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
+  lines of the tab "Docker Compose" again, from the first `curl`.
+- **The container image from a `docker run` line:** write `:0.5` in place of `:0.4`, and fetch the
+  `seccomp.json` of `v0.5.0` if the line names one.
+- **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
+
+#### Some Liquid filters and loops print something else { #template-filters }
 
 Templates run on a newer LiquidJS, which follows Ruby Liquid more closely. The built-in templates print
 as before. A template of your own gets no error, but it prints something else when it does one of these:
@@ -158,8 +200,6 @@ filters that calculate, such as `plus` and `times`:
   without a time zone, and how it reads a time without an offset. So name the zone in the template, and
   send times with `Z` or an offset, such as `2026-07-01T12:00:00Z`.
 
-## Releases
-
 ### From 0.3 to 0.4 { #from-0-3 }
 
 Requests and reports of 0.3 go on working, except where a section below says so. Uploads stay off until
@@ -167,25 +207,8 @@ you switch them on.
 
 #### Take 0.4 { #take-0-4 }
 
-An image or a package pinned to `0.3`, as the pages of 0.3 showed it, never becomes 0.4, and 0.3 gets
-no more fixes. So change the pin:
-
-- **npm, installed globally:** run `npm install --global pagestone@0.4`, then
-  `pagestone install-browser`. Restart what still runs 0.3: a `pagestone-server` you started, and an
-  AI client that started `pagestone mcp`.
-- **npm as a service:** the commands of [its update](getting-started/service.md#update).
-- **MCP through `npx`:** write `pagestone@0.4` in place of `pagestone@0.3` in the
-  [client's configuration](reference/mcp.md#over-stdio), run
-  `npx -y pagestone@0.4 install-browser`, and restart the client.
-- **The container image from the Compose file:** in the clone, run
-  `git fetch --depth 1 origin tag v0.4.1` and `git checkout v0.4.1`. Then run both blocks of the
-  [container page](getting-started/container.md#container-image) again, from `digest=`.
-- **The container image from the Compose file without a clone**, as
-  [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
-  lines of the tab "Docker Compose" again, from the first `curl`.
-- **The container image from a `docker run` line:** write `:0.4` in place of `:0.3`, and fetch the
-  `seccomp.json` of `v0.4.1` if the line names one.
-- **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
+From 0.3, go straight to the newest version: the steps of [Take 0.5](#take-0-5), with `0.3` where they say
+`0.4`. Then read the sections below and those [from 0.4 to 0.5](#from-0-4).
 
 #### MCP takes one message per request { #mcp-one-message }
 

@@ -129,10 +129,15 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
   show how to build Pagestone into an existing flow.
 - **Self-service (0.4.0):** people upload their own report descriptions and call them by name. New
   reports count without a restart.
-- **Next, your own look (0.5.0):** an operator's default design, template and fonts, and built-in
-  templates that look finished.
-- **Easier to feed and to run (0.6.0):** Excel input and a letter with an address window.
-- **Less preparation (0.7.0):** transforms (group, sum, percent), a table of contents with page
+- **Your own look (0.5.0):** an operator's default design, template and fonts, an SVG logo, and targets
+  that are easy to read.
+- **Templates in one piece (0.6.0):** a template holds everything about the look, with its colours, logo
+  and layout. Commands start one from an example, check it and show it.
+- **Templates on the server (0.7.0):** people upload their own templates as they do reports, and the
+  command line pushes and pulls both.
+- **Data on the server (0.8.0):** people upload data files and name them in a request.
+- **Easier to feed and to run (0.9.0):** Excel input and a letter with an address window.
+- **Less preparation (0.10.0):** transforms (group, sum, percent), a table of contents with page
   numbers, and an upload page for data files.
 - **Later:** a caller's own template per call, sandboxed, where the operator decides per token who
   may. Kroki diagrams, e-invoices (ZUGFeRD, XRechnung), Excel output, connectors for queue,

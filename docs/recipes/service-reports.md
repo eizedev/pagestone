@@ -39,7 +39,7 @@ Docker and npm each take.
     === "Docker on Linux"
 
         ```bash
-        curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.4.1/docker/seccomp.json
+        curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/seccomp.json
         chmod +x print.sh
         ./print.sh 2026-11
         ```
@@ -136,7 +136,7 @@ server was off at the time.
     Type=oneshot
     User=service-reports
     WorkingDirectory=/opt/service-reports
-    ExecStartPre=-/usr/bin/docker pull ghcr.io/eizedev/pagestone:0.4
+    ExecStartPre=-/usr/bin/docker pull ghcr.io/eizedev/pagestone:0.5
     ExecStart=/usr/bin/curl -fsS -o availability.csv https://monitoring.example/availability.csv
     ExecStart=/opt/service-reports/print.sh
     ```
