@@ -101,7 +101,7 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * copied in. So it has room for the code to come.
  * It is the package with the uploaded reports, 1,669.8 KiB, plus about 1 %.
  */
-export const PACKAGE_BUDGET_KIB = 1690;
+export const PACKAGE_BUDGET_KIB = 1730;
 
 /**
  * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart

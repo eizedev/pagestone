@@ -47,6 +47,10 @@ where you trust everyone who can send it a request.
     - **The field `owner`** of a token.
     - **A broken template** in `templates.dir`. Correct it, or move it out.
 
+    From 0.5, every 0.4 version stops on `design` and `templates.default` in the file, on
+    `PAGESTONE_TEMPLATES_DEFAULT`, and on a `branding.logo` that is an SVG or broken. `PAGESTONE_DESIGN_FILE`
+    may stay: 0.4 logs a warning and prints in the neutral design.
+
     What callers send fails too where it is new: the name of an uploaded report or of one in an
     [area](concepts/reports.md#the-folder), such as `monitoring/sla-report`, `reportVersion`, and newer
     blocks or fields. For 0.3.0, put a report of an area directly into `reports.dir` and call it by the

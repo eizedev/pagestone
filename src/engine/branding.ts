@@ -5,6 +5,7 @@
 // test/repository/branding.test.ts checks it.
 import { BASE_ADDRESS_RULE, baseAddress } from "./util/base-address.ts";
 import { UNPRINTABLE } from "./util/printable.ts";
+import { passes } from "./util/read-file.ts";
 
 /** The docs site, which also publishes the JSON Schemas under schemas/. */
 const DEFAULT_DOCS_URL = "https://pagestone.dev/";
@@ -68,6 +69,8 @@ export const DEFAULT_BRANDING: Branding = Object.freeze({
 export class BrandingError extends Error {
   readonly code: "branding-invalid" | "branding-unreadable" = "branding-invalid";
   readonly setting: BrandingSetting;
+  /** Whether the same file may be fine at the next try, as after an error of the disk. */
+  readonly passing: boolean = false;
 
   constructor(setting: BrandingSetting, message: string, options?: ErrorOptions) {
     super(`The branding setting ${setting} ${message}`, options);
@@ -78,14 +81,16 @@ export class BrandingError extends Error {
 
 /**
  * A file a branding setting names that cannot be read: missing, no regular file, or refused by the
- * system. Its code leads the command line to its exit code for files (3); the server does not start.
+ * system. Its code leads the command line to its exit code for files (3).
  */
 export class BrandingFileError extends BrandingError {
   override readonly code = "branding-unreadable";
+  override readonly passing: boolean;
 
   constructor(setting: BrandingSetting, message: string, options?: ErrorOptions) {
     super(setting, message, options);
     this.name = "BrandingFileError";
+    this.passing = passes(this.cause);
   }
 }
 

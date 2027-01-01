@@ -1,9 +1,9 @@
-// The last good state of the operator's templates and reports, kept in a folder of the server's own,
-// so a file that is broken when the server starts again prints as it did before. Each folder
-// of the operator has one of its own there, laid out as it is, `<name>/` for a template and
-// `<name>.json` for a report. It is read by the operator's folder's reader, with its checks and
-// limits: what a newer version refuses is not used.
-// Every write goes to a hidden name first, which the readers leave out, and is renamed when whole.
+// The last good state of the operator's templates, reports, design and logo, kept in a folder of
+// the server's own, so a file that is broken when the server starts again prints as it did before.
+// Each folder of the operator has one of its own there, laid out as it is, `<name>/` for a template
+// and `<name>.json` for a report. It is read by the operator's folder's reader, with its checks and
+// limits: what a newer version refuses is not used. Every write goes to a hidden name first, which
+// the readers leave out, and is renamed when whole.
 import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, sep } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
@@ -13,6 +13,10 @@ import { ownTemplates } from "../templates/builtin.ts";
 import type { Catalogue, Template } from "../templates/catalogue.ts";
 import { manifestText, readTemplateFolder, type OfferedTemplates } from "../templates/folder.ts";
 import { brokenNamed, OperatorFolderError, type BrokenEntry } from "../util/operator-folder.ts";
+import type { Logo, TokenDocument } from "../schema/types.ts";
+import { BrandingError } from "../branding.ts";
+import { DesignFileError, readDesignFile } from "../tokens/design-file.ts";
+import { readLogo, type LastFiles } from "./operator-files.ts";
 import type { Settings } from "./settings.ts";
 
 /** The folder in storage.dir that keeps the last good state; undefined without storage.dir. */
@@ -20,24 +24,40 @@ export const lastGoodDir = ({ storage }: Settings): string | undefined =>
   storage.dir === "" ? undefined : join(storage.dir, "last-good");
 
 /**
- * The place in `dir` for the state of the operator's folder `of`, named by its path: servers with
- * other folders may share storage.dir, and one must not print or remove what another one keeps.
+ * The place in `dir` for the state of the operator's folder or file `of`, named by its path:
+ * servers with other folders may share storage.dir, and one must not print or remove what another
+ * one keeps.
  */
-const placeOf = (dir: string, kind: "templates" | "reports", of: string): string =>
-  join(dir, `${kind}-${createHash("sha256").update(of).digest("hex").slice(0, 16)}`);
+const placeOf = (
+  dir: string,
+  kind: "templates" | "reports" | "design" | "logo",
+  of: string,
+): string => join(dir, `${kind}-${createHash("sha256").update(of).digest("hex").slice(0, 16)}`);
 
 const templatesIn = (dir: string, { templates }: Settings) =>
   placeOf(dir, "templates", templates.dir);
 const reportsIn = (dir: string, { reports }: Settings) => placeOf(dir, "reports", reports.dir);
 
-/** What `read` gives, or undefined where nothing was kept yet or the folder cannot be read. */
+/** The errors of what was kept and cannot be used, such as by the checks of a newer version. */
+const UNUSABLE = [OperatorFolderError, DesignFileError, BrandingError];
+
+/** What `read` gives, or undefined where nothing was kept yet or what was kept cannot be used. */
 async function ifKept<T>(read: () => Promise<T>): Promise<T | undefined> {
   try {
     return await read();
   } catch (error) {
-    if (error instanceof OperatorFolderError) return undefined;
+    if (UNUSABLE.some((type) => error instanceof type)) return undefined;
     throw error;
   }
+}
+
+/** The design and the logo kept in `dir`, each read by the checks of the operator's own file. */
+export function keptFiles(dir: string, settings: Settings): LastFiles {
+  const { design, branding } = settings;
+  return {
+    design: () => ifKept(() => readDesignFile(placeOf(dir, "design", design.file ?? ""))),
+    logo: () => ifKept(() => readLogo(settings, placeOf(dir, "logo", branding.logo ?? ""))),
+  };
 }
 
 /** The templates kept in `dir` of the folder templates.dir. */
@@ -84,6 +104,12 @@ const writeTemplate = (path: string, template: Template) =>
 const writeReport = (path: string, { description }: StoredReport) =>
   replace(path, (part) => writeFile(part, JSON.stringify(description), { mode: 0o600 }));
 
+const writeDesign = (path: string, design: TokenDocument) =>
+  replace(path, (part) => writeFile(part, JSON.stringify(design), { mode: 0o600 }));
+
+const writeLogo = (path: string, { content }: Logo) =>
+  replace(path, (part) => writeFile(part, Buffer.from(content, "base64"), { mode: 0o600 }));
+
 /** The paths below `dir`, or none where it does not exist yet. */
 async function pathsIn(dir: string, recursive: boolean): Promise<string[]> {
   try {
@@ -97,7 +123,7 @@ async function pathsIn(dir: string, recursive: boolean): Promise<string[]> {
 /** Keeps the last good state in the folder `dir`, writing only what changed since it last did. */
 export class LastGood {
   readonly #dir: string;
-  readonly #written = new Map<string, Template | StoredReport>();
+  readonly #written = new Map<string, object>();
 
   constructor(dir: string) {
     this.#dir = dir;
@@ -109,6 +135,7 @@ export class LastGood {
    */
   async keep(settings: Settings): Promise<void> {
     const { templates, reports } = settings;
+    await this.#keepFiles(settings);
     if (templates.dir !== "") {
       const own = ownTemplates(templates.catalogue ?? {});
       const dir = templatesIn(this.#dir, settings);
@@ -129,7 +156,19 @@ export class LastGood {
     }
   }
 
-  async #write<T extends Template | StoredReport>(
+  /** Keeps the design and the logo. One the operator names no more stays: its setting may come back. */
+  async #keepFiles({ design, branding, logo }: Settings): Promise<void> {
+    if (design.file !== null && design.value !== undefined) {
+      const path = placeOf(this.#dir, "design", design.file);
+      await this.#write({ design: design.value }, () => path, writeDesign);
+    }
+    if (branding.logo !== null && logo.value !== undefined) {
+      const path = placeOf(this.#dir, "logo", branding.logo);
+      await this.#write({ logo: logo.value }, () => path, writeLogo);
+    }
+  }
+
+  async #write<T extends object>(
     now: Readonly<Record<string, T>>,
     pathOf: (name: string) => string,
     write: (path: string, entry: T) => Promise<void>,

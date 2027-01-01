@@ -70,12 +70,13 @@ export const requestSchema = {
       template: {
         type: "string",
         description:
-          "The name of one of the operator's templates. Default `report`. A name the operator does not offer fails the render.",
+          "The name of one of the operator's templates. Without it, the operator's default template prints: `report`, unless the operator set another. A name the operator does not offer fails the render.",
         pattern: TEMPLATE_NAME_PATTERN,
         maxLength: LIMITS.template,
       },
       tokens: {
-        description: "Design tokens for this report, as the design token schema describes them.",
+        description:
+          "Design tokens for this report, as the design token schema describes them. Each takes the place of the operator's.",
         $ref: TOKENS_FILE,
       },
       data: {

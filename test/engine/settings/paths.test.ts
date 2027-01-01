@@ -65,6 +65,7 @@ test("names every setting that holds a path, and no other", () => {
   const paths = SETTINGS.filter(pathSetting).map(({ key }) => key);
   assert.deepEqual(paths.toSorted(), [
     "branding.logo",
+    "design.file",
     "jobs.dir",
     "reports.dir",
     "storage.dir",

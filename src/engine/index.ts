@@ -16,6 +16,7 @@ export {
   type BrandingSettings,
 } from "./branding.ts";
 export { brandingLogo, readBrandingLogo } from "./logo.ts";
+export { DesignFileError } from "./tokens/design-file.ts";
 // text from outside the code, checked before it reaches a terminal or a PDF
 export { UNPRINTABLE } from "./util/printable.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
@@ -207,10 +208,8 @@ export {
   WARNINGS_SCHEMA,
 } from "./warnings.ts";
 // the operator's settings for every interface: their table, their sources and their check
+export { chromiumOptionsOf, renderOptionsOf, validateOptionsOf } from "./settings/options.ts";
 export {
-  chromiumOptionsOf,
-  renderOptionsOf,
-  validateOptionsOf,
   SETTINGS,
   settingsWith,
   type DocsSettings,
@@ -238,7 +237,13 @@ export {
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
 export { CLI_NAME_VARIABLE } from "./settings/define.ts";
-export { folderProblems, loadSettings, reloadFolders } from "./settings/folders.ts";
+export {
+  folderProblems,
+  loadSettings,
+  operatorProblems,
+  reloadFolders,
+  type OperatorProblem,
+} from "./settings/folders.ts";
 export { LastGood, lastGoodDir } from "./settings/last-good.ts";
 // static API tokens (#34): how one is made and hashed, and the check of an entry
 export {

@@ -59,11 +59,60 @@ ignores the data of other tools in `$extensions`; the
 A token can refer to another one: `{ "$value": "{color.accent}" }` takes the value of
 `color.accent`. A group's `$type` passes to the tokens inside it that have none.
 
+## The order of the designs
+
+Up to three designs make the look of a report. Each token comes from the first one that has it:
+
+1. **The report's design:** the `tokens` of the request, or of the
+   [report on the server](reports.md) it names.
+2. **The operator's design:** the file of the setting `design.file`.
+3. **The default design** of Pagestone, which has every token.
+
+So a report that sets only `color.accent` gets its own accent, and the operator's font and margins. The
+charts and diagrams follow the same order. It holds for REST, the command line and MCP alike. An
+operator cannot make their design binding
+([decision 0018](../decisions/0018-operator-design.md)).
+
+The logo and the template have an order of their own: a cover's `logo`, else the
+[operator's](../reference/branding.md#the-logo); the `template` of the request or of the report on
+the server, else the operator's [default template](../reference/templates.md#the-default-template).
+
+A token that refers to another one follows it across the designs. When the operator's design has
+`color.link` as `{color.accent}` and a report sets `color.accent`, its links change too. Where a
+report's token takes the place of a whole group of the operator's, or the other way round, the
+report's stands and the operator's is left out.
+
+### The operator's design
+
+`design.file`, or the variable `PAGESTONE_DESIGN_FILE`, names a design file in [the format](#the-format)
+above, at most 1 MiB. [Your company design](../getting-started/company-design.md) leads from nothing
+to the first PDF.
+
+The file is checked when it is read: against the schema, [what a design must keep](#what-a-design-must-keep),
+and what a [chart](charts.md#design) and a [diagram](diagrams.md#the-design) need of one. A font list
+that starts with a family other than `Inter` or `JetBrains Mono` is a problem here, since no PDF
+embeds it.
+
+A file with a problem, or one that is missing, is broken. It never stops the server:
+
+- **It was fine before:** the last good design still prints.
+- **There is no last good design:** every print fails with
+  [`design-broken`](../reference/problems.md#design-broken), since each would leave without the company's
+  look. The message names the file and the reason.
+
+A running server takes a change of the file over, and [`storage.dir`](folders.md#after-a-restart) keeps
+the last good design for the next start. A command reads the file each time and has no last good
+design.
+
+A request's page and margins are checked together with the operator's: margins that leave no room on
+the operator's page fail the request. Warnings such as `text-too-small` are only about the
+report's own design, since whoever sends the report cannot change the operator's.
+
 ## The default design
 
 The default design is neutral: a white page, one blue accent, Inter for text, JetBrains Mono for
-code, and quiet grey lines on A4. A request's design takes the place of its tokens one by one. The
-groups:
+code, and quiet grey lines on A4. [The order of the designs](#the-order-of-the-designs) says what
+takes the place of its tokens. The groups:
 
 | Group | Holds |
 | --- | --- |
@@ -78,12 +127,13 @@ groups:
 its value, and says how the names are built. Token names are public interface: a release may add
 one, and renaming or removing one is a break ([versioning](../versioning.md#what-is-public-interface)).
 
-Text in the default design has a contrast of at least 4.5:1 against its background, and status
-colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. Some chart colours
+Text in the default design has a contrast of at least 4.5:1 against its background, as have the status
+colours, in which a key figure prints its deviation. Strong lines have at least 3:1, as WCAG 2.2 asks. A test checks each pair. Some chart colours
 are lighter, so that neighbouring series stand apart: a chart outlines their bars, slices, points
 and lines in `color.line.strong` ([charts](charts.md#design)). In a design of your own, these
 contrasts are up to you: Pagestone checks only the default design's. On a dark page, for example,
-give `color.line.strong` and `color.chart.negative` 3:1 against `color.surface.page`.
+set light values for `color.status.ok` and `color.status.critical`, 4.5:1 against `color.surface.page`, and
+for `color.line.strong` and `color.chart.negative`, 3:1.
 
 The built-in templates paint the whole sheet in `color.surface.page`: the margins, with the header
 and the page number in them, as well as the content.
@@ -91,9 +141,10 @@ and the page number in them, as well as the content.
 ## What a design must keep
 
 The templates read the default design's tokens as lengths and numbers of the page. A design is
-checked against them when it is loaded, as it will print: with the default design's tokens where
-it has none of its own. Each error sits at a token of the design; a `pageMargins` error also names
-the other tokens of its side.
+checked against them when it is loaded, as it will print: with the operator's and the default
+design's tokens where it has none of its own. A token of the operator's that refers to one of the
+report's prints its value, so it is checked with it. Each error sits at a token of the design; a
+`pageMargins` error also names the other tokens of its side.
 
 | Rule | Tokens | Code |
 | --- | --- | --- |

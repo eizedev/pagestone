@@ -14,7 +14,8 @@ the size of a request, the time of a render and the
 it [logs](operations.md) and which [tokens](tokens.md) it signs callers in with. The
 [branding](branding.md) replaces the name and links people see, and the
 [locale](../concepts/locale.md) gives every report its language, numbers, dates and time zone where
-the request sets none. `templates.dir` adds the operator's own [templates](#the-templates), and
+the request sets none. `design.file` gives every report the operator's [design](#the-design).
+`templates.dir` adds the operator's own [templates](#the-templates), and
 `reports.dir` the [reports](#the-reports) a request can name.
 
 The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
@@ -318,6 +319,21 @@ a tag Node.js has no locale data for, or a time zone it does not know, is a prob
 
 <!-- End of the written table. -->
 
+## The design
+
+`design.file` names the operator's design, a JSON file with design tokens. They print in every report
+where it has none of its own ([the order of the designs](../concepts/design-tokens.md#the-order-of-the-designs)).
+In the file it is `{ "design": { "file": "/srv/pagestone/design.json" } }`. A
+[broken design](../concepts/design-tokens.md#the-operators-design) does not stop the server.
+
+<!-- The design's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `design.file` | `PAGESTONE_DESIGN_FILE` | none | the path of a JSON file with design tokens; `none` for none | [why](../concepts/design-tokens.md#the-order-of-the-designs) |
+
+<!-- End of the written table. -->
+
 ## The templates
 
 `templates.dir` names the folder of the operator's own templates, which requests pick by name
@@ -327,11 +343,15 @@ CSS files. In the file it is `{ "templates": { "dir": "/srv/pagestone/templates"
 [templates reference](templates.md#your-own-templates) the rules and limits of the folder. A folder that
 cannot be read when the server or a command starts is a problem like a wrong value; a [broken template](templates.md#a-broken-template) in it is not.
 
+`templates.default` names the template of every request and report that names none
+([the default template](templates.md#the-default-template)).
+
 <!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->
 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `templates.dir` | `PAGESTONE_TEMPLATES_DIR` | none: only the built-in templates | the path of a folder | [why](../concepts/templates.md#your-own-templates) |
+| `templates.default` | `PAGESTONE_TEMPLATES_DEFAULT` | `report` | the name of a template, at most 64 characters | [why](../reference/templates.md#the-default-template) |
 
 <!-- End of the written table. -->
 
@@ -362,10 +382,10 @@ The other settings are for the [reports people upload](../concepts/uploaded-repo
 
 ## The folders
 
-`folders.reloadMs` is the time from one look at the folders of `templates.dir` and `reports.dir` to
-the next. A running server takes a change over when two looks in a row see the same files, so after
+`folders.reloadMs` is the time from one look at the operator's files to the next: the folders of
+`templates.dir` and `reports.dir`, the design and the logo. A running server takes a change over when two looks in a row see the same files, so after
 at most two of these times. `0` switches the looks off: a change then counts from the next start.
-[Changing templates and reports](../concepts/folders.md) says what happens to a broken file and an
+[Changing files while the server runs](../concepts/folders.md) says what happens to a broken file and an
 empty folder.
 
 <!-- The folders' table below is written by npm run settings. Do not edit it by hand. -->
@@ -380,7 +400,7 @@ empty folder.
 
 `storage.dir` names a folder of the server's own, for what must outlive a restart. In it, `uploaded-reports` holds
 the [uploaded reports](../concepts/uploads-setup.md#the-folder). `last-good`
-holds the last good state of the templates and reports of the operator's folders, so a file that is
+holds the last good state of the operator's templates, reports, design and logo, so a file that is
 broken [after a restart](../concepts/folders.md#after-a-restart) still prints as before. The server
 creates the folder where it is missing, and only its own user may read what it writes. A command of the
 command line does not use it.
@@ -446,13 +466,15 @@ The command line reports the same problems as the error
 No command checks a whole configuration without starting the server. Before a restart,
 `pagestone install-browser --check` with the same `PAGESTONE_CONFIG` and variables reports the
 problems of every setting, as above, and starts the print browser once. The server's own start
-checks run only when it starts: the logo file, sign-in and its issuers, the address it listens on,
+checks run only when it starts: sign-in and its issuers, the address it listens on,
 the connections, the webhook keys and the folder of `jobs.dir`. Keep the previous file, so a server
 that does not start can go back to it.
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too. So is a folder of
   `templates.dir` or `reports.dir` that cannot be read. A [broken template](templates.md#a-broken-template)
   or a [broken report](../concepts/reports.md#a-broken-report) in it is not: the server starts without it.
+  Neither is a broken [design](../concepts/design-tokens.md#the-operators-design) or
+  [logo](branding.md#the-logo), nor a `templates.default` no template has: only what needs it fails.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
 - A variable that starts with the prefix of a group of settings, such as `PAGESTONE_LIMITS_` or
   `PAGESTONE_BRANDING_`, but names no setting is a problem. So a typo after the prefix does not

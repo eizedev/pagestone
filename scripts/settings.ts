@@ -27,6 +27,8 @@ export const STARTS = {
     "<!-- The branding's table below is written by npm run settings. Do not edit it by hand. -->",
   locale:
     "<!-- The locale's table below is written by npm run settings. Do not edit it by hand. -->",
+  design:
+    "<!-- The design's table below is written by npm run settings. Do not edit it by hand. -->",
   templates:
     "<!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->",
   reports:

@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
-import { renderOptionsOf, SETTINGS, settingsWith } from "../../../src/engine/settings/settings.ts";
+import { renderOptionsOf } from "../../../src/engine/settings/options.ts";
+import { SETTINGS, settingsWith } from "../../../src/engine/settings/settings.ts";
 import { folderProblems, loadSettings } from "../../../src/engine/settings/folders.ts";
 import { QUARTERLY, templateFolder } from "../templates/own.ts";
 
@@ -18,6 +19,7 @@ test("templates.dir is a folder with its variable, none by default", async () =>
   assert.ok("settings" in loaded);
   assert.deepEqual(loaded.settings.templates, {
     dir: "",
+    default: "report",
     catalogue: builtinTemplates(),
     broken: [],
   });

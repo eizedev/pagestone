@@ -1,0 +1,110 @@
+// The operator's design, from the file the setting design.file names
+// (docs/concepts/design-tokens.md#the-order-of-the-designs): the same document a request sends as its
+// `tokens`. It is checked when it is read, so a mistake in it shows then and not in the first
+// report: by the token schema and the rules of every design, and by what a chart and a diagram need
+// of one. A font of its own it names has to be one the PDFs embed.
+import { ChartDesignError } from "../charts/limits.ts";
+import { chartDesign, chartTheme } from "../charts/theme.ts";
+import { DiagramDesignError } from "../diagram/errors.ts";
+import { diagramTheme } from "../diagram/theme.ts";
+import { parseDocument } from "../schema/parse.ts";
+import { notJson } from "../schema/syntax.ts";
+import type { SchemaError } from "../schema/errors.ts";
+import type { TokenDocument } from "../schema/types.ts";
+import { validateTokens } from "../schema/validate.ts";
+import { fileBytes, OperatorFolderError } from "../util/operator-folder.ts";
+import { otherFamilies } from "./font-family.ts";
+
+/**
+ * The most bytes of the design's file: far more than the most tokens with notes of other tools.
+ * @internal exported for its test
+ */
+export const DESIGN_FILE_BYTES = 1024 * 1024;
+
+/** A problem of the file, with its place in it as a JSON Pointer, "" for the file itself. */
+interface FileProblem {
+  readonly path: string;
+  readonly message: string;
+}
+
+/** Why the operator's design cannot be used: what a render that needs it fails with. */
+export class DesignFileError extends Error {
+  readonly code = "design-broken";
+  /** The file's name, without its folder. */
+  readonly file: string;
+  readonly problems: readonly FileProblem[];
+  /** Whether the same file may be fine at the next try, as after an error of the disk. */
+  readonly passing: boolean;
+
+  constructor(file: string, problems: readonly FileProblem[], passing = false) {
+    const [first = { path: "", message: "" }, ...rest] = problems;
+    const at = first.path === "" ? "" : ` at ${first.path}`;
+    const more = rest.length === 0 ? "" : ` It has ${String(rest.length)} more.`;
+    super(`The operator's design has a problem, ${file}${at}: ${first.message}${more}`);
+    this.name = "DesignFileError";
+    this.file = file;
+    this.problems = problems;
+    this.passing = passing;
+  }
+}
+
+const shown = ({ path, message, hint }: SchemaError): FileProblem => ({
+  path,
+  message: hint === "" ? message : `${message} ${hint}`,
+});
+
+/** What a chart or a diagram cannot be drawn with, at the token, each once. */
+function drawingProblems({ tokens }: TokenDocument): FileProblem[] {
+  const problems = new Map<string, FileProblem>();
+  for (const draw of [() => chartTheme(chartDesign(tokens)), () => diagramTheme(tokens)]) {
+    try {
+      draw();
+    } catch (error) {
+      if (!(error instanceof ChartDesignError || error instanceof DiagramDesignError)) throw error;
+      // its path points into a request, which holds the design as `tokens`
+      const path = error.path.slice("/tokens".length);
+      if (!problems.has(path)) problems.set(path, { path, message: error.message });
+    }
+  }
+  return [...problems.values()];
+}
+
+/** The fonts of the design no PDF embeds: it would print in another one on each machine. */
+const fontProblems = (design: TokenDocument): FileProblem[] =>
+  otherFamilies(design).map(({ path, family }) => ({
+    path: `/tokens/${path.join("/")}`,
+    message: `The list starts with the font ${family}, which no PDF embeds. Start it with Inter or JetBrains Mono.`,
+  }));
+
+/** The design in `bytes`, or every problem of the first check it does not pass. */
+function designIn(bytes: Uint8Array): TokenDocument | readonly FileProblem[] {
+  const parsed = parseDocument(bytes);
+  if ("code" in parsed) {
+    if (parsed.code === "request-invalid") return parsed.errors.map(shown);
+    const empty = parsed.fault.kind === "empty";
+    const message = empty ? "The file is empty." : notJson("The file", parsed.fault).message;
+    return [{ path: "", message }];
+  }
+  const checked = validateTokens(parsed.document);
+  if (!checked.valid) return checked.errors.map(shown);
+  const problems = [...drawingProblems(checked.value), ...fontProblems(checked.value)];
+  return problems.length > 0 ? problems : checked.value;
+}
+
+/** The design in the file `path`, or a DesignFileError with every problem. */
+export async function readDesignFile(path: string): Promise<TokenDocument> {
+  let read: Awaited<ReturnType<typeof fileBytes>>;
+  try {
+    read = await fileBytes(
+      path,
+      DESIGN_FILE_BYTES,
+      `It has more than ${String(DESIGN_FILE_BYTES)} bytes.`,
+    );
+  } catch (error) {
+    if (!(error instanceof OperatorFolderError)) throw error;
+    throw new DesignFileError(error.at, [{ path: "", message: error.message }], error.passing);
+  }
+  const found = designIn(read.content);
+  if ("tokens" in found) return Object.freeze(found);
+  throw new DesignFileError(read.file, found);
+}

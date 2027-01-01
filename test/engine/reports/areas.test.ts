@@ -8,7 +8,7 @@ import { validateRequest } from "../../../src/engine/schema/validate.ts";
 import { settingsFromObject } from "../../../src/engine/settings/check.ts";
 import { folderProblems, loadSettings } from "../../../src/engine/settings/folders.ts";
 import { reportNamed } from "../../../src/engine/reports/name.ts";
-import { validateOptionsOf } from "../../../src/engine/settings/settings.ts";
+import { validateOptionsOf } from "../../../src/engine/settings/options.ts";
 import { monthly, NAMED, reportFolder } from "./own.ts";
 
 /** What the folder `dir` gives: the names of its reports, and its problems. */

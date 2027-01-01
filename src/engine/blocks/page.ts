@@ -10,13 +10,18 @@ import { BlockError } from "./limits.ts";
 export const renderPagebreak = (): Html => markup`<div class="ps-pagebreak"></div>`;
 
 /**
- * The logo a cover shows: its own, else the operator's, else none. Each is checked as an image
+ * The logo a cover shows: its own, else the operator's, else none. Throws the problem of the
+ * operator's where the cover needs it and it cannot be used. Each is checked as an image
  * or an svg block is; that it is an image, countReport counts (render.ts).
  */
 export const coverLogo = (
   block: CoverBlock,
-  context: Pick<BlockContext, "logo">,
-): Logo | undefined => block.logo ?? context.logo;
+  context: Pick<BlockContext, "logo" | "brokenLogo">,
+): Logo | undefined => {
+  const logo = block.logo ?? context.logo;
+  if (logo === undefined && context.brokenLogo !== undefined) throw context.brokenLogo;
+  return logo;
+};
 
 function renderLogo(block: CoverBlock, context: BlockContext): Html {
   const logo = coverLogo(block, context);

@@ -1,13 +1,13 @@
-// Reading a folder of the operator's that a setting names: templates.dir (templates/folder.ts) and
-// reports.dir (reports/folder.ts). Hidden entries are left out, a link may lead to another place in
-// the folder but never out of it, so a folder Kubernetes mounts from a ConfigMap works, and every
-// file is bounded before it is read. A problem names the entry relative to the folder,
-// never a file's content.
+// Reading a folder or a file of the operator's that a setting names: templates.dir
+// (templates/folder.ts) and reports.dir (reports/folder.ts). Hidden entries are left out, a link
+// may lead to another place in the folder but never out of it, so a folder Kubernetes mounts from a
+// ConfigMap works, and every file is bounded before it is read. A problem names the entry relative
+// to the folder, never a file's content.
 import type { Stats } from "node:fs";
 import { access, constants, opendir, realpath, stat } from "node:fs/promises";
-import { sep } from "node:path";
+import { basename, sep } from "node:path";
 import { printableName } from "./printable.ts";
-import { NotRegularFileError, readAtMost } from "./read-file.ts";
+import { NotRegularFileError, passes, readAtMost } from "./read-file.ts";
 
 /**
  * Why the folder of a setting cannot be used: `at` is the entry the problem is about, relative to
@@ -138,9 +138,6 @@ export interface OperatorFolder {
 /** `at` as a problem names it: each part printable and short. */
 export const shownAt = (...parts: string[]) => parts.map(printableName).join("/");
 
-/** The system's errors that stay until someone changes the folder; any other may pass. */
-const LASTING = new Set(["ENOENT", "EACCES", "EPERM", "ELOOP", "ENOTDIR", "ENAMETOOLONG"]);
-
 /** The problem of the entry `at` whose path cannot be read, in words. */
 function unreadable(at: string, error: unknown, what: "file" | "folder"): OperatorFolderError {
   if (error instanceof NotRegularFileError) {
@@ -148,7 +145,7 @@ function unreadable(at: string, error: unknown, what: "file" | "folder"): Operat
   }
   const { code = "" } = error as NodeJS.ErrnoException;
   const why = code === "ENOENT" ? "does not exist" : "cannot be read";
-  return new OperatorFolderError(at, `The ${what} ${why}.`, !LASTING.has(code));
+  return new OperatorFolderError(at, `The ${what} ${why}.`, passes(error));
 }
 
 /** The names in `folder`, sorted; a hidden name, starting with `.`, is left out. */
@@ -211,6 +208,25 @@ export async function bytesOf(
   }
   if (content.length > bytes) throw new OperatorFolderError(at, tooLarge);
   return content;
+}
+
+/**
+ * The content of the one file a setting names, at most `bytes` bytes, and its name as a problem shows
+ * it, without the folder. A link is followed wherever it leads: the operator named the path.
+ */
+export async function fileBytes(
+  path: string,
+  bytes: number,
+  tooLarge: string,
+): Promise<{ file: string; content: Uint8Array }> {
+  const file = shownAt(basename(path));
+  let real: string;
+  try {
+    real = await realpath(path);
+  } catch (error) {
+    throw unreadable(file, error, "file");
+  }
+  return { file, content: await bytesOf(real, bytes, file, tooLarge) };
 }
 
 /** The UTF-8 text of the file `path`, bounded as bytesOf bounds it. */

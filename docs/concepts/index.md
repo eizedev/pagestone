@@ -33,7 +33,8 @@ Three things give a report its look, each on a page of its own:
 
 - **Colours, fonts and the page:** the [design tokens](design-tokens.md) in the request's `tokens`
   field, a design in the [DTCG format](design-tokens.md#the-format). A token such as
-  `color.accent` changes every template that uses it.
+  `color.accent` changes every template that uses it. An operator can set a design for every report
+  ([the order of the designs](design-tokens.md#the-order-of-the-designs)).
 - **The logo:** the `logo` of a [cover](../reference/layout-blocks.md#cover), a block that goes
   into a section like any other. It takes `mediaType` (`image/png`, `image/jpeg` or `image/svg+xml`), `alt` and
   `content`: the picture as base64. Make that text from a file with
@@ -42,7 +43,9 @@ Three things give a report its look, each on a page of its own:
   in PowerShell. The text in `logo.b64` is the value of `content`. An operator can set one logo
   for every cover that sends none, with the setting `branding.logo`.
 - **The layout:** the [template](templates.md) the request's `template` names, one of the built-in
-  ones or the operator's own.
+  ones or the operator's own, else the operator's [default template](../reference/templates.md#the-default-template).
+
+[Your company design](../getting-started/company-design.md) sets a design and a logo for every report at once.
 
 The other [branding settings](../reference/branding.md) are for the operator: they put the
 operator's name and links on the service, its messages and the PDF's metadata, not on the look of

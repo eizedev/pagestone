@@ -10,7 +10,8 @@ import type { ReportDescription } from "../../../src/engine/schema/types.ts";
 import { validateRequest } from "../../../src/engine/schema/validate.ts";
 import { settingsFromObject } from "../../../src/engine/settings/check.ts";
 import { folderProblems, loadSettings } from "../../../src/engine/settings/folders.ts";
-import { settingsWith, validateOptionsOf } from "../../../src/engine/settings/settings.ts";
+import { validateOptionsOf } from "../../../src/engine/settings/options.ts";
+import { settingsWith } from "../../../src/engine/settings/settings.ts";
 import { monthly, reportFolder } from "./own.ts";
 
 const load = (dir: string) => loadSettings([settingsFromObject({ reports: { dir } }, "the test")]);

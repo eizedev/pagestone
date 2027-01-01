@@ -10,29 +10,35 @@ import {
   blockPlace,
   blockStylesheet,
   countReport,
-  eachBlock,
   inBlock,
   renderBlockInTurns,
   warnedAt,
 } from "../blocks/render.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import { renderPagebreak } from "../blocks/page.ts";
-import { renderDiagramBlock } from "../diagram/diagram-block.ts";
 import type { DiagramLimits } from "../diagram/limits.ts";
-import { diagramTheme, type DiagramTheme } from "../diagram/theme.ts";
+import { diagramTheme } from "../diagram/theme.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
-import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
+import { budgetCounter, printBudget, type PrintBudget } from "../budget.ts";
 import { fontNeeds, fontStylesheet, symbolStylesheet, type FontNeeds } from "../fonts/embed.ts";
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
+import { layered } from "../tokens/layers.ts";
 import { fontFamilyWarnings } from "../tokens/font-family.ts";
 import { smallTextWarnings } from "../tokens/small-text.ts";
 import type { BrokenEntry } from "../util/operator-folder.ts";
-import { warnAt, warning, type Warn } from "../warnings.ts";
+import { warning } from "../warnings.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
-import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
+import {
+  findDefault,
+  findTemplate,
+  type Catalogue,
+  type Template,
+  type TemplateField,
+} from "./catalogue.ts";
+import { diagramsOf, drawDiagrams } from "./diagrams.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
 import type { TemplatePage } from "./page-room.ts";
@@ -47,9 +53,9 @@ import {
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
   readonly report: Report;
-  /** The template's name. Default "report". */
+  /** The template's name. Default: the operator's default template. */
   readonly template?: string | undefined;
-  /** A design whose tokens take the place of the default design's. */
+  /** A design whose tokens take the place of the operator's and the default design's. */
   readonly tokens?: TokenDocument | undefined;
 }
 
@@ -58,6 +64,10 @@ export interface DocumentOptions {
   readonly catalogue?: Catalogue;
   /** The operator's templates that have a problem: a request that names one is told so. */
   readonly brokenTemplates?: readonly BrokenEntry[];
+  /** The template of a report that names none. Default `report`. */
+  readonly defaultTemplate?: string;
+  /** The operator's design, whose tokens take the place of the default design's. */
+  readonly design?: TokenDocument;
   /** Limits to use instead of the defaults in TEMPLATE_LIMITS. */
   readonly limits?: Partial<TemplateLimits>;
   /** Limits of each diagram to use instead of the defaults in DIAGRAM_LIMITS. */
@@ -79,7 +89,7 @@ export interface DocumentOptions {
 let defaultCss: string | undefined;
 
 /**
- * The CSS a template places first: the fonts, the default and the request's design, the blocks.
+ * The CSS a template places first: the fonts, the default design and `tokens` over it, the blocks.
  * The symbol font comes along only when the document `needs` it, the turned page only for a section
  * that prints on it.
  */
@@ -144,59 +154,6 @@ const printedText = (title: string | undefined, sections: readonly Section[]) =>
 /** The next turn of the event loop, where timers, such as the job's deadline, and other work run. */
 const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-/** A diagram block with its place in the report. */
-interface PlacedDiagram {
-  readonly block: DiagramBlock;
-  readonly place: string;
-}
-
-/** The diagram blocks of the report, in order. */
-function diagramsOf(report: Report): PlacedDiagram[] {
-  const diagrams: PlacedDiagram[] = [];
-  eachBlock(report, (block, place) => {
-    if (block.type === "diagram") diagrams.push({ block, place });
-  });
-  return diagrams;
-}
-
-/**
- * The image of each diagram block, drawn one after the other in `theme`, so a report takes one
- * page of the browser at a time, each counting its SVG's bytes in `budget` and warning at its place
- * in the request. Throws a DiagramError
- * or a ReportTooLargeError with the block's place.
- */
-async function drawDiagrams(
-  diagrams: readonly PlacedDiagram[],
-  mermaid: MermaidRenderer | undefined,
-  drawing: {
-    budget: BudgetCounter;
-    theme: DiagramTheme | undefined;
-    limits: Partial<DiagramLimits> | undefined;
-    warn: Warn | undefined;
-  },
-  signal: AbortSignal,
-): Promise<Map<DiagramBlock, string>> {
-  const drawn = new Map<DiagramBlock, string>();
-  if (diagrams.length === 0) return drawn;
-  if (mermaid === undefined) throw new TypeError("A report with a diagram needs a renderer.");
-  for (const { block, place } of diagrams) {
-    // a block a caller in code placed twice is drawn and checked once, so its bytes count once;
-    // it still counts twice as a diagram (countReport)
-    if (drawn.has(block)) continue;
-    const { budget, theme, limits, warn } = drawing;
-    const options = {
-      path: place,
-      signal,
-      budget,
-      theme,
-      warn: warnAt(warn, `/report${place}`),
-      ...(limits === undefined ? {} : { limits }),
-    };
-    drawn.set(block, await renderDiagramBlock(mermaid, block, options));
-  }
-  return drawn;
-}
-
 /**
  * The fields of the template's contract, and nothing else, from what the render offers. Throws a
  * TemplateError "template-contract" for a required field the render does not offer.
@@ -216,7 +173,7 @@ function contractData(
 }
 
 /**
- * Every chart of the document takes the request's design, built once the first chart needs it,
+ * Every chart of the document takes the design `tokens`, built once the first chart needs it,
  * and an id in the order charts render.
  */
 function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
@@ -294,6 +251,27 @@ async function renderSections(
   return sections;
 }
 
+/** A report's blocks as its template gets them, and the design both print in. */
+interface Rendered {
+  readonly template: Template;
+  readonly sections: Section[];
+  readonly job: Job;
+  readonly tokens: TokenDocument | undefined;
+}
+
+/** The template the input names, or the operator's default one. */
+const templateOf = (
+  { template }: DocumentInput,
+  {
+    catalogue = builtinTemplates(),
+    brokenTemplates,
+    defaultTemplate = DEFAULT_TEMPLATE,
+  }: DocumentOptions,
+): Template =>
+  template === undefined
+    ? findDefault(catalogue, defaultTemplate, brokenTemplates)
+    : findTemplate(catalogue, template, brokenTemplates);
+
 /**
  * The template the input names, and every block rendered in `context`, for a template that places
  * them, after the warnings of the request's design (tokens/small-text.ts, tokens/font-family.ts).
@@ -305,24 +283,22 @@ async function sectionsOf(
   context: BlockContext,
   options: DocumentOptions,
   draw: boolean,
-): Promise<{ template: Template; sections: Section[]; job: Job }> {
-  const template = findTemplate(
-    options.catalogue ?? builtinTemplates(),
-    input.template ?? DEFAULT_TEMPLATE,
-    options.brokenTemplates,
-  );
+): Promise<Rendered> {
+  const template = templateOf(input, options);
   const job = options.job ?? untimedJob();
+  // the operator's own design warns nobody here: who sends a request cannot change it
   const designWarnings = [...smallTextWarnings(input.tokens), ...fontFamilyWarnings(input.tokens)];
   for (const warned of designWarnings) context.warn?.(warned);
+  const tokens = layered(options.design, input.tokens);
   const budget = budgetCounter(printBudget(options.budget));
   // the blocks render only for a template that places them
-  if (!Object.hasOwn(template.fields, "sections")) return { template, sections: [], job };
+  if (!Object.hasOwn(template.fields, "sections")) return { template, sections: [], job, tokens };
   const own = checkBlockLimits(context.limits);
   // what each block places is counted first, so a report with too many diagrams draws none
   countReport(input.report, budget, context);
   const diagrams = diagramsOf(input.report);
   // the design is checked for the diagrams also in a check, which draws none
-  const theme = diagrams.length === 0 ? undefined : diagramTheme(input.tokens?.tokens);
+  const theme = diagrams.length === 0 ? undefined : diagramTheme(tokens?.tokens);
   const drawn = draw
     ? await job.step("diagrams", (signal) =>
         drawDiagrams(
@@ -334,19 +310,19 @@ async function sectionsOf(
       )
     : undefined;
   const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));
-  const charts = chartPlacement(input.tokens);
-  const turned = turnedSections(input.report, template, input.tokens, context.warn);
+  const charts = chartPlacement(tokens);
+  const turned = turnedSections(input.report, template, tokens, context.warn);
   const contextOf = sectionContexts(
     { ...context, limits: own, budget, diagram, charts },
     template,
-    input.tokens,
+    tokens,
     turned,
   );
   const most = options.limits?.outputBytes ?? TEMPLATE_LIMITS.outputBytes;
   const sections = await job.step("blocks", (signal) =>
     renderSections(input.report, contextOf, turned, most, signal),
   );
-  return { template, sections, job };
+  return { template, sections, job, tokens };
 }
 
 /**
@@ -380,13 +356,13 @@ export async function renderDocument(
   options: DocumentOptions = {},
 ): Promise<string> {
   const templateLimits: TemplateLimits = { ...TEMPLATE_LIMITS, ...options.limits };
-  const { template, sections, job } = await sectionsOf(input, context, options, true);
+  const { template, sections, job, tokens } = await sectionsOf(input, context, options, true);
   const offered: Record<TemplateField, unknown> = {
     title: input.report.title,
     lang: context.locale.language,
     sections,
     stylesheet: stylesheet(
-      input.tokens,
+      tokens,
       fontsOf(input.report.title, sections, template, context),
       template,
       sections,

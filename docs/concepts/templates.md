@@ -12,7 +12,8 @@ page is for operators and developers who choose or write templates.
 ## Choosing a template
 
 A request picks a template by its name in the field `template`
-([render request](../reference/schemas.md#the-render-request)). Without one, it gets `report`.
+([render request](../reference/schemas.md#the-render-request)). Without one, it gets the
+[default template](../reference/templates.md#the-default-template).
 A name the operator does not offer fails the render with `template-unknown`, whose message lists
 the names on offer. Callers pick from the operator's templates only; sending a template of their
 own comes later ([#44](https://github.com/eizedev/pagestone/issues/44)).

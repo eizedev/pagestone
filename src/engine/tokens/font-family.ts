@@ -16,22 +16,30 @@ import { resolveTokens } from "./dtcg.ts";
  */
 const EMBEDDED = new Set(Object.values(FACES).map(({ family }) => family.toLowerCase()));
 
+/** The font family tokens of the design whose first family is not always embedded, and that family. */
+export function otherFamilies(
+  tokens: TokenDocument | undefined,
+): { readonly path: readonly string[]; readonly family: string }[] {
+  return (tokens === undefined ? [] : resolveTokens(tokens.tokens)).flatMap(
+    ({ path, type, value }) => {
+      if (type !== "fontFamily") return [];
+      const [family = ""] = typeof value === "string" ? [value] : (value as readonly string[]);
+      return EMBEDDED.has(family.toLowerCase()) ? [] : [{ path, family }];
+    },
+  );
+}
+
 /**
  * A warning for each font family token of the design whose first family is not always embedded, at
  * its place in the request. A token the design leaves to the default design prints in Inter or
  * JetBrains Mono.
  */
 export function fontFamilyWarnings(tokens: TokenDocument | undefined): RenderWarning[] {
-  const warnings: RenderWarning[] = [];
-  for (const { path, type, value } of tokens === undefined ? [] : resolveTokens(tokens.tokens)) {
-    if (type !== "fontFamily") continue;
-    const [first = ""] = typeof value === "string" ? [value] : (value as readonly string[]);
-    if (EMBEDDED.has(first.toLowerCase())) continue;
+  return otherFamilies(tokens).map(({ path }) => {
     const name = path.join(".");
     const message =
       `${name} starts with a font family that is not always embedded: its text prints in that ` +
       "family only where the machine has it, otherwise in the next family of the list.";
-    warnings.push(warning("text-font-unavailable", message, tokenPath(name)));
-  }
-  return warnings;
+    return warning("text-font-unavailable", message, tokenPath(name));
+  });
 }

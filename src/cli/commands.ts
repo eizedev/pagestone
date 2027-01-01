@@ -3,7 +3,6 @@
 // data sets from files under one root.
 import { dirname, resolve } from "node:path";
 import {
-  BLOCK_LIMITS,
   checkRender,
   chromiumOptionsOf,
   createChromiumEngine,
@@ -15,8 +14,6 @@ import {
   notJson,
   parseDocument,
   parseRequest,
-  type Logo,
-  readBrandingLogo,
   renderOptionsOf,
   renderPdf,
   type RenderRequest,
@@ -268,12 +265,9 @@ export async function validate(
   settings: Settings,
 ): Promise<ExitCode> {
   const files = dataFiles(flags);
-  // the logo render reads, before the request as there: a file render refuses fails here too,
-  // and a cover counts it against the budget
-  const logo = await readLogo(settings);
   const { request, report } = await readRequest(asked, flags, io, settings);
   const contents = await readData(files, await rootOf(asked, flags), settings);
-  const options = { ...optionsOf(settings, flags, report), contents, ...(logo && { logo }) };
+  const options = { ...optionsOf(settings, flags, report), contents };
   const warnings = await checkRender(request, options);
   if (flags.json) {
     io.stdout.write(jsonLine(validity(warnings)));
@@ -285,16 +279,8 @@ export async function validate(
 }
 
 /**
- * The operator's logo from the file the branding setting `logo` names, read as the server reads it
- * and checked against the image limits the renders use; none without one.
- */
-export function readLogo(settings: Settings): Promise<Logo | undefined> {
-  return readBrandingLogo(settings.branding, { ...BLOCK_LIMITS, ...settings.blockLimits });
-}
-
-/**
  * Prints the request and writes the PDF, only once it is finished and checked, with the producer
- * and logo of the settings' branding, then says its warnings. A missing print browser is
+ * of the settings' branding, then says its warnings. A missing print browser is
  * installed first only with consent (browser.ts).
  */
 export async function render(
@@ -311,11 +297,12 @@ export async function render(
     );
   }
   const files = dataFiles(flags);
-  // the operator's file first: a wrong one stops every render, whatever the request
-  const logo = await readLogo(settings);
   const { request, report } = await readRequest(asked, flags, io, settings);
   const root = await rootOf(asked, flags);
   const contents = await readData(files, root, settings);
+  const options = optionsOf(settings, flags, report);
+  // before a browser is installed for a render that cannot work
+  if (options.brokenDesign !== undefined) throw options.brokenDesign;
   await ensureBrowser(io, {
     name,
     autoInstall: flags.autoInstall,
@@ -326,14 +313,13 @@ export async function render(
   let warnings: readonly RenderWarning[] = [];
   try {
     pdf = await renderPdf(request, {
-      ...optionsOf(settings, flags, report),
+      ...options,
       onWarnings: (found) => {
         warnings = found;
       },
       engine,
       mermaid: engine,
       contents,
-      ...(logo === undefined ? {} : { logo }),
     });
   } finally {
     await engine.close();

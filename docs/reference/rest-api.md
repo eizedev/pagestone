@@ -34,7 +34,7 @@ everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, 
 
 - **A wrong setting** stops the start with exit code 2, after it lists every wrong setting
   ([checked before the start](configuration.md#checked-before-the-start)), the
-  [branding](branding.md) and the locale among them, as does a logo file it cannot use. Every
+  [branding](branding.md) and the locale among them. Every
   variable under the prefix of a group of settings, such as `PAGESTONE_SERVER_` or
   `PAGESTONE_BRANDING_`, must be a setting, and no variable may start with `PAGESTONE_AUTH_`. On
   Kubernetes, a Service named after a group, such as `pagestone-server`, `pagestone-branding` or

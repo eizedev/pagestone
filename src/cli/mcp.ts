@@ -10,11 +10,11 @@ import { Readable, Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
-  folderProblems,
   checkRender,
   chromiumOptionsOf,
   createChromiumEngine,
   listReports,
+  operatorProblems,
   packageVersion,
   renderOptionsOf,
   renderPdf,
@@ -33,7 +33,7 @@ import {
   validity,
 } from "../mcp/index.ts";
 import { warnTo } from "./browser.ts";
-import { readLogo, type Io } from "./commands.ts";
+import type { Io } from "./commands.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode } from "./problems.ts";
 
 /** The problem of a failed render as a tool result shows it, with hints for the model's user. */
@@ -61,10 +61,8 @@ async function checkNow(
   const checked = checkRequest(request, settings);
   if ("problem" in checked) return checked;
   try {
-    // the logo as a render has it: a file it refuses fails here too, and a cover counts it
-    const logo = await readLogo(settings);
     const options = { ...renderOptionsOf(settings, checked.report), contents: new Map(), signal };
-    const warnings = await checkRender(checked.value, { ...options, ...(logo && { logo }) });
+    const warnings = await checkRender(checked.value, options);
     return { value: validity(warnings) };
   } catch (error) {
     return { problem: toolProblem(error, settings.branding) };
@@ -82,7 +80,6 @@ function stdioService(
     const checked = checkRequest(request, settings);
     if ("problem" in checked) return checked;
     try {
-      const logo = await readLogo(settings);
       engine ??= createChromiumEngine(chromiumOptionsOf(settings, warnTo(stderr)));
       let warnings: readonly RenderWarning[] = [];
       const pdf = await renderPdf(checked.value, {
@@ -94,7 +91,6 @@ function stdioService(
         mermaid: engine,
         contents: new Map(),
         signal,
-        ...(logo === undefined ? {} : { logo }),
       });
       // a name of its own, never one from the request; wx never replaces a file
       const name = `report-${randomBytes(8).toString("hex")}.pdf`;
@@ -128,7 +124,7 @@ export async function serveMcp(
 ): Promise<ExitCode> {
   const folder = await outputFolder(output);
   const warn = warnTo(io.stderr);
-  for (const { source, message } of folderProblems(settings)) {
+  for (const { source, message } of operatorProblems(settings)) {
     warn(`${source}: ${message}`);
   }
   const { service, close } = stdioService(folder, { settings, stderr: io.stderr });

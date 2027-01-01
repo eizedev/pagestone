@@ -9,6 +9,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- An operator can give every report their own design and default template: `design.file` names a file with
+  design tokens, `templates.default` a template. A report's own tokens win one by one, then the operator's
+  print, then the default design's. It holds for REST, the command line, MCP and reports on the server
+  ([your company design](https://pagestone.dev/getting-started/company-design/),
+  [#792](https://github.com/eizedev/pagestone/issues/792)).
 - The logo of a cover can be an SVG file, in a request and as `branding.logo`. It passes the same checks as
   an SVG drawing and fills the logo's frame in its proportions
   ([cover](https://pagestone.dev/reference/layout-blocks/#cover),
@@ -25,6 +30,9 @@ All notable changes to Pagestone are listed here. The format follows
   closely, and some filters and loops print something else without an error. For example, `.5` in a text
   counts as 0 when the template calculates with it, no longer as 0.5. The built-in templates print as before
   ([upgrading](https://pagestone.dev/upgrading/#template-filters)).
+- A running server takes over a changed `branding.logo`. A broken logo no longer stops the start, `render`
+  or `validate`: its last good state prints, and without one only a cover that sends no logo of its own fails
+  ([the logo](https://pagestone.dev/reference/branding/#the-logo)).
 - A key figure says at one look whether its target is met. Below the value stands the target, then a check
   or a cross, then the deviation: `Target 99.90%`, the cross, `−0.18`. The mark and the deviation are green or
   red, and the triangle is gone. The deviation has a real minus sign, and as many digits as it needs not to

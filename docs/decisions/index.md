@@ -39,5 +39,6 @@ records and writes this list from their front matter.
 | [0015](0015-report-by-name-decides-its-design.md) | A report on the server decides its design and its checks | accepted | 2026-12-29 |
 | [0016](0016-named-value-placeholders.md) | Named values are filled in as plain text, and only declared ones | accepted | 2026-12-29 |
 | [0017](0017-uploaded-reports.md) | Uploaded reports belong to who uploaded them, and an update never widens a right | accepted | 2026-12-31 |
+| [0018](0018-operator-design.md) | The operator's design is a default, and a broken file refuses only what needs it | accepted | 2027-01-01 |
 
 <!-- End of the written table. -->

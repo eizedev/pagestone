@@ -12,7 +12,6 @@ import {
   JobTimeoutError,
   renderOptionsOf,
   renderPdf,
-  type Logo,
   type ChromiumEngine,
   type RenderWarning,
   type Settings,
@@ -24,13 +23,12 @@ import { WaitListFull, type Slots } from "./slots.ts";
 
 /**
  * What every render of a server shares: its engine, its settings with the branding, its places. A
- * render takes the templates and reports from the settings its request was checked with (Sent).
+ * render takes the templates, reports, design and logo from the settings its request was checked
+ * with (Sent).
  */
 export interface Renderer {
   readonly engine: ChromiumEngine;
   readonly settings: Settings;
-  /** The operator's logo for covers without their own, read at the start. */
-  readonly logo?: Logo | undefined;
   readonly slots: Slots;
   /** How long its renders take, for the wait a request would have and for Retry-After. */
   readonly times: RenderTimes;
@@ -98,9 +96,7 @@ export function check(
   caller: string,
   { stopRender = false }: { stopRender?: boolean } = {},
 ): Promise<readonly RenderWarning[]> {
-  const { logo } = renderer;
-  // the logo as a render has it, so a cover counts it against the budget here too
-  const options = { ...renderOptionsOf(settings, report), contents, ...(logo && { logo }) };
+  const options = { ...renderOptionsOf(settings, report), contents };
   return inPlace(renderer, signal, caller, (left) =>
     checkRender(request, { ...options, timeoutMs: left, ...(stopRender && { signal }) }),
   );
@@ -144,13 +140,13 @@ async function inPlace<T>(
 }
 
 /**
- * The PDF of a checked request with the settings it was checked with and the server's logo, rendered at once
- * within `timeoutMs`, with its warnings. `signal` stops it, as the time limit does: a job its
- * caller cancels.
+ * The PDF of a checked request with the settings it was checked with, rendered at once within
+ * `timeoutMs`, with its warnings. `signal` stops it, as the time limit does: a job its caller
+ * cancels.
  */
 export async function renderNow(
   { request, contents, report, settings }: Sent,
-  { engine, logo, times }: Renderer,
+  { engine, times }: Renderer,
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<Rendered> {
@@ -166,7 +162,6 @@ export async function renderNow(
       onWarnings: (found) => {
         warnings = found;
       },
-      ...(logo === undefined ? {} : { logo }),
       ...(signal === undefined ? {} : { signal }),
     });
     times.record(performance.now() - started);

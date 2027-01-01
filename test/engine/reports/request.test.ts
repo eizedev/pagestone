@@ -9,7 +9,8 @@ import { checkRender } from "../../../src/engine/render.ts";
 import { validateRequest } from "../../../src/engine/schema/validate.ts";
 import { settingsFromObject } from "../../../src/engine/settings/check.ts";
 import { loadSettings } from "../../../src/engine/settings/folders.ts";
-import { renderOptionsOf, type Settings } from "../../../src/engine/settings/settings.ts";
+import { renderOptionsOf } from "../../../src/engine/settings/options.ts";
+import type { Settings } from "../../../src/engine/settings/settings.ts";
 import { CSV, LIST, monthly, NAMED, reportFolder, whole, without } from "./own.ts";
 
 let folder: ReturnType<typeof reportFolder>;

@@ -168,7 +168,7 @@ event `folders_changed`.
 - Mount the whole volume, without `subPath`: Kubernetes never updates a file mounted with it.
 - A ConfigMap holds at most 1 MiB, and its keys have no `/`. For an [area](../concepts/reports.md#the-folder)
   give the key a path under `items`, such as `path: monitoring/sla-report.json`. A template is a folder,
-  so its files need such paths too. For more or larger files, use a volume.
+  so its files need such paths too. The [design](company-design.md) is one file and fits a ConfigMap well. For more or larger files, use a volume.
 
 ## Service, Ingress and the Host check { #service }
 

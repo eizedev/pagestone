@@ -2,6 +2,9 @@
 // REST server takes over changes in them, and the folder of its own. settings.ts puts them together;
 // folders.ts reads what the operator's folders hold.
 import type { UploadSettings } from "./uploads.ts";
+import type { OperatorFile } from "./operator-files.ts";
+import type { TokenDocument } from "../schema/types.ts";
+import type { DesignFileError } from "../tokens/design-file.ts";
 import type { StoredReports } from "../reports/stored.ts";
 import type { Catalogue } from "../templates/catalogue.ts";
 import type { BrokenEntry } from "../util/operator-folder.ts";
@@ -10,6 +13,8 @@ import type { BrokenEntry } from "../util/operator-folder.ts";
 export interface TemplateSettings {
   /** The folder of the operator's templates, made absolute by the check; empty for none. */
   readonly dir: string;
+  /** The template of a request and a report that name none: one of `catalogue`, if it is right. */
+  readonly default: string;
   /**
    * The built-in templates and those of `dir`, once loadSettings (folders.ts) has read them;
    * undefined before, and renderOptionsOf refuses settings with a folder it has not read.
@@ -17,6 +22,15 @@ export interface TemplateSettings {
   readonly catalogue: Catalogue | undefined;
   /** The templates of `dir` that cannot be used: each stops only the requests that use it. */
   readonly broken: readonly BrokenEntry[];
+}
+
+/** The operator's design, which prints where a report has none of its own. */
+export interface DesignSettings extends Pick<
+  OperatorFile<TokenDocument, DesignFileError>,
+  "value" | "error"
+> {
+  /** The file of the design, made absolute by the check; null for none. */
+  readonly file: string | null;
 }
 
 /** The operator's reports (docs/concepts/reports.md), and how people may upload their own. */
@@ -29,9 +43,9 @@ export interface ReportSettings extends UploadSettings {
   readonly broken: readonly BrokenEntry[];
 }
 
-/** How the REST server takes over changes in templates.dir and reports.dir. */
+/** How the REST server takes over changes in the operator's files. */
 export interface FolderSettings {
-  /** How long the server waits from one look at the folders to the next; 0 for no look. */
+  /** How long the server waits from one look at the files to the next; 0 for no look. */
   readonly reloadMs: number;
 }
 

@@ -1,7 +1,7 @@
 // The operator's logo: the branding setting `logo` names a PNG, JPEG or SVG file, which a cover shows
-// when it sends no logo of its own (blocks/page.ts). An interface reads the file once, at its
-// start, and gives the bytes here; they pass the checks of an image or an svg block before any
-// render, so a wrong file stops the interface at once, not the first report with a cover.
+// when it sends no logo of its own (blocks/page.ts). The settings read the file before any render and
+// again when it changes (settings/operator-files.ts); its bytes pass the checks of an image or an svg
+// block here. A wrong file stops only a cover that needs it.
 import { isUtf8 } from "node:buffer";
 import { BlockError, type BlockLimits } from "./blocks/limits.ts";
 import { rasterSize, rasterTypeOf } from "./blocks/image/raster.ts";
@@ -67,7 +67,7 @@ export function brandingLogo(
 }
 
 /**
- * The operator's logo from the file the branding setting `logo` names, read once at a start, or
+ * The operator's logo from the file the branding setting `logo` names, or
  * undefined without one. Only a regular file is read, at most the larger limit of the two kinds and
  * one byte more (readAtMost), so a device or a huge file never holds the start up. Throws a
  * BrandingFileError for a file that cannot be read, and a BrandingError, as brandingLogo does, for

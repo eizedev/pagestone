@@ -79,9 +79,13 @@ function validator(file: CheckedFile): Validator {
   return found;
 }
 
-/** The token checks beyond the schema, for the tree at `at` in the document. */
-function tokenErrors(tree: TokenGroup, at: string): SchemaError[] {
-  return checkTokens(tree, LIMITS.tokens).map(({ path, code, message, hint }) => ({
+/** The token checks beyond the schema, for the tree at `at` in the document, over the operator's design. */
+function tokenErrors(
+  tree: TokenGroup,
+  at: string,
+  design: TokenDocument | undefined,
+): SchemaError[] {
+  return checkTokens(tree, LIMITS.tokens, design?.tokens).map(({ path, code, message, hint }) => ({
     path: [at, ...path].join("/"),
     schemaPath: "",
     code,
@@ -117,7 +121,7 @@ function checksBeyond(
     const at = `${tokensAt}/tokens`;
     const run = (document: unknown, add: AddError) => {
       const tree = treeAt(document, tokensAt);
-      if (tree !== undefined) tokenErrors(tree, at).forEach(add);
+      if (tree !== undefined) tokenErrors(tree, at, options.design).forEach(add);
     };
     checks.push({ at, run });
   }

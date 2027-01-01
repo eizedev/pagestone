@@ -6,7 +6,8 @@ description: The branding settings of Pagestone - the name, the docs and schema 
 # Branding
 
 These settings are the operator's. To give a report its own colours, logo and layout, see
-[brand a report](../concepts/index.md#brand-a-report).
+[brand a report](../concepts/index.md#brand-a-report). To give all reports yours, see
+[your company design](../getting-started/company-design.md).
 
 An operator can run Pagestone under their own name. The branding settings replace the name and the
 links people see, and can put a logo on covers. They apply to the command line's help and
@@ -30,7 +31,7 @@ the values it allows.
 | `branding.name` | the command line's display name, unless `PAGESTONE_CLI_NAME` is set; the default of `pdfProducer` and `webhookUserAgent`; the OpenAPI title, the MCP server's name and the start page |
 | `branding.docsUrl` | the base of every docs link: the `Docs:` line of the help and the page an error links. `none` removes every docs link. The server's own address and `/docs/`, such as `https://reports.example/docs/`, points them to the [docs in the image](rest-api.md#the-docs) |
 | `branding.schemaBaseUrl` | the start of the `$id` of each JSON Schema, in the schemas the [REST server serves](rest-api.md#the-schemas) and where its OpenAPI document refers to them. The server's own address points them to its copies, so they resolve without the internet: [how](rest-api.md#the-schemas) |
-| `branding.logo` | the logo on every cover that sends none of its own ([cover](layout-blocks.md#cover)): the path of a PNG, JPEG or SVG file. Its alternative text is the name |
+| `branding.logo` | the logo on every cover that sends none of its own ([cover](layout-blocks.md#cover)): the path of a PNG, JPEG or SVG file ([the logo](#the-logo)). Its alternative text is the name |
 | `branding.support` | one line that says where to get help: under the help of the command line and after an unexpected error |
 | `branding.pdfProducer` | the producer in every PDF's metadata ([printing](../concepts/printing.md#metadata)) |
 | `branding.webhookUserAgent` | the `User-Agent` header of webhook requests ([webhooks](webhooks.md)) |
@@ -43,23 +44,26 @@ For the `User-Agent`, the name is decomposed to ASCII where Unicode defines it, 
 dropped, and other characters outside ASCII are left out. A name with no ASCII character left
 gives the `User-Agent` `report-engine`.
 
-The [REST server](rest-api.md#starting-the-server) reads the logo's file once when it starts, and
-`render` and `validate` read it before the request, whether the request has a cover or not. A
-relative path counts from the configuration file's folder, or in a variable from the working folder
-([configuration](configuration.md#where-the-settings-come-from)). Each reads the file the same way
-and refuses the same files:
+### The logo
 
-- a file that cannot be read as a regular file, with the code `branding-unreadable`
-- a file that is no PNG, JPEG or SVG, with the code `branding-invalid`
-- a file that is larger or has more pixels than an [image](blocks.md#image) may have, with the
+A relative path counts from the configuration file's folder, or in a variable from the working folder
+([configuration](configuration.md#where-the-settings-come-from)). The server reads the file when it
+starts and [when it changes](../concepts/folders.md), a command each time. A file with a problem is
+broken:
+
+- one that cannot be read as a regular file, with the code `branding-unreadable`
+- one that is no PNG, JPEG or SVG, with the code `branding-invalid`
+- one that is larger or has more pixels than an [image](blocks.md#image) may have, with the
   code `branding-invalid`
 - an SVG that is larger than an [SVG drawing](blocks.md#svg-drawing) may be, or that the
   [SVG check](../concepts/svg.md#what-the-check-refuses) refuses, such as one with a script or a picture
   from elsewhere, with the code `branding-invalid` and the reason
 
-The server then does not start, with exit code 2. `render` and `validate` stop with exit code 3
-for a file they cannot read, and with exit code 2 for the others. The MCP server over standard input starts, and
-each of its tools answers with the problem. The limits are the ones the renders use: the
+A broken logo stops neither the server nor a report without a cover. The server prints its last good
+state, and names the problem in the [log](operations.md#events). Where there is none, a cover that
+sends no logo of its own fails with the code above, and every other report prints.
+
+The limits are the ones the renders use: the
 defaults, or what `limits.block.imageBytes`, `limits.block.imagePixels` and `limits.block.svgBytes` set
 ([configuration](configuration.md#the-limits-of-a-render)).
 Each cover that shows the logo counts it against the [print budget](../concepts/limits.md) once
@@ -68,8 +72,9 @@ more: one image, with its pixels and its bytes, or for an SVG its drawing cost a
 ### The logo in a container { #the-logo-in-a-container }
 
 In the [container image](../getting-started/container.md#what-the-compose-file-sets), the logo goes
-into `volumes:` read-only, such as `/srv/pagestone/logo.png:/branding/logo.png:ro`, with
-`PAGESTONE_BRANDING_LOGO: /branding/logo.png`. The container's user 10001 must be able to read it.
+into `volumes:` read-only with its folder, such as `/srv/pagestone/branding:/branding:ro`, with
+`PAGESTONE_BRANDING_LOGO: /branding/logo.png`. A single file mounted alone stays the old one when it is
+[replaced](../concepts/folders.md#in-containers). The container's user 10001 must be able to read it.
 
 ## Values
 

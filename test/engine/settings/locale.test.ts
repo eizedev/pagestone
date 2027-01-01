@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { renderPdf, validateRequest, type PdfEngine } from "../../../src/engine/index.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
-import { renderOptionsOf, SETTINGS } from "../../../src/engine/settings/settings.ts";
+import { renderOptionsOf } from "../../../src/engine/settings/options.ts";
+import { SETTINGS } from "../../../src/engine/settings/settings.ts";
 import { linesOf, settingsOf } from "./helpers.ts";
 
 suite("the locale settings", () => {

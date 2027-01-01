@@ -157,7 +157,7 @@ Some checks need the whole tree, so they run after the schema passed:
 A render request carries a report and, optionally, the values it declares, the name of a template,
 design tokens, data sets and locale settings. The report and the tokens are whole documents with their own
 `schemaVersion`, so a report or a design kept in a file goes into a request as it is. `template`
-names one of the operator's [templates](../concepts/templates.md), `report` by default: lower-case
+names one of the operator's [templates](../concepts/templates.md), by default the [default template](templates.md#the-default-template): lower-case
 letters, digits, `.`, `_` and `-`.
 
 ```json
@@ -185,7 +185,7 @@ letters, digits, `.`, `_` and `-`.
 | `reportVersion` | no | the version of an [uploaded report](../concepts/uploaded-reports.md#versions) to print in place of its newest; only with a name |
 | `values` | no | the [named values](../concepts/values.md) the report declares, by name |
 | `template` | no | the name of one of the operator's templates, `report` by default |
-| `tokens` | no | design tokens for this report |
+| `tokens` | no | design tokens for this report, over the [operator's](../concepts/design-tokens.md#the-order-of-the-designs) |
 | `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
 | `locale` | no | the locale per aspect: `tag`, `language`, `numbers`, `dates` and `timeZone`, as [locale](../concepts/locale.md) describes. Each aspect not set here comes from the operator, then the default |
 | `failOn` | no | `warning` fails this render on any [warning](problems.md#failing-on-warnings), with no PDF. It can make the operator's setting `render.failOn` stricter, never looser |
