@@ -159,23 +159,18 @@ function categoryLabels(ctx: Context, chart: LineChart | BarChart, band: number)
 }
 
 /**
- * The length of one unit of value along the value axis: the plot's length over the span ECharts'
- * axis rounds out to, at its steps. Beside horizontal bars the plot loses up to a quarter of the
- * chart's width to the category labels.
+ * The length of one unit of value along the value axis up the chart: the plot's height over the span
+ * ECharts' axis rounds out to, at its steps.
  */
 function valueUnit(
   ctx: Context,
   chart: LineChart | BarChart,
   rows: number,
-  span: AxisSpan,
+  { min, max, step }: AxisSpan,
 ): number {
-  const { gap } = ctx.theme;
-  const length = horizontalBars(chart)
-    ? (ctx.width * 3) / 4 - gap.medium - LABEL_MARGIN
-    : plotOf(ctx, chart, rows);
-  const { min, max, step } = span;
   if (!(max > min)) return Infinity;
-  return length / (Math.ceil(max / step) * step - Math.floor(min / step) * step);
+  const steps = Math.ceil(max / step) - Math.floor(min / step);
+  return plotOf(ctx, chart, rows) / (steps * step);
 }
 
 /** The room right of the plot: a gap, or the target's label. */
@@ -251,13 +246,23 @@ function valueSpan(ctx: Context, chart: LineChart | BarChart, values: Extent): A
 }
 
 /**
- * Where the plot starts beside horizontal bars: right of the widest category label, and of the half
- * of the first value label that stands left of the axis.
+ * Where the plot starts and ends beside horizontal bars: right of the widest category label, and a
+ * gap before the chart's edge, each with room for the half of the outer value label (`ends`) that
+ * stands beyond the axis.
  */
-function plotStart(ctx: Context, categories: readonly string[], first: string): number {
+function plotSides(
+  ctx: Context,
+  chart: LineChart | BarChart,
+  categories: readonly string[],
+  ends: readonly string[],
+): { left: number; right: number } {
   const size = ctx.theme.size.label;
   const widest = Math.max(0, ...categories.map((label) => labelWidth(label, size)));
-  return Math.max(widest + LABEL_MARGIN, labelWidth(first, size) / 2);
+  const [first = 0, last = 0] = ends.map((label) => labelWidth(label, size) / 2);
+  return {
+    left: Math.max(widest + LABEL_MARGIN, first),
+    right: Math.max(rightOf(ctx, chart), ctx.theme.gap.medium + last),
+  };
 }
 
 /**
@@ -298,7 +303,7 @@ function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Axi
     broken,
     start,
     end,
-    left: plotStart(ctx, category.data, ctx.formats.axis(digits)(start)),
+    ...plotSides(ctx, chart, category.data, [start, end].map(ctx.formats.axis(digits))),
     value: {
       ...valueAxis(ctx, fitted, digits, places.labels),
       ...places.axis,
@@ -326,11 +331,13 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   );
   const rows = legendRowsOf(ctx, names);
   const span = valueSpan(ctx, chart, extentOf(chart));
-  const { band, broken, start, end, left, value, category } = axes(ctx, chart, rows, span);
+  const { band, broken, start, end, left, right, value, category } = axes(ctx, chart, rows, span);
   const horizontal = horizontalBars(chart);
-  const unit = valueUnit(ctx, chart, rows, span);
+  const unit = horizontal
+    ? (ctx.width - left - right) / (end - start)
+    : valueUnit(ctx, chart, rows, span);
   const room = { band, unit, start, end, horizontal, left };
-  const { shown, rise, beside } = valueLabelRoom(ctx, chart, room, {
+  const { printed, rise, beside } = valueLabelRoom(ctx, chart, room, {
     title: value.name,
     plot: plotOf(ctx, chart, rows),
   });
@@ -346,8 +353,8 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   const upright = raised ? { ...value, nameGap: ctx.theme.gap.small + rise } : value;
   const series =
     chart.type === "line"
-      ? lineSeries(ctx, chart, names, shown)
-      : barSeries(ctx, chart, names, shown);
+      ? lineSeries(ctx, chart, names, printed)
+      : barSeries(ctx, chart, names, printed);
   return {
     ...base(ctx, chart.title),
     grid: grid(ctx, chart.title, rows, {

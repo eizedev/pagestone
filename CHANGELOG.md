@@ -16,7 +16,7 @@ All notable changes to Pagestone are listed here. The format follows
 - A line or bar chart takes a `target`, one value with its label. It prints as a thin dashed line with its
   name and value at the end, without points and without a legend entry, and the value axis always reaches
   it. Until now a target had to be a series of its own, which looked like a second measurement
-  ([target](https://pagestone.dev/concepts/charts/#target),
+  ([target](https://pagestone.dev/concepts/line-bar-charts/#target),
   [#798](https://github.com/eizedev/pagestone/issues/798)).
 
 ### Changed
@@ -31,6 +31,11 @@ All notable changes to Pagestone are listed here. The format follows
   read as zero. A value exactly on its target shows only the check
   ([key figure](https://pagestone.dev/reference/blocks/#key-figure),
   [#800](https://github.com/eizedev/pagestone/issues/800)).
+- One value without room no longer hides the values of all bars (`labels`). Only the values that do not fit are
+  left out, and the new warning `chart-values-skipped` says how many. A render that fails on warnings
+  (`failOn`) now fails for such a chart. Lines and heatmaps print as before
+  ([values](https://pagestone.dev/concepts/line-bar-charts/#values),
+  [#797](https://github.com/eizedev/pagestone/issues/797)).
 - The defaults of `color.status.ok` and `color.status.critical` are darker, `#157554` and `#c62828`, as they
   now colour small text. A design that sets its own needs a contrast of 4.5:1 to the page.
 

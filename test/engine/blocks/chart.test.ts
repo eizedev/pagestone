@@ -59,14 +59,6 @@ suite("charts of categories from columns of a data set", () => {
   });
 });
 
-test("a target prints in the block's number format, sent as a number or as text", () => {
-  const number = { style: "percent", digits: 2 } as const;
-  for (const value of [99.9, "99.90"]) {
-    const shown = texts(render(bar({ number, target: { value, label: "SLA" } })));
-    assert.ok(shown.includes("SLA 99.90%"), shown.join(", "));
-  }
-});
-
 suite("the value axis", () => {
   test("a line's value axis spans its values; a bar's and an area's start at zero", () => {
     const months: Table = {

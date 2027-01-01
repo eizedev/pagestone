@@ -88,7 +88,7 @@ space. A value can stand in every text the report prints from its description:
 - the labels of the values and the fields in a pivot's `view`
 
 As the `value` of a [key figure](../reference/blocks.md#key-figure), or of its target or a
-[chart's](charts.md#target), a placeholder stands alone and names a `number`. It stays a number there: the format and the comparison with the target
+[chart's](line-bar-charts.md#target), a placeholder stands alone and names a `number`. It stays a number there: the format and the comparison with the target
 work as with a number in the report.
 
 **A block's own format wins** over the declared one. A key figure without a `number` takes the format

@@ -33,6 +33,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Check the data set, or leave the chart out of a report without data.",
     { see: "reference/blocks.md#chart" },
   ),
+  "chart-values-skipped": entry(
+    "warning",
+    "Some bars have no room for their value (labels), so the chart leaves these values out. The message says how many.",
+    "Give the chart more width, fewer bars or a shorter number format, such as compact, or show the values in a table.",
+    {
+      example: "A stacked bar with the parts 98 and 2.",
+      see: "concepts/line-bar-charts.md#values",
+    },
+  ),
   "columns-stacked": entry(
     "warning",
     "A block needs a wider column than its columns block gives it, such as three bar charts side by side on A4, so the columns print one below the other at the full width. The message says how many columns, or whether a landscape page, would fit.",
