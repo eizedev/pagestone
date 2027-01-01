@@ -162,7 +162,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "value-unused": entry(
     "warning",
-    "The request gives a named value the report does not declare, or the report declares one that none of its texts and key figures uses. The report prints without it.",
+    "The request gives a named value the report does not declare, or the report declares one that none of its texts, key figures and targets uses. The report prints without it.",
     "Correct the name, or leave the value out.",
     { example: 'A request that gives "custmer" beside "customer".', see: "concepts/values.md" },
   ),

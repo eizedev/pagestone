@@ -46,6 +46,7 @@ const chartBlocks = (T: string) => [
     title: T,
     category: "{{x}}",
     series: [{ column: "{{x}}", label: T }],
+    target: { value: 2, label: T },
     valueAxis: { title: T },
     categoryAxis: { title: T },
   },

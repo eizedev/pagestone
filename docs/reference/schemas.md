@@ -261,7 +261,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `block-data-missing` | a block names a data set the request does not have |
 | `report-unknown`, `report-broken`, `report-field-fixed`, `report-data-unknown` | the request names a [report on the server](../concepts/reports.md#rendering-a-report-by-its-name) that does not exist or is broken, or sends something the report decides or does not have |
 | `value-missing` | the request does not give a value the report declares ([named values](../concepts/values.md#limits-and-errors)) |
-| `value-undeclared` | a text or a key figure holds a placeholder for a value the report does not declare |
+| `value-undeclared` | a text, a key figure or a target holds a placeholder for a value the report does not declare |
 | `value-type` | a value is not of the type the report declares, or not of the type its place needs |
 | `text-choice-missing` | a text block has no text for the value that [picks one](../concepts/values.md#pick-one-of-several-texts) |
 | `format-invalid`, `currency-invalid` | the format a named value declares cannot be used |

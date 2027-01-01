@@ -24,7 +24,7 @@ export function decimal<const D extends string>(description: D) {
 }
 
 /**
- * A number a key figure shows: as decimal() describes it, or the placeholder of a named value. One
+ * A number of a key figure, or the target of a chart: as decimal() describes it, or the placeholder of a named value. One
  * text form holds both, so a text that is neither fails with `pattern` and says what fits.
  */
 export function figure<const D extends string>(description: D) {

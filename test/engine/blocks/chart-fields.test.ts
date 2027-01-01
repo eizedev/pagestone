@@ -31,6 +31,7 @@ const VALUES: Record<ChartField, unknown> = {
   donut: true,
   share: true,
   labels: true,
+  target: { value: 100, label: "Target" },
   valueAxis: { title: "Opened", min: 0 },
   categoryAxis: { title: "Quarter" },
 };

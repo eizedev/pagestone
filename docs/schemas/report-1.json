@@ -856,6 +856,34 @@
                 "type": "boolean",
                 "description": "Line, bar and heatmap: print each value. Default false."
               },
+              "target": {
+                "type": "object",
+                "description": "Line and bar: one value the values are measured against, drawn as a thin dashed line with its name and value at its end. The value axis always reaches it.",
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "description": "The target value. Or the placeholder of a named value of the type number, such as {{uptime}}.",
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                      },
+                      {
+                        "type": "string",
+                        "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts. Or {{name}} for a value the report declares.",
+                        "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$|^\\{\\{ *[A-Za-z0-9][A-Za-z0-9_-]* *\\}\\}$"
+                      }
+                    ]
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "The word printed before the target value, in the report's language, such as Target.",
+                    "maxLength": 4000,
+                    "minLength": 1
+                  }
+                },
+                "required": ["value", "label"]
+              },
               "valueAxis": {
                 "type": "object",
                 "description": "Line and bar: the value axis. A value outside min and max extends the axis; bars and areas start at 0.",
@@ -991,6 +1019,7 @@
                     "series": { "not": {}, "description": "A pie chart takes no series." },
                     "area": { "not": {}, "description": "A pie chart takes no area." },
                     "labels": { "not": {}, "description": "A pie chart takes no labels." },
+                    "target": { "not": {}, "description": "A pie chart takes no target." },
                     "valueAxis": { "not": {}, "description": "A pie chart takes no valueAxis." },
                     "categoryAxis": {
                       "not": {},
@@ -1016,6 +1045,7 @@
                     "series": { "not": {}, "description": "A gauge chart takes no series." },
                     "area": { "not": {}, "description": "A gauge chart takes no area." },
                     "labels": { "not": {}, "description": "A gauge chart takes no labels." },
+                    "target": { "not": {}, "description": "A gauge chart takes no target." },
                     "valueAxis": { "not": {}, "description": "A gauge chart takes no valueAxis." },
                     "categoryAxis": {
                       "not": {},
@@ -1044,6 +1074,7 @@
                     "category": { "not": {}, "description": "A heatmap chart takes no category." },
                     "series": { "not": {}, "description": "A heatmap chart takes no series." },
                     "area": { "not": {}, "description": "A heatmap chart takes no area." },
+                    "target": { "not": {}, "description": "A heatmap chart takes no target." },
                     "valueAxis": {
                       "not": {},
                       "description": "A heatmap chart takes no valueAxis."
@@ -1087,7 +1118,7 @@
     "title": { "type": "string", "description": "The report's title.", "maxLength": 500 },
     "values": {
       "type": "array",
-      "description": "The values each request for this report gives, at most 100. {{name}} stands for one in every text the report prints, and as the value or the target of a key figure. Without them, {{name}} is text.",
+      "description": "The values each request for this report gives, at most 100. {{name}} stands for one in every text the report prints, and as the value of a key figure or the target of one or of a chart. Without them, {{name}} is text.",
       "maxItems": 100,
       "items": {
         "type": "object",
@@ -2238,6 +2269,34 @@
                         "type": "boolean",
                         "description": "Line, bar and heatmap: print each value. Default false."
                       },
+                      "target": {
+                        "type": "object",
+                        "description": "Line and bar: one value the values are measured against, drawn as a thin dashed line with its name and value at its end. The value axis always reaches it.",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "description": "The target value. Or the placeholder of a named value of the type number, such as {{uptime}}.",
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                              },
+                              {
+                                "type": "string",
+                                "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts. Or {{name}} for a value the report declares.",
+                                "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$|^\\{\\{ *[A-Za-z0-9][A-Za-z0-9_-]* *\\}\\}$"
+                              }
+                            ]
+                          },
+                          "label": {
+                            "type": "string",
+                            "description": "The word printed before the target value, in the report's language, such as Target.",
+                            "maxLength": 4000,
+                            "minLength": 1
+                          }
+                        },
+                        "required": ["value", "label"]
+                      },
                       "valueAxis": {
                         "type": "object",
                         "description": "Line and bar: the value axis. A value outside min and max extends the axis; bars and areas start at 0.",
@@ -2388,6 +2447,7 @@
                             "series": { "not": {}, "description": "A pie chart takes no series." },
                             "area": { "not": {}, "description": "A pie chart takes no area." },
                             "labels": { "not": {}, "description": "A pie chart takes no labels." },
+                            "target": { "not": {}, "description": "A pie chart takes no target." },
                             "valueAxis": {
                               "not": {},
                               "description": "A pie chart takes no valueAxis."
@@ -2434,6 +2494,10 @@
                               "not": {},
                               "description": "A gauge chart takes no labels."
                             },
+                            "target": {
+                              "not": {},
+                              "description": "A gauge chart takes no target."
+                            },
                             "valueAxis": {
                               "not": {},
                               "description": "A gauge chart takes no valueAxis."
@@ -2477,6 +2541,10 @@
                               "description": "A heatmap chart takes no series."
                             },
                             "area": { "not": {}, "description": "A heatmap chart takes no area." },
+                            "target": {
+                              "not": {},
+                              "description": "A heatmap chart takes no target."
+                            },
                             "valueAxis": {
                               "not": {},
                               "description": "A heatmap chart takes no valueAxis."

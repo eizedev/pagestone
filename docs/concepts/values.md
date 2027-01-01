@@ -87,12 +87,12 @@ space. A value can stand in every text the report prints from its description:
 - the descriptions and units of line items, and the alternative text of a picture
 - the labels of the values and the fields in a pivot's `view`
 
-As the `value` of a [key figure](../reference/blocks.md#key-figure) or its target, a placeholder stands
-alone and names a `number`. It stays a number there: the format and the comparison with the target
+As the `value` of a [key figure](../reference/blocks.md#key-figure), or of its target or a
+[chart's](charts.md#target), a placeholder stands alone and names a `number`. It stays a number there: the format and the comparison with the target
 work as with a number in the report.
 
 **A block's own format wins** over the declared one. A key figure without a `number` takes the format
-its value declares, else its target's, for both and the deviation. A key-value pair with a `number` or a
+its value declares, else its target's, for both and the deviation. A chart without one takes its target's. A key-value pair with a `number` or a
 `date` whose `value` is one placeholder needs a value of that type and reads it as it was sent. In a text, a value always
 prints in its declared format.
 
@@ -173,8 +173,8 @@ each problem at its place:
 | Code | What it means | `path` |
 | --- | --- | --- |
 | `value-missing` | the request does not give a declared value | `/values/customer` |
-| `value-undeclared` | a text or a key figure uses a value the report does not declare | the text, such as `/report/sections/0/title` |
-| `value-type` | a value is not of its declared type, a key figure or a pair with a format uses one of another type, or a text is picked by one that is no `text` | the value, or the place that uses it |
+| `value-undeclared` | a text, a key figure or a target uses a value the report does not declare | the text, such as `/report/sections/0/title` |
+| `value-type` | a value is not of its declared type, a key figure, a target or a pair with a format uses one of another type, or a text is picked by one that is no `text` | the value, or the place that uses it |
 | `text-choice-missing` | a text block has no text for what the value gives | the `content` of the block |
 | `maxLength`, `minLength` | a text is too long, or empty where it may not be, with its values filled in | the text |
 

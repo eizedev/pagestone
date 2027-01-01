@@ -41,6 +41,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `donut` | pie | a ring with a hole in the middle |
 | `share` | pie | print each slice's share of the whole below its value, or after it where the labels would crowd, with one fraction digit. A slice too small for 0.1% prints <0.1%, and one too large for 99.9% beside others >99.9% |
 | `labels` | line, bar, heatmap | print each value, where each fits its bar, point or cell; where one does not, the chart prints none. Beside horizontal bars the bars get shorter, so that each value prints whole; the plot keeps at least a quarter of the chart's width |
+| `target` | line, bar | one value the others are measured against, with its `label`: a dashed line across the plot; see [target](#target) |
 | `valueAxis` | line, bar | the value axis: a `title` that names what it counts and its unit, such as Downtime (min), and its `min` and `max`; see [line and bar](#line-and-bar) |
 | `categoryAxis` | line, bar | the category axis: a `title`, such as Service |
 | `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
@@ -71,7 +72,7 @@ starts and ends:
 | A plain line | from the lowest to the highest value | a change between values close together shows, such as availability between 99.7 and 100 % |
 | A plain line whose number format shows two labels of the axis as the same text, or when it has one value or all values equal | from zero | the labels could not tell the values apart, so 0.3 and 0.1 + 0.2 draw a flat line; more `digits` in `number` let the axis span them |
 | Any of them whose values are all 0, unless `max` is above 0 or `min` is below 0 | 0 to 1, with these two labels alone; with a `max` of 0 or less, -1 to 0 | a month without incidents reads as counts, not as fractions |
-| Any of them with `valueAxis.min`, `valueAxis.max` or both | from `min` where it is set, to `max` where it is set; the other end as above | the report sets the span, such as 99 to 100 % for an availability target; a value beyond either extends the axis to it and is never cut off |
+| Any of them with `valueAxis.min`, `valueAxis.max` or both | from `min` where it is set, to `max` where it is set; the other end as above | the report sets the span, such as 99 to 100 % for an availability target; a value or a target beyond either extends the axis to it and is never cut off |
 
 Bars and areas keep zero on their axis: a `min` above 0 or a `max` below 0 fails with `chart-value`
 at that field. A plain line's value axis often does not start at 0. Such an axis has no base line:
@@ -102,10 +103,29 @@ line of text apart, the smaller plot can leave their labels no room, and the cha
   "category": "month",
   "series": [{ "column": "availability", "label": "Availability" }],
   "number": { "style": "percent", "digits": 2 },
+  "target": { "value": 99.9, "label": "Target" },
   "valueAxis": { "title": "Availability", "min": 99, "max": 100 },
   "categoryAxis": { "title": "Month" }
 }
 ```
+
+#### Target
+
+`target` draws one value that the others are measured against, such as an agreed availability or a
+budget. Its fields have the names of a [key figure's](../reference/blocks.md#key-figure) target: `value`,
+which a [named value](values.md) can give, and `label`, the word before it. The chart above
+sets one.
+
+It prints as a thin dashed line in the text colour. It is no series: it has no points and no entry in
+the legend, and no series has its width and dash, so it stands apart in black and white print too. The
+value axis always reaches it, also where all values lie on one side of it.
+
+The label and the value, such as Target 99.90%, stand at the line's end, right of the plot or above
+horizontal bars. No line, bar or value reaches that place. A long label is shortened to a quarter of
+the chart's width; the value always prints whole. Where the line crosses a value
+(`labels`), the value keeps a clear edge around it.
+
+A target that changes over time is a series of its own.
 
 ### Pie
 
@@ -198,6 +218,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
 | Axis lines and outlines | `color.line.strong` |
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.chart`, `font.size.h3`, `font.size.kpi` |
+| The target's line, half as wide as a series, and its label | `color.text.default` |
 | Line widths, gaps | `border.width.default`, `border.width.strong`, `space.3`, `space.4` |
 
 Some chart colours are light. A bar, a slice, a point or a line whose colour has less than 3:1

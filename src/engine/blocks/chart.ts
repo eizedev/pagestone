@@ -12,8 +12,9 @@ import {
   overChart,
   type ChartLimits,
 } from "../charts/limits.ts";
-import type { Category, ChartSpec, Series } from "../charts/spec.ts";
+import type { Category, ChartSpec, Series, Target } from "../charts/spec.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
+import { decimalText } from "../decimal/decimal.ts";
 import type { Cell, Table, WallTime } from "../data/table.ts";
 import { markup, trustedHtml, type Html } from "../html/html.ts";
 import { ALL_CHART_FIELDS, CHART_FIELDS, type ChartField } from "../schema/blocks/chart.ts";
@@ -24,7 +25,7 @@ import { BlockError } from "./limits.ts";
 import { DEFAULT_ROOM } from "./room.ts";
 import { nameColumns } from "../problem-names.ts";
 import { columnIndex } from "./table/rows.ts";
-import { dateFormatOf, formatOf, noNumber } from "./values.ts";
+import { dateFormatOf, decimalValue, formatOf, noNumber } from "./values.ts";
 import { warnMoved } from "../warnings.ts";
 
 /** A chart's height against its width. */
@@ -266,6 +267,12 @@ function chartOf(
   }
 }
 
+/** The target with its value as a number, which may come as an exact decimal. */
+const targetOf = ({ value: given, label }: NonNullable<ChartBlock["target"]>): Target => ({
+  value: Number(decimalText(decimalValue(given, "/target/value"))),
+  label,
+});
+
 /** A line or bar chart: a category per row, a series per value column. */
 function cartesian(block: ChartBlock, table: Table, limits: ChartLimits): ChartSpec {
   checkRows(table, limits);
@@ -274,8 +281,9 @@ function cartesian(block: ChartBlock, table: Table, limits: ChartLimits): ChartS
     name: label ?? name,
     values: column(table, name, `/series/${String(i)}/column`, value),
   }));
-  const axes = defined({ valueAxis: block.valueAxis, categoryAxis: block.categoryAxis });
-  const shown = { categories, series, ...titleOf(block), ...axes };
+  const { target, valueAxis, categoryAxis } = block;
+  const shared = defined({ target: target && targetOf(target), valueAxis, categoryAxis });
+  const shown = { categories, series, ...titleOf(block), ...shared };
   return block.chart === "line"
     ? { type: "line", ...shown, ...defined({ area: block.area, labels: block.labels }) }
     : {

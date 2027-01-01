@@ -177,6 +177,7 @@ export interface ChartBlock {
   donut?: boolean;
   share?: boolean;
   labels?: boolean;
+  target?: { value: DecimalValue; label: string };
   valueAxis?: { title?: string; min?: number; max?: number };
   categoryAxis?: { title?: string };
   number?: NumberFormatSpec;

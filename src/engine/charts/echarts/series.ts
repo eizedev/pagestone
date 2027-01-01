@@ -2,6 +2,7 @@
 import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
+import { clearOfTarget } from "./target.ts";
 import { barGaps, pointSize, VALUE_DISTANCE, valueText, type Context } from "./options.ts";
 
 /** A line chart shows its points while there is room for them: up to this many per series. */
@@ -78,6 +79,7 @@ export function lineSeries(
         position: "top",
         distance: VALUE_DISTANCE,
         color: theme.text,
+        ...clearOfTarget(ctx, chart, theme.page),
         formatter: ({ value }) => valueText(ctx, value),
       },
     };
@@ -108,6 +110,7 @@ export function barSeries(
         position: chart.stacked ? "inside" : outside,
         distance: VALUE_DISTANCE,
         color: chart.stacked ? textOn(theme, colour) : theme.text,
+        ...clearOfTarget(ctx, chart, chart.stacked ? colour : theme.page),
         formatter: ({ value }) => valueText(ctx, value),
       },
     };

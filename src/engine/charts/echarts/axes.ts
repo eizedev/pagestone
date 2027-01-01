@@ -109,12 +109,18 @@ export function titleRoom(ctx: Context, chart: Cartesian): { above: number; belo
  * The name options of an axis with `title`: across the chart centred below its labels, up the
  * chart level above its top end, starting at the axis, so it reads without turning the page. The
  * title takes one line of the plot's `width`, shortened with an ellipsis where it is longer.
- * `inverse` is an axis that runs from the top, whose top end is its start.
+ * `inverse` is an axis that runs from the top, whose top end is its start; `apart` is what stands
+ * between a title above the plot and the plot, such as the target's label.
  */
 export function axisTitle(
   ctx: Context,
   text: string | undefined,
-  { up, width, inverse = false }: { up: boolean; width: number; inverse?: boolean },
+  {
+    up,
+    width,
+    inverse = false,
+    apart = 0,
+  }: { up: boolean; width: number; inverse?: boolean; apart?: number },
 ) {
   if (text === undefined || !shown(text)) return {};
   const { theme } = ctx;
@@ -124,7 +130,7 @@ export function axisTitle(
     ? {
         name: title,
         nameLocation: inverse ? ("start" as const) : ("end" as const),
-        nameGap: theme.gap.small,
+        nameGap: theme.gap.small + apart,
         nameTextStyle: { ...style, align: "left" as const, verticalAlign: "bottom" as const },
       }
     : {

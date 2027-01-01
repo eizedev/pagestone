@@ -13,6 +13,11 @@ All notable changes to Pagestone are listed here. The format follows
   an SVG drawing and fills the logo's frame in its proportions
   ([cover](https://pagestone.dev/reference/layout-blocks/#cover),
   [#213](https://github.com/eizedev/pagestone/issues/213)).
+- A line or bar chart takes a `target`, one value with its label. It prints as a thin dashed line with its
+  name and value at the end, without points and without a legend entry, and the value axis always reaches
+  it. Until now a target had to be a series of its own, which looked like a second measurement
+  ([target](https://pagestone.dev/concepts/charts/#target),
+  [#798](https://github.com/eizedev/pagestone/issues/798)).
 
 ### Changed
 

@@ -34,10 +34,18 @@ export interface CategoryAxis {
   readonly title?: string;
 }
 
-/** The parts a line and a bar chart share: categories, their series and both axes. */
+/** What the values are measured against, such as an agreed availability: one value and its name. */
+export interface Target {
+  readonly value: number;
+  readonly label: string;
+}
+
+/** The parts a line and a bar chart share: categories, their series, a target and both axes. */
 interface Cartesian extends Titled {
   readonly categories: readonly Category[];
   readonly series: readonly Series[];
+  /** A line across the plot; the value axis always reaches it. */
+  readonly target?: Target;
   readonly valueAxis?: ValueAxis;
   readonly categoryAxis?: CategoryAxis;
 }
