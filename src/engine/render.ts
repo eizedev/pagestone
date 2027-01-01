@@ -20,7 +20,7 @@ import { JOB_LIMITS, runJob, type Job } from "./job.ts";
 import { resolveLocale, type LocaleSettings } from "./locale/resolve.ts";
 import { withNames } from "./problem-names.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
-import type { Picture, RenderRequest } from "./schema/types.ts";
+import type { Logo, RenderRequest } from "./schema/types.ts";
 import type { Catalogue } from "./templates/catalogue.ts";
 import { checkDocument, renderDocument } from "./templates/document.ts";
 import { TemplateError } from "./templates/limits.ts";
@@ -91,7 +91,7 @@ export interface RenderOptions {
    * The operator's logo, from brandingLogo (logo.ts): a cover that sends no logo of its own
    * shows it.
    */
-  readonly logo?: Picture;
+  readonly logo?: Logo;
   /**
    * Stops the render when it aborts, as its time limit does, and the render rejects with the
    * signal's reason: a REST job its caller cancels (#32).

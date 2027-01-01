@@ -6,7 +6,7 @@ import type { ChartPlacement } from "./chart.ts";
 import type { BlockRoom } from "./room.ts";
 import type { Table } from "../data/table.ts";
 import type { ResolvedLocale } from "../locale/resolve.ts";
-import type { DiagramBlock, Picture } from "../schema/types.ts";
+import type { DiagramBlock, Logo } from "../schema/types.ts";
 import type { TextLimits } from "../text/limits.ts";
 import type { FilledValues } from "../values/fill.ts";
 import type { Warn } from "../warnings.ts";
@@ -50,7 +50,7 @@ export interface BlockContext {
    * The operator's logo (branding setting `logo`, read by brandingLogo in logo.ts), which a cover
    * shows when it sends no logo of its own.
    */
-  readonly logo?: Picture;
+  readonly logo?: Logo;
   /**
    * The image of a diagram block, drawn before the blocks render (templates/document.ts): drawing
    * takes a browser and time, rendering a block neither. Undefined for a block that was not drawn.

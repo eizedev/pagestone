@@ -20,7 +20,7 @@ export interface BrandingSettings {
   readonly docsUrl?: string | null | undefined;
   /** The base of the JSON Schemas' `$id` values, ending with `/`. */
   readonly schemaBaseUrl?: string | undefined;
-  /** The logo on covers, a PNG or JPEG file (logo.ts); `null` for none. Default none. */
+  /** The logo on covers, a PNG, JPEG or SVG file (logo.ts); `null` for none. Default none. */
   readonly logo?: string | null | undefined;
   /** One line that says where to get help; `null` for none. */
   readonly support?: string | null | undefined;

@@ -60,7 +60,7 @@ export type {
   LineItem,
   LineItemsBlock,
   PagebreakBlock,
-  Picture,
+  Logo,
   PivotBlock,
   Report,
   RenderRequest,

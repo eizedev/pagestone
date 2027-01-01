@@ -70,6 +70,7 @@ before(() => {
   writeFileSync(join(work.dir, "services.csv"), SERVICES_CSV);
   writeFileSync(join(work.dir, "cover.json"), JSON.stringify(COVER));
   writeFileSync(join(work.dir, "logo.png"), Buffer.from(PNG, "base64"));
+  // no viewBox and no size: the check of a drawing refuses it
   writeFileSync(join(work.dir, "logo.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
 });
 after(() => {
@@ -256,7 +257,7 @@ test("the operator's logo stands on a cover that sends none", async () => {
   );
 });
 
-test("a logo file that is no PNG or JPEG, or cannot be read, stops the render before the request is read", async () => {
+test("a logo file that is refused, or cannot be read, stops the render before the request is read", async () => {
   const args = ["render", "missing.json", "--json", "-o", join(work.dir, "x.pdf")];
   const svg = await pagestone(args, {
     cwd: work.dir,

@@ -1,9 +1,9 @@
 // The page blocks as HTML: a page break, and a cover. The cover stands on a page of its own, the
 // CSS page `ps-cover` (blocks.css), which a template can give its own margins, header and footer.
 import { markup, type Html } from "../html/html.ts";
-import type { CoverBlock, Picture } from "../schema/types.ts";
+import type { CoverBlock, Logo } from "../schema/types.ts";
 import type { BlockContext } from "./context.ts";
-import { pictureAddress } from "./image/image.ts";
+import { logoAddress } from "./image/image.ts";
 import { renderPairs } from "./keyvalue.ts";
 import { BlockError } from "./limits.ts";
 
@@ -11,19 +11,19 @@ export const renderPagebreak = (): Html => markup`<div class="ps-pagebreak"></di
 
 /**
  * The logo a cover shows: its own, else the operator's, else none. Each is checked as an image
- * block is; that it is an image, countReport counts (render.ts).
+ * or an svg block is; that it is an image, countReport counts (render.ts).
  */
 export const coverLogo = (
   block: CoverBlock,
   context: Pick<BlockContext, "logo">,
-): Picture | undefined => block.logo ?? context.logo;
+): Logo | undefined => block.logo ?? context.logo;
 
 function renderLogo(block: CoverBlock, context: BlockContext): Html {
   const logo = coverLogo(block, context);
   if (logo === undefined) return markup``;
   let source: string;
   try {
-    source = pictureAddress(logo, context);
+    source = logoAddress(logo, context);
   } catch (error) {
     // a fault of the cover's own logo points at it; the operator's was checked when it was read,
     // against the same limits

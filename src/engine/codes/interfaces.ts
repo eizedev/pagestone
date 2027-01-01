@@ -181,7 +181,7 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
   ),
   "branding-invalid": entry(
     "critical",
-    "A branding setting cannot be used, such as a logo file that is no PNG or JPEG, or is over the limits of an image.",
+    "A branding setting cannot be used, such as a logo file that is no PNG, JPEG or SVG, or that the checks of an image or a drawing refuse.",
     "Correct the setting the message names, or leave it unset for its default.",
     { see: "reference/branding.md#the-settings", exit: 2 },
   ),

@@ -77,11 +77,16 @@ export interface PivotBlock {
   };
 }
 
-/** A picture in PNG or JPEG as base64: an image block's, or a cover's logo. */
+/** A picture in PNG or JPEG as base64, as an image block holds it. */
 export interface Picture {
   mediaType: "image/png" | "image/jpeg";
   content: string;
   alt: string;
+}
+
+/** A cover's logo as base64: a picture, or a drawing in SVG. */
+export interface Logo extends Omit<Picture, "mediaType"> {
+  mediaType: Picture["mediaType"] | "image/svg+xml";
 }
 
 /** An image block: a picture, placed at a width of its own. */
@@ -210,7 +215,7 @@ export interface CoverBlock {
   title: string;
   subtitle?: string;
   details?: KeyValuePair[];
-  logo?: Picture;
+  logo?: Logo;
 }
 
 export type Block = ContentBlock | ColumnsBlock | PagebreakBlock | CoverBlock;

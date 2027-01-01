@@ -30,8 +30,8 @@ There are two layers:
 | `diagrams` | 20 | the diagram blocks of the report |
 | `charts` | 20 | the chart blocks of the report |
 | `chartValues` | 10,000 | the values all charts of the report draw: series times categories, heatmap cells, pie slices, a gauge's one value |
-| `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
-| `totalSvgBytes` | 4,194,304 | the UTF-8 bytes of all SVG blocks and drawn diagrams of the report, 4 MiB |
+| `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks and SVG logos of the report |
+| `totalSvgBytes` | 4,194,304 | the UTF-8 bytes of all SVG blocks, SVG logos and drawn diagrams of the report, 4 MiB |
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
@@ -90,7 +90,7 @@ There are two layers:
 - **Image pixels.** Each `image` block and each cover's logo counts its pixels, read from its file's
   header before anything decodes it. Unlike the count of images, they are counted as each block
   renders, since only the file says them; Chromium is still not touched. 50 million pixels are two
-  images at the [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels: it
+  images at the [limit of one image](../reference/blocks.md#image). An SVG drawing or logo has no pixels: it
   counts as an image, with its drawing cost and its bytes.
 - **Image bytes.** The document carries each picture as text, and Node.js and Chromium hold that
   text several times on its way to the print. So the bytes cost memory of their own, which the

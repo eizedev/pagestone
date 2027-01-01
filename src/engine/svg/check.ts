@@ -1,8 +1,8 @@
 // The one check of a drawing before it reaches a report: a diagram's SVG, on what the drawing page
-// returned, and a caller's SVG block. It runs in Node.js, so for a diagram it holds even if the
-// page was taken over: the page runs Mermaid with JavaScript on, and its answer is untrusted like
-// the source it came from. A chart takes the same limits and cost model with a stricter list of
-// its own (chart.ts), since it goes into the page inline.
+// returned, a caller's SVG block, and a cover's SVG logo. It runs in Node.js, so for a diagram it
+// holds even if the page was taken over: the page runs Mermaid with JavaScript on, and its answer is
+// untrusted like the source it came from. A chart takes the same limits and cost model with a
+// stricter list of its own (chart.ts), since it goes into the page inline.
 //
 // A drawing goes into the report as an <img> with a data: address, never inline. An image runs no
 // script, loads nothing and keeps its styles to itself, whatever the check misses. The check is a
@@ -23,12 +23,29 @@ import { withoutComments } from "./style.ts";
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace";
 
+/**
+ * The least longer side of a logo's image, in CSS pixels: larger than any page, so the frame bounds it
+ * in its proportions. Its viewBox may be in any unit: an icon of 24 by 24 would print 6 mm high.
+ */
+const LOGO_SIZE = 2000;
+
+interface DrawingProfile {
+  /** Whether what drawing programs write beside the drawing is removed, not refused. */
+  readonly editorParts: boolean;
+  /** Whether a drawing without a viewBox takes its size from its width and height. */
+  readonly sizeFromAttributes: boolean;
+  /** The least longer side of the image, for a drawing that is scaled up to it. */
+  readonly leastSize?: number;
+}
+
 /** Where a drawing comes from, and what differs between the sources. */
-const PROFILES = Object.freeze({
+const PROFILES: Readonly<Record<"diagram" | "caller" | "logo", DrawingProfile>> = Object.freeze({
   /** Mermaid's SVG from the drawing page: Mermaid writes no comments and always a viewBox. */
   diagram: { editorParts: false, sizeFromAttributes: false },
   /** A caller's drawing, as drawing programs save it. */
   caller: { editorParts: true, sizeFromAttributes: true },
+  /** A cover's logo, saved the same way: it fills the frame of the logo tokens (blocks.css). */
+  logo: { editorParts: true, sizeFromAttributes: true, leastSize: LOGO_SIZE },
 });
 
 export type Profile = keyof typeof PROFILES;
@@ -88,7 +105,8 @@ function refusal(element: Element): string | undefined {
   if (!DRAWING_ELEMENTS.has(element.localName)) {
     // the name, when it is short and plain: a reason quotes nothing else of the drawing
     const name = element.localName;
-    return /^[a-zA-Z][\w-]{0,39}$/.test(name) ? `<${name}>` : "an element a drawing does not take";
+    const named = /^[a-zA-Z][\w-]{0,39}$/.test(name) ? `<${name}>, ` : "";
+    return `${named}an element a drawing does not take`;
   }
   // a browser reads the style's own text only: a comment that opens and closes in elements of it
   // would hide the rules between them from this check alone
@@ -138,7 +156,7 @@ function parse(xml: string): Element {
  * Throws an SvgRefusal; each source turns it into its own error.
  */
 export function checkDrawing(source: string, profile: Profile, limits = SVG_LIMITS): CheckedSvg {
-  const { editorParts, sizeFromAttributes } = PROFILES[profile];
+  const { editorParts, sizeFromAttributes, leastSize } = PROFILES[profile];
   const xml = editorParts ? withoutEditorText(source) : source;
   scan(xml, limits);
   const root = parse(xml);
@@ -148,7 +166,7 @@ export function checkDrawing(source: string, profile: Profile, limits = SVG_LIMI
     if (refused !== undefined) throw new SvgRefusal(refused);
   }
   // before the cost: a rule can select the root by the size the image gets here
-  setSize(root, limits, sizeFromAttributes);
+  setSize(root, limits, { fromSize: sizeFromAttributes, leastSize });
   const cost = drawingCost(root, limits);
   embedFonts(root);
   const title = root.querySelector(":scope > title")?.textContent ?? "";

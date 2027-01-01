@@ -7,6 +7,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The logo of a cover can be an SVG file, in a request and as `branding.logo`. It passes the same checks as
+  an SVG drawing and fills the logo's frame in its proportions
+  ([cover](https://pagestone.dev/reference/layout-blocks/#cover),
+  [#213](https://github.com/eizedev/pagestone/issues/213)).
+
 ### Changed
 
 - **Breaking**, for templates of your own: they run on LiquidJS 10.31.1, which follows Ruby Liquid more

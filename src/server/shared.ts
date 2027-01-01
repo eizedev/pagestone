@@ -1,6 +1,6 @@
 // What the routes of a server share (Routes): its engine, its places, its jobs and webhooks, and what
 // it serves, put together from what the server was configured with (start.ts).
-import type { ChromiumEngine, Picture, Settings } from "../engine/index.ts";
+import type { ChromiumEngine, Logo, Settings } from "../engine/index.ts";
 import { callerOf, ownerOf, type SignIn } from "./auth/sign-in.ts";
 import type { DocsSite } from "./docs.ts";
 import { Examples } from "./examples.ts";
@@ -30,7 +30,7 @@ export interface Configured {
   readonly settings: Settings;
   readonly log: Log;
   /** The operator's logo, read from the file branding.logo names. */
-  readonly logo: Picture | undefined;
+  readonly logo: Logo | undefined;
   readonly signIn: SignIn | undefined;
   /** The docs to serve, if the operator wants them and the installation has them. */
   readonly docs: DocsSite | undefined;
@@ -45,7 +45,7 @@ export interface Configured {
 
 /** What every render shares: with the settings as the folders give them now, not at the start. */
 function rendererOf(
-  logo: Picture | undefined,
+  logo: Logo | undefined,
   folders: Folders,
   engine: ChromiumEngine,
   slots: SlotLimits,

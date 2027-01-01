@@ -176,7 +176,7 @@ suite("a cover's logo", () => {
     fails(() => render(jpeg as Block), "block-image", "/logo/content");
   });
 
-  test("is a picture in the schema as an image block's, without a width", () => {
+  test("is a picture in the schema as an image block's, or an SVG, without a width", () => {
     const paths = (given: unknown) => {
       const report = {
         schemaVersion: 1,
@@ -187,7 +187,8 @@ suite("a cover's logo", () => {
     };
     assert.deepEqual(paths(logo), []);
     const at = "/sections/0/blocks/0/logo";
-    assert.ok(paths({ ...logo, mediaType: "image/svg+xml" }).includes(`${at}/mediaType`));
+    assert.deepEqual(paths({ ...logo, mediaType: "image/svg+xml" }), []);
+    assert.ok(paths({ ...logo, mediaType: "image/gif" }).includes(`${at}/mediaType`));
     assert.ok(paths({ ...logo, content: "a b" }).includes(`${at}/content`));
     assert.ok(paths({ mediaType: "image/png", content: PNG }).includes(`${at}/alt`));
     assert.ok(paths({ ...logo, width: 50 }).includes(`${at}/width`));
@@ -227,6 +228,53 @@ suite("a cover's logo and the print budget", () => {
     );
     // without the operator's logo, the same report fits
     await renderDocument({ report }, context, { budget: { images: 1 } });
+  });
+});
+
+suite("a cover's SVG logo", () => {
+  test("is checked as an svg block is, and fills the frame in its proportions", () => {
+    const drawn = (viewBox: string, inside = "<rect width='4' height='1'/>") => {
+      const svg = `\uFEFF<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${inside}</svg>`;
+      const content = Buffer.from(svg).toString("base64");
+      const own = { mediaType: "image/svg+xml", content, alt: "Acme" } as const;
+      return render({ type: "cover", title: "x", logo: own });
+    };
+    const size = (viewBox: string) => {
+      const html = drawn(viewBox);
+      const [, data = ""] =
+        /class="ps-cover-logo" src="data:image\/svg\+xml;base64,([^"]+)"/.exec(html) ?? [];
+      const image = Buffer.from(data, "base64").toString();
+      return [/ width="(\d+)"/, / height="(\d+)"/].map((at) => Number(at.exec(image)?.[1]));
+    };
+    // larger than any frame, so the frame of the logo tokens bounds it, wide and tall
+    assert.deepEqual(size("0 0 4 1"), [2000, 500]);
+    assert.deepEqual(size("0 0 1 4"), [500, 2000]);
+    assert.deepEqual(size("0 0 4000 1000"), [4000, 1000]);
+    fails(() => drawn("0 0 4 1", "<script/>"), "block-image", "/logo/content");
+    fails(
+      () => drawn("0 0 4 1", '<image href="https://example.com/a.png"/>'),
+      "block-image",
+      "/logo/content",
+    );
+    const text = { ...logo, mediaType: "image/svg+xml", content: "<svg/>" } as const;
+    fails(() => render({ type: "cover", title: "x", logo: text }), "block-image", "/logo/content");
+  });
+
+  test("counts as an svg block does: one image, its bytes and its drawing cost", () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1"><rect/><rect/></svg>';
+    const content = Buffer.from(svg).toString("base64");
+    const drawing = { mediaType: "image/svg+xml", content, alt: "" } as const;
+    const left = (block: Block, given: Partial<BlockContext> = {}) => {
+      const budget = budgetCounter(printBudget());
+      render(block, { ...given, budget });
+      return (["totalSvgBytes", "drawingCost", "totalImageBytes"] as const).map((setting) =>
+        budget.room(setting),
+      );
+    };
+    const block = left({ type: "svg", content: svg, alt: "" });
+    assert.deepEqual(left({ type: "cover", title: "x", logo: drawing }), block);
+    assert.deepEqual(left({ type: "cover", title: "x" }, { logo: drawing }), block);
+    assert.notDeepEqual(block, left({ type: "pagebreak" }));
   });
 });
 

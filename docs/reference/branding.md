@@ -30,7 +30,7 @@ the values it allows.
 | `branding.name` | the command line's display name, unless `PAGESTONE_CLI_NAME` is set; the default of `pdfProducer` and `webhookUserAgent`; the OpenAPI title, the MCP server's name and the start page |
 | `branding.docsUrl` | the base of every docs link: the `Docs:` line of the help and the page an error links. `none` removes every docs link. The server's own address and `/docs/`, such as `https://reports.example/docs/`, points them to the [docs in the image](rest-api.md#the-docs) |
 | `branding.schemaBaseUrl` | the start of the `$id` of each JSON Schema, in the schemas the [REST server serves](rest-api.md#the-schemas) and where its OpenAPI document refers to them. The server's own address points them to its copies, so they resolve without the internet: [how](rest-api.md#the-schemas) |
-| `branding.logo` | the logo on every cover that sends none of its own ([cover](layout-blocks.md#cover)): the path of a PNG or JPEG file. Its alternative text is the name |
+| `branding.logo` | the logo on every cover that sends none of its own ([cover](layout-blocks.md#cover)): the path of a PNG, JPEG or SVG file. Its alternative text is the name |
 | `branding.support` | one line that says where to get help: under the help of the command line and after an unexpected error |
 | `branding.pdfProducer` | the producer in every PDF's metadata ([printing](../concepts/printing.md#metadata)) |
 | `branding.webhookUserAgent` | the `User-Agent` header of webhook requests ([webhooks](webhooks.md)) |
@@ -50,17 +50,20 @@ relative path counts from the configuration file's folder, or in a variable from
 and refuses the same files:
 
 - a file that cannot be read as a regular file, with the code `branding-unreadable`
-- a file that is no PNG or JPEG, with the code `branding-invalid`
+- a file that is no PNG, JPEG or SVG, with the code `branding-invalid`
 - a file that is larger or has more pixels than an [image](blocks.md#image) may have, with the
   code `branding-invalid`
+- an SVG that is larger than an [SVG drawing](blocks.md#svg-drawing) may be, or that the
+  [SVG check](../concepts/svg.md#what-the-check-refuses) refuses, such as one with a script or a picture
+  from elsewhere, with the code `branding-invalid` and the reason
 
 The server then does not start, with exit code 2. `render` and `validate` stop with exit code 3
 for a file they cannot read, and with exit code 2 for the others. The MCP server over standard input starts, and
 each of its tools answers with the problem. The limits are the ones the renders use: the
-defaults, or what `limits.block.imageBytes` and `limits.block.imagePixels` set
+defaults, or what `limits.block.imageBytes`, `limits.block.imagePixels` and `limits.block.svgBytes` set
 ([configuration](configuration.md#the-limits-of-a-render)).
 Each cover that shows the logo counts it against the [print budget](../concepts/limits.md) once
-more: one image, with its pixels and its bytes.
+more: one image, with its pixels and its bytes, or for an SVG its drawing cost and its bytes.
 
 ### The logo in a container { #the-logo-in-a-container }
 

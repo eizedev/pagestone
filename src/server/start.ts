@@ -25,7 +25,7 @@ import {
   readSettings,
   renamed,
   type ChromiumEngine,
-  type Picture,
+  type Logo,
   type Settings,
 } from "../engine/index.ts";
 import { authOf, expiredTokens, readyOf, signInOf } from "./auth/sign-in.ts";
@@ -94,7 +94,7 @@ export interface RunningServer {
  * The operator's logo the setting branding.logo names, read once with the image limits the renders
  * use, or the problem line of a logo file that cannot be used.
  */
-async function logoOf(settings: Settings): Promise<{ logo: Picture | undefined } | BrandingError> {
+async function logoOf(settings: Settings): Promise<{ logo: Logo | undefined } | BrandingError> {
   try {
     const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
     return { logo: await readBrandingLogo(settings.branding, limits) };

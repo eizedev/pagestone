@@ -174,7 +174,10 @@ test("many drawings in a row, accepted and refused, keep memory flat", () => {
   const before = process.memoryUsage().rss;
   for (let i = 0; i < drawings / 2; i += 1) {
     assert.equal(reason(svg('<rect width="1" height="1"/>')), "accepted");
-    assert.equal(reason(svg("<script>alert(1)</script>")), "<script>");
+    assert.equal(
+      reason(svg("<script>alert(1)</script>")),
+      "<script>, an element a drawing does not take",
+    );
   }
   const grown = (process.memoryUsage().rss - before) / 1024 / 1024;
   assert.ok(grown < drawings / 2, `${grown.toFixed(0)} MB for ${String(drawings)} drawings`);

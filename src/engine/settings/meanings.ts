@@ -30,9 +30,9 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
   "limits.budget.chartValues":
     "The most values all charts of a report draw: series times categories, heatmap cells, pie slices and a gauge's one value.",
   "limits.budget.drawingCost":
-    "The most drawing cost of all SVG blocks of a report: what they cost the browser to print, in units of one plain element drawn once.",
+    "The most drawing cost of all SVG blocks and SVG logos of a report: what they cost the browser to print, in units of one plain element drawn once.",
   "limits.budget.totalSvgBytes":
-    "The most UTF-8 bytes of all SVG blocks and drawn diagrams of a report.",
+    "The most UTF-8 bytes of all SVG blocks, SVG logos and drawn diagrams of a report.",
   "limits.block.tableRows":
     "The most rows one table prints; a table with more fails rather than print part of its data.",
   "limits.block.outputBytes": "The most UTF-8 bytes of HTML one block may make.",

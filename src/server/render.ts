@@ -12,7 +12,7 @@ import {
   JobTimeoutError,
   renderOptionsOf,
   renderPdf,
-  type Picture,
+  type Logo,
   type ChromiumEngine,
   type RenderWarning,
   type Settings,
@@ -30,7 +30,7 @@ export interface Renderer {
   readonly engine: ChromiumEngine;
   readonly settings: Settings;
   /** The operator's logo for covers without their own, read at the start. */
-  readonly logo?: Picture | undefined;
+  readonly logo?: Logo | undefined;
   readonly slots: Slots;
   /** How long its renders take, for the wait a request would have and for Retry-After. */
   readonly times: RenderTimes;

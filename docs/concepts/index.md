@@ -35,7 +35,7 @@ Three things give a report its look, each on a page of its own:
   field, a design in the [DTCG format](design-tokens.md#the-format). A token such as
   `color.accent` changes every template that uses it.
 - **The logo:** the `logo` of a [cover](../reference/layout-blocks.md#cover), a block that goes
-  into a section like any other. It takes `mediaType` (`image/png` or `image/jpeg`), `alt` and
+  into a section like any other. It takes `mediaType` (`image/png`, `image/jpeg` or `image/svg+xml`), `alt` and
   `content`: the picture as base64. Make that text from a file with
   `base64 < logo.png | tr -d '\n' > logo.b64` in a POSIX shell, or with
   `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path logo.png))) | Set-Content -NoNewline logo.b64`

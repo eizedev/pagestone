@@ -119,14 +119,14 @@
             },
             "drawingCost": {
               "type": "integer",
-              "description": "The most drawing cost of all SVG blocks of a report: what they cost the browser to print, in units of one plain element drawn once. The environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium.",
+              "description": "The most drawing cost of all SVG blocks and SVG logos of a report: what they cost the browser to print, in units of one plain element drawn once. The environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium.",
               "minimum": 0,
               "maximum": 400000,
               "default": 100000
             },
             "totalSvgBytes": {
               "type": "integer",
-              "description": "The most UTF-8 bytes of all SVG blocks and drawn diagrams of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of 10.5 MiB together took 1507 MiB, and 16 of 21 MiB killed Chromium.",
+              "description": "The most UTF-8 bytes of all SVG blocks, SVG logos and drawn diagrams of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of 10.5 MiB together took 1507 MiB, and 16 of 21 MiB killed Chromium.",
               "minimum": 0,
               "maximum": 10485760,
               "default": 4194304
@@ -780,7 +780,7 @@
         },
         "logo": {
           "type": ["string", "null"],
-          "description": "The logo on every cover that sends none of its own. The environment variable PAGESTONE_BRANDING_LOGO wins over this file. The path of a PNG or JPEG file; \"none\" or null for none. A relative path counts from the folder of this file.",
+          "description": "The logo on every cover that sends none of its own. The environment variable PAGESTONE_BRANDING_LOGO wins over this file. The path of a PNG, JPEG or SVG file; \"none\" or null for none. A relative path counts from the folder of this file.",
           "maxLength": 2000
         },
         "support": {
