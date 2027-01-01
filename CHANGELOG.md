@@ -13,6 +13,14 @@ All notable changes to Pagestone are listed here. The format follows
   closely, and some filters and loops print something else without an error. For example, `.5` in a text
   counts as 0 when the template calculates with it, no longer as 0.5. The built-in templates print as before
   ([upgrading](https://pagestone.dev/upgrading/#template-filters)).
+- A key figure says at one look whether its target is met. Below the value stands the target, then a check
+  or a cross, then the deviation: `Target 99.90%`, the cross, `−0.18`. The mark and the deviation are green or
+  red, and the triangle is gone. The deviation has a real minus sign, and as many digits as it needs not to
+  read as zero. A value exactly on its target shows only the check
+  ([key figure](https://pagestone.dev/reference/blocks/#key-figure),
+  [#800](https://github.com/eizedev/pagestone/issues/800)).
+- The defaults of `color.status.ok` and `color.status.critical` are darker, `#157554` and `#c62828`, as they
+  now colour small text. A design that sets its own needs a contrast of 4.5:1 to the page.
 
 ## [0.4.1] - 2026-12-31
 

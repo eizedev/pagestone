@@ -63,8 +63,8 @@ hold several, of which a [named value picks one](../concepts/values.md#pick-one-
 
 ## Key figure
 
-A key figure shows one value large, with its label. With a target, it also shows the target and the
-deviation from it, and marks whether the target is met.
+A key figure shows one value large, with its label. With a target, a line below it says what the
+target is, whether it is met, and by how much the value is above or below it.
 
 ```json
 {
@@ -76,8 +76,8 @@ deviation from it, and marks whether the target is met.
 }
 ```
 
-This prints `99.95%` under "Uptime", and below it a green triangle pointing up, "+0.05" with a
-check, as met, and "Target 99.90%".
+This prints `99.95%` under "Uptime", and below it "Target 99.90%", a check and "+0.05" in green. A
+value of 99.72 prints "Target 99.90%", a cross and "−0.18" in red.
 
 | Field | Required | What it is |
 | --- | --- | --- |
@@ -88,23 +88,22 @@ check, as met, and "Target 99.90%".
 | `target.label` | with `target` | the word before the target, such as `Target` or `Ziel` |
 | `target.better` | no | `higher` (the default) when a value above the target is better, `lower` when one below it is |
 
+- A check marks a met target and a cross a missed one. The mark and the deviation take the colour
+  `color.status.ok` or `color.status.critical` of the design. Both are text colours: a design that
+  sets its own needs a contrast of 4.5:1 to the page. The mark reads in black and white and for
+  readers who cannot tell the colours apart. It is a drawing, not text, so it needs no font, and a
+  screen reader or a copy of the PDF's text does not carry it.
 - The deviation is the value minus the target, computed exactly and shown in the value's format with
-  its sign: `+0.05`, never `+0.04999999`. Only a deviation of exactly zero has no sign. A small
-  one keeps its sign even where it rounds to zero, such as `-0.00`.
+  its sign: `+0.05`, never `+0.04999999`. Its minus is the minus sign `−` (U+2212), which is easier to
+  see than a hyphen; every other number keeps the hyphen, which a spreadsheet reads.
+- A deviation that would round to zero gets as many digits as it needs to show: 99.898% against
+  99.90% prints `−0.002`. A value exactly on the target has no deviation, only the check.
 - The deviation of a percentage prints without the percent sign. It is a number of percentage
   points: `99.95%` is 0.05 points above `99.90%`, not 0.05% more. An amount keeps its currency.
-- A met target is marked by a check after the deviation and, unless the deviation is exactly zero,
-  by the triangle before it, in the colour `color.status.ok` of the design. A missed one gets a
-  cross and a triangle in `color.status.critical`.
-  The triangle points up for a value above the target and down for one below it; an exact zero
-  has none. The check and the cross are drawn in the deviation's text colour and need no font, so
-  they read in black and white and for readers who cannot tell the colours apart. They are
-  drawings, not text: a screen reader or a copy of the PDF's text does not carry them. The status
-  colours are for graphics, not for text, so the deviation stays in the text colour.
+- The deviation's sign gives the direction only. With `better: lower`, a plus is a miss: the cross
+  and the red colour say so. A `label` that says which way is better, such as `Target (at most)`,
+  still helps the reader.
 - The block has a border of `border.width.default` in `color.line.default` and no fill.
-- The deviation's sign and the triangle give the direction only. With `better: lower`, a plus and
-  a triangle pointing up are a miss: the cross and the red colour say so. A `label` that says which
-  way is better, such as `Target (at most)`, still helps the reader.
 - Key figures next to each other in a section stand side by side while the page has room.
 
 ## Table

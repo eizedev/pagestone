@@ -34,7 +34,7 @@ test("the printed document holds the values, its title included", async () => {
   };
   await renderPdf(request("<A> & {{uptime}}"), { engine });
   assert.equal(printed.title, "SLA <A> & {{uptime}}");
-  assert.match(printed.html, /ps-kpi-missed.*99,87\u00a0%.*-0,03.*Target 99,90\u00a0%/s);
+  assert.match(printed.html, /ps-kpi-missed.*99,87\u00a0%.*Target 99,90\u00a0%.*\u22120,03/s);
   assert.match(
     printed.html,
     /<strong>&lt;A&gt; &amp; \{\{uptime\}\}<\/strong>: 99,87(?:\u00a0|&nbsp;)%/,
