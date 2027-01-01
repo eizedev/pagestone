@@ -34,6 +34,10 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: "test(deps)"
+    ignore:
+      # PostgreSQL follows the compose file of the Authentik version above, raised by hand with it
+      - dependency-name: "library/postgres"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -51,6 +55,9 @@ updates:
         patterns: ["typescript-eslint", "@typescript-eslint/*"]
       eslint:
         patterns: ["eslint", "@eslint/*"]
+      # the runner requires exactly the version of the core
+      stryker:
+        patterns: ["@stryker-mutator/*"]
     ignore:
       # typescript-eslint supports TypeScript below 6.1: TypeScript is raised by hand once it
       # supports a newer one
