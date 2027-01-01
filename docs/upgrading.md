@@ -118,6 +118,42 @@ docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up -
 If such a host runs the `docker run` line instead, set `PAGESTONE_IMAGE` to the older tag as above, stop
 the container and run the line again.
 
+## In the next release { #next }
+
+### Some Liquid filters and loops print something else { #template-filters }
+
+Templates run on a newer LiquidJS, which follows Ruby Liquid more closely. The built-in templates print
+as before. A template of your own gets no error, but it prints something else when it does one of these:
+
+| The template | Before | Now |
+| --- | --- | --- |
+| calculates with a text that starts with a number, such as `3px` or `3,5` | 0 | 3 |
+| calculates with a text such as `1e3` | 1000 | 1 |
+| calculates with a text such as `.5` | 0.5 | 0 |
+| uses `replace` with an empty search text, such as `-` into `ab` | `a-b` | `-a-b-` |
+| has several loops with `offset:continue` | a later loop can start at the same place again | each goes on where the one before ended |
+| uses `uniq` or `compact` with a property | the property is ignored | it counts |
+| uses `round` with a fraction of digits, such as 2.7 | does not round to 2 digits | rounds to 2 digits |
+| keeps entries with `where_exp` by a bare value, such as `"item.total"` | only `true` keeps an entry | every value but `false` and `nil` keeps it, also 0 and an empty text |
+| drops entries with `reject_exp` by a bare value | an entry with `nil` is dropped | it is kept |
+| looks for an entry with `find_exp`, `find_index_exp` or `has_exp` by a bare value that is 0 or an empty text | not found | found |
+| counts a text with emojis with `size`, as a filter or as `.size` | an emoji counts as 2 or more | most count as 1 |
+| formats a time with `date` in a fixed time zone, on a server whose own zone has clock changes | some hours around the change print an hour off | other hours do, and for some zones more of them |
+
+Who is affected: people with templates of their own in `templates.dir`. Numbers such as `12` and `1.5` in a
+text count as before.
+
+What to do: print a report with each of your templates before the update and again after it, and compare
+them. If one differs, search the template for the filters above, for `.size`, for `offset:continue` and for
+filters that calculate, such as `plus` and `times`:
+
+- **Numbers:** send them as JSON numbers, or in a text as `0.5` and `1000`.
+- **Bare values:** write the comparison, such as `"item.active == true"`. Comparisons work as before.
+- **Times:** run Pagestone with the environment variable `TZ=UTC`, on the server and the command line.
+  Then `date` prints a time right in every time zone you name. This also changes what `date` prints
+  without a time zone, and how it reads a time without an offset. So name the zone in the template, and
+  send times with `Z` or an offset, such as `2026-07-01T12:00:00Z`.
+
 ## Releases
 
 ### From 0.3 to 0.4 { #from-0-3 }
@@ -213,65 +249,10 @@ looks off with [`folders.reloadMs`](reference/configuration.md#the-folders) set 
 
 ### From 0.2 to 0.3 { #from-0-2 }
 
-Requests and reports of 0.2 go on working. Only pivots can print differently, as the sections below say.
-
-#### Take 0.3 { #take-0-3 }
-
-An image or a package pinned to `0.2`, as the pages of 0.2 showed it, never becomes 0.3, and 0.2 gets
-no more fixes. So change the pin:
-
-- **npm, installed globally:** run `npm install --global pagestone@0.3`, then
-  `pagestone install-browser`. Restart what still runs 0.2: a `pagestone-server` you started, and an
-  AI client that started `pagestone mcp`.
-- **npm as a service:** the commands of [its update](getting-started/service.md#update).
-- **MCP through `npx`:** write `pagestone@0.3` in place of `pagestone@0.2` in the
-  [client's configuration](reference/mcp.md#over-stdio), run
-  `npx -y pagestone@0.3 install-browser`, and restart the client.
-- **The container image from the Compose file:** in the clone, run
-  `git fetch --depth 1 origin tag v0.3.0` and `git checkout v0.3.0`. Then run both blocks of the
-  [container page](getting-started/container.md#container-image) again, from `digest=`.
-- **The container image from the Compose file without a clone**, as
-  [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
-  lines of the tab "Docker Compose" again, from the first `curl`.
-- **The container image from a `docker run` line:** write `:0.3` in place of `:0.2`, and fetch the
-  `seccomp.json` of `v0.3.0` if the line names one.
-- **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
-
-#### MCP clients reconnect
-
-The [MCP server](reference/mcp.md#the-tools) has a new tool, `list_reports`, and the tools that take a
-request describe it anew: it can name a [report on the server](concepts/reports.md) and give
-[named values](concepts/values.md).
-
-Who is affected: people who use Pagestone from an AI client. The tools they had work as before.
-
-What to do: restart the client, or reconnect it to the server, once 0.3 runs.
-
-#### Numbers in pivots follow the language
-
-A number in a pivot's heading or in a list of distinct values has the decimal mark of the report's
-language, such as `1234,5` for `de-DE` instead of `1234.5`
-([words and locale](reference/blocks.md#words-and-locale)). A text filter with `on: "label"` reads the
-number as it prints too.
-
-Who is affected: reports with a pivot whose language writes a decimal comma. Only such a filter on a
-column of numbers can select other rows, and so change totals: one that looks for a comma finds
-`1234,5` now. One that looks for `1234.5` works as before.
-
-What to do: if a view has such a filter with a comma in its `value`, print the report and check it.
-
-#### A custom sort without items prints { #custom-sort }
-
-A pivot's sort with `"by": "custom"` and no `items` failed with `block-view` and the issue
-`sortNoItems`. Now it prints without a warning: month and day names in calendar order, any other
-field by label ([words and locale](reference/blocks.md#words-and-locale)).
-
-Who is affected: people whose views come from a script or a person and may lack `items` by mistake.
-Views that printed before print the same.
-
-What to do: where the order matters, check before you send the view that a custom sort has its `items`.
+[Upgrading from 0.2 to 0.3](upgrading-0-2.md) has its breaks and their steps. From 0.2 to a later
+release, read both pages.
 
 ### From 0.1 to 0.2 { #from-0-1 }
 
 [Upgrading from 0.1 to 0.2](upgrading-0-1.md) has its breaks and their steps. From 0.1 to a later
-release, read both pages.
+release, read that page, then [the one from 0.2 to 0.3](upgrading-0-2.md) and this one.

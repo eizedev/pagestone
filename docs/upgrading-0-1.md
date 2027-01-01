@@ -5,8 +5,8 @@ description: What to change in your setup when you go from Pagestone 0.1 to 0.2 
 
 # Upgrading from 0.1 to 0.2 { #from-0-1 }
 
-This page holds the breaks of 0.2. The [upgrading page](upgrading.md) has those of later releases, and
-the way back after an update.
+This page holds the breaks of 0.2. Those of 0.3 are on [Upgrading from 0.2 to 0.3](upgrading-0-2.md). The
+[upgrading page](upgrading.md) has those of later releases, and the way back after an update.
 
 ## Take 0.2 { #take-0-2 }
 

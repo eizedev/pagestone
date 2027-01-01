@@ -9,17 +9,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
-- Templates run on LiquidJS 10.31.1, which follows Ruby Liquid more closely. The built-in templates
-  print as before. A template of your own can print something else when it:
-  - calculates with a text that is no plain decimal number: `3px` counts as 3 instead of 0, `1e3` as 1
-    instead of 1000 and `.5` as 0 instead of 0.5
-  - uses `replace` with an empty search text: the new text now also stands at the start and the end
-  - has several loops with `offset:continue`: each goes on where the one before ended
-  - uses `uniq` or `compact` with a property, or `round` with a fraction of digits
-  - filters with `where_exp`, `reject_exp`, `find_exp`, `find_index_exp` or `has_exp` by a value that is
-    0 or an empty text, which count as true in Liquid
-  - counts the characters of a text with emojis with `size`
-  - formats a date in a fixed time zone, close to a clock change of the server's own time zone
+- **Breaking**, for templates of your own: they run on LiquidJS 10.31.1, which follows Ruby Liquid more
+  closely, and some filters and loops print something else without an error. For example, `.5` in a text
+  counts as 0 when the template calculates with it, no longer as 0.5. The built-in templates print as before
+  ([upgrading](https://pagestone.dev/upgrading/#template-filters)).
 
 ## [0.4.1] - 2026-12-31
 
@@ -148,7 +141,7 @@ other step.
 - A pivot's sort `{ "field": "Month", "by": "custom" }` without `items` prints, in calendar order for
   month and day names and by label for any other field; `"order": "desc"` reverses it. Before, it failed
   with `block-view` and the issue `sortNoItems`. There is no warning, so forgotten `items` no longer
-  stop a report ([upgrading](https://pagestone.dev/upgrading/#custom-sort),
+  stop a report ([upgrading](https://pagestone.dev/upgrading-0-2/#custom-sort),
   [#811](https://github.com/eizedev/pagestone/issues/811)).
 
 ### Fixed
