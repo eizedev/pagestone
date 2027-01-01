@@ -7,6 +7,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking**, for templates of your own: they run on LiquidJS 10.31.1, which follows Ruby Liquid more
+  closely, and some filters and loops print something else without an error. For example, `.5` in a text
+  counts as 0 when the template calculates with it, no longer as 0.5. The built-in templates print as before
+  ([upgrading](https://pagestone.dev/upgrading/#template-filters)).
+
 ## [0.4.1] - 2026-12-31
 
 This release changes the docs. Pagestone prints and answers as 0.4.0 does, and an update needs no
@@ -134,7 +141,7 @@ other step.
 - A pivot's sort `{ "field": "Month", "by": "custom" }` without `items` prints, in calendar order for
   month and day names and by label for any other field; `"order": "desc"` reverses it. Before, it failed
   with `block-view` and the issue `sortNoItems`. There is no warning, so forgotten `items` no longer
-  stop a report ([upgrading](https://pagestone.dev/upgrading/#custom-sort),
+  stop a report ([upgrading](https://pagestone.dev/upgrading-0-2/#custom-sort),
   [#811](https://github.com/eizedev/pagestone/issues/811)).
 
 ### Fixed

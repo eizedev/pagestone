@@ -26,6 +26,7 @@ nav = [
   { "Versioning" = "versioning.md" },
   { "Upgrading" = [
     { "Upgrading" = "upgrading.md" },
+    { "From 0.2 to 0.3" = "upgrading-0-2.md" },
     { "From 0.1 to 0.2" = "upgrading-0-1.md" },
   ] },
   # the records themselves are reached from the index, so a new record needs no entry here
@@ -162,6 +163,7 @@ llms-full.txt holds every page listed here in one file.
   { "security.md" = "each security promise with its code and test" },
   { "versioning.md" = "the public interface, and what a release may break" },
   { "upgrading.md" = "what to change for a release, and the way back after an update" },
+  { "upgrading-0-2.md" = "what to change from 0.2 to 0.3" },
   { "upgrading-0-1.md" = "what to change from 0.1 to 0.2" },
 ]
 # the section llms.txt keeps for pages a reader may skip; a record's title says what it decides, so
