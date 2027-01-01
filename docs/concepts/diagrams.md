@@ -109,10 +109,10 @@ as well, without drawing. The series colours are the exception: one with alpha s
 the page, and a token that is no colour is left out. A design with no usable series colour gets the
 default ones.
 
-The diagram is measured and drawn in the body font, and the image carries the bundled Inter with
-it, so its text fits its boxes in the PDF too ([fonts](templates.md#fonts)). It carries Inter only:
-a design with another body font, and a symbol in a label such as `→` or `≥`, print in a font of the
-machine ([SVG](svg.md#fonts)).
+The diagram is measured and drawn in the body font, Inter or the
+[operator's own](fonts.md#your-own-fonts), and the image carries that font with it, so its text fits its
+boxes in the PDF too. A symbol in a label such as `→` or `≥` prints in a font of the machine
+([diagrams and drawings](fonts.md#diagrams-and-drawings)).
 
 ## How it is drawn
 

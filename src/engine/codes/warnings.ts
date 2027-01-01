@@ -136,20 +136,29 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do",
     },
   ),
+  "report-fonts-too-large": entry(
+    "warning",
+    "The report's diagrams and SVG drawings print without a font of the operator's. Each of them carries a copy of the font's files, and the copies of the report together are over their limit. The rest of the report prints in the font.",
+    "Ask the operator for the font as WOFF2, which is often less than half as large, or as WOFF2 with only the characters your reports need. Or put fewer drawings into the report.",
+    {
+      example: "A report with 20 diagrams in a font whose TTF files have 1 MB each.",
+      see: "concepts/fonts.md#diagrams-and-drawings",
+    },
+  ),
   "text-font-unavailable": entry(
     "warning",
-    "The design names first a font family that not every document embeds, such as Source Sans 3, sans-serif or DejaVu Sans. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
-    "Name Inter or JetBrains Mono first; DejaVu Sans after them keeps the symbols.",
+    "The design names first a font family that not every document embeds, such as sans-serif, DejaVu Sans, or one the operator has added no file of. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
+    "Name Inter or JetBrains Mono first, or a font the operator has added. DejaVu Sans after a font without a file keeps the symbols.",
     {
       example: 'A design whose font.family.body is ["Source Sans 3", "sans-serif"].',
-      see: "concepts/templates.md#fonts",
+      see: "concepts/fonts.md#a-font-without-a-file",
     },
   ),
   "text-glyph-missing": entry(
     "warning",
-    "The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
-    "Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs.",
-    { example: "A report titled in Chinese.", see: "concepts/templates.md#fonts" },
+    "The report prints characters that neither a bundled font nor one of the operator's has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
+    "Check the PDF, since a font of the machine may still print them. Where it shows missing-glyph signs, leave them out, or ask the operator to add a font that has them.",
+    { example: "A report titled in Chinese.", see: "concepts/fonts.md#characters-no-font-has" },
   ),
   "text-too-small": entry(
     "warning",

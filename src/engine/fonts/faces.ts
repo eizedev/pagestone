@@ -56,8 +56,7 @@ export const SYMBOL_FACES = [
 
 /**
  * The module name of a face's file in one subset, such as
- * `@fontsource/inter/files/inter-latin-400-normal.woff`. WOFF 1.0, because the font metrics read
- * its tables with node:zlib alone.
+ * `@fontsource/inter/files/inter-latin-400-normal.woff`.
  */
 export function faceFile(face: FontFace, subset: (typeof SUBSETS)[number]): string {
   return `${face.package}/files/${face.prefix}-${subset}-${String(face.weight)}-normal.woff`;

@@ -9,7 +9,7 @@
 // second layer, not complete filtering: it refuses what a drawing in a report never needs, and
 // drawings that would cost Chromium too much to print (cost.ts).
 import { JSDOM } from "jsdom";
-import { BODY_FACES, fontStylesheet } from "../fonts/embed.ts";
+import { bodyStylesheet } from "../fonts/embed.ts";
 import { drawingCost } from "./cost.ts";
 import { removeEditorParts, withoutEditorText } from "./editor.ts";
 import { DRAWING_ELEMENTS } from "./elements.ts";
@@ -168,7 +168,7 @@ export function checkDrawing(source: string, profile: Profile, limits = SVG_LIMI
   // before the cost: a rule can select the root by the size the image gets here
   setSize(root, limits, { fromSize: sizeFromAttributes, leastSize });
   const cost = drawingCost(root, limits);
-  embedFonts(root);
+  embedFonts(root, xml);
   const title = root.querySelector(":scope > title")?.textContent ?? "";
   try {
     return { xml: new window.XMLSerializer().serializeToString(root), title, cost };
@@ -181,10 +181,10 @@ export function checkDrawing(source: string, profile: Profile, limits = SVG_LIMI
  * Gives the image the body font it was measured in, after the check: an image sees none of the
  * report's fonts, so without its own it would print in whatever font the machine has.
  */
-function embedFonts(root: Element): void {
+function embedFonts(root: Element, source: string): void {
   const style = root.ownerDocument.createElementNS(SVG_NAMESPACE, "style");
-  // only the subsets the drawing's text uses: each image carries its own copy
-  style.textContent = fontStylesheet(BODY_FACES, root.textContent);
+  // only what the drawing's text uses: each image carries its own copy
+  style.textContent = bodyStylesheet({ text: root.textContent, source });
   root.prepend(style);
 }
 

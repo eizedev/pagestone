@@ -1,18 +1,26 @@
-// The last good state of the operator's templates, reports, design and logo, kept in a folder of
+// The last good state of the operator's templates, reports, fonts, design and logo, kept in a folder of
 // the server's own, so a file that is broken when the server starts again prints as it did before.
-// Each folder of the operator has one of its own there, laid out as it is, `<name>/` for a template
-// and `<name>.json` for a report. It is read by the operator's folder's reader, with its checks and
-// limits: what a newer version refuses is not used. Every write goes to a hidden name first, which
+// Each folder of the operator has one of its own there (placeOf). It holds a folder `<name>/` for each
+// template, a file `<name>.json` for each report, or each font file under its own name. The design and
+// the logo are one file each. What is kept is read as the operator's files are, with the same checks
+// and limits: what a newer version refuses is not used. Every write goes to a hidden name first, which
 // the readers leave out, and is renamed when whole.
 import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, sep } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
+import type { OperatorFont } from "../fonts/font-file.ts";
+import { readFontFolder, type OperatorFonts } from "../fonts/folder.ts";
 import { readReportFolder } from "../reports/folder.ts";
 import type { StoredReport, StoredReports } from "../reports/stored.ts";
 import { ownTemplates } from "../templates/builtin.ts";
 import type { Catalogue, Template } from "../templates/catalogue.ts";
 import { manifestText, readTemplateFolder, type OfferedTemplates } from "../templates/folder.ts";
-import { brokenNamed, OperatorFolderError, type BrokenEntry } from "../util/operator-folder.ts";
+import {
+  brokenNamed,
+  isFolder,
+  OperatorFolderError,
+  type BrokenEntry,
+} from "../util/operator-folder.ts";
 import type { Logo, TokenDocument } from "../schema/types.ts";
 import { BrandingError } from "../branding.ts";
 import { DesignFileError, readDesignFile } from "../tokens/design-file.ts";
@@ -30,12 +38,13 @@ export const lastGoodDir = ({ storage }: Settings): string | undefined =>
  */
 const placeOf = (
   dir: string,
-  kind: "templates" | "reports" | "design" | "logo",
+  kind: "templates" | "reports" | "fonts" | "design" | "logo",
   of: string,
 ): string => join(dir, `${kind}-${createHash("sha256").update(of).digest("hex").slice(0, 16)}`);
 
 const templatesIn = (dir: string, { templates }: Settings) =>
   placeOf(dir, "templates", templates.dir);
+const fontsIn = (dir: string, { fonts }: Settings) => placeOf(dir, "fonts", fonts.dir);
 const reportsIn = (dir: string, { reports }: Settings) => placeOf(dir, "reports", reports.dir);
 
 /** The errors of what was kept and cannot be used, such as by the checks of a newer version. */
@@ -51,11 +60,15 @@ async function ifKept<T>(read: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
-/** The design and the logo kept in `dir`, each read by the checks of the operator's own file. */
-export function keptFiles(dir: string, settings: Settings): LastFiles {
+/**
+ * The design and the logo kept in `dir`, each read by the checks of the operator's own file. The
+ * design may name `fonts`, those that printed with it.
+ */
+export function keptFiles(dir: string, settings: Settings, fonts: OperatorFonts): LastFiles {
   const { design, branding } = settings;
+  const path = placeOf(dir, "design", design.file ?? "");
   return {
-    design: () => ifKept(() => readDesignFile(placeOf(dir, "design", design.file ?? ""))),
+    design: () => ifKept(() => readDesignFile(path, { files: fonts, broken: [] })),
     logo: () => ifKept(() => readLogo(settings, placeOf(dir, "logo", branding.logo ?? ""))),
   };
 }
@@ -63,6 +76,12 @@ export function keptFiles(dir: string, settings: Settings): LastFiles {
 /** The templates kept in `dir` of the folder templates.dir. */
 export const keptTemplates = async (dir: string, settings: Settings): Promise<Catalogue> =>
   (await ifKept(() => readTemplateFolder(templatesIn(dir, settings))))?.catalogue ?? {};
+
+/** The fonts kept in `dir` of the folder fonts.dir. */
+export const keptFonts = async (dir: string, settings: Settings): Promise<OperatorFonts> =>
+  settings.fonts.dir === ""
+    ? {}
+    : ((await ifKept(() => readFontFolder(fontsIn(dir, settings))))?.files ?? {});
 
 /** The reports kept in `dir` of the folder reports.dir, those whose template is one of `templates`. */
 export const keptReports = async (
@@ -104,6 +123,9 @@ const writeTemplate = (path: string, template: Template) =>
 const writeReport = (path: string, { description }: StoredReport) =>
   replace(path, (part) => writeFile(part, JSON.stringify(description), { mode: 0o600 }));
 
+const writeFont = (path: string, { content }: OperatorFont) =>
+  replace(path, (part) => writeFile(part, content, { mode: 0o600 }));
+
 const writeDesign = (path: string, design: TokenDocument) =>
   replace(path, (part) => writeFile(part, JSON.stringify(design), { mode: 0o600 }));
 
@@ -135,6 +157,8 @@ export class LastGood {
    */
   async keep(settings: Settings): Promise<void> {
     const { templates, reports } = settings;
+    // the fonts before the design, which is read with them
+    await this.#keepFonts(settings);
     await this.#keepFiles(settings);
     if (templates.dir !== "") {
       const own = ownTemplates(templates.catalogue ?? {});
@@ -154,6 +178,16 @@ export class LastGood {
         .map((file) => file.slice(0, -".json".length).replaceAll(sep, "/"));
       await this.#prune(names, pathOf, stored, reports.broken);
     }
+  }
+
+  async #keepFonts(settings: Settings): Promise<void> {
+    const { dir: folder, files = {}, broken } = settings.fonts;
+    if (folder === "") return;
+    const dir = fontsIn(this.#dir, settings);
+    const pathOf = (name: string) => join(dir, name);
+    await this.#write(files, pathOf, writeFont);
+    const names = (await pathsIn(dir, false)).filter((name) => !name.startsWith("."));
+    await this.#prune(names, pathOf, files, broken);
   }
 
   /** Keeps the design and the logo. One the operator names no more stays: its setting may come back. */
@@ -183,7 +217,7 @@ export class LastGood {
 
   /**
    * Removes the kept `names` the operator's folder has no more. A broken one may still need its
-   * kept state, and a folder with nothing in it may only be not mounted.
+   * kept state, and a folder with nothing in it, or that cannot be read, may only be not mounted.
    */
   async #prune(
     names: readonly string[],
@@ -191,7 +225,7 @@ export class LastGood {
     now: Readonly<Record<string, unknown>>,
     broken: readonly BrokenEntry[],
   ): Promise<void> {
-    if (Object.keys(now).length + broken.length === 0) return;
+    if (Object.keys(now).length + broken.length === 0 || broken.some(isFolder)) return;
     for (const name of names) {
       if (Object.hasOwn(now, name) || brokenNamed(broken, name) !== undefined) continue;
       await rm(pathOf(name), { recursive: true, force: true });

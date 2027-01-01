@@ -1,20 +1,32 @@
 // The settings as every interface uses them: checked (check.ts), then with what the operator's
 // folders hold: the own templates of templates.dir (templates/folder.ts), then the reports of
-// reports.dir (reports/folder.ts), which may name them, and the design and the logo
-// (operator-files.ts). A folder that cannot be read is a problem of the setting, as a wrong value
-// is. A broken file is none: it is kept beside the others and stops only the requests that use it.
+// reports.dir (reports/folder.ts), which may name them, then the fonts of fonts.dir
+// (fonts/folder.ts), the design, which may name those, and the logo (operator-files.ts). A folder
+// that cannot be read is a problem of the setting, as a wrong value is; for a server, fonts.dir is not:
+// most reports need none of it. A broken file is none either: it is kept beside the others and stops
+// only the requests that use it.
 // A server reads the files again when they change (reloadFolders), which gives new settings:
 // whoever holds the old ones goes on with them.
-import { basename } from "node:path";
-import type { BrandingError } from "../branding.ts";
+import {
+  readFontFolder,
+  readFontFolderOrLast,
+  type FontFolder,
+  type OperatorFonts,
+} from "../fonts/folder.ts";
+import { familiesOf } from "../fonts/in-use.ts";
 import { readReportFolder } from "../reports/folder.ts";
-import { builtinTemplates, ownTemplates } from "../templates/builtin.ts";
-import { findDefault } from "../templates/catalogue.ts";
+import { ownTemplates } from "../templates/builtin.ts";
 import { readTemplateFolder } from "../templates/folder.ts";
-import { TemplateError } from "../templates/limits.ts";
-import { brokenProblems, lastOf, OperatorFolderError, shownAt } from "../util/operator-folder.ts";
+import {
+  brokenBy,
+  brokenNamed,
+  byName,
+  isFolder,
+  OperatorFolderError,
+  shownAt,
+} from "../util/operator-folder.ts";
 import { resolveSettings, type SettingsLayer, type SettingsProblem } from "./check.ts";
-import { keptFiles, keptReports, keptTemplates, lastGoodDir } from "./last-good.ts";
+import { keptFiles, keptFonts, keptReports, keptTemplates, lastGoodDir } from "./last-good.ts";
 import {
   mayPass,
   NO_LAST,
@@ -31,16 +43,35 @@ function problemsOf(error: unknown, setting: string): readonly SettingsProblem[]
   return [{ source, message: error.message }];
 }
 
+/**
+ * The fonts of `now`, and of those before, `last`, each family the folder has no more while the
+ * design that names it still prints in its last good state: that state needs its font.
+ */
+function withNeeded(now: FontFolder, last: OperatorFonts, { design }: OperatorFiles): FontFolder {
+  if (design.error === undefined || design.value === undefined) return now;
+  const own = familiesOf(now.files);
+  const gone = Object.entries(last).filter(([, { family }]) => !own.has(family.toLowerCase()));
+  const lost = gone
+    .filter(([name]) => brokenNamed(now.broken, name) === undefined)
+    .map(([name]) => brokenBy(new OperatorFolderError(shownAt(name), "The file is gone."), name));
+  return {
+    files: byName(new Map([...gone, ...Object.entries(now.files)])),
+    broken: [...now.broken, ...lost],
+  };
+}
+
 /** The settings with what the operator's files hold in place of what they held before. */
 const withFolders = (
   settings: Settings,
   templates: Pick<Settings["templates"], "catalogue" | "broken">,
   reports: Pick<Settings["reports"], "stored" | "broken">,
+  fonts: Pick<Settings["fonts"], "files" | "broken">,
   { design, logo }: OperatorFiles,
 ): Settings =>
   Object.freeze({
     ...settings,
     design: Object.freeze({ ...settings.design, ...design }),
+    fonts: Object.freeze({ ...settings.fonts, ...fonts }),
     logo,
     templates: Object.freeze({ ...settings.templates, ...templates }),
     reports: Object.freeze({ ...settings.reports, ...reports }),
@@ -48,10 +79,11 @@ const withFolders = (
 
 /**
  * The settings from the layers over the defaults, a later layer winning, with the folders of
- * templates.dir and reports.dir, the design and the logo read; or every problem of the layers, else
- * the one of the first folder that cannot be read, named by the setting. With `useLastGood`, as a
- * server starts, a broken template, report, design or logo prints in its last good state where
- * storage.dir has it (last-good.ts).
+ * templates.dir, reports.dir and fonts.dir, the design and the logo read; or every problem of the
+ * layers, else the one of the first folder that cannot be read, named by the setting. With
+ * `useLastGood`, as a server starts, a broken template, report, font, design or logo prints in its
+ * last good state where storage.dir has it (last-good.ts), and a fonts.dir that cannot be read is one
+ * more broken entry.
  */
 export async function loadSettings(
   layers: readonly SettingsLayer[],
@@ -75,9 +107,14 @@ export async function loadSettings(
       const kept = await keptReports(lastGood, settings, offered);
       read = await readReportFolder(reports.dir, offered, kept);
     }
-    const last = lastGood === undefined ? NO_LAST : keptFiles(lastGood, settings);
-    const files = await readOperatorFiles(settings, last);
-    return { settings: withFolders(settings, offered, read, files) };
+    setting = "fonts.dir";
+    const keptOwn = lastGood === undefined ? {} : await keptFonts(lastGood, settings);
+    const readFonts = useLastGood ? readFontFolderOrLast : readFontFolder;
+    const fonts = await readFonts(settings.fonts.dir, keptOwn);
+    const last = lastGood === undefined ? NO_LAST : keptFiles(lastGood, settings, keptOwn);
+    const files = await readOperatorFiles(settings, fonts, last);
+    const own = withNeeded(fonts, keptOwn, files);
+    return { settings: withFolders(settings, offered, read, own, files) };
   } catch (error) {
     return { problems: problemsOf(error, setting) };
   }
@@ -124,13 +161,41 @@ async function lastState<T extends object>(
 }
 
 /** What the design and the logo were before, or what storage.dir kept of one that held nothing. */
-function lastFiles(settings: Settings): LastFiles {
+function lastFiles(settings: Settings, fonts: OperatorFonts): LastFiles {
   const lastGood = lastGoodDir(settings);
-  const { design, logo } = lastGood === undefined ? NO_LAST : keptFiles(lastGood, settings);
+  const { design, logo } = lastGood === undefined ? NO_LAST : keptFiles(lastGood, settings, fonts);
   return {
     design: async () => settings.design.value ?? (await design()),
     logo: async () => settings.logo.value ?? (await logo()),
   };
+}
+
+/**
+ * The fonts read again, as reloadFolders reads each folder, and their state before. A folder that
+ * could not be read since the start stays a broken entry until it holds fonts.
+ */
+async function reloadFonts(
+  settings: Settings,
+  untouched: Untouched[],
+): Promise<{ fonts: FontFolder; last: OperatorFonts }> {
+  const { files: held = {}, broken: brokenFonts } = settings.fonts;
+  const last = await lastState(settings, { own: held, all: held }, (dir) =>
+    keptFonts(dir, settings),
+  );
+  const fonts = await orBefore<FontFolder>(
+    {
+      setting: "fonts.dir",
+      before: { files: held, broken: brokenFonts },
+      count: ({ files, broken }) =>
+        Object.keys(files).length + broken.filter((entry) => !isFolder(entry)).length,
+    },
+    untouched,
+    () =>
+      brokenFonts.some(isFolder)
+        ? readFontFolderOrLast(settings.fonts.dir, last)
+        : readFontFolder(settings.fonts.dir, last),
+  );
+  return { fonts, last };
 }
 
 /**
@@ -172,73 +237,11 @@ export async function reloadFolders(settings: Settings): Promise<{
       return readReportFolder(settings.reports.dir, offered, last);
     },
   );
-  const files = await readOperatorFiles(settings, lastFiles(settings));
+  const { fonts, last } = await reloadFonts(settings, untouched);
+  const files = await readOperatorFiles(settings, fonts, lastFiles(settings, last));
+  const own = withNeeded(fonts, last, files);
   const again =
-    [...offered.broken, ...read.broken].some(({ passing }) => passing) || mayPass(files);
-  return { settings: withFolders(settings, offered, read, files), untouched, again };
+    [...offered.broken, ...read.broken, ...fonts.broken].some(({ passing }) => passing) ||
+    mayPass(files);
+  return { settings: withFolders(settings, offered, read, own, files), untouched, again };
 }
-
-/** A problem of one of the operator's files, with the code a request that needs it fails with. */
-export interface OperatorProblem extends SettingsProblem {
-  readonly code:
-    | "template-broken"
-    | "report-broken"
-    | "template-unknown"
-    | "design-broken"
-    | BrandingError["code"];
-}
-
-/** Every problem of the operator's broken templates, then of the broken reports. */
-export function folderProblems({ templates, reports }: Settings): readonly OperatorProblem[] {
-  const own = ownTemplates(templates.catalogue ?? {});
-  const { stored = {} } = reports;
-  return [
-    ...brokenProblems(
-      templates.broken,
-      "templates.dir",
-      "templates",
-      (entry) => lastOf(entry, own).length > 0,
-    ).map((problem) => ({ ...problem, code: "template-broken" }) as const),
-    ...brokenProblems(
-      reports.broken,
-      "reports.dir",
-      "reports",
-      (entry) => lastOf(entry, stored).length > 0,
-    ).map((problem) => ({ ...problem, code: "report-broken" }) as const),
-  ];
-}
-
-/** What a problem of a single file ends with: whether the state before still prints. */
-const since = (value: unknown, refused: string) =>
-  value === undefined ? `${refused} until it is corrected.` : "Its last good state still prints.";
-
-/** Every problem of the operator's design, then the one of the logo and of the default template. */
-function singleProblems({ design, branding, logo, templates }: Settings): OperatorProblem[] {
-  const problems: OperatorProblem[] = [];
-  for (const { path, message } of design.error?.problems ?? []) {
-    const source = `design.file, ${design.error?.file ?? ""}${path === "" ? "" : ` at ${path}`}`;
-    const after = since(design.value, "No report prints");
-    problems.push({ source, message: `${message} ${after}`, code: "design-broken" });
-  }
-  if (logo.error !== undefined) {
-    const source = `branding.logo, ${shownAt(basename(branding.logo ?? ""))}`;
-    const after = since(logo.value, "A cover without a logo of its own does not print");
-    problems.push({ source, message: `${logo.error.message} ${after}`, code: logo.error.code });
-  }
-  const { catalogue = builtinTemplates(), broken, default: name } = templates;
-  try {
-    findDefault(catalogue, name, broken);
-  } catch (error) {
-    if (!(error instanceof TemplateError)) throw error;
-    const message = `${error.message} A request that names no template does not print until it is corrected.`;
-    const code = error.code === "template-broken" ? error.code : "template-unknown";
-    problems.push({ source: "templates.default", message, code });
-  }
-  return problems;
-}
-
-/** Every problem of the operator's files: of the folders, the design, the logo and the default template. */
-export const operatorProblems = (settings: Settings): readonly OperatorProblem[] => [
-  ...folderProblems(settings),
-  ...singleProblems(settings),
-];

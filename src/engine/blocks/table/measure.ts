@@ -1,20 +1,13 @@
-// How wide the text of a printed table is, in figures: the width of a regular "0" of the body font,
-// measured in Inter's own widths (fonts/metrics.ts). Every block that prints a table measures its
+// How wide the text of a printed table is, in figures: the width of a regular "0" of Inter, whatever
+// font the text prints in, which is the one it is measured in (fonts/metrics.ts). Every block that prints a table measures its
 // columns here, so a column gets the room its text prints in: headers in bold, numbers in the body
 // in tabular figures (blocks.css), and a count of characters misjudges both (#447, #559).
-import { textWidth } from "../../fonts/metrics.ts";
-
-/**
- * A tabular figure of Inter in ems, its hyphen and minus sign too: 6.14pt at 9.5pt in bold,
- * measured in Chromium, and a little less in regular. A proportional "0" is 0.63 em, a hyphen 0.47
- * (#447).
- */
-const TABULAR_FIGURE_EM = 0.646;
+import { tabularWidth, textWidth } from "../../fonts/metrics.ts";
 
 /** Figures, a hyphen and a minus sign: what prints at the tabular width in a number cell. */
 const TABULAR = /[\p{Nd}\-−]/gu;
 
-/** The width of a regular "0" in ems: the unit of every width here. */
+/** The width of a regular "0" of Inter in ems: the unit of every width here. */
 export const FIGURE_EM = textWidth("0", 1, "regular");
 
 /** How a cell prints: a header or a total in bold, a number in tabular figures. */
@@ -28,7 +21,7 @@ function figures(text: string, style: CellStyle): number {
   const weight = style.bold ? "bold" : "regular";
   const tabular = style.tabular ? (text.match(TABULAR) ?? []).length : 0;
   const rest = style.tabular ? text.replace(TABULAR, "") : text;
-  return (textWidth(rest, 1, weight) + tabular * TABULAR_FIGURE_EM) / FIGURE_EM;
+  return (textWidth(rest, 1, weight) + tabular * tabularWidth(weight)) / FIGURE_EM;
 }
 
 /**

@@ -130,7 +130,7 @@ export interface DataFlags {
   readonly values: readonly string[] | undefined;
   /** --fail-on: stricter than the operator's render.failOn, never looser. */
   readonly failOn: FailOn | undefined;
-  /** Says the report's warnings, once there are any. */
+  /** Says the report's warnings once it is printed or checked, with what is wrong with the fonts. */
   readonly onWarnings: (warnings: readonly RenderWarning[]) => void;
   /** --json: validate answers in one JSON line on standard output, its warnings in it. */
   readonly json: boolean;
@@ -271,9 +271,11 @@ export async function validate(
   const warnings = await checkRender(request, options);
   if (flags.json) {
     io.stdout.write(jsonLine(validity(warnings)));
+    // the answer holds the warnings
+    flags.onWarnings([]);
     return EXIT_CODES.ok;
   }
-  if (warnings.length > 0) flags.onWarnings(warnings);
+  flags.onWarnings(warnings);
   io.stdout.write(`${shownAs(asked)} is a valid render request.\n`);
   return EXIT_CODES.ok;
 }
@@ -325,6 +327,6 @@ export async function render(
     await engine.close();
   }
   await (output === undefined ? writeStream(io.stdout, pdf) : writeOutput(output, pdf));
-  if (warnings.length > 0) flags.onWarnings(warnings);
+  flags.onWarnings(warnings);
   return EXIT_CODES.ok;
 }

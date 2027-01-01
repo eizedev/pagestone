@@ -141,10 +141,11 @@ The root is read-only, so [`storage.dir`](../reference/configuration.md#the-stor
 of its own too: a PersistentVolumeClaim, since an `emptyDir` goes with the pod. Name a subfolder of its mount, as for
 the jobs. The [uploaded reports](../concepts/uploads-setup.md#the-folder) are in it, so back it up.
 
-## Your own templates and reports { #folders }
+## Your own templates, reports and fonts { #folders }
 
-Mount the folders of [`templates.dir`](../concepts/templates.md#your-own-templates) and
-[`reports.dir`](../concepts/reports.md) read-only, from a ConfigMap or a volume. For reports in a
+Mount the folders of [`templates.dir`](../concepts/templates.md#your-own-templates),
+[`reports.dir`](../concepts/reports.md) and [`fonts.dir`](../concepts/fonts.md#your-own-fonts) read-only, from
+a ConfigMap or a volume. A ConfigMap holds at most 1 MiB, which two font files often pass. For reports in a
 ConfigMap named `reports`, add to the container and the pod of the Deployment:
 
 ```yaml

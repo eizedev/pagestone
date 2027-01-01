@@ -67,7 +67,8 @@ interface SignInListSetting extends SettingBase {
 /**
  * A setting that names a folder by its path. Its default is empty, which `unset` says in words:
  * jobs.dir then makes a new folder under the system's temporary folder at each start, and
- * templates.dir offers only the built-in templates, and reports.dir no report. A relative path is resolved (pathSetting).
+ * templates.dir offers only the built-in templates, fonts.dir only the bundled fonts, and
+ * reports.dir no report. A relative path is resolved (pathSetting).
  */
 interface FolderSetting extends SettingBase {
   readonly kind: "folder";

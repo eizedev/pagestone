@@ -53,6 +53,7 @@ Compose and npm.
 
 ## Good to know
 
+- One design file, a logo and your own fonts give every report [your company design](getting-started/company-design.md).
 - The container brings its print browser and needs no Node.js.
 - It also runs on [older hosts](getting-started/index.md#older-host-or-nas) without user namespaces and seccomp, such as a NAS with
   Linux 4.4. The browser's sandbox is weaker there, so print only content you trust.

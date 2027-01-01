@@ -7,11 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { suite, test, type TestContext } from "node:test";
 import { settingsFromObject } from "../../../src/engine/settings/check.ts";
-import {
-  loadSettings,
-  operatorProblems,
-  reloadFolders,
-} from "../../../src/engine/settings/folders.ts";
+import { loadSettings, reloadFolders } from "../../../src/engine/settings/folders.ts";
+import { operatorProblems } from "../../../src/engine/settings/problems.ts";
 import { LastGood } from "../../../src/engine/settings/last-good.ts";
 import { renderOptionsOf, validateOptionsOf } from "../../../src/engine/settings/options.ts";
 import type { Settings } from "../../../src/engine/settings/settings.ts";
@@ -42,7 +39,9 @@ function company(t: TestContext) {
 }
 
 const said = (settings: Settings) =>
-  operatorProblems(settings).map(({ source, message, code }) => `${code}: ${source}: ${message}`);
+  operatorProblems(settings).map(
+    ({ source, message, code }) => `${code ?? "none"}: ${source}: ${message}`,
+  );
 
 /** What a render gets of both files: the accent's first channel and the width of the logo's bar, or the codes. */
 function printed(settings: Settings) {

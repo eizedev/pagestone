@@ -11,7 +11,7 @@ import type { ExtensionPlugin, InitializeConfig, MermaidError } from "mermaid";
 import type { Browser, BrowserContextOptions, Page } from "playwright-core";
 import { DiagramError } from "../../diagram/errors.ts";
 import { warning } from "../../warnings.ts";
-import { BODY_FACES, fontStylesheet } from "../../fonts/embed.ts";
+import { bodyStylesheet } from "../../fonts/embed.ts";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { RenderMermaidOptions } from "../../diagram/renderer.ts";
 import { diagramTheme } from "../../diagram/theme.ts";
@@ -266,7 +266,7 @@ function losesLinkInPage(source: string): boolean {
  */
 async function openDrawingPage(page: Page): Promise<void> {
   const { source, hash } = script();
-  const fonts = `<style>${fontStylesheet(BODY_FACES)}</style>`;
+  const fonts = `<style>${bodyStylesheet()}</style>`;
   await page.setContent(
     `<!doctype html><html><head>${policyTag(hash)}${fonts}</head><body></body></html>`,
   );

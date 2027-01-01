@@ -55,6 +55,23 @@ function filesOf({ design, branding, logo }: Settings) {
 }
 
 /**
+ * What a render takes of the operator's folders: the templates, with the default one, and the fonts.
+ * Throws a TypeError for a folder loadSettings has not read, as filesOf does for a file.
+ */
+function foldersOf({ templates, fonts }: Settings) {
+  const { dir, catalogue, broken, default: defaultTemplate } = templates;
+  if (dir !== "" && catalogue === undefined) throw new TypeError("templates.dir is not read yet.");
+  if (fonts.dir !== "" && fonts.files === undefined) {
+    throw new TypeError("fonts.dir is not read yet.");
+  }
+  return {
+    defaultTemplate,
+    ...(catalogue === undefined ? {} : { catalogue, brokenTemplates: broken }),
+    ...(fonts.files === undefined ? {} : { fonts: fonts.files }),
+  };
+}
+
+/**
  * The options of renderPdf that the settings fill, the branding among them, for a request that
  * names the report `report` of the server, or none. Throws a TypeError for
  * settings whose folder or file loadSettings has not read: a render would quietly offer only the
@@ -69,6 +86,7 @@ export function renderOptionsOf(
   | "brokenTemplates"
   | "defaultTemplate"
   | "design"
+  | "fonts"
   | "brokenDesign"
   | "logo"
   | "brokenLogo"
@@ -86,13 +104,10 @@ export function renderOptionsOf(
   | "locale"
   | "branding"
 > {
-  const { dir, catalogue, broken } = settings.templates;
-  if (dir !== "" && catalogue === undefined) throw new TypeError("templates.dir is not read yet.");
   const stored = storedReport(settings.reports.stored, report);
   return {
-    ...(catalogue === undefined ? {} : { catalogue, brokenTemplates: broken }),
     ...(stored === undefined ? {} : { operatorNames: stored.names }),
-    defaultTemplate: settings.templates.default,
+    ...foldersOf(settings),
     ...filesOf(settings),
     timeoutMs: settings.jobTimeoutMs,
     failOn: settings.render.failOn,

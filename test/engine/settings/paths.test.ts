@@ -66,6 +66,7 @@ test("names every setting that holds a path, and no other", () => {
   assert.deepEqual(paths.toSorted(), [
     "branding.logo",
     "design.file",
+    "fonts.dir",
     "jobs.dir",
     "reports.dir",
     "storage.dir",

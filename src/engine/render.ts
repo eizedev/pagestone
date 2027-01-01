@@ -25,6 +25,7 @@ import type { Catalogue } from "./templates/catalogue.ts";
 import { checkDocument, renderDocument } from "./templates/document.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TEXT_LIMITS, type TextLimits } from "./text/limits.ts";
+import type { OperatorFonts } from "./fonts/folder.ts";
 import type { DesignFileError } from "./tokens/design-file.ts";
 import { limitsWith } from "./util/limits.ts";
 import { valueWarnings } from "./values/check.ts";
@@ -59,6 +60,8 @@ export interface RenderOptions {
    * request's design has none.
    */
   readonly design?: TokenDocument;
+  /** The operator's fonts, as loadSettings reads them from fonts.dir: a design may name them. */
+  readonly fonts?: OperatorFonts;
   /** Why the operator's design cannot be used: every render fails with it. */
   readonly brokenDesign?: DesignFileError;
   /**
@@ -135,12 +138,9 @@ export interface RenderOptions {
 
 /**
  * What a check of a request takes: a render's options, without what prints. Its branding sets the
- * docs links. A check draws no diagram, so the limits of a diagram are not among them.
+ * docs links.
  */
-export type CheckOptions = Omit<
-  RenderOptions,
-  "engine" | "mermaid" | "onWarnings" | "diagramLimits"
->;
+export type CheckOptions = Omit<RenderOptions, "engine" | "mermaid" | "onWarnings">;
 
 /** The request's warnings as its blocks render, and the check of them against its level. */
 function warningsOf(request: RenderRequest, options: CheckOptions) {
@@ -222,7 +222,7 @@ async function naming<T>(request: RenderRequest, options: CheckOptions, work: ()
  * The limits of each step the options give, over their defaults, checked with the budget's and the
  * blocks' before any data is read: each a whole number of at least 1.
  */
-function stepLimits(options: CheckOptions & Pick<RenderOptions, "diagramLimits">) {
+function stepLimits(options: CheckOptions) {
   return {
     block: checkBlockLimits(options.blockLimits),
     data: limitsWith(DATA_LIMITS, options.dataLimits, { option: "dataLimits" }),
@@ -235,12 +235,19 @@ function stepLimits(options: CheckOptions & Pick<RenderOptions, "diagramLimits">
   };
 }
 
-/** What the operator offers a document: the templates, with the default one, and the design. */
-const offeredOf = ({ catalogue, brokenTemplates, defaultTemplate, design }: CheckOptions) => ({
+/** What the operator offers a document: the templates, with the default one, the design and the fonts. */
+const offeredOf = ({
+  catalogue,
+  brokenTemplates,
+  defaultTemplate,
+  design,
+  fonts,
+}: CheckOptions) => ({
   ...(catalogue === undefined ? {} : { catalogue }),
   ...(brokenTemplates === undefined ? {} : { brokenTemplates }),
   ...(defaultTemplate === undefined ? {} : { defaultTemplate }),
   ...(design === undefined ? {} : { design }),
+  ...(fonts === undefined ? {} : { fonts }),
 });
 
 type StepLimits = ReturnType<typeof stepLimits>;
@@ -359,7 +366,11 @@ export async function checkRender(
         });
         await withParts(
           (parts) =>
-            checkDocument(filled, { ...context, parts }, { job, budget, ...offeredOf(options) }),
+            checkDocument(
+              filled,
+              { ...context, parts },
+              { job, budget, ...offeredOf(options), diagramLimits: limits.diagram },
+            ),
           warnings.mark(),
         );
         return warnings.settle();

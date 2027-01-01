@@ -79,7 +79,7 @@ sets one.
 It prints as a thin dashed line in the text colour. It is no series: it has no points and no entry in
 the legend, and no series has its width and dash, so it stands apart in black and white print too. The
 value axis always reaches it, also where all values lie on one side of it. A chart without a single value
-prints no axis and no target.
+prints no value axis and no target.
 
 The label and the value, such as Target 99.90%, stand at the line's end, right of the plot or above
 horizontal bars. No line, bar or value reaches that place. A long label is shortened to a quarter of

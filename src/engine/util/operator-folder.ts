@@ -1,5 +1,5 @@
 // Reading a folder or a file of the operator's that a setting names: templates.dir
-// (templates/folder.ts) and reports.dir (reports/folder.ts). Hidden entries are left out, a link
+// (templates/folder.ts), reports.dir (reports/folder.ts) and fonts.dir (fonts/folder.ts). Hidden entries are left out, a link
 // may lead to another place in the folder but never out of it, so a folder Kubernetes mounts from a
 // ConfigMap works, and every file is bounded before it is read. A problem names the entry relative
 // to the folder, never a file's content.
@@ -28,7 +28,10 @@ export class OperatorFolderError extends Error {
 
 /** An entry of a setting's folder that cannot be used, or that is over the folder's limits. */
 export interface BrokenEntry {
-  /** The entry, or the file in it the problems are about, relative to the folder, as a message shows it. */
+  /**
+   * The entry, or the file in it the problems are about, relative to the folder, as a message shows
+   * it; "" for the folder itself (isFolder).
+   */
   readonly file: string;
   /** The name a request would pick it by, unless the entry's name gives none. */
   readonly name: string | undefined;
@@ -46,6 +49,9 @@ export interface BrokenEntry {
   /** For a report somebody uploaded, whose correction is theirs, not the operator's. */
   readonly uploaded?: boolean;
 }
+
+/** Whether `broken` is the folder itself, which could not be read, and no entry in it. */
+export const isFolder = ({ file }: BrokenEntry): boolean => file === "";
 
 /** Whether the entry `broken` is the one of `name`, or the folder it would be in. */
 const isOf = ({ name, area }: BrokenEntry, wanted: string): boolean =>
@@ -88,7 +94,7 @@ export const byName = <T>(found: ReadonlyMap<string, T>): Readonly<Record<string
   );
 
 /** What the entries of an operator's folder are, and what each is on the disk. */
-const ON_DISK = Object.freeze({ reports: "file", templates: "folder" });
+const ON_DISK = Object.freeze({ fonts: "file", reports: "file", templates: "folder" });
 
 /**
  * The problems of the broken entries of `setting` for the operator, each with its file and its place
@@ -105,7 +111,7 @@ export function brokenProblems(
     .filter(({ most }) => most === undefined)
     .flatMap((entry) =>
       entry.problems.map(({ path, message }) => ({
-        source: `${setting}, ${entry.file}${path === "" ? "" : ` at ${path}`}`,
+        source: `${setting}${isFolder(entry) ? "" : `, ${entry.file}`}${path === "" ? "" : ` at ${path}`}`,
         message: prints(entry) ? `${message} Its last good state still prints.` : message,
       })),
     );

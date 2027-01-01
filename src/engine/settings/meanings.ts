@@ -138,6 +138,8 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "The default time zone a date and time with an offset is shown in, after a request's own.",
   "design.file":
     "The operator's design: a file with design tokens, which print in every report where it has none of its own.",
+  "fonts.dir":
+    "The folder of the operator's own fonts: TTF, OTF, WOFF and WOFF2 files, one for each weight. A design names one by its family.",
   "templates.dir":
     "The folder of the operator's own templates, one template per folder in it, offered beside the built-in ones. They are trusted code.",
   "templates.default": "The template of every request and report that names none.",
@@ -155,9 +157,9 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "The most bytes of all uploaded reports together, old versions and the trash included. Over it, the server takes no more.",
   "reports.maxStored": "The most uploaded reports there may be, the trash included.",
   "folders.reloadMs":
-    "How long the server waits from one look at the operator's files to the next: the folders of templates.dir and reports.dir, the design and the logo. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start.",
+    "How long the server waits from one look at the operator's files to the next: the folders of templates.dir, reports.dir and fonts.dir, the design and the logo. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start.",
   "storage.dir":
-    "The folder where the server keeps what must outlive a restart: the last good state of the operator's templates, reports, design and logo, and the reports people upload.",
+    "The folder where the server keeps what must outlive a restart: the last good state of the operator's templates, reports, fonts, design and logo, and the reports people upload.",
   "browser.autoInstall":
     "Whether a missing or outdated print browser is installed without asking: by the command line at its first render, by the server at its start.",
   "browser.sandbox":

@@ -4,6 +4,7 @@
 // operator's. The settings themselves, their check and their sources are the engine's
 // (src/engine/settings/), shared with the command line.
 import {
+  fontNotes,
   loadSettings,
   operatorProblems,
   settingsFromEnvironment,
@@ -100,13 +101,19 @@ const BROKEN_EVENTS = {
 /**
  * Names every problem of the operator's files, at every level but off: a broken one stops nothing
  * but what needs it, so the log is where the operator learns of it. Those that `before` had
- * too were named when they came up.
+ * too were named when they came up. What fontNotes says is no problem, only worth knowing.
  */
 export function warnBroken(log: Log, settings: Settings, before?: Settings): void {
   const known = new Set(before && operatorProblems(before).map((each) => JSON.stringify(each)));
   for (const problem of operatorProblems(settings)) {
     if (known.has(JSON.stringify(problem))) continue;
     const { code, source, message } = problem;
-    log.write("error", BROKEN_EVENTS[code], `${source}: ${message}`, { code }, true);
+    const event = code === undefined ? "font_broken" : BROKEN_EVENTS[code];
+    log.write("error", event, `${source}: ${message}`, code === undefined ? {} : { code }, true);
+  }
+  const textOf = ({ source, message }: SettingsProblem) => `${source}: ${message}`;
+  const notes = new Set(before && fontNotes(before).map(textOf));
+  for (const note of fontNotes(settings).map(textOf)) {
+    if (!notes.has(note)) log.write("info", "font_note", note);
   }
 }

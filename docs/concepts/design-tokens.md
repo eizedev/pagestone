@@ -40,7 +40,7 @@ Pagestone understands these types:
 | --- | --- |
 | `color` | an sRGB colour: `colorSpace` `srgb`, three `components` from 0 to 1, an optional `alpha`, which [charts](charts.md#design) and [diagrams](diagrams.md#the-design) refuse below 1 |
 | `dimension` | a `value` and a `unit`: `px`, `rem`, `pt` or `mm`, at most 14400 `pt` (5080 `mm`) either way, the largest PDF page side ([limits](../reference/schemas.md#limits)) |
-| `fontFamily` | a font name, or a list of names from first choice to fallback; a first name other than `Inter` or `JetBrains Mono` warns ([fonts](templates.md#fonts)) |
+| `fontFamily` | a font name, or a list of names from first choice to fallback; a first name other than `Inter`, `JetBrains Mono` or a font of the operator's warns ([fonts](fonts.md)) |
 | `fontWeight` | a number from 1 to 1000 |
 | `number` | a number from -1000 to 1000, such as a line height ([limits](../reference/schemas.md#limits)) |
 
@@ -90,8 +90,8 @@ to the first PDF.
 
 The file is checked when it is read: against the schema, [what a design must keep](#what-a-design-must-keep),
 and what a [chart](charts.md#design) and a [diagram](diagrams.md#the-design) need of one. A font list
-that starts with a family other than `Inter` or `JetBrains Mono` is a problem here, since no PDF
-embeds it.
+that starts with a family other than `Inter`, `JetBrains Mono` or one of the operator's
+[own fonts](fonts.md#your-own-fonts) is a problem here, since no PDF embeds it.
 
 A file with a problem, or one that is missing, is broken. It never stops the server:
 
@@ -116,7 +116,7 @@ takes the place of its tokens. The groups:
 
 | Group | Holds |
 | --- | --- |
-| `color` | the accent, text, surfaces, lines, status colours (`ok`, `warning`, `critical`), the chart series (eight in the default design, and a design may add more) and `chart.negative` for the values of a heatmap below 0 |
+| `color` | the accent, text, surfaces, lines, status colours (`ok`, `critical`), the chart series (eight in the default design, and a design may add more) and `chart.negative` for the values of a heatmap below 0 |
 | `font` | the families, a size for each role (`body`, `h1` to `h3`, `small`, `chart`, `code`, ...), weights and line heights |
 | `space` | one scale for every gap, padding and margin, from `1` (smallest) to `6` |
 | `border` | line widths and the corner radius |

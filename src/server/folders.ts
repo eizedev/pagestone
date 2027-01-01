@@ -1,11 +1,12 @@
-// Taking over changes in the operator's files while the server runs: templates.dir, reports.dir, the
-// design and the logo (docs/concepts/folders.md). Every folders.reloadMs the server looks at them,
+// Taking over changes in the operator's files while the server runs: templates.dir, reports.dir,
+// fonts.dir, the design and the logo (docs/concepts/folders.md). Every folders.reloadMs the server looks at them,
 // without reading a file. When two looks in a row see the same, and it is not what the server has
 // read, it reads them again: files that are still being copied differ from look to look. What it reads
 // becomes new settings. A request keeps the settings it was checked with (Sent, body.ts), so a render
 // or a job that began goes on as it began. The log says what was taken over and what was not.
 import { isDeepStrictEqual } from "node:util";
 import {
+  isFolder,
   LastGood,
   lastGoodDir,
   lookAt,
@@ -28,7 +29,13 @@ interface Changes {
 }
 
 /** What the operator's files of `settings` hold, by the names the log gives it. */
-function entriesOf({ templates, reports, design, logo }: Settings): ReadonlyMap<string, unknown> {
+function entriesOf({
+  templates,
+  reports,
+  fonts,
+  design,
+  logo,
+}: Settings): ReadonlyMap<string, unknown> {
   return new Map<string, unknown>([
     ...Object.entries(ownTemplates(templates.catalogue ?? {})).map(
       ([name, template]) => [`templates/${name}`, template] as const,
@@ -36,16 +43,22 @@ function entriesOf({ templates, reports, design, logo }: Settings): ReadonlyMap<
     ...Object.entries(reports.stored ?? {}).map(
       ([name, report]) => [`reports/${name}`, report] as const,
     ),
+    ...Object.entries(fonts.files ?? {}).map(([name, font]) => [`fonts/${name}`, font] as const),
     ...(design.value === undefined ? [] : [["design.file", design.value] as const]),
     ...(logo.value === undefined ? [] : [["branding.logo", logo.value] as const]),
   ]);
 }
 
 /** The names of the broken ones, as entriesOf gives them. */
-const brokenOf = ({ templates, reports, design, logo }: Settings): ReadonlySet<string> =>
+const brokenOf = ({ templates, reports, fonts, design, logo }: Settings): ReadonlySet<string> =>
   new Set([
     ...templates.broken.map(({ name }) => `templates/${name ?? ""}`),
     ...reports.broken.map(({ name }) => `reports/${name ?? ""}`),
+    // without its folder, each font that prints is in its last good state
+    ...(fonts.broken.some(isFolder) ? Object.keys(fonts.files ?? {}) : []).map(
+      (name) => `fonts/${name}`,
+    ),
+    ...fonts.broken.map(({ name }) => `fonts/${name ?? ""}`),
     ...(design.error === undefined ? [] : ["design.file"]),
     ...(logo.error === undefined ? [] : ["branding.logo"]),
   ]);
@@ -66,11 +79,11 @@ function changesOf(before: Settings, after: Settings): Changes {
 }
 
 /** The paths a look at the operator's files sees: the folders and the single files. */
-function watchedOf({ templates, reports, design, branding }: Settings) {
+function watchedOf({ templates, reports, fonts, design, branding }: Settings) {
   const given = (paths: readonly (string | null)[]) =>
     paths.filter((path) => path !== null && path !== "") as string[];
   return {
-    dirs: given([templates.dir, reports.dir]),
+    dirs: given([templates.dir, reports.dir, fonts.dir]),
     files: given([design.file, branding.logo]),
   };
 }

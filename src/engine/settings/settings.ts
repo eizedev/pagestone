@@ -6,7 +6,7 @@
 // lists, set only in the configuration file, since a list does not fit a variable. The webhooks'
 // key files and hosts (#36) are lists of plain names, which a variable separates. The branding and
 // the operator's locale defaults are lines of text, each under the rule of its own. The folder of
-// the operator's own templates and the one of the reports are paths, whose files loadSettings
+// the operator's own templates, of the reports and of the fonts are paths, whose files loadSettings
 // (folders.ts) reads, and so are the files of the operator's design and logo. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
@@ -55,6 +55,7 @@ import {
   type DesignSettings,
   FOLDER_DEFAULTS,
   type FolderSettings,
+  type FontSettings,
   type ReportSettings,
   STORAGE_DEFAULTS,
   type StorageSettings,
@@ -97,11 +98,13 @@ export interface Settings extends RenderLimits {
   readonly auth: AuthSettings;
   /** The webhooks of the jobs (#36). */
   readonly webhooks: WebhookSettings;
+  /** The operator's own fonts, which a design may name beside the bundled ones. */
+  readonly fonts: FontSettings;
   /** The operator's own templates, beside the built-in ones. */
   readonly templates: TemplateSettings;
   /** The operator's reports, which a request may name. */
   readonly reports: ReportSettings;
-  /** How the REST server takes over changes in the folders of both. */
+  /** How the REST server takes over changes in the operator's files. */
   readonly folders: FolderSettings;
   /** The folder of the REST server's own that outlives a restart. */
   readonly storage: StorageSettings;
@@ -224,6 +227,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   DESIGN_SETTING,
   Object.freeze({
     kind: "folder",
+    key: "fonts.dir",
+    variable: variableOf("fonts.dir"),
+    default: "",
+    unset: "none: only the bundled fonts",
+    docs: "concepts/fonts.md#your-own-fonts",
+  }),
+  Object.freeze({
+    kind: "folder",
     key: "templates.dir",
     variable: variableOf("templates.dir"),
     default: "",
@@ -293,6 +304,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     branding: brandingOf(all),
     logo: UNREAD,
     design: Object.freeze({ file: designFileOf(all), ...UNREAD }),
+    fonts: Object.freeze({ dir: all["fonts.dir"] as string, files: undefined, broken: [] }),
     locale: localeOf(values),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     // the folder's templates are read by loadSettings, which checks the folder

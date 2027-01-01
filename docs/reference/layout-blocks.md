@@ -135,5 +135,5 @@ A cover page: a logo, a title, a subtitle and details such as the date and who t
   [design tokens](../concepts/design-tokens.md) `logo.width` and `logo.height`. A smaller PNG or JPEG
   prints in its own size; an SVG always fills this frame. A template can place the logo with the
   class `ps-cover-logo`.
-- Convert the text of an SVG logo to paths: a drawing prints only the
-  [bundled body font](../concepts/svg.md#fonts) the same everywhere.
+- Convert the text of an SVG logo to paths, unless it is in a [font that
+  Pagestone embeds](../concepts/svg.md#fonts): any other looks different on each machine.

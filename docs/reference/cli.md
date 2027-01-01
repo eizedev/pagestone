@@ -311,13 +311,22 @@ pagestone: warning: The axis has no room for all 365 labels: one in every 4 prin
   See https://pagestone.dev/reference/problems/#chart-labels-skipped
 ```
 
-With `--json`, a render's warnings are one line `{"warnings":[...]}`, each with the fields of an
-error's item.
+Problems of the operator's [own fonts](../concepts/fonts.md#your-own-fonts) come before the warnings, such as a
+file that cannot be used or a family without a bold file. They print when the command succeeds, and change
+no exit code:
+
+```text
+pagestone: warning: fonts.dir, Corporate-Bold.ttf: It is no TTF, OTF, WOFF or WOFF2 font.
+```
+
+With `--json`, a render writes both as one line, `{"warnings":[...],"settings":[...]}`: the warnings with
+the fields of an error's item, and the fonts' problems with their `source` and `message`. A list without
+an entry is left out.
 
 `validate` says that a request is valid on standard output, after its warnings. As text, it writes
 the line `request.json is a valid render request.` With `--json`, it writes the line the
 [REST API](rest-api.md) answers: `{"valid":true}`, with the warnings in its `warnings` list when
-there are any, and nothing on standard error. A script can read the result or go by the exit code
+there are any. On standard error is at most the line with the fonts' `settings`. A script can read the result or go by the exit code
 alone.
 
 With `--fail-on warning`, or the operator's `render.failOn` set to `warning`, a render or a check

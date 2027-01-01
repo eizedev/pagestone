@@ -14,6 +14,13 @@ All notable changes to Pagestone are listed here. The format follows
   print, then the default design's. It holds for REST, the command line, MCP and reports on the server
   ([your company design](https://pagestone.dev/getting-started/company-design/),
   [#792](https://github.com/eizedev/pagestone/issues/792)).
+- An operator can add the company's own fonts: `fonts.dir` names a folder with TTF, OTF, WOFF and WOFF2 files,
+  and a design names a font by its family. Text, tables, charts and diagrams are measured and printed in it,
+  and the PDF embeds it. A character the font lacks prints in a bundled one. Where the copies of the font in all
+  diagrams and drawings of a report are over 8 MiB together, these print without it, with the warning
+  `report-fonts-too-large`
+  ([your own fonts](https://pagestone.dev/concepts/fonts/#your-own-fonts),
+  [#316](https://github.com/eizedev/pagestone/issues/316)).
 - The logo of a cover can be an SVG file, in a request and as `branding.logo`. It passes the same checks as
   an SVG drawing and fills the logo's frame in its proportions
   ([cover](https://pagestone.dev/reference/layout-blocks/#cover),

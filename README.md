@@ -88,6 +88,7 @@ REST service or an MCP client, or [run it for real](https://pagestone.dev/gettin
 - The server can [keep the descriptions of your reports](https://pagestone.dev/concepts/reports/), so a caller sends only a
   report's name, its values and its data. People can
   [upload reports of their own](https://pagestone.dev/concepts/uploaded-reports/), private or shared.
+- One design file, a logo and your own fonts give every report [your company design](https://pagestone.dev/getting-started/company-design/).
 - The container brings its print browser and needs no Node.js.
 - It also runs on [older hosts](https://pagestone.dev/getting-started/#older-host-or-nas) without user namespaces and seccomp, such as a NAS with
   Linux 4.4. The browser's sandbox is weaker there, so print only content you trust.

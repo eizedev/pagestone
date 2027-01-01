@@ -1,6 +1,7 @@
 // The fonts a design names (#557). Pagestone brings its fonts with it (PRODUCT.md, principle 3)
-// and embeds only those (fonts/faces.ts): Inter and JetBrains Mono always, the symbol font DejaVu
-// Sans only for a character they lack (fonts/embed.ts). A family list prints in its first family
+// and embeds only those (fonts/faces.ts) and the operator's (fonts/folder.ts): Inter and JetBrains
+// Mono always, one of the operator's where the design names it, and the symbol font DejaVu Sans only
+// for a character they lack (fonts/embed.ts). A family list prints in its first family
 // that is embedded or installed, so a list that starts with another family, a generic one such as
 // `sans-serif` or DejaVu Sans included, prints in a font of the machine where it has one. Whether
 // it has one is not checked: the warning would then differ by machine, as the PDF does.
@@ -16,15 +17,20 @@ import { resolveTokens } from "./dtcg.ts";
  */
 const EMBEDDED = new Set(Object.values(FACES).map(({ family }) => family.toLowerCase()));
 
-/** The font family tokens of the design whose first family is not always embedded, and that family. */
+/**
+ * The font family tokens of the design whose first family is not always embedded, and that family.
+ * `own` are the families of the operator's fonts, in lower case: a document embeds those it names.
+ */
 export function otherFamilies(
   tokens: TokenDocument | undefined,
+  own: ReadonlySet<string>,
 ): { readonly path: readonly string[]; readonly family: string }[] {
   return (tokens === undefined ? [] : resolveTokens(tokens.tokens)).flatMap(
     ({ path, type, value }) => {
       if (type !== "fontFamily") return [];
       const [family = ""] = typeof value === "string" ? [value] : (value as readonly string[]);
-      return EMBEDDED.has(family.toLowerCase()) ? [] : [{ path, family }];
+      const known = family.toLowerCase();
+      return EMBEDDED.has(known) || own.has(known) ? [] : [{ path, family }];
     },
   );
 }
@@ -34,8 +40,11 @@ export function otherFamilies(
  * its place in the request. A token the design leaves to the default design prints in Inter or
  * JetBrains Mono.
  */
-export function fontFamilyWarnings(tokens: TokenDocument | undefined): RenderWarning[] {
-  return otherFamilies(tokens).map(({ path }) => {
+export function fontFamilyWarnings(
+  tokens: TokenDocument | undefined,
+  own: ReadonlySet<string> = new Set(),
+): RenderWarning[] {
+  return otherFamilies(tokens, own).map(({ path }) => {
     const name = path.join(".");
     const message =
       `${name} starts with a font family that is not always embedded: its text prints in that ` +

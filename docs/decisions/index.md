@@ -40,5 +40,6 @@ records and writes this list from their front matter.
 | [0016](0016-named-value-placeholders.md) | Named values are filled in as plain text, and only declared ones | accepted | 2026-12-29 |
 | [0017](0017-uploaded-reports.md) | Uploaded reports belong to who uploaded them, and an update never widens a right | accepted | 2026-12-31 |
 | [0018](0018-operator-design.md) | The operator's design is a default, and a broken file refuses only what needs it | accepted | 2027-01-01 |
+| [0019](0019-operator-fonts.md) | The operator's fonts come as files and are read by Pagestone itself | accepted | 2027-01-02 |
 
 <!-- End of the written table. -->

@@ -389,9 +389,9 @@ over 4 MiB also needs a larger SVG budget of the report (`limits.budget.totalSvg
 `viewBox`, it takes its size from its `width` and `height`.
 
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
-no script and loads nothing. Text that names `font-family: Inter` prints in the bundled body font;
-text in another font prints in whatever font the server has
-([fonts](../concepts/svg.md#fonts)). [Diagrams](#diagram) go through the same check.
+no script and loads nothing. Text that names `font-family: Inter`, or the operator's own
+font, prints in it; text in another font prints in whatever font the server has
+([fonts](../concepts/fonts.md#diagrams-and-drawings)). [Diagrams](#diagram) go through the same check.
 
 ## Diagram
 

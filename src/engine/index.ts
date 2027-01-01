@@ -237,13 +237,14 @@ export {
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
 export { CLI_NAME_VARIABLE } from "./settings/define.ts";
+export { loadSettings, reloadFolders } from "./settings/folders.ts";
 export {
   folderProblems,
-  loadSettings,
+  fontFindings,
+  fontNotes,
   operatorProblems,
-  reloadFolders,
   type OperatorProblem,
-} from "./settings/folders.ts";
+} from "./settings/problems.ts";
 export { LastGood, lastGoodDir } from "./settings/last-good.ts";
 // static API tokens (#34): how one is made and hashed, and the check of an entry
 export {
@@ -315,7 +316,7 @@ export { lookAt } from "./util/folder-look.ts";
 export { OperatorFolderError } from "./util/operator-folder.ts";
 // the reports on the server, the operator's and those people upload
 export * from "./reports/index.ts";
-export { brokenNamed } from "./util/operator-folder.ts";
+export { brokenNamed, isFolder } from "./util/operator-folder.ts";
 export { printableName } from "./util/printable.ts";
 export { warning } from "./warnings.ts";
 export { EXAMPLES, exampleRequest, readExampleFile, type Example } from "./examples.ts";

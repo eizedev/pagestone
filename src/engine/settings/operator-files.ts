@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 import { BLOCK_LIMITS } from "../blocks/limits.ts";
 import { BrandingError } from "../branding.ts";
 import { readBrandingLogo } from "../logo.ts";
+import type { FontFolder } from "../fonts/folder.ts";
 import type { Logo, TokenDocument } from "../schema/types.ts";
 import { DesignFileError, readDesignFile } from "../tokens/design-file.ts";
 import type { Settings } from "./settings.ts";
@@ -63,13 +64,15 @@ async function latest<T, E extends Error>(
 export const readLogo = ({ branding, blockLimits }: Settings, path = branding.logo) =>
   readBrandingLogo({ name: branding.name, logo: path }, { ...BLOCK_LIMITS, ...blockLimits });
 
-/** Both files of `settings`, read again, over their `last` good state. */
+/** Both files of `settings`, read again, over their `last` good state. The design may name `fonts`. */
 export async function readOperatorFiles(
   settings: Settings,
+  fonts: FontFolder,
   last: LastFiles,
 ): Promise<OperatorFiles> {
   const { file } = settings.design;
-  const readDesign = () => (file === null ? Promise.resolve(undefined) : readDesignFile(file));
+  const readDesign = () =>
+    file === null ? Promise.resolve(undefined) : readDesignFile(file, fonts);
   return {
     design: await latest(readDesign, last.design, DesignFileError),
     logo: await latest(() => readLogo(settings), last.logo, BrandingError),

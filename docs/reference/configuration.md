@@ -15,7 +15,8 @@ it [logs](operations.md) and which [tokens](tokens.md) it signs callers in with.
 [branding](branding.md) replaces the name and links people see, and the
 [locale](../concepts/locale.md) gives every report its language, numbers, dates and time zone where
 the request sets none. `design.file` gives every report the operator's [design](#the-design).
-`templates.dir` adds the operator's own [templates](#the-templates), and
+`fonts.dir` adds the operator's own [fonts](#the-fonts),
+`templates.dir` their [templates](#the-templates), and
 `reports.dir` the [reports](#the-reports) a request can name.
 
 The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
@@ -334,6 +335,21 @@ In the file it is `{ "design": { "file": "/srv/pagestone/design.json" } }`. A
 
 <!-- End of the written table. -->
 
+## The fonts
+
+`fonts.dir` names the folder of the operator's own fonts, which the operator's design and a report's
+may name ([your own fonts](../concepts/fonts.md#your-own-fonts)). In the file it is
+`{ "fonts": { "dir": "/srv/pagestone/fonts" } }`. A font file that cannot be used does not stop the
+server, and neither does a folder that is [missing or cannot be read](../concepts/fonts.md#a-folder-that-cannot-be-read).
+
+<!-- The fonts' table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `fonts.dir` | `PAGESTONE_FONTS_DIR` | none: only the bundled fonts | the path of a folder | [why](../concepts/fonts.md#your-own-fonts) |
+
+<!-- End of the written table. -->
+
 ## The templates
 
 `templates.dir` names the folder of the operator's own templates, which requests pick by name
@@ -383,8 +399,8 @@ The other settings are for the [reports people upload](../concepts/uploaded-repo
 ## The folders
 
 `folders.reloadMs` is the time from one look at the operator's files to the next: the folders of
-`templates.dir` and `reports.dir`, the design and the logo. A running server takes a change over when two looks in a row see the same files, so after
-at most two of these times. `0` switches the looks off: a change then counts from the next start.
+`templates.dir`, `reports.dir` and `fonts.dir`, the design and the logo. A running server takes a change
+over when two looks in a row see the same files, so after at most two of these times. `0` switches the looks off: a change then counts from the next start.
 [Changing files while the server runs](../concepts/folders.md) says what happens to a broken file and an
 empty folder.
 
@@ -400,7 +416,7 @@ empty folder.
 
 `storage.dir` names a folder of the server's own, for what must outlive a restart. In it, `uploaded-reports` holds
 the [uploaded reports](../concepts/uploads-setup.md#the-folder). `last-good`
-holds the last good state of the operator's templates, reports, design and logo, so a file that is
+holds the last good state of the operator's templates, reports, fonts, design and logo, so a file that is
 broken [after a restart](../concepts/folders.md#after-a-restart) still prints as before. The server
 creates the folder where it is missing, and only its own user may read what it writes. A command of the
 command line does not use it.
@@ -471,8 +487,10 @@ the connections, the webhook keys and the folder of `jobs.dir`. Keep the previou
 that does not start can go back to it.
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too. So is a folder of
-  `templates.dir` or `reports.dir` that cannot be read. A [broken template](templates.md#a-broken-template)
-  or a [broken report](../concepts/reports.md#a-broken-report) in it is not: the server starts without it.
+  `templates.dir` or `reports.dir` that cannot be read. One of `fonts.dir` is a problem for the command
+  line only: a [server starts without it](../concepts/fonts.md#a-folder-that-cannot-be-read). A
+  [broken template](templates.md#a-broken-template), [report](../concepts/reports.md#a-broken-report) or
+  [font](../concepts/fonts.md#a-file-that-cannot-be-used) in it is not: the server starts without it.
   Neither is a broken [design](../concepts/design-tokens.md#the-operators-design) or
   [logo](branding.md#the-logo), nor a `templates.default` no template has: only what needs it fails.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.

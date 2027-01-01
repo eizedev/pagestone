@@ -94,7 +94,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   folder of `templates.dir` (`folder.ts`). A report's document renders in a
   fresh worker with its limits: `host.ts` starts it, `setup.ts` runs LiquidJS inside it
   ([templates](docs/concepts/templates.md)). `src/engine/fonts/` names the bundled font files once
-  (`faces.ts`): the templates embed them, and the chart metrics are measured from them.
+  (`faces.ts`) and reads the operator's (`folder.ts`): the templates embed them, and every text is
+  measured from them ([fonts](docs/concepts/fonts.md)).
 - `src/engine/values/` - named values: `texts.ts` lists every place of a report that takes one, `check.ts`
   checks them and `fill.ts` fills them in; a text block gets its values in `src/engine/text/fill.ts`
   ([named values](docs/concepts/values.md), [decision 0016](docs/decisions/0016-named-value-placeholders.md)).

@@ -123,7 +123,7 @@ Every category, every row and column of a heatmap, and every series in the legen
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
 wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
 Two labels side by side keep half a line apart. The room is measured with the widths of the body
-font, Inter, as the PDF prints it; see [fonts](#fonts). At the text width of an A4 page, six
+font, as the PDF prints it; see [fonts](#fonts). At the text width of an A4 page, six
 categories have room for about 15 characters on each line, fewer beside wide value labels. Two
 names or dates that print alike, shortened or formatted, warn with `chart-labels-ambiguous` at
 their field, such as `category`; a dense axis warns with `chart-labels-skipped`
@@ -189,20 +189,19 @@ clearly in it, so a line chart does not rely on colour alone:
 
 ## Fonts
 
-The PDF prints charts in the body font. To lay out labels, legends and titles, Pagestone measures
-text with the advance widths of the regular and bold faces of Inter, in its Latin and Latin
-Extended subsets. They come from the font files of Inter, and a test fails when they differ from
-them. A character outside those subsets, such as a Greek or a Chinese one, counts as one em wide.
+The PDF prints charts in the body font: Inter, or the [operator's own](fonts.md#your-own-fonts). To lay
+out labels, legends and titles, Pagestone measures text with the advance widths of its regular and bold
+faces, which come from the font files. A character neither the operator's font nor Inter has, such as a
+Greek or a Chinese one, counts as one em wide.
 A Greek or Cyrillic letter prints in DejaVu Sans, on average 0.6 to 0.8 em wide. So such a label
 mostly gets more room than it takes, but a few letters, such as some bold Cyrillic ones, are wider
-than one em ([#389](https://github.com/eizedev/pagestone/issues/389)). A design with another body font
-is measured as Inter, so its labels can be a little shorter or longer than the room ECharts leaves.
+than one em ([#389](https://github.com/eizedev/pagestone/issues/389)). A design with a body font that has
+[no file](fonts.md#a-font-without-a-file) is measured as Inter, so its labels can be a little shorter or
+longer than the room ECharts leaves.
 
-A chart goes into the page inline, not as an image, so its text takes the fonts of the page. The
-default design names DejaVu Sans after Inter, so a symbol in a label, such as `→` or `≥`, prints in
-the symbol font where the page embeds it. A design with its own body font names `DejaVu Sans`
-after it to keep that ([fonts](templates.md#fonts)). A diagram or an SVG
-drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
+A chart goes into the page inline, not as an image, so its text takes the fonts of the page, the symbol
+font for a label with `→` or `≥` among them. A diagram or an SVG drawing is an image and carries
+[its own copy](fonts.md#diagrams-and-drawings) of the body font.
 
 ## Limits
 

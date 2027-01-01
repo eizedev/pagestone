@@ -10,9 +10,11 @@ import { diagramTheme } from "../diagram/theme.ts";
 import { parseDocument } from "../schema/parse.ts";
 import { notJson } from "../schema/syntax.ts";
 import type { SchemaError } from "../schema/errors.ts";
+import type { FontFolder } from "../fonts/folder.ts";
+import { familiesOf } from "../fonts/in-use.ts";
 import type { TokenDocument } from "../schema/types.ts";
 import { validateTokens } from "../schema/validate.ts";
-import { fileBytes, OperatorFolderError } from "../util/operator-folder.ts";
+import { fileBytes, isFolder, OperatorFolderError } from "../util/operator-folder.ts";
 import { otherFamilies } from "./font-family.ts";
 
 /**
@@ -69,15 +71,28 @@ function drawingProblems({ tokens }: TokenDocument): FileProblem[] {
   return [...problems.values()];
 }
 
+/** The most broken font files a problem of the design names. */
+const BROKEN_SHOWN = 3;
+
+/** What of fonts.dir cannot be used, the folder or files in it, as the end of a message: the font may be there. */
+function unusable({ broken }: FontFolder): string {
+  const folder = broken.find(isFolder);
+  if (folder !== undefined) return ` fonts.dir: ${folder.problems[0]?.message ?? ""}`;
+  const shown = broken
+    .slice(0, BROKEN_SHOWN)
+    .map(({ file, problems }) => `${file}: ${problems[0]?.message ?? ""}`);
+  return shown.length === 0 ? "" : ` Files there that cannot be used: ${shown.join(" ")}`;
+}
+
 /** The fonts of the design no PDF embeds: it would print in another one on each machine. */
-const fontProblems = (design: TokenDocument): FileProblem[] =>
-  otherFamilies(design).map(({ path, family }) => ({
+const fontProblems = (design: TokenDocument, fonts: FontFolder): FileProblem[] =>
+  otherFamilies(design, familiesOf(fonts.files)).map(({ path, family }) => ({
     path: `/tokens/${path.join("/")}`,
-    message: `The list starts with the font ${family}, which no PDF embeds. Start it with Inter or JetBrains Mono.`,
+    message: `The list starts with the font ${family}, which no PDF embeds: no usable file in fonts.dir has this family. Add one, or start the list with Inter or JetBrains Mono.${unusable(fonts)}`,
   }));
 
 /** The design in `bytes`, or every problem of the first check it does not pass. */
-function designIn(bytes: Uint8Array): TokenDocument | readonly FileProblem[] {
+function designIn(bytes: Uint8Array, fonts: FontFolder): TokenDocument | readonly FileProblem[] {
   const parsed = parseDocument(bytes);
   if ("code" in parsed) {
     if (parsed.code === "request-invalid") return parsed.errors.map(shown);
@@ -87,12 +102,18 @@ function designIn(bytes: Uint8Array): TokenDocument | readonly FileProblem[] {
   }
   const checked = validateTokens(parsed.document);
   if (!checked.valid) return checked.errors.map(shown);
-  const problems = [...drawingProblems(checked.value), ...fontProblems(checked.value)];
+  const problems = [...drawingProblems(checked.value), ...fontProblems(checked.value, fonts)];
   return problems.length > 0 ? problems : checked.value;
 }
 
-/** The design in the file `path`, or a DesignFileError with every problem. */
-export async function readDesignFile(path: string): Promise<TokenDocument> {
+/**
+ * The design in the file `path`, or a DesignFileError with every problem. It may name the bundled
+ * fonts and the operator's, `fonts`.
+ */
+export async function readDesignFile(
+  path: string,
+  fonts: FontFolder = { files: {}, broken: [] },
+): Promise<TokenDocument> {
   let read: Awaited<ReturnType<typeof fileBytes>>;
   try {
     read = await fileBytes(
@@ -104,7 +125,7 @@ export async function readDesignFile(path: string): Promise<TokenDocument> {
     if (!(error instanceof OperatorFolderError)) throw error;
     throw new DesignFileError(error.at, [{ path: "", message: error.message }], error.passing);
   }
-  const found = designIn(read.content);
+  const found = designIn(read.content, fonts);
   if ("tokens" in found) return Object.freeze(found);
   throw new DesignFileError(read.file, found);
 }

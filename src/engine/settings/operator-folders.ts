@@ -5,6 +5,7 @@ import type { UploadSettings } from "./uploads.ts";
 import type { OperatorFile } from "./operator-files.ts";
 import type { TokenDocument } from "../schema/types.ts";
 import type { DesignFileError } from "../tokens/design-file.ts";
+import type { OperatorFonts } from "../fonts/folder.ts";
 import type { StoredReports } from "../reports/stored.ts";
 import type { Catalogue } from "../templates/catalogue.ts";
 import type { BrokenEntry } from "../util/operator-folder.ts";
@@ -31,6 +32,16 @@ export interface DesignSettings extends Pick<
 > {
   /** The file of the design, made absolute by the check; null for none. */
   readonly file: string | null;
+}
+
+/** The operator's own fonts (docs/concepts/fonts.md#your-own-fonts). */
+export interface FontSettings {
+  /** The folder of the font files, made absolute by the check; empty for none. */
+  readonly dir: string;
+  /** The fonts of `dir`, once loadSettings has read them, as TemplateSettings.catalogue. */
+  readonly files: OperatorFonts | undefined;
+  /** The files of `dir` that cannot be used: each prints in its last good state or not at all. */
+  readonly broken: readonly BrokenEntry[];
 }
 
 /** The operator's reports (docs/concepts/reports.md), and how people may upload their own. */

@@ -96,11 +96,17 @@ export function renderSvg(block: SvgBlock, context: BlockContext): Html {
   return placed(drawingAddress(block.content, "caller", context), block.alt, block.width);
 }
 
+/** The text of a drawing's file, without the byte order mark some programs write. */
+const textOf = (file: Buffer): string => new TextDecoder().decode(file);
+
+/** The text of an SVG logo, before any check; undefined for a picture. */
+export const logoText = ({ mediaType, content }: Logo): string | undefined =>
+  mediaType === "image/svg+xml" ? textOf(Buffer.from(content, "base64")) : undefined;
+
 /** The checked `data:` address of a cover's logo: a picture's, or a drawing's in the same base64. */
 export function logoAddress(logo: Logo, context: BlockContext): string {
   const { mediaType, content } = logo;
   if (mediaType !== "image/svg+xml") return pictureAddress({ ...logo, mediaType }, context);
   const file = decoded(content, "drawing", limitsOf(context).svgBytes);
-  // without the byte order mark some programs write
-  return drawingAddress(new TextDecoder().decode(file), "logo", context);
+  return drawingAddress(textOf(file), "logo", context);
 }
