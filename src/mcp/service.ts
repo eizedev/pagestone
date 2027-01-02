@@ -126,6 +126,8 @@ export interface McpService {
    * takes uploads, those `only` names, within the room a model has.
    */
   reports(only: ReportsWanted): Outcome<object> | Promise<Outcome<object>>;
+  /** The templates a request may name, as GET /v1/templates answers them. */
+  templates(): Outcome<object>;
   /** The caller's jobs; none over stdio. */
   readonly jobs?: McpJobs;
   /** The uploaded reports; none over stdio, and on a server that takes no uploads. */

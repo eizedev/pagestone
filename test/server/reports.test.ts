@@ -80,8 +80,8 @@ test("a render, a job and an upload by name print what the whole request prints"
 test("the check takes a name, and a failed request still says on its line which report", async () => {
   const valid = await post("/v1/validate", NAMED);
   assert.deepEqual(await valid.json(), { valid: true });
-  const refused = await post("/v1/validate", { ...NAMED, template: "invoice" });
-  assert.deepEqual(await errorsOf(refused.clone()), [["/template", "report-field-fixed"]]);
+  const refused = await post("/v1/validate", { ...NAMED, locale: {} });
+  assert.deepEqual(await errorsOf(refused.clone()), [["/locale", "report-field-fixed"]]);
   assert.equal((await lineOf(running, refused)).report, "monthly-sla");
   const empty = await fetch(url("/v1/validate"), {
     method: "POST",

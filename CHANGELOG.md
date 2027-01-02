@@ -7,6 +7,28 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A template holds the whole look of a report, and every file in its folder is optional: `design.json` for the
+  colours, fonts and sizes, a logo, `layout.css` for CSS rules after all others, and pictures. A folder with only a
+  design and a logo is a complete template. One template can extend another with `extends` in `template.json` and
+  holds only what differs, and the default template's look lies under that of every other one
+  ([your own templates](https://pagestone.dev/concepts/templates/#your-own-templates),
+  [#842](https://github.com/eizedev/pagestone/issues/842)).
+- A template can put its logo and a line of text, such as the company's name and address, into the header and the
+  footer of every page but a cover. A line without room is cut, with the new warning `page-line-cut`
+  ([header and footer](https://pagestone.dev/concepts/templates/#header-and-footer)).
+- `render` and `validate` take `--template` with a template's name or the path of its folder
+  ([try a folder](https://pagestone.dev/concepts/templates/#try-a-folder)).
+- `pagestone templates`, `GET /v1/templates` and the MCP tool `list_templates` list the templates a request may name
+  ([the list](https://pagestone.dev/reference/templates/#the-list)).
+
+### Changed
+
+- A request that names a report on the server may also name a `template`, which wins over the report's.
+- A [default template](https://pagestone.dev/reference/templates/#the-default-template) that is broken or does not exist
+  refuses every print until it is corrected, not only a request that names no template: its look is part of each.
+
 ## [0.5.0] - 2027-01-02
 
 ### Added

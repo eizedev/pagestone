@@ -45,7 +45,7 @@ test("offers the folder's templates beside the built-in ones, set in a variable 
 });
 
 test("a broken template stops no setting and names its file; a missing folder does", async () => {
-  const folder = templateFolder({ quarterly: { ...QUARTERLY, "template.json": "{}" } });
+  const folder = templateFolder({ quarterly: { ...QUARTERLY, "template.json": "[]" } });
   try {
     const loaded = await loadSettings([
       settingsFromEnvironment({ PAGESTONE_TEMPLATES_DIR: folder.dir }),

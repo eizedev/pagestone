@@ -196,7 +196,7 @@ what it counts. Every other limit must be a whole number of at least 1. Each set
 measured [ceiling](../reference/configuration.md#ceilings).
 
 A template can raise the columns of a pivot for its page
-([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
+([templates](template-layout.md#writing-the-liquid)); a block limit the operator sets wins over it.
 
 ## Other limits
 

@@ -3,7 +3,7 @@
 // sees what an earlier one left behind. The data reaches the worker only by structured clone.
 import { Worker } from "node:worker_threads";
 import { checkTimeout } from "../job.ts";
-import { TEMPLATE_FIELDS, type TemplateField } from "./catalogue.ts";
+import { TEMPLATE_FIELDS, type Template, type TemplateField } from "./catalogue.ts";
 import {
   TemplateError,
   type TemplateErrorCode,
@@ -24,7 +24,7 @@ const MESSAGES: Record<
   "template-contract": "The template expects a field this render does not have.",
   "template-syntax": "The template is no valid Liquid, or names a filter that does not exist.",
   "template-render":
-    "The template failed while rendering, for example on a variable or a partial that does not exist.",
+    "The template failed while rendering, for example on a variable, a partial or a picture that does not exist.",
   "template-limit": "The template went past a limit of the template engine.",
   "template-memory": "The template ran out of memory.",
   "template-timeout": "The template took longer than its time limit.",
@@ -69,6 +69,17 @@ function settle(answer: unknown): string | TemplateError {
   }
   return templateError("template-crash");
 }
+
+/** What of a worker's job the template gives: its files and stylesheets, its pictures as `marks`. */
+export const jobOf = (
+  { files, entry, styles = {} }: Template,
+  marks: Readonly<Record<string, string>>,
+): Pick<WorkerJob, "files" | "entry" | "styles" | "marks"> => ({
+  files: { ...files, ...styles },
+  entry,
+  styles: Object.keys(styles),
+  marks,
+});
 
 export interface RunOptions {
   /**

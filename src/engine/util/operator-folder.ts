@@ -35,8 +35,15 @@ export interface BrokenEntry {
   readonly file: string;
   /** The name a request would pick it by, unless the entry's name gives none. */
   readonly name: string | undefined;
-  /** Every problem, with its place in the file as a JSON Pointer, "" for the file itself. */
-  readonly problems: readonly { readonly path: string; readonly message: string }[];
+  /**
+   * Every problem, with its place in the file as a JSON Pointer, "" for the file itself. One in
+   * another file of the entry names it, as `file` does.
+   */
+  readonly problems: readonly {
+    readonly path: string;
+    readonly message: string;
+    readonly file?: string;
+  }[];
   /** For an entry over the number the folder may hold: that number. */
   readonly most?: number;
   /** For a folder of reports that cannot be read: its name, the first part of theirs. */
@@ -110,8 +117,8 @@ export function brokenProblems(
   const problems = broken
     .filter(({ most }) => most === undefined)
     .flatMap((entry) =>
-      entry.problems.map(({ path, message }) => ({
-        source: `${setting}${isFolder(entry) ? "" : `, ${entry.file}`}${path === "" ? "" : ` at ${path}`}`,
+      entry.problems.map(({ path, message, file = entry.file }) => ({
+        source: `${setting}${file === "" ? "" : `, ${file}`}${path === "" ? "" : ` at ${path}`}`,
         message: prints(entry) ? `${message} Its last good state still prints.` : message,
       })),
     );
@@ -233,21 +240,6 @@ export async function fileBytes(
     throw unreadable(file, error, "file");
   }
   return { file, content: await bytesOf(real, bytes, file, tooLarge) };
-}
-
-/** The UTF-8 text of the file `path`, bounded as bytesOf bounds it. */
-export async function textOf(
-  path: string,
-  bytes: number,
-  at: string,
-  tooLarge: string,
-): Promise<string> {
-  const content = await bytesOf(path, bytes, at, tooLarge);
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(content);
-  } catch {
-    throw new OperatorFolderError(at, "The file is not UTF-8 text.");
-  }
 }
 
 /**

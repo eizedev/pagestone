@@ -7,6 +7,7 @@
 // only the requests that use it.
 // A server reads the files again when they change (reloadFolders), which gives new settings:
 // whoever holds the old ones goes on with them.
+import { BLOCK_LIMITS } from "../blocks/limits.ts";
 import {
   readFontFolder,
   readFontFolderOrLast,
@@ -60,6 +61,12 @@ function withNeeded(now: FontFolder, last: OperatorFonts, { design }: OperatorFi
   };
 }
 
+/** How the templates of `settings` are read. */
+export const readingOf = ({ templates, blockLimits }: Settings) => ({
+  defaultTemplate: templates.default,
+  limits: { ...BLOCK_LIMITS, ...blockLimits },
+});
+
 /** The settings with what the operator's files hold in place of what they held before. */
 const withFolders = (
   settings: Settings,
@@ -96,9 +103,11 @@ export async function loadSettings(
   const lastGood = useLastGood ? lastGoodDir(settings) : undefined;
   let setting = "templates.dir";
   try {
-    let offered = await readTemplateFolder(templates.dir);
+    const reading = readingOf(settings);
+    let offered = await readTemplateFolder(templates.dir, reading);
     if (lastGood !== undefined && offered.broken.length > 0) {
-      offered = await readTemplateFolder(templates.dir, await keptTemplates(lastGood, settings));
+      const last = await keptTemplates(lastGood, settings);
+      offered = await readTemplateFolder(templates.dir, { ...reading, last });
     }
     setting = "reports.dir";
     let read = await readReportFolder(reports.dir, offered);
@@ -221,7 +230,7 @@ export async function reloadFolders(settings: Settings): Promise<{
     async () => {
       const held = { own: ownTemplates(catalogue), all: catalogue };
       const last = await lastState(settings, held, (dir) => keptTemplates(dir, settings));
-      return readTemplateFolder(settings.templates.dir, last);
+      return readTemplateFolder(settings.templates.dir, { ...readingOf(settings), last });
     },
   );
   const read = await orBefore(

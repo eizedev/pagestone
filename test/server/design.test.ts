@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import {
   accent,
+  accentOf,
   colour,
   companyFolder,
   COVERED,
@@ -51,9 +52,6 @@ async function serving(t: TestContext, env: NodeJS.ProcessEnv = {}, folder = com
   };
 }
 
-/** The accent a document prints in: the last one of its stylesheet wins. */
-const accentOf = (html: string) =>
-  [...html.matchAll(/--ps-color-accent: ([^;]+);/g)].at(-1)?.[1]?.replaceAll(" ", "");
 const holds = (html: string, bar: number) =>
   [...html.matchAll(/data:image\/svg\+xml;base64,([^"]+)/g)].some(([, content = ""]) =>
     Buffer.from(content, "base64")
@@ -170,10 +168,10 @@ test("a broken change prints the last good state, a correction counts without a 
   assert.ok(!holds(after, 10));
 });
 
-test("a default template no template has: the server starts, and only a request without one fails", async (t) => {
+test("a default template no template has: the server starts, and every request fails", async (t) => {
   const { print, logged } = await serving(t, { PAGESTONE_TEMPLATES_DEFAULT: "reprot" });
   assert.equal(await print(PLAIN), "422 template-unknown");
-  assert.match(await print({ ...PLAIN, template: "sla" }), /^<!doctype html>/i);
+  assert.equal(await print({ ...PLAIN, template: "sla" }), "422 template-unknown");
   assert.match(String((await logged("default_template_unknown")).msg), /reprot, does not exist/);
 });
 

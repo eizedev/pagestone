@@ -10,6 +10,8 @@ import {
   buildSchemas,
   packageVersion,
   REPORT_LIST_SCHEMA,
+  TEMPLATE_LIST_SCHEMA,
+  TEMPLATE_LIST_SCOPES,
   WARNINGS_SCHEMA,
   type Branding,
 } from "../engine/index.ts";
@@ -146,6 +148,19 @@ const REPORT_PATHS = {
   },
 };
 
+/** The list of the templates a request may name. */
+const TEMPLATES_PATH = "/v1/templates";
+const TEMPLATE_PATHS = {
+  [TEMPLATES_PATH]: {
+    get: operation(
+      "listTemplates",
+      "The templates a render request may name: the built-in ones and the operator's own.",
+      [],
+      { "200": jsonAnswer("The templates.", TEMPLATE_LIST_SCHEMA) },
+    ),
+  },
+};
+
 /** The answer of a route asked with a method it does not take. */
 const WRONG_METHOD = problem("The route takes another method: method-not-allowed, with Allow.");
 
@@ -229,6 +244,7 @@ const NO_SCOPE =
 /** The scopes that open an operation, on a server that takes `uploads` or not. */
 function scopesFor(path: string, method: string, uploads: boolean): readonly string[] {
   if (path === MCP_PATH) return endpointScopes(uploads);
+  if (path === TEMPLATES_PATH) return TEMPLATE_LIST_SCOPES;
   return (uploads ? uploadScopes(path, method) : undefined) ?? ["render"];
 }
 
@@ -288,7 +304,8 @@ export function openApiDocument(
   const schemas = buildSchemas(branding.schemaBaseUrl);
   const schema = schemas["request-1.json"].$id;
   const reports = uploads ? uploadPaths(branding.schemaBaseUrl) : REPORT_PATHS;
-  const scoped = { ...postPaths(schema), ...jobPaths(schema), ...reports, ...MCP_PATHS };
+  const lists = { ...reports, ...TEMPLATE_PATHS };
+  const scoped = { ...postPaths(schema), ...jobPaths(schema), ...lists, ...MCP_PATHS };
   const signedIn = (operation: Operation, path: string, method: string) => ({
     ...operation,
     security: tokenWith(scopesFor(path, method, uploads)),

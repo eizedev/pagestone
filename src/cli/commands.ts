@@ -97,6 +97,7 @@ async function readRequest(
   const parsed = parseRequest(bytes, {
     ...validateOptionsOf(settings),
     ...(values === undefined ? {} : { values }),
+    template: flags.template,
   });
   if ("request" in parsed) return parsed;
   throw new CliError(
@@ -128,6 +129,8 @@ export interface DataFlags {
   readonly value: readonly string[] | undefined;
   /** --values: a JSON file with named values, which --value wins over; more than one is refused. */
   readonly values: readonly string[] | undefined;
+  /** --template: the name of a template in the settings, over the request's. */
+  readonly template: string | undefined;
   /** --fail-on: stricter than the operator's render.failOn, never looser. */
   readonly failOn: FailOn | undefined;
   /** Says the report's warnings once it is printed or checked, with what is wrong with the fonts. */

@@ -15,7 +15,9 @@ import { familiesOf } from "../fonts/in-use.ts";
 import type { TokenDocument } from "../schema/types.ts";
 import { validateTokens } from "../schema/validate.ts";
 import { fileBytes, isFolder, OperatorFolderError } from "../util/operator-folder.ts";
+import { checkTokens } from "./check.ts";
 import { otherFamilies } from "./font-family.ts";
+import { layered } from "./layers.ts";
 
 /**
  * The most bytes of the design's file: far more than the most tokens with notes of other tools.
@@ -24,7 +26,7 @@ import { otherFamilies } from "./font-family.ts";
 export const DESIGN_FILE_BYTES = 1024 * 1024;
 
 /** A problem of the file, with its place in it as a JSON Pointer, "" for the file itself. */
-interface FileProblem {
+export interface FileProblem {
   readonly path: string;
   readonly message: string;
 }
@@ -91,8 +93,14 @@ const fontProblems = (design: TokenDocument, fonts: FontFolder): FileProblem[] =
     message: `The list starts with the font ${family}, which no PDF embeds: no usable file in fonts.dir has this family. Add one, or start the list with Inter or JetBrains Mono.${unusable(fonts)}`,
   }));
 
-/** The design in `bytes`, or every problem of the first check it does not pass. */
-function designIn(bytes: Uint8Array, fonts: FontFolder): TokenDocument | readonly FileProblem[] {
+/**
+ * The design in `bytes`, or every problem of the first check it does not pass. It is checked as it
+ * prints, over the design `below`.
+ */
+export function designIn(
+  bytes: Uint8Array,
+  below?: TokenDocument,
+): TokenDocument | readonly FileProblem[] {
   const parsed = parseDocument(bytes);
   if ("code" in parsed) {
     if (parsed.code === "request-invalid") return parsed.errors.map(shown);
@@ -100,10 +108,24 @@ function designIn(bytes: Uint8Array, fonts: FontFolder): TokenDocument | readonl
     const message = empty ? "The file is empty." : notJson("The file", parsed.fault).message;
     return [{ path: "", message }];
   }
-  const checked = validateTokens(parsed.document);
+  const checked = validateTokens(parsed.document, below);
   if (!checked.valid) return checked.errors.map(shown);
-  const problems = [...drawingProblems(checked.value), ...fontProblems(checked.value, fonts)];
-  return problems.length > 0 ? problems : checked.value;
+  const problems = drawingProblems(layered(below, checked.value) ?? checked.value);
+  return problems.length > 0 ? problems : Object.freeze(checked.value);
+}
+
+/** Every problem `design`, which is right on its own, has over the design `below`. */
+export function problemsOver(below: TokenDocument, design: TokenDocument): readonly FileProblem[] {
+  const together = layered(below, design) ?? design;
+  return [
+    ...checkTokens(design.tokens, Number.POSITIVE_INFINITY, below.tokens).map(
+      ({ path, message, hint }) => ({
+        path: `/tokens/${path.join("/")}`,
+        message: `${message}. ${hint}`,
+      }),
+    ),
+    ...drawingProblems(together),
+  ];
 }
 
 /**
@@ -125,7 +147,8 @@ export async function readDesignFile(
     if (!(error instanceof OperatorFolderError)) throw error;
     throw new DesignFileError(error.at, [{ path: "", message: error.message }], error.passing);
   }
-  const found = designIn(read.content, fonts);
-  if ("tokens" in found) return Object.freeze(found);
-  throw new DesignFileError(read.file, found);
+  const found = designIn(read.content);
+  const problems = "tokens" in found ? fontProblems(found, fonts) : found;
+  if ("tokens" in found && problems.length === 0) return found;
+  throw new DesignFileError(read.file, problems);
 }

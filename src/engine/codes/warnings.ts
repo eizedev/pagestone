@@ -51,6 +51,16 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "reference/layout-blocks.md#when-columns-stack",
     },
   ),
+  "page-line-cut": entry(
+    "warning",
+    "The template's header or footer has no room for its logo or its whole text beside the report's title or the page number. The text ends with an ellipsis, or the line leaves out what does not fit.",
+    "Give the report a shorter title, or the template's `header` or `footer` a shorter text.",
+    {
+      example:
+        "A company's name and address in the header of a report with a title of 80 characters.",
+      see: "concepts/templates.md#header-and-footer",
+    },
+  ),
   "data-delimiter": entry(
     "warning",
     "A CSV data set reads as one column, and another delimiter splits its first two rows into as many values, such as `;` in data read with the default `,`. Each line prints as one value.",
@@ -97,7 +107,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "warning",
     "A section has an `orientation` that its template does not print, or does not say it prints. The template turns no sections, so the section prints on the template's page. Every built-in template turns sections; one of the operator's own does only when its `template.json` says so.",
     "Name a built-in template, or ask the operator to let the template turn sections with `turnsSections` in its `template.json`.",
-    { see: "concepts/templates.md#writing-a-template" },
+    { see: "concepts/template-layout.md#writing-the-liquid" },
   ),
   "table-split": entry(
     "warning",

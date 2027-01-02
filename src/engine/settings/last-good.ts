@@ -1,22 +1,24 @@
 // The last good state of the operator's templates, reports, fonts, design and logo, kept in a folder of
 // the server's own, so a file that is broken when the server starts again prints as it did before.
 // Each folder of the operator has one of its own there (placeOf). It holds a folder `<name>/` for each
-// template, a file `<name>.json` for each report, or each font file under its own name. The design and
+// template, with the folder of each template it is made of, a file `<name>.json` for each report, or each font file under its own name. The design and
 // the logo are one file each. What is kept is read as the operator's files are, with the same checks
 // and limits: what a newer version refuses is not used. Every write goes to a hidden name first, which
 // the readers leave out, and is renamed when whole.
 import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, sep } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
+import { BLOCK_LIMITS } from "../blocks/limits.ts";
 import type { OperatorFont } from "../fonts/font-file.ts";
 import { readFontFolder, type OperatorFonts } from "../fonts/folder.ts";
 import { readReportFolder } from "../reports/folder.ts";
 import type { StoredReport, StoredReports } from "../reports/stored.ts";
 import { ownTemplates } from "../templates/builtin.ts";
 import type { Catalogue, Template } from "../templates/catalogue.ts";
-import { manifestText, readTemplateFolder, type OfferedTemplates } from "../templates/folder.ts";
+import { readTemplateFolder, type OfferedTemplates } from "../templates/folder.ts";
 import {
   brokenNamed,
+  byName,
   isFolder,
   OperatorFolderError,
   type BrokenEntry,
@@ -73,9 +75,21 @@ export function keptFiles(dir: string, settings: Settings, fonts: OperatorFonts)
   };
 }
 
-/** The templates kept in `dir` of the folder templates.dir. */
-export const keptTemplates = async (dir: string, settings: Settings): Promise<Catalogue> =>
-  (await ifKept(() => readTemplateFolder(templatesIn(dir, settings))))?.catalogue ?? {};
+/**
+ * The templates kept in `dir` of the folder templates.dir. Each is kept in a folder of its own with the
+ * ones it extends, as they printed together.
+ */
+export async function keptTemplates(dir: string, settings: Settings): Promise<Catalogue> {
+  const kept = templatesIn(dir, settings);
+  const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
+  const found = new Map<string, Template>();
+  for (const name of (await pathsIn(kept, false)).filter((entry) => !entry.startsWith("."))) {
+    const read = await ifKept(() => readTemplateFolder(join(kept, name), { limits }));
+    const template = read?.catalogue[name];
+    if (template?.source !== undefined) found.set(name, template);
+  }
+  return byName(found);
+}
 
 /** The fonts kept in `dir` of the folder fonts.dir. */
 export const keptFonts = async (dir: string, settings: Settings): Promise<OperatorFonts> =>
@@ -111,12 +125,17 @@ async function replace(path: string, write: (part: string) => Promise<void>): Pr
   }
 }
 
+/** Writes the folder of `template` and of each it extends into the folder `path`. */
 const writeTemplate = (path: string, template: Template) =>
   replace(path, async (part) => {
     await mkdir(part, { mode: 0o700 });
-    const files = { ...template.files, "template.json": manifestText(template) };
-    for (const [file, text] of Object.entries(files)) {
-      await writeFile(join(part, file), text, { mode: 0o600 });
+    for (let at: Template | undefined = template; at !== undefined; at = at.base) {
+      if (at.source === undefined) continue;
+      const folder = join(part, at.name);
+      await mkdir(folder, { mode: 0o700 });
+      for (const [file, content] of Object.entries(at.source)) {
+        await writeFile(join(folder, file), content, { mode: 0o600 });
+      }
     }
   });
 

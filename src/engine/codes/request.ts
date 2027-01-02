@@ -75,7 +75,7 @@ export const REQUEST_CODES = inArea(
     ),
     "report-field-fixed": entry(
       "critical",
-      "The request names a report on the server, and sends something that report decides: `template`, `tokens`, `locale`, or the `types` or `minRows` of a data set. It is one of the `errors` of `request-invalid`.",
+      "The request names a report on the server, and sends something that report decides: `tokens`, `locale`, or the `types` or `minRows` of a data set. It is one of the `errors` of `request-invalid`.",
       "Leave the field out, or send the whole report.",
       { see: "concepts/reports.md#rendering-a-report-by-its-name" },
     ),

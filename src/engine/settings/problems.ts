@@ -67,7 +67,7 @@ function singleProblems({ design, branding, logo, templates }: Settings): Operat
     findDefault(catalogue, name, broken);
   } catch (error) {
     if (!(error instanceof TemplateError)) throw error;
-    const message = `${error.message} A request that names no template does not print until it is corrected.`;
+    const message = `${error.message} No report prints until it is corrected.`;
     const code = error.code === "template-broken" ? error.code : "template-unknown";
     problems.push({ source: "templates.default", message, code });
   }

@@ -49,7 +49,7 @@ test("render and validate refuse a broken design with every problem, and write n
   assert.equal(fixed.code, EXIT_CODES.ok, fixed.stderr);
 });
 
-test("a default template no template has refuses only a request that names none", async () => {
+test("a default template no template has refuses every request, since each prints in its look", async () => {
   const env = { PAGESTONE_TEMPLATES_DEFAULT: "reprot" };
   const refused = await run(["validate", "plain.json", "--json"], env);
   assert.equal(refused.code, EXIT_CODES.input, refused.stderr);
@@ -57,8 +57,8 @@ test("a default template no template has refuses only a request that names none"
   assert.equal(code, "template-unknown");
   assert.match(message, /default template, reprot,/);
   writeFileSync(join(work.dir, "named.json"), JSON.stringify({ ...PLAIN, template: "sla" }));
-  const named = await run(["validate", "named.json"], env);
-  assert.equal(named.code, EXIT_CODES.ok, named.stderr);
+  const named = await run(["validate", "named.json", "--json"], env);
+  assert.equal((problem(named.stderr) as { code: string }).code, "template-unknown");
 });
 
 test("pagestone mcp names a broken design at its start and refuses each render with it", async () => {

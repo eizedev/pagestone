@@ -36,6 +36,9 @@ function tokenValues(tokens: TokenDocument | undefined) {
   };
 }
 
+/** The lengths of the design `tokens` in points, each by its name, as they print. */
+export const tokenLengths = (tokens: TokenDocument | undefined) => tokenValues(tokens).length;
+
 /** Which way a template's page really lies: a design's own page may be wider than it is high. */
 export function pageLies(tokens: TokenDocument | undefined, page: TemplatePage): TemplatePage {
   const { length } = tokenValues(tokens);

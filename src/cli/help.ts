@@ -15,6 +15,7 @@ Commands:
   render [request]    Print a render request to a PDF.
   validate [request]  Check a render request and its data as render does, without printing.
   reports             List the reports a request may name, and what each takes.
+  templates           List the templates a request may name.
   install-browser     Install the print browser once, or check it.
   explain <code>      Say what an error's or a warning's code means and what to do.
   token new           Make an API token for the REST server.
@@ -44,6 +45,9 @@ const AUTO_INSTALL_OPTION = `  --auto-install      Install a missing print brows
 
 const DATA_OPTIONS = `  --report <name>     A report of the folder reports.dir names, in place of a request:
                       give its values and data with the options below.
+  --template <name or folder>
+                      Print with this template in place of the request's: one
+                      "templates" lists, or the folder of one by its path.
   --data <name>=<file>
                       The content of the data set <name> that the request names
                       without content. Once per data set.
@@ -131,6 +135,21 @@ ${CONFIG_OPTION}
 Example:
   {command} reports --config config.json`;
 
+const TEMPLATES = `Usage: {name} templates [options]
+
+Lists the templates a request may name: the built-in ones and those of the folder the
+setting templates.dir names, with the template each extends. render and validate take one
+with --template. A broken template is named after the list, and the command then fails.
+
+Options:
+${CONFIG_OPTION}
+  --json              Write the list as one JSON object, as GET /v1/templates answers it,
+                      and an error as one JSON object to standard error.
+  -h, --help          Show this help.
+
+Example:
+  {command} templates --config config.json`;
+
 const EXPLAIN = `Usage: {name} explain <code> [options]
 
 Says what the code of an error or a warning means: its level, what happened, what to do,
@@ -186,10 +205,10 @@ Options:
 const MCP = `Usage: {name} mcp --output <folder> [options]
 
 Serves the MCP tools over standard input and output, for a client that starts {name} as
-a program: list_reports, validate_report, render_report and get_schema. Each PDF goes
-into a new file in the output folder, and the tool's result links it. A render runs while the call waits,
-within limits.jobTimeoutMs; for larger reports use the REST server's MCP endpoint.
-The server runs until the client closes standard input.
+a program: list_reports, list_templates, validate_report, render_report and get_schema.
+Each PDF goes into a new file in the output folder, and the tool's result links it. A
+render runs while the call waits, within limits.jobTimeoutMs; for larger reports use the
+REST server's MCP endpoint. The server runs until the client closes standard input.
 
 Options:
   -o, --output <folder>
@@ -205,6 +224,7 @@ export type HelpTopic =
   | "overview"
   | "example"
   | "reports"
+  | "templates"
   | "render"
   | "validate"
   | "explain"
@@ -218,6 +238,7 @@ const TEXTS: Readonly<Record<HelpTopic, string>> = {
   render: RENDER,
   validate: VALIDATE,
   reports: REPORTS,
+  templates: TEMPLATES,
   explain: EXPLAIN,
   "install-browser": INSTALL_BROWSER,
   token: TOKEN,

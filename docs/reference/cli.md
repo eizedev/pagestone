@@ -22,6 +22,7 @@ pagestone render request.json --data services=services.csv --output report.pdf
 pagestone validate request.json --data services=services.csv
 pagestone render request.json --fail-on warning --output report.pdf
 pagestone reports
+pagestone templates
 pagestone render --report monthly-sla --data sla=sla.csv --output sla.pdf
 pagestone install-browser
 pagestone explain chart-labels-skipped
@@ -36,6 +37,7 @@ pagestone render --help
 | `example [name]` | Writes the files of an [example](../getting-started/examples.md) into the current folder, says what each is and names the command that prints it. Without a name, it writes the showcase. It never replaces a file: if one of them is there, or the PDF that command writes, it writes none and fails with `file-exists`. |
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints no PDF: it lists the warnings and says that the request is valid ([errors](#errors)). It leaves diagrams, which it does not draw or measure, the template's own run and the pages to `render`, so a [wide table](../concepts/tables.md#wide-tables) can warn with another code there. |
+| `templates` | Lists the [templates](templates.md#the-list) a request may name, with a line on each and the one it extends. `--json` writes them as `GET /v1/templates` answers. With a [broken template](templates.md#a-broken-template) in the folder, it names each problem and fails with `template-broken`. |
 | `reports` | Lists the [reports on the server](../concepts/reports.md) of the folder `reports.dir` names: what each shows, and the values and data it takes. `--json` writes them as `GET /v1/reports` answers. With a [broken report](../concepts/reports.md#a-broken-report) in the folder, it names each problem and fails with `report-broken`; with only a [broken template](templates.md#a-broken-template), with `template-broken`. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
 | `explain <code>` | Prints what a code of an error or a warning means: its level, the exit code and the HTTP status it leads to, what happened and what to do. It adds an example where one helps, and the docs page with more. `--json` writes one object of `code`, `level`, `exit`, `status`, `meaning`, `action`, `example`, `docs` and `see`, the last two links; a field a code does not have is left out. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
@@ -56,12 +58,13 @@ a larger file is refused before it is read, and standard input once it passes th
 | `-o`, `--output <folder>` | `mcp` | The folder each PDF goes into, as a new file. It must exist. Required. |
 | `--data <name>=<file>` | `render`, `validate` | Gives the content of the data set `<name>` as a file. Once per data set. |
 | `--report <name>` | `render`, `validate` | Takes a [report by its name](#a-report-by-its-name) in place of a request. |
+| `--template <name or folder>` | `render`, `validate` | The [template](../concepts/templates.md#try-a-folder) to print with, in place of the request's or the report's: a name from `pagestone templates`, or the path of a template's folder. |
 | `--root <folder>` | `render`, `validate` | The folder every `--data` file must lie in. |
 | `--value <name>=<text>` | `render`, `validate` | Gives a [named value](#named-values) of the report. Once per value. |
 | `--values <file>` | `render`, `validate` | Gives named values as a JSON file ([named values](#named-values)). |
 | `--fail-on <level>` | `render`, `validate` | `warning` fails on any warning, without a PDF; `critical` prints with warnings. It may only be stricter than the operator's `render.failOn` ([failing on warnings](problems.md#failing-on-warnings)). |
 | `--auto-install` | `render`, `mcp` | Installs a missing print browser without asking, as the setting `browser.autoInstall` does ([the print browser](#the-print-browser)). |
-| `--config <file>` | `render`, `validate`, `reports`, `mcp`, `install-browser` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
+| `--config <file>` | `render`, `validate`, `reports`, `templates`, `mcp`, `install-browser` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
 | `--list` | `example` | Names every example and what it prints; writes nothing. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once and shows the layers of its sandbox and the level `browser.sandbox` sets. |

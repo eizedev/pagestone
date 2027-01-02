@@ -37,6 +37,7 @@ export const isTool = (name: string): boolean =>
 const INSTRUCTIONS = [
   "This server renders reports to PDF from a render request: a report, its named values, its data and design tokens.",
   "The server may have reports of its own: list_reports names them with the values and data each takes. For one of them, the request gives its name as report, with values and data, and no blocks.",
+  "A template is the whole look of a report; list_templates names them. Without one, the request prints in the operator's default.",
   "To write a report yourself, ask get_schema for the request schema, or for the part of one block type, before writing a request.",
   "Check a request with validate_report and fix what its errors name, then render it with render_report.",
   "A result with warnings may print a misleading PDF: fix the request, or tell the user each warning before they use the PDF.",
@@ -212,6 +213,8 @@ function run(
       return service.render(args["request"], signal);
     case "list_reports":
       return service.reports(args);
+    case "list_templates":
+      return service.templates();
     case "get_schema": {
       const found = schemaOf(
         info.schemaBase,

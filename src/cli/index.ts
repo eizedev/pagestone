@@ -23,6 +23,8 @@ import { ensureBrowser, installBrowser, levelLine, versionLine } from "./browser
 import { render, validate, type Asked, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
 import { showReports } from "./reports.ts";
+import { withTemplate } from "./template-option.ts";
+import { showTemplates } from "./templates.ts";
 import { tokenNew, type TokenOptions } from "./token.ts";
 import { settingsFrom, settingsOf } from "./settings.ts";
 import {
@@ -57,6 +59,7 @@ const AUTO_INSTALL = {
 /** The options of a command that reads the request's data sets and values from options and has its warnings. */
 const DATA = {
   report: { type: "string" },
+  template: { type: "string" },
   root: { type: "string" },
   data: { type: "string", multiple: true },
   value: { type: "string", multiple: true },
@@ -81,6 +84,7 @@ const OPTIONS = {
     check: { type: "boolean" },
   },
   reports: { ...COMMON, ...SETTINGS },
+  templates: { ...COMMON, ...SETTINGS },
   explain: COMMON,
   example: { ...COMMON, list: { type: "boolean" } },
   token: {
@@ -210,10 +214,11 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
     io.stdout.write(await exampleText(positionals, options, branding.schemaBaseUrl));
     return EXIT_CODES.ok;
   }
-  if (command === "reports") {
-    if (positionals.length > 0) throw usageError("reports takes no name.", usage);
+  if (command === "reports" || command === "templates") {
+    if (positionals.length > 0) throw usageError(`${command} takes no name.`, usage);
     const { config, json } = values as { config?: string; json?: boolean };
-    showReports(await commandSettings(config, io.env, shown), json === true, io.stdout);
+    const show = command === "reports" ? showReports : showTemplates;
+    show(await commandSettings(config, io.env, shown), json === true, io.stdout);
     return EXIT_CODES.ok;
   }
   if (command === "mcp") {
@@ -251,6 +256,7 @@ function runInstall(
 /** The options of render and validate, as parsed. */
 interface RequestValues {
   report?: string;
+  template?: string;
   root?: string;
   data?: string[];
   value?: string[];
@@ -279,13 +285,17 @@ async function runRequest(
   const request: Asked =
     given.report === undefined ? { file: file ?? "-" } : { report: given.report };
   const failOn = failOnFlag(given["fail-on"], usage);
-  const settings = await commandSettings(given.config, io.env, shown);
+  const { settings, template } = await withTemplate(
+    given.template,
+    await commandSettings(given.config, io.env, shown),
+  );
   const json = given.json === true;
   const flags: DataFlags = {
     root: given.root,
     data: given.data,
     value: given.value,
     values: given.values,
+    template,
     failOn,
     json,
     onWarnings: (warnings) => {

@@ -56,7 +56,7 @@ export const requestSchema = {
       schemaVersion: schemaVersion(REQUEST_VERSION),
       report: {
         description:
-          "The report, as the report schema describes it, or the name of a report the server has. With a name, the request also gives values, data and failOn only: everything else comes from the server's description.",
+          "The report, as the report schema describes it, or the name of a report the server has. With a name, the request also gives values, template, data and failOn only: everything else comes from the server's description.",
         type: ["object", "string"],
         anyOf: [reportName, { $ref: REPORT_FILE }],
       },
@@ -70,7 +70,7 @@ export const requestSchema = {
       template: {
         type: "string",
         description:
-          "The name of one of the operator's templates. Without it, the operator's default template prints: `report`, unless the operator set another. A name the operator does not offer fails the render.",
+          "The name of one of the operator's templates. Without it, the operator's default template prints: `report`, unless the operator set another. With the name of a report the server has, it takes the place of that report's template. A name the operator does not offer fails the render.",
         pattern: TEMPLATE_NAME_PATTERN,
         maxLength: LIMITS.template,
       },

@@ -14,6 +14,7 @@ import {
   chromiumOptionsOf,
   createChromiumEngine,
   listReports,
+  listTemplates,
   operatorProblems,
   packageVersion,
   renderOptionsOf,
@@ -110,6 +111,7 @@ function stdioService(
       return rendered;
     },
     reports: () => ({ value: listReports(settings.reports.stored) }),
+    templates: () => ({ value: listTemplates(settings.templates) }),
     // over stdio a problem has no HTTP fields
     refused: (problem) => problem,
   };

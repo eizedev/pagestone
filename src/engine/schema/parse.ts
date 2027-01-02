@@ -33,6 +33,8 @@ export interface ParseOptions extends ValidateOptions {
    * over the request's of the same name. They are checked with the request.
    */
   readonly values?: Readonly<Record<string, unknown>>;
+  /** The template to print with, in place of the one the request names. */
+  readonly template?: string | undefined;
 }
 
 /**
@@ -67,7 +69,10 @@ function withValues(document: unknown, values: ParseOptions["values"]): unknown 
 export function parseRequest(bytes: Uint8Array, options: ParseOptions = {}): ParsedRequest {
   const parsed = parseDocument(bytes);
   if ("code" in parsed) return parsed;
-  return checkedRequest(withValues(parsed.document, options.values), options);
+  const document = withValues(parsed.document, options.values);
+  const { template } = options;
+  const chosen = template !== undefined && isPlainObject(document);
+  return checkedRequest(chosen ? { ...document, template } : document, options);
 }
 
 /** The render request `document`, as parseDocument gives it, checked against the schemas. */

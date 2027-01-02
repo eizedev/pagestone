@@ -129,7 +129,12 @@ const CASES: [string, TemplateFiles, string, RegExp][] = [
     "q/quarterly.liquid",
     /trial render failed/,
   ],
-  ["no manifest", { q: { "quarterly.liquid": SECRET } }, "q/template.json", /does not exist/],
+  [
+    "a layout without its manifest",
+    { q: { "quarterly.liquid": SECRET } },
+    "q/quarterly.liquid",
+    /Nothing uses it: without layout\.liquid, or an entry in template\.json/,
+  ],
   [
     "a manifest that is no JSON",
     { q: quarterly({ "template.json": SECRET }) },
@@ -155,8 +160,8 @@ const CASES: [string, TemplateFiles, string, RegExp][] = [
     /"__proto__" is no field/,
   ],
   [
-    "no version",
-    { q: quarterly({ "template.json": manifest({ version: undefined }) }) },
+    "a version of two parts",
+    { q: quarterly({ "template.json": manifest({ version: "1.0" }) }) },
     "q/template.json",
     /Its version is major\.minor\.patch/,
   ],
@@ -222,7 +227,7 @@ const CASES: [string, TemplateFiles, string, RegExp][] = [
     "a file of another kind",
     { q: quarterly({ "notes.md": SECRET }) },
     "q/notes.md",
-    /only \.liquid and \.css files/,
+    /only template\.json, design\.json, \.liquid and \.css files and pictures/,
   ],
   [
     "a file name with capitals",

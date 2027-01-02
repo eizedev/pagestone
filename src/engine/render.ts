@@ -242,7 +242,9 @@ const offeredOf = ({
   defaultTemplate,
   design,
   fonts,
+  branding = DEFAULT_BRANDING,
 }: CheckOptions) => ({
+  logoName: branding.name,
   ...(catalogue === undefined ? {} : { catalogue }),
   ...(brokenTemplates === undefined ? {} : { brokenTemplates }),
   ...(defaultTemplate === undefined ? {} : { defaultTemplate }),

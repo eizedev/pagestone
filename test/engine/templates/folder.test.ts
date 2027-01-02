@@ -190,7 +190,7 @@ test("each broken template stands beside the others, and what is no template is 
     assert.deepEqual(
       broken.map(({ file, name }) => [file, name]),
       [
-        ["half/template.json", "half"],
+        ["half/quarterly.liquid", "half"],
         ["json/template.json", "json"],
         ["liquid/quarterly.liquid", "liquid"],
       ],

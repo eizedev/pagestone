@@ -13,6 +13,14 @@ export const colour = (...components: number[]) => ({
   $value: { colorSpace: "srgb", components },
 });
 
+/** A colour of these channels as a document prints it. */
+export const printed = (...components: number[]) =>
+  `#${components.map((each) => (each * 255).toString(16).padStart(2, "0")).join("")}`;
+
+/** The accent a document prints in: the last one of its stylesheet wins. */
+export const accentOf = (html: string) =>
+  [...html.matchAll(/--ps-color-accent: ([^;]+);/g)].at(-1)?.[1];
+
 /** A length token in points. */
 export const points = (value: number) => ({ $type: "dimension", $value: { value, unit: "pt" } });
 

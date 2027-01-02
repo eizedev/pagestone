@@ -94,6 +94,9 @@ function connected(era: Era) {
   };
 }
 
+/** The tools of a server without jobs. */
+const TOOLS = ["get_schema", "list_reports", "list_templates", "render_report", "validate_report"];
+
 for (const era of Object.keys(ERAS) as Era[]) {
   describe(`the tools over stdio, ${era}`, () => {
     const client = connected(era);
@@ -101,7 +104,7 @@ for (const era of Object.keys(ERAS) as Era[]) {
     test("lists the tools without the jobs", async () => {
       const { tools } = await client().listTools();
       const names = tools.map((tool) => tool.name).sort();
-      assert.deepEqual(names, ["get_schema", "list_reports", "render_report", "validate_report"]);
+      assert.deepEqual(names, TOOLS);
       // the model reads why, so it does not call one of them
       assert.match(
         client().getInstructions() ?? "",

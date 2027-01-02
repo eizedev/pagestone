@@ -244,6 +244,7 @@ proxy in front should close its own idle connections to the server sooner.
 | `GET /v1/downloads/{key}` | open | The PDF an [MCP tool linked](mcp.md#the-pdf), by the key in its link. |
 | `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }` with its `warnings`, if any, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves diagrams, which it does not draw or measure, and the template's own run to the render. |
 | `GET /v1/reports` | `render` | The [reports on the server](../concepts/reports.md#the-list) a request can name, each with the values and data it takes: `{ "reports": [...] }`. Empty without any. |
+| `GET /v1/templates` | `render`, or with uploads on also `reports:create`, `reports:change` or `reports:manage` | The [templates](templates.md#the-list) a request can name: `{ "templates": [...] }`. |
 | `/v1/reports/...`, `/v1/trash/reports...` | [by route](#uploaded-reports) | With uploads on: upload, change, share and delete [reports of your own](../concepts/uploaded-reports.md). |
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
@@ -259,10 +260,9 @@ proxy in front should close its own idle connections to the server sooner.
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.
 
-No setting switches off `/v1/render`, `/v1/validate`, `/v1/reports`, the job routes, `/mcp`, `/v1/downloads/`,
-`/v1/openapi.json`, `/v1/schemas/` or the health probes. The other routes come and go with their
-setting, as the table says. To keep a route from callers, block its path in the proxy in front of
-the server.
+No setting switches off `/v1/render`, `/v1/validate`, `/v1/reports`, `/v1/templates`, the job routes, `/mcp`,
+`/v1/downloads/`, `/v1/openapi.json`, `/v1/schemas/` or the health probes. The other routes come and go with
+their setting, as the table says. To keep a route from callers, block its path in the proxy before the server.
 
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
 method 405 with the code `method-not-allowed` and an `Allow` header. Every answer but a schema

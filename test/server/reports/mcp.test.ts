@@ -135,7 +135,11 @@ test("a token that may only upload reaches the endpoint, for its own tools", asy
   const server = await uploading(t);
   const client = await clientOf(server, "nora");
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(({ name }) => name).sort(), ["create_report", "get_schema"]);
+  assert.deepEqual(tools.map(({ name }) => name).sort(), [
+    "create_report",
+    "get_schema",
+    "list_templates",
+  ]);
   const kept = await call(client, "create_report", { name: "a", report: titled("1") });
   assert.equal(kept.isError, false, kept.text);
   await client.close();

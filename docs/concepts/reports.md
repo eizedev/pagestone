@@ -182,12 +182,13 @@ With a name as its `report`, a request gives:
   written: `delimiter`, `decimal` and `header`. Where it leaves one out, the description's holds. In
   another `format` than the description's, only its `decimal` does. A data set whose content comes as
   an upload or with `--data` needs no entry.
+- `template`: another [template](templates.md) than the report's, when this print has to look different, such as
+  for one customer.
 - `failOn`: only stricter, as in every request.
 
-Everything else is the report's. A `template`, `tokens` or `locale`, and the `types` or `minRows` of a
+Everything else is the report's. A `tokens` or `locale`, and the `types` or `minRows` of a
 data set, fail with [`report-field-fixed`](../reference/problems.md#report-field-fixed). The checks of
-the description always hold, whatever a request says about its data. A caller who needs another design
-sends the whole report.
+the description always hold, whatever a request says about its data.
 
 What does not fit fails as `request-invalid` with an error for each problem:
 

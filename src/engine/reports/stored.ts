@@ -46,7 +46,7 @@ const error = (path: string, code: string, message: string, hint: string): Schem
 });
 
 /** The fields of a request, and of its data sets, that the description alone decides. */
-const FIXED = ["template", "tokens", "locale"] as const;
+const FIXED = ["tokens", "locale"] as const;
 const FIXED_IN_DATA = ["minRows", "types"] as const;
 
 /** One error per field a request that names its report may not send, read before the schema. */
@@ -56,7 +56,7 @@ export function fixedErrors(document: SentRequest): SchemaError[] {
       path,
       "report-field-fixed",
       "Is decided by the report on the server.",
-      "Remove it. With the name of a report, a request gives values, failOn, and for each data set its name, format, delimiter, decimal, header and content.",
+      "Remove it. With the name of a report, a request gives values, template, failOn, and for each data set its name, format, delimiter, decimal, header and content.",
     );
   const data: unknown = document.data;
   // no more than a request may have: the schema refuses the rest
@@ -152,11 +152,11 @@ export function dataUnknown(
 
 /**
  * The whole request a request that names `stored` stands for. A data set it sends keeps its place,
- * so a problem's path points at it. What it says of how it is written wins, field by field, and the
+ * so a problem's path points at it. The template it names wins over the description's. What it says of how it is written wins, field by field, and the
  * description says the rest; its checks stay the description's, since fixedErrors let none through. The data sets it leaves out follow, read as the description says.
  */
 export function describedRequest(sent: SentRequest, { description }: StoredReport): RenderRequest {
-  const { report, template, tokens, locale, data = [] } = description;
+  const { report, tokens, locale, data = [] } = description;
   const given = sent.data ?? [];
   const described = (set: DataSet): DataSet => {
     const own = data.find(({ name }) => name === set.name);
@@ -171,7 +171,7 @@ export function describedRequest(sent: SentRequest, { description }: StoredRepor
     };
   };
   const names = new Set(given.map(({ name }) => name));
-  const { schemaVersion, values, failOn } = sent;
+  const { schemaVersion, values, template = description.template, failOn } = sent;
   return {
     schemaVersion,
     report,

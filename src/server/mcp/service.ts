@@ -6,6 +6,7 @@
 import {
   codeEntry,
   JobTimeoutError,
+  listTemplates,
   reportNamed,
   type RenderWarning,
   versionNamed,
@@ -237,6 +238,7 @@ export function httpService(routes: Routes, at: McpCaller): McpService {
     render: (request, signal) =>
       outcome(() => renderKept(routes, at, request, signal), routes, at, true),
     reports: (only) => outcome(() => reportsFor(routes, at, only), routes, at),
+    templates: () => ({ value: listTemplates(routes.folders.settings.templates) }),
     jobs: jobsOf(routes, at),
     scopes: at.reports.scopes,
     uploads: routes.uploads && uploadsFor(routes.uploads, at, (work) => outcome(work, routes, at)),

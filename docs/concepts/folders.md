@@ -51,6 +51,8 @@ Each file counts for itself. When you change two and one of them is broken, the 
 
 A report whose changed file names a broken new template also prints as before.
 
+A change of a template holds for all that [extend](templates.md#extending-a-template) it, from the same print on.
+
 To check a template or a report first, run `pagestone reports` with a folder that holds the new files. For
 the design, the logo, the fonts and the default template, run `pagestone validate` with a request that
 uses them. Each names what is wrong, and then its exit code is not 0. Only a font file the design can do

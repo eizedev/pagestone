@@ -184,7 +184,7 @@ letters, digits, `.`, `_` and `-`.
 | `report` | yes | the report, or the name of a [report on the server](../concepts/reports.md#rendering-a-report-by-its-name); then the request gives only `values`, `data`, `failOn` and `reportVersion` |
 | `reportVersion` | no | the version of an [uploaded report](../concepts/uploaded-reports.md#versions) to print in place of its newest; only with a name |
 | `values` | no | the [named values](../concepts/values.md) the report declares, by name |
-| `template` | no | the name of one of the operator's templates, `report` by default |
+| `template` | no | the name of one of the operator's [templates](templates.md#the-list), `report` by default. It wins over the one of a report on the server |
 | `tokens` | no | design tokens for this report, over the [operator's](../concepts/design-tokens.md#the-order-of-the-designs) |
 | `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
 | `locale` | no | the locale per aspect: `tag`, `language`, `numbers`, `dates` and `timeZone`, as [locale](../concepts/locale.md) describes. Each aspect not set here comes from the operator, then the default |

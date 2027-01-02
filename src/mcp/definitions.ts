@@ -2,7 +2,14 @@
 // and annotations. The names are public interface and chosen once (decision on #40). The
 // descriptions are fixed text: no operator setting and no value of a request goes into them.
 // tools.ts offers them and runs them.
-import { JOB_STATES, REPORT_LIST_SCHEMA, WARNINGS_SCHEMA, type Scope } from "../engine/index.ts";
+import {
+  JOB_STATES,
+  REPORT_LIST_SCHEMA,
+  TEMPLATE_LIST_SCHEMA,
+  TEMPLATE_LIST_SCOPES,
+  WARNINGS_SCHEMA,
+  type Scope,
+} from "../engine/index.ts";
 import { SCHEMA_DOCUMENTS } from "./schema.ts";
 
 export type Json = Record<string, unknown>;
@@ -141,6 +148,18 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
     destructive: false,
     idempotent: true,
     jobs: false,
+  },
+  list_templates: {
+    title: "List the templates",
+    description:
+      "Lists the templates a request may name as its template, each with what it looks like: a template is the layout, the colours, the fonts and the logo a report prints in. default marks the one that prints a request that names none. Name another only when the user asks for it, or when the report needs its layout, such as a landscape page.",
+    input: object({}, []),
+    output: TEMPLATE_LIST_SCHEMA,
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    jobs: false,
+    scopes: TEMPLATE_LIST_SCOPES,
   },
   get_schema: {
     title: "Get a schema",

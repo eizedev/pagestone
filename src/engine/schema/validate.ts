@@ -210,9 +210,15 @@ export function validateReport(document: unknown): Validation<Report> {
   return check(REPORT_FILE, document);
 }
 
-/** Checks a design token document against the token schema and the checks beyond it. */
-export function validateTokens(document: unknown): Validation<TokenDocument> {
-  return check(TOKENS_FILE, document, "");
+/**
+ * Checks a design token document against the token schema and the checks beyond it, as it prints over
+ * the design `below`, checked before.
+ */
+export function validateTokens(
+  document: unknown,
+  below?: TokenDocument,
+): Validation<TokenDocument> {
+  return check(TOKENS_FILE, document, "", below === undefined ? {} : { design: below });
 }
 
 /**

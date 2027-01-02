@@ -1,6 +1,6 @@
 ---
 title: Templates
-description: The five templates Pagestone brings, for reports on portrait and landscape pages, SLA reports, invoices and documentation, what each prints, an example request for each with its printed pages, and the rules of an operator's own templates.
+description: The five templates Pagestone brings, for reports on portrait and landscape pages, SLA reports, invoices and documentation, what each prints with an example request, the list of templates, the default template, and the files, fields and rules of an operator's own.
 ---
 
 # Templates
@@ -90,41 +90,95 @@ Download the [PDF](../assets/examples/documentation.pdf) or the [request](../ass
 --8<-- "examples/documentation.json"
 ```
 
+## The list
+
+Every interface lists the templates a request may name: `pagestone templates`, `GET /v1/templates` and the
+MCP tool `list_templates`. As JSON, each one has:
+
+| Field | What it holds |
+| --- | --- |
+| `name` | what a request gives as its `template` |
+| `description` | one line on what it looks like, when it has one |
+| `builtin` | `true` for one that comes with Pagestone, `false` for one of the operator's |
+| `extends` | the template it builds on, when it does |
+| `default` | `true` on the [default template](#the-default-template) |
+
+`pagestone templates` also names every [broken template](#a-broken-template), then ends with exit code 1.
+
 ## The default template
 
 A request or a [report on the server](../concepts/reports.md) that names no template prints with the one of the
 setting `templates.default`, or the variable `PAGESTONE_TEMPLATES_DEFAULT`. Unset, that is `report`. It
 takes the name of a built-in template or of one of your own.
 
-A name no template has, or a template that is [broken](#a-broken-template), does
-not stop the server. Its log says so at the start. Requests that name a template print, and the others
-fail with [`template-unknown`](problems.md#template-unknown) or
-[`template-broken`](problems.md#template-broken); the message names the template.
+Its look also lies under that of every other template: its colours, fonts, logo, header and footer print
+wherever the other one sets none ([the order](../concepts/templates.md#the-order-of-the-look)). So a server with
+your company's template as the default prints invoices and landscape reports in the company's look as well.
+
+A name no template has, or a template that is [broken](#a-broken-template), does not stop the server. Its log
+says so at the start. But every print needs the default template, so each fails with
+[`template-unknown`](problems.md#template-unknown) or [`template-broken`](problems.md#template-broken) until it is
+corrected: no report leaves without the company's look unnoticed. The message names the template and what is wrong.
 
 ## Your own templates
 
 An operator offers their own templates in the folder `templates.dir` names. The
-[templates page](../concepts/templates.md#your-own-templates) shows how to write one. The rules of
-the folder:
+[templates page](../concepts/templates.md#your-own-templates) shows how to make one.
+
+### The files
+
+Every file is optional. A folder with a `design.json`, a logo, a `layout.css`, a `template.json` or a `.liquid`
+file is a template. Any other entry of `templates.dir` is left out, such as a stray file or `lost+found`.
+
+| File | What it is |
+| --- | --- |
+| `design.json` | the [design tokens](../concepts/design-tokens.md) that differ from those of the template it extends, at most 1 MiB |
+| `logo.svg`, `logo.png` or `logo.jpg` | the logo, one of the three: on each [cover](layout-blocks.md#cover) without its own, and in the header and footer that ask for it |
+| `layout.css` | CSS after everything else, its base's first. It may use Liquid. With an `entry` in `template.json`, it is a file like any other |
+| `layout.liquid` | [a layout of its own](../concepts/template-layout.md), in place of the one of the template it extends |
+| `template.json` | the fields below, at most 64 KiB |
+| other `.liquid` and `.css` files | partials of a layout of its own; without one, nothing uses them and they are a problem |
+| other `.svg`, `.png` and `.jpg` files | the [pictures](../concepts/templates.md#pictures) its CSS and its layout place |
+
+### The fields of `template.json`
+
+| Field | What it holds |
+| --- | --- |
+| `extends` | the template it builds on. Default `report`; with an `entry`, none |
+| `description` | one line for the [list](#the-list), at most 200 characters |
+| `header`, `footer` | the [line](../concepts/templates.md#header-and-footer) at the top right and at the foot on the left: `logo`, `true` or `false`, and `text`, one line of at most 200 characters. `""` takes away an inherited text |
+| `version` | `major.minor.patch`. Default `1.0.0` |
+
+The others describe [a layout of its own](../concepts/template-layout.md):
+
+| Field | What it holds |
+| --- | --- |
+| `entry` | the Liquid file the render starts with. Without it, that is `layout.liquid`, if there is one |
+| `fields` | the [fields](../concepts/template-layout.md#what-a-layout-gets) it gets, each `required` or `optional`. Default: those of the template it extends |
+| `page` | `portrait` or `landscape`, for a layout whose rows are as high as the design makes them |
+| `turnsSections` | `true` when it turns the pages of a section |
+| `blockLimits` | the block limits its page holds |
+
+### The rules of the folder
 
 - The folder's name is the template's name. It starts with a lower-case letter or a digit, then
   holds only those, `-`, `_` and dots, at most 64 characters. A built-in template's name is refused,
   so an own template never takes the place of a built-in one unseen. Callers see the names in the
-  message of `template-unknown`.
-- A folder with a `template.json` or a `.liquid` file is a template. Any other entry of
-  `templates.dir` is left out, such as a stray file or `lost+found`.
-- The files lie directly in the template's folder: Liquid files (`.liquid`), CSS files (`.css`) and
-  `template.json`, no other kind and no folder. A file's name follows the rule of a template's name.
-  A name that starts with a dot is skipped, in `templates.dir` and in each template's folder: systems
-  and editors put such files there.
-- A link may lead to a file elsewhere in `templates.dir`, never out of it. So a second template can
-  link a stylesheet of the first, or one in a folder whose name starts with a dot.
-- The folder holds at most 32 templates, a template at most 32 files, `template.json` included.
-  Of more templates, the first 32 by name are loaded.
-  `template.json` has at most 64 KiB. A template's Liquid and CSS files have at most 1,000,000
-  bytes together: what the worker [parses](../concepts/templates.md#limits) for one render.
-- A running server [takes changes over](../concepts/folders.md) within about 20 seconds. A command of
-  the command line reads the folder when it starts. A render reads no file.
+  [list](#the-list).
+- The files lie directly in the template's folder, no other kind and no folder. A file's name follows the rule
+  of a template's name. A name that starts with a dot is skipped, in `templates.dir` and in each template's
+  folder: systems and editors put such files there.
+- A link may lead to a file elsewhere in `templates.dir`, never out of it.
+- The folder holds at most 32 templates, a template at most 32 files. Of more templates, the first 32 by name
+  are loaded. A template's Liquid and CSS files have at most 1,000,000 bytes together: what the worker
+  [parses](../concepts/templates.md#limits) for one render. Its pictures have at most 10 MiB together, and each
+  keeps the limits of an [image](blocks.md#image) or an [SVG file](../concepts/svg.md).
+- The design has to print over the one of the template it extends and over the one of the default template. A
+  page whose margins leave no room there is a problem ([what a design must
+  keep](../concepts/design-tokens.md#what-a-design-must-keep)).
+- A running server [takes changes over](../concepts/folders.md) within about 20 seconds, for a template
+  and all that extend it at once. A command of the command line reads the folder when it starts. A render reads no file,
+  and prints with the templates as they were when it began.
 - Each template then renders twice as a trial. The first time it gets a short report: the title
   `Trial` and one section that holds one empty block, turned when the template sets
   `turnsSections`. The second time it gets no title and none of
@@ -140,24 +194,25 @@ the folder:
 ### A broken template
 
 A template that breaks one of these rules is a broken template. It stops only itself: the server
-starts, and every report that uses another template prints. The operator and the caller learn of it:
+starts, and every report that uses another template prints. Only the templates that extend it are broken with it,
+and the default template stops every print. The operator and the caller learn of it:
 
-- The [log](operations.md#events) has an `error` line for each broken template, with the event `template_broken`, the file and the first problem found in it. Templates beyond the first 32
+- The [log](operations.md#events) has an `error` line for each broken template, with the event `template_broken`, the file and the first problem in it. Templates beyond the first 32
   share one line.
 - A request that names the template fails with [`template-broken`](problems.md#template-broken), with the
   same file and problem. So does one for a [report on the server](../concepts/reports.md) that uses it. A
   template that was fine before still prints as it was
   ([a broken file](../concepts/folders.md#a-broken-file)).
-- `pagestone reports` names every broken template and report and ends with exit code 1. So check a
-  template before you bring it to the server:
+- `pagestone templates` and `pagestone reports` name every problem of each broken template and end with exit code 1.
+  So check a template before you bring it to the server:
 
 ```text
 pagestone: 1 template is broken and cannot be used. (template-broken)
   templates.dir, quarterly/template.json: Its version is major.minor.patch, such as 1.0.0.
 ```
 
-A problem never quotes a Liquid or CSS file; of `template.json` it quotes at most the name of a field
-it does not know.
+A problem never quotes a Liquid or CSS file, apart from the name of a picture that does not exist; of
+`template.json` it quotes at most the name of a field it does not know.
 
 Only a folder that is missing or cannot be read is a wrong setting. It stops the start, and every
 command that reads the settings, with [`settings-invalid`](cli.md#errors).
