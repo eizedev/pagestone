@@ -173,7 +173,8 @@ With one of these settings, or its variable `PAGESTONE_DESIGN_FILE` or `PAGESTON
 command stop with exit code 2. The two files become a template. They need no change, and every report prints as before:
 
 1. Choose the folder for your templates: the one `templates.dir` names already, or a new one, here `templates`.
-2. Copy the files into a template named `company`. The logo keeps its type: `logo.svg`, `logo.png` or `logo.jpg`.
+2. Copy the files into a new template, here `company`. Is there a folder `templates/company` already? Then take another
+   name, here and in the next steps, so that nothing in it is overwritten. The logo keeps its type: `logo.svg`, `logo.png` or `logo.jpg`.
 
     ```bash
     mkdir -p templates/company
@@ -249,6 +250,25 @@ What to do: run `pagestone templates` after the update, and correct what it name
 such as `invoice`, print as before, since a template of 0.5 has no design. Once you add a design or a logo to
 yours, they print in that look too.
 
+#### A broken template starts without its last good state { #last-good-state }
+
+With `storage.dir`, a template that is broken when the server starts prints [as it last did](concepts/folders.md#a-broken-file).
+0.6 keeps a template in another form and does not use what 0.5 kept. So a template that is broken at the
+update no longer prints, and as the default one it stops every print.
+
+Who is affected: people who set `storage.dir` and have a broken template in `templates.dir`.
+
+What to do: check the folder of each template with 0.6 before the update, here with npm or with Docker, and correct what
+it names. Do it in a terminal where none of the settings that are gone is set, nor `PAGESTONE_CONFIG` with a file that
+holds one. Does a template name a font of yours? Then set `PAGESTONE_FONTS_DIR`, in Docker with
+`-v "$PWD/fonts:/fonts:ro" -e PAGESTONE_FONTS_DIR=/fonts` before the name of the image:
+
+```bash
+npx -y pagestone@0.6 template check templates/quarterly
+docker run --rm --network none -v "$PWD/templates:/templates:ro" \
+  --entrypoint pagestone ghcr.io/eizedev/pagestone:0.6 template check /templates/quarterly
+```
+
 #### Codes and log events { #codes-and-events }
 
 Who is affected: people whose program, alert or AI client reads one of these. What to do: look for the new name.
@@ -270,7 +290,7 @@ Who is affected: people whose program, alert or AI client reads one of these. Wh
 
 Each step has a page of its own. Read those from your version on, the oldest first, then the sections above:
 
-- [From 0.1 to 0.2](upgrading-0-1.md)
-- [From 0.2 to 0.3](upgrading-0-2.md)
-- [From 0.3 to 0.4](upgrading-0-3.md)
-- [From 0.4 to 0.5](upgrading-0-4.md)
+- <span id="from-0-1"></span><span id="take-0-2"></span><span id="diagrams-are-drawn-with-mermaid-13"></span><span id="text-limits"></span><span id="refused-inputs"></span><span id="stalled-answers"></span><span id="a-wide-table-warns-with-table-split"></span>[From 0.1 to 0.2](upgrading-0-1.md)
+- <span id="from-0-2"></span><span id="take-0-3"></span><span id="mcp-clients-reconnect"></span><span id="numbers-in-pivots-follow-the-language"></span><span id="custom-sort"></span>[From 0.2 to 0.3](upgrading-0-2.md)
+- <span id="from-0-3"></span><span id="take-0-4"></span><span id="mcp-one-message"></span><span id="broken-template"></span><span id="report-areas"></span><span id="versions-reserved"></span><span id="mcp-uploads"></span><span id="changes-count"></span>[From 0.3 to 0.4](upgrading-0-3.md)
+- <span id="from-0-4"></span><span id="take-0-5"></span><span id="template-filters"></span>[From 0.4 to 0.5](upgrading-0-4.md)

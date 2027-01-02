@@ -71,7 +71,7 @@ Replace `acme/design.json` with this, then put your own values in:
       }
     },
     "font": {
-      "family": { "body": { "$type": "fontFamily", "$value": ["Inter"] } },
+      "family": { "body": { "$type": "fontFamily", "$value": ["Inter", "DejaVu Sans"] } },
       "size": {
         "$type": "dimension",
         "body": { "$value": { "value": 11, "unit": "pt" } },
@@ -98,7 +98,9 @@ Replace `acme/design.json` with this, then put your own values in:
   of charts follows it by itself. Are your headings in another colour? Give `text.heading` a colour like the others.
 - **Margins**: `inside` is the left one and `outside` the right one. Word shows centimetres or inches, so
   2.5 cm is 25 `mm`. The header and the footer stand inside the top and the bottom margin.
-- **Font**: this design keeps Inter, which Pagestone brings. For your company's own, see the next step.
+- **Font**: this design keeps Inter, which Pagestone brings. `DejaVu Sans` behind it, also from Pagestone, prints
+  symbols Inter lacks, such as ≥ and the check mark. Without it, they come from a font of the machine that prints. For your
+  company's own font, see the next step.
 
 What you leave out keeps Pagestone's neutral look.
 [Design token names](../reference/design-tokens.md) lists everything you can set.
@@ -125,10 +127,11 @@ Put the files into a folder, such as `fonts`, and tell Pagestone where it is:
     $env:PAGESTONE_FONTS_DIR = "$PWD\fonts"
     ```
 
-Then replace the line `"family"` in `design.json`. Write the name as Word's font box shows it:
+Then replace the line `"family"` in `design.json`. Write the name as Word's font box shows it. Characters
+your font lacks print in the fonts Pagestone brings, without naming them:
 
 ```json
-"family": { "body": { "$type": "fontFamily", "$value": ["Corporate", "Inter"] } },
+"family": { "body": { "$type": "fontFamily", "$value": ["Corporate"] } },
 ```
 
 [Your own fonts](../concepts/fonts.md#your-own-fonts) says which files work.
@@ -206,7 +209,8 @@ they show the format.
 - A colour is red, green and blue from 0 to 1: divide each value from 0 to 255 by 255.
 - Write the main colour once, as color.accent. Set color.text.heading and color.diagram.border
   to "{color.accent}", and leave color.chart.1 out: it follows color.accent.
-- Keep the font Inter, and tell me which font the Word page uses.
+- Set font.family.body to ["Inter", "DejaVu Sans"]: the second prints symbols the first lacks.
+  Tell me which font the Word page uses.
 - Do not guess: list every value you could not read or only estimated.
 ```
 

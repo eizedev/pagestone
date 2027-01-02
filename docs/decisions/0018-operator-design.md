@@ -1,6 +1,6 @@
 ---
 title: The operator's design is a default, and a broken file refuses only what needs it
-description: A report's own design wins over the operator's, token by token; the operator's design, logo and default template follow the last good state, and without one only the prints that need them are refused.
+description: The operator's look is a default that a template named or sent for a report wins over, token by token; a broken file of the operator prints in its last good state, and without one only the prints that need it are refused.
 status: accepted
 date: 2027-01-01
 ---

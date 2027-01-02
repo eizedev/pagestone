@@ -45,7 +45,8 @@ const POINT = 28;
 export const FLOW_TITLE =
   `You send your content (data in ${either(DATA)}, text in ${either(TEXT)}, pictures in ` +
   `${either(PICTURES)}), a description of the report in JSON and, if you like, your design ` +
-  "(one of the operator's templates with your colours, logo and layout, picked by name). " +
+  "(one of the operator's templates with your colours, logo and layout, picked by name, or " +
+  "colours and fonts sent with the request). " +
   `On your server (${POINTS.join("; ")}), Pagestone takes the call by ${either(CALLS)}, lays ` +
   "out the pages, draws the charts and diagrams and prints a branded PDF.";
 

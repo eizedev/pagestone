@@ -96,7 +96,7 @@ test("tokens in a request and in a report on the server are refused with what to
   // a request can hold the design itself; a report on the server names a template that does
   for (const [request, todo] of [
     [{ ...PLAIN, tokens }, /as it is, to `template\.design`/],
-    [NAMED, /as design\.json into the folder of a template/],
+    [NAMED, /as design\.json into the folder of a new template\..*`extends`.*ask the operator/],
   ] as const) {
     const response = await postJson(running.server, "/v1/render", request);
     assert.deepEqual(await problemOf(response.clone()), [422, "request-invalid"]);

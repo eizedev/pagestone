@@ -33,7 +33,8 @@ export function removedSetting(name: string, given: unknown): string | undefined
   }
   const file = found[1].fileOf(given);
   return (
-    `This setting is gone: the look comes from a template. Move the file to company/${file} in the ` +
+    "This setting is gone: the look comes from a template. If you had a template company before this update, " +
+    `use another name wherever this says company. Move the file to company/${file} in the ` +
     "folder of templates.dir, and set templates.dir to a folder of your choice if it is not set. Then set " +
     "templates.default to company, and remove this setting. The file needs no change. If templates.default " +
     "names another template already, name that one as extends in company/template.json."

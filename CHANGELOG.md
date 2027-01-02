@@ -48,7 +48,8 @@ All notable changes to Pagestone are listed here. The format follows
   report on the server that holds them, uploaded ones included, does not print until they are out. Who is
   affected: people who send `tokens` or keep them in a report. What to do: in a request, move the value as it is to
   `template.design`, and the name of a template, if it had one, to `template.extends`. For a report, put the value as
-  `design.json` into the folder of a template, without a change, and name that template
+  `design.json`, without a change, into a new template that extends the one the report named, or else the default
+  one, and name the new template
   ([upgrading](https://pagestone.dev/upgrading/#tokens-in-requests-and-reports),
   [#842](https://github.com/eizedev/pagestone/issues/842)).
 - **Breaking**: the settings `design.file` and `branding.logo`, and the variables `PAGESTONE_DESIGN_FILE` and
@@ -73,11 +74,14 @@ All notable changes to Pagestone are listed here. The format follows
   of each. With only its logo broken, the prints that do not show it go on. Who is affected: people who set
   `templates.default`. What to do: run `pagestone templates` after the update, and correct what it names
   ([upgrading](https://pagestone.dev/upgrading/#default-template-refuses)).
+- **Breaking**: the last good state that 0.5 kept of a template in `storage.dir` is not used. Who is affected: people
+  who set `storage.dir` and have a broken template at the update; it no longer prints. What to do: check each template
+  with `template check` before the update ([upgrading](https://pagestone.dev/upgrading/#last-good-state)).
 
 ### Fixed
 
-- A report of headings or pictures alone prints its page numbers in the font of its design. They came in a font of the
-  machine.
+- A report of headings or pictures alone prints its page numbers and its title at the top of each page, in the font of its
+  design. They were missing or came in a font of the machine.
 
 ## [0.5.0] - 2027-01-02
 

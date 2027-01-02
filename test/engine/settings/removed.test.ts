@@ -6,7 +6,7 @@ import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine
 import { linesOf } from "./helpers.ts";
 
 const moved = (file: string) =>
-  `This setting is gone: the look comes from a template. Move the file to company/${file} in the folder of templates.dir, and set templates.dir to a folder of your choice if it is not set. Then set templates.default to company, and remove this setting. The file needs no change. If templates.default names another template already, name that one as extends in company/template.json.`;
+  `This setting is gone: the look comes from a template. If you had a template company before this update, use another name wherever this says company. Move the file to company/${file} in the folder of templates.dir, and set templates.dir to a folder of your choice if it is not set. Then set templates.default to company, and remove this setting. The file needs no change. If templates.default names another template already, name that one as extends in company/template.json.`;
 const TAKE_OUT = "This setting is gone: the look comes from a template. Remove the setting.";
 
 test("a file it named goes into a template, by the kind of a logo", () => {

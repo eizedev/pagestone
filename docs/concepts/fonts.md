@@ -27,12 +27,13 @@ template](../reference/templates.md#the-default-template), so that every report 
 {
   "schemaVersion": 1,
   "tokens": {
-    "font": { "family": { "body": { "$type": "fontFamily", "$value": "Corporate" } } }
+    "font": { "family": { "body": { "$type": "fontFamily", "$value": ["Corporate"] } } }
   }
 }
 ```
 
-The design of any other [template](templates.md#fonts) may name it too. A
+What your font lacks prints in the [bundled fonts](#a-character-the-font-lacks), which you need not name. The design of any other
+[template](templates.md#fonts) may name your font too. A
 family that only the CSS of a template names prints in another font. Text, tables, charts and diagrams print in the font and are
 measured in it, so a wide font gets the room it needs. Each PDF embeds the characters it prints.
 
@@ -135,8 +136,8 @@ family, `DejaVu Sans` included, would print differently from machine to machine.
 [broken](../reference/templates.md#a-broken-template), and the message names the font and those you can use. A request that
 [sends such a design](templates.md#a-look-for-one-print) is refused with the same message.
 
-Only the first family of a list has to be there. In a list with your own font, name `DejaVu Sans` after the others to
-keep the symbols.
+Only the first family of a list has to be there. In a list without a font of the operator, such as `["Inter"]`, name
+`DejaVu Sans` after the others to keep the symbols.
 
 ## Characters no font has
 

@@ -11,7 +11,7 @@ const MOVED = {
   request:
     "Move its value, as it is, to `template.design`. If the request names a template, that name goes to `template.extends`.",
   description:
-    "Put its value, as it is, as design.json into the folder of a template, and name that template in `template`. Then remove the field.",
+    "Put its value, as it is, as design.json into the folder of a new template. Its template.json needs `extends` with the template the report named, or else the operator's default one: without it, the layout is lost. Then name the new template in `template`, and remove the field. If you have no access to the server's templates, ask the operator for the template.",
 };
 
 /** `error` of a `document` with what to do, where it is about one of these fields. */
