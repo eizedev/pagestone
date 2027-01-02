@@ -28,6 +28,9 @@ All notable changes to Pagestone are listed here. The format follows
   report of yours. `template check` lists the mistakes with their files and places, such as a font no PDF
   embeds, and warns of names of tokens that do not exist ([make your own template](https://pagestone.dev/getting-started/own-template/),
   [#843](https://github.com/eizedev/pagestone/issues/843)).
+- A guide says where each value of a company's Word design goes in a template: colours, font, margins, logo,
+  header and footer ([from Word to a template](https://pagestone.dev/getting-started/word-template/),
+  [#844](https://github.com/eizedev/pagestone/issues/844)).
 
 ### Changed
 

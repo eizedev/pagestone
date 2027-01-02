@@ -10,6 +10,9 @@ header, footer and layout. It is a folder with a few small files. On this page, 
 make it yours, step by step. You need the [npm package](quick-start.md#install), and no server or
 setting until the last step.
 
+Do you have a Word template already? [From Word to a template](word-template.md) says where each of its
+values goes.
+
 ## 1. Take a finished template { #start }
 
 Run this in an empty folder:
