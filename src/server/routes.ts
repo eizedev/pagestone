@@ -18,6 +18,7 @@ import { MCP_PATH, METADATA_PATH, METADATA_ROUTE, metadataUrlOf } from "./auth/r
 import { validity } from "../mcp/index.ts";
 import { mcpRoute } from "./mcp/route.ts";
 import { START_ROUTE } from "./start-page.ts";
+import { LIST_ROUTES } from "./lists.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, PROBES, type ReadyState } from "./readiness.ts";
@@ -156,14 +157,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
       },
     },
   },
-  "/v1/reports": {
-    scope: "render",
-    methods: {
-      GET: async (_message, response, routes, { said }) => {
-        json(response, 200, await routes.reports.list(reportCallerOf(routes, said, response)));
-      },
-    },
-  },
+  ...LIST_ROUTES,
   "/v1/openapi.json": {
     scope: "open",
     methods: {

@@ -1,0 +1,7 @@
+{
+  "extends": "company",
+  "description": "The company's layout in the colours and with the logo of a customer",
+  "footer": {
+    "text": "Sample Customer, 2 Sample Road, Sampletown, www.example.org"
+  }
+}

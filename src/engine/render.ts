@@ -7,8 +7,9 @@
 // than its pages. What prints but looks poor is a warning (warnings.ts): the blocks collect them,
 // and the render stops on them before it prints when its level says so.
 import { BlockError, checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
-import { DEFAULT_BRANDING, type Branding, type BrandingError } from "./branding.ts";
+import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
 import { withCodeDocs } from "./codes/index.ts";
+import { placeInRequest } from "./errors.ts";
 import type { TableParts } from "./blocks/context.ts";
 import { printBudget, ReportTooLargeError, type PrintBudget } from "./budget.ts";
 import { CHART_LIMITS, type ChartLimits } from "./charts/limits.ts";
@@ -20,13 +21,12 @@ import { JOB_LIMITS, runJob, type Job } from "./job.ts";
 import { resolveLocale, type LocaleSettings } from "./locale/resolve.ts";
 import { withNames } from "./problem-names.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
-import type { Logo, RenderRequest, TokenDocument } from "./schema/types.ts";
+import type { RenderRequest } from "./schema/types.ts";
 import type { Catalogue } from "./templates/catalogue.ts";
 import { checkDocument, renderDocument } from "./templates/document.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TEXT_LIMITS, type TextLimits } from "./text/limits.ts";
 import type { OperatorFonts } from "./fonts/folder.ts";
-import type { DesignFileError } from "./tokens/design-file.ts";
 import { limitsWith } from "./util/limits.ts";
 import { valueWarnings } from "./values/check.ts";
 import type { BrokenEntry } from "./util/operator-folder.ts";
@@ -55,15 +55,8 @@ export interface RenderOptions {
   readonly brokenTemplates?: readonly BrokenEntry[];
   /** The template of a request that names none: the setting templates.default. Default `report`. */
   readonly defaultTemplate?: string;
-  /**
-   * The operator's design, as loadSettings reads it from design.file: its tokens print where the
-   * request's design has none.
-   */
-  readonly design?: TokenDocument;
   /** The operator's fonts, as loadSettings reads them from fonts.dir: a design may name them. */
   readonly fonts?: OperatorFonts;
-  /** Why the operator's design cannot be used: every render fails with it. */
-  readonly brokenDesign?: DesignFileError;
   /**
    * The most milliseconds the whole render may take, in place of JOB_LIMITS.timeoutMs (60 s). The
    * operator sets it, never a caller: the server's setting limits.jobTimeoutMs.
@@ -96,17 +89,9 @@ export interface RenderOptions {
   readonly locale?: LocaleSettings;
   /**
    * The operator's branding, from resolveBranding, in place of DEFAULT_BRANDING. The PDF names
-   * its pdfProducer in its metadata. Its `logo` setting is a path, which the engine does not read:
-   * the interface reads the file and gives it as `logo`.
+   * its pdfProducer in its metadata.
    */
   readonly branding?: Branding;
-  /**
-   * The operator's logo, from brandingLogo (logo.ts): a cover that sends no logo of its own
-   * shows it.
-   */
-  readonly logo?: Logo;
-  /** Why the operator's logo cannot be used: a cover that sends none of its own fails with it. */
-  readonly brokenLogo?: BrandingError;
   /**
    * Stops the render when it aborts, as its time limit does, and the render rejects with the
    * signal's reason: a REST job its caller cancels (#32).
@@ -206,11 +191,15 @@ async function withParts<T>(
   }
 }
 
-/** `work`, whose error names its columns and data set when the options say so (problem-names.ts). */
+/**
+ * `work`, whose error names its columns and data set when the options say so (problem-names.ts), and the place
+ * in the request of a token the request sent.
+ */
 async function naming<T>(request: RenderRequest, options: CheckOptions, work: () => Promise<T>) {
   try {
     return await work();
   } catch (error) {
+    placeInRequest(error, request);
     const { namesInProblems, operatorNames } = options;
     if (namesInProblems === true) withNames(error, request);
     else if (operatorNames !== undefined) withNames(error, request, operatorNames);
@@ -235,18 +224,18 @@ function stepLimits(options: CheckOptions) {
   };
 }
 
-/** What the operator offers a document: the templates, with the default one, the design and the fonts. */
+/** What the operator offers a document: the templates, with the default one, and the fonts. */
 const offeredOf = ({
   catalogue,
   brokenTemplates,
   defaultTemplate,
-  design,
   fonts,
+  branding = DEFAULT_BRANDING,
 }: CheckOptions) => ({
+  logoName: branding.name,
   ...(catalogue === undefined ? {} : { catalogue }),
   ...(brokenTemplates === undefined ? {} : { brokenTemplates }),
   ...(defaultTemplate === undefined ? {} : { defaultTemplate }),
-  ...(design === undefined ? {} : { design }),
   ...(fonts === undefined ? {} : { fonts }),
 });
 
@@ -262,7 +251,6 @@ async function preparedOf(
   limits: StepLimits,
   { job, budget, warn }: { job: Job; budget: PrintBudget; warn: (warning: RenderWarning) => void },
 ) {
-  if (options.brokenDesign !== undefined) throw options.brokenDesign;
   const locale = resolveLocale(request.locale, options.locale);
   // before the data is read: a text over its limit once filled fails at once
   const { request: filled, values } = fillRequest(request, locale, budget);
@@ -285,8 +273,6 @@ async function preparedOf(
     chartLimits: limits.chart,
     warn,
     ...(values === undefined ? {} : { values }),
-    ...(options.logo === undefined ? {} : { logo: options.logo }),
-    ...(options.brokenLogo === undefined ? {} : { brokenLogo: options.brokenLogo }),
   };
   return { filled, context };
 }

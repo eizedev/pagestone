@@ -7,12 +7,12 @@ These are in scope:
 - the npm package `pagestone`: its engine, command line, REST service and MCP server
 - the container image built from this repository
 
-Pagestone treats these as untrusted: the data, the Markdown and HTML text, the report schema, the
-design tokens, the pictures and diagrams a caller sends, and the reports people
+Pagestone treats these as untrusted: the data, the Markdown and HTML text, the report schema,
+the design, the pictures and diagrams a caller sends, and the reports people
 [upload](docs/concepts/uploaded-reports.md). Over REST and MCP, the callers and the
 AI model are untrusted too. The operator's own files are trusted: the configuration, the templates in
-`templates.dir`, the report descriptions in `reports.dir`, the fonts in `fonts.dir`, the design of
-`design.file` and the logo of `branding.logo`. A damaged font, design or logo file must still not stop the
+`templates.dir` with their designs, logos and pictures, the report descriptions in `reports.dir` and the
+fonts in `fonts.dir`. A damaged font, design or logo file must still not stop the
 server. The [security baseline](docs/security.md)
 lists what Pagestone guarantees, each promise with the code that keeps it and its test.
 

@@ -17,7 +17,7 @@ export interface DiagramTheme {
   readonly fill: string;
   /** Labels: `color.text.default`. */
   readonly text: string;
-  /** Lines, arrows and the borders of nodes: `color.line.strong`. */
+  /** Lines, arrows and the borders of nodes: `color.diagram.border`. */
   readonly line: string;
   /** The slices of a pie: `color.chart.1` and on, in a shade closer to the page's. */
   readonly slices: readonly string[];
@@ -34,8 +34,6 @@ export interface DiagramTheme {
 function refuse(message: string, token?: string): never {
   throw new DiagramDesignError(message, token);
 }
-
-const { colour, pixels, family } = designChecks("a diagram", refuse);
 
 /** The colours Mermaid takes for the slices of a pie; a slice after the last starts again. */
 const SLICES = 12;
@@ -152,7 +150,8 @@ function plotColours(series: readonly string[], page: string, text: string): str
  * value a diagram cannot use.
  */
 export function diagramTheme(tree?: TokenGroup): DiagramTheme {
-  const { color, font } = chartDesign(tree, refuse);
+  const { color, font, givenBy } = chartDesign(tree, refuse);
+  const { colour, pixels, family } = designChecks("a diagram", refuse, givenBy);
   const page = colour(color.surface.page, "color.surface.page");
   const text = colour(color.text.default, "color.text.default");
   const series = seriesOn(page, color.chart);
@@ -160,7 +159,7 @@ export function diagramTheme(tree?: TokenGroup): DiagramTheme {
     page,
     fill: colour(color.surface.subtle, "color.surface.subtle"),
     text,
-    line: colour(color.line.strong, "color.line.strong"),
+    line: colour(color.diagram.border, "color.diagram.border"),
     ...pieColours(series, page, text),
     series: plotColours(series, page, text),
     fontFamily: family(font.family.body, "font.family.body"),

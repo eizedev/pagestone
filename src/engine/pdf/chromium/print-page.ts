@@ -228,6 +228,24 @@ export async function loadDocument(page: Page, html: string, ms = LOAD_TIMEOUT_M
   }
 }
 
+// Stryker disable all: runs in the page (stryker.config.js)
+/**
+ * Loads every font the document brings. Chromium starts to load one when an element needs it, and for the
+ * margin boxes only while it prints: too late, so a page number, a header or a footer in a font no
+ * element uses would print in another font or not at all. A font that cannot load keeps the page as it was.
+ */
+async function loadFonts(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    // from the prototype: a named element such as <img name="fonts"> hides the document's own
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- .call binds it
+    const fonts = Object.getOwnPropertyDescriptor(Document.prototype, "fonts")?.get;
+    if (!fonts) throw new Error("Document.prototype.fonts is missing");
+    const faces = [...(fonts.call(document) as FontFaceSet)];
+    await Promise.allSettled(faces.map((face) => face.load()));
+  });
+}
+// Stryker restore all
+
 /** How a print job ends early: its signal, the most pages it may have and the most bytes. */
 interface PrintOptions {
   readonly signal?: AbortSignal | undefined;
@@ -254,6 +272,7 @@ export async function printPage(
     async (page) => {
       await refuseMarkup(page, html);
       await loadDocument(page, html);
+      await loadFonts(page);
       await limitLinks(page);
       try {
         return await printToPdf(page, pageRanges(maxPages), maxBytes);

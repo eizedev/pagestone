@@ -3,9 +3,9 @@
 // replaces the default tokens one by one, so a rule reads the default where the design is silent.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { validateRequest, validateTokens } from "../../src/engine/schema/validate.ts";
+import { validateTokens } from "../../src/engine/schema/validate.ts";
 import { defaultTokens } from "../../src/engine/tokens/default.ts";
-import { brief, errors, report, tokens } from "./documents.ts";
+import { brief, errors, tokens } from "./documents.ts";
 
 const length = (value: number, unit = "mm") => ({ $type: "dimension", $value: { value, unit } });
 const valid = (tree: unknown) => validateTokens(tokens(tree)).valid;
@@ -55,14 +55,6 @@ suite("the margins", () => {
       },
     };
     assert.equal(valid(label), true);
-  });
-
-  test("of a request's design are refused at their place in the request", () => {
-    const tree = { page: { margin: { inside: length(110), outside: length(100) } } };
-    const request = { schemaVersion: 1, report: report(), tokens: tokens(tree) };
-    assert.deepEqual(brief(errors(validateRequest(request))), [
-      "/tokens/tokens/page/margin/inside pageMargins",
-    ]);
   });
 });
 

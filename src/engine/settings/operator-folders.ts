@@ -2,9 +2,6 @@
 // REST server takes over changes in them, and the folder of its own. settings.ts puts them together;
 // folders.ts reads what the operator's folders hold.
 import type { UploadSettings } from "./uploads.ts";
-import type { OperatorFile } from "./operator-files.ts";
-import type { TokenDocument } from "../schema/types.ts";
-import type { DesignFileError } from "../tokens/design-file.ts";
 import type { OperatorFonts } from "../fonts/folder.ts";
 import type { StoredReports } from "../reports/stored.ts";
 import type { Catalogue } from "../templates/catalogue.ts";
@@ -23,15 +20,6 @@ export interface TemplateSettings {
   readonly catalogue: Catalogue | undefined;
   /** The templates of `dir` that cannot be used: each stops only the requests that use it. */
   readonly broken: readonly BrokenEntry[];
-}
-
-/** The operator's design, which prints where a report has none of its own. */
-export interface DesignSettings extends Pick<
-  OperatorFile<TokenDocument, DesignFileError>,
-  "value" | "error"
-> {
-  /** The file of the design, made absolute by the check; null for none. */
-  readonly file: string | null;
 }
 
 /** The operator's own fonts (docs/concepts/fonts.md#your-own-fonts). */

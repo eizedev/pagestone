@@ -118,7 +118,7 @@ export interface CssValues {
 
 /**
  * The tokens of the tree as CSS text, nested by their paths, over a copy of `base`: a token of the
- * tree takes the place of the base's at its path, as the request's design does in the stylesheet.
+ * tree takes the place of the base's at its path, as the template's design does in the stylesheet.
  * Throws for a token inside a token.
  */
 export function cssValues(tree: TokenGroup, base: CssValues = {}): CssValues {

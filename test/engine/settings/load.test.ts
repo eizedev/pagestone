@@ -96,10 +96,10 @@ test(
   async () => {
     mkdirSync(join(dir, "real"));
     mkdirSync(join(dir, "mounted"));
-    file(join("real", "c.json"), JSON.stringify({ branding: { logo: "logo.png" } }));
+    file(join("real", "c.json"), JSON.stringify({ fonts: { dir: "fonts" } }));
     const link = join(dir, "mounted", "c.json");
     symlinkSync(join("..", "real", "c.json"), link);
     const [layer] = await readSettings({}, link);
-    assert.equal(layer?.values["branding.logo"], join(dir, "mounted", "logo.png"));
+    assert.equal(layer?.values["fonts.dir"], join(dir, "mounted", "fonts"));
   },
 );

@@ -1,5 +1,5 @@
 // The codes of the REST server, its MCP endpoint and the command line themselves (entry.ts): sign-in,
-// the operator's design and logo, routes, the wait list, jobs, webhooks, files and arguments.
+// routes, the wait list, jobs, webhooks, files and arguments.
 import { entry, inArea } from "./entry.ts";
 
 const REPORT = "This is a bug. Report it with the request's id, or the command and the version.";
@@ -46,24 +46,6 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
     "The wait list has no room, the request could not finish in time, or a limit of the jobs or of the uploaded reports is reached.",
     "Send it again after the seconds `Retry-After` names, or as a job.",
     { see: "reference/rest-api.md#the-time-limit", status: 429 },
-  ),
-  "design-broken": entry(
-    "critical",
-    "The operator's design, the file of the setting `design.file`, has a problem, and the server has no earlier state of it. The message names the file, the place in it and the problem. No report prints, since each would print without the operator's look.",
-    "Tell the operator, who corrects the file: a running server takes that over by itself.",
-    { see: "concepts/design-tokens.md#the-operators-design", exit: 1, status: 422 },
-  ),
-  "branding-invalid": entry(
-    "critical",
-    "A branding setting cannot be used: a cover needs the operator's logo, and its file is no PNG, JPEG or SVG, or the checks of an image or a drawing refuse it.",
-    "The operator corrects the setting the message names, or leaves it unset for its default. A cover with a logo of its own prints.",
-    { see: "reference/branding.md#the-logo", exit: 2, status: 422 },
-  ),
-  "branding-unreadable": entry(
-    "critical",
-    "A cover needs the operator's logo, and the file the setting `branding.logo` names cannot be read as a regular file.",
-    "The operator checks the path and the file's permissions, or leaves `branding.logo` unset for no logo. A cover with a logo of its own prints.",
-    { see: "reference/branding.md#the-logo", exit: 3, status: 422 },
   ),
   "not-ready": entry(
     "fault",
@@ -241,8 +223,8 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
   ),
   "file-exists": entry(
     "critical",
-    "The command `example` found one of its files, or the PDF they print, in the current folder already. It replaces none.",
-    "Run it in another folder, such as a new one.",
+    "A command that writes example files or a template found one of its files or folders there already, or the PDF they print. It replaces none.",
+    "Run it in another folder, such as a new one, or give the template another name.",
     { see: "reference/cli.md#commands", exit: 3 },
   ),
   "browser-install": entry(

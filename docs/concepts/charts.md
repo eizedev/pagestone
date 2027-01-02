@@ -165,10 +165,12 @@ line's outline is a wider line beneath it, with its dash. A value printed on a f
 `color.text.default` or `color.text.on-accent`, whichever stands out more.
 
 A colour token with an `alpha` below 1 fails with `chart-design` at the token, such as
-`/tokens/tokens/color/chart/1`: the contrast above cannot be judged on a fill the page shows
-through. So does a list of font names over 200 characters, and a length beyond 1000 `px`: 750 `pt`,
-about 264.6 `mm` or 62.5 `rem`. Below that, a chart reads a length in every unit and with every
-digit the [design tokens](design-tokens.md) take.
+`/tokens/color/chart/1` in `design.json`, or `/template/design/tokens/color/chart/1` in a request: the
+contrast above cannot be judged on a fill the page shows through. A list of font names over 200 characters
+fails alike, and so does a length beyond 1000 `px`: 750 `pt`, about 264.6 `mm` or 62.5 `rem`. Below that, a
+chart reads a length in every unit and with every digit the [design tokens](design-tokens.md) take. Where a
+value comes through an alias, as the first series colour comes from `color.accent`, the error names the token
+that gives it.
 
 ### Telling series apart
 
@@ -195,9 +197,7 @@ faces, which come from the font files. A character neither the operator's font n
 Greek or a Chinese one, counts as one em wide.
 A Greek or Cyrillic letter prints in DejaVu Sans, on average 0.6 to 0.8 em wide. So such a label
 mostly gets more room than it takes, but a few letters, such as some bold Cyrillic ones, are wider
-than one em ([#389](https://github.com/eizedev/pagestone/issues/389)). A design with a body font that has
-[no file](fonts.md#a-font-without-a-file) is measured as Inter, so its labels can be a little shorter or
-longer than the room ECharts leaves.
+than one em ([#389](https://github.com/eizedev/pagestone/issues/389)).
 
 A chart goes into the page inline, not as an image, so its text takes the fonts of the page, the symbol
 font for a label with `→` or `≥` among them. A diagram or an SVG drawing is an image and carries

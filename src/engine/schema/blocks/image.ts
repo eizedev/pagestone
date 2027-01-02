@@ -40,7 +40,7 @@ export const image = object(
 );
 
 export const logo = object(
-  "A logo on the cover: a picture in PNG, JPEG or SVG, sent as base64, checked as an image block is, an SVG as an svg block is. It takes the place of the operator's logo.",
+  "A logo on the cover: a picture in PNG, JPEG or SVG, sent as base64, checked as an image block is, an SVG as an svg block is. It takes the place of the template's logo.",
   {
     mediaType: {
       description:

@@ -49,7 +49,7 @@ const MADE_LATER = new Set([
   // the patterns of the schemas, tried below
   "src/engine/schema/errors.ts",
   // the operator's own template files, read once at the start
-  "src/engine/templates/folder.ts",
+  "src/engine/templates/trial.ts",
 ]);
 
 /** The literals of the source, and the files with a `new RegExp` in a function. */

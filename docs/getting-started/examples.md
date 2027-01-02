@@ -64,10 +64,10 @@ order:
    `--data energy=showcase.csv` gives it the file.
 3. `report` holds two sections of [blocks](../reference/blocks.md): key figures, text, a bar chart,
    a line chart and a table with a total.
-4. `tokens` is the design: the colours of the charts, the text and the lines, and two font sizes, in
-   place of the default ones. Every other
-   [design token](../concepts/design-tokens.md) keeps its value. Without `tokens`, the same report
-   prints in the default design.
+4. `template` holds the design, [for this print alone](../concepts/templates.md#a-look-for-one-print): the colours
+   of the charts, the text and the lines, and two font sizes. Every other
+   [design token](../concepts/design-tokens.md) keeps its value. Without `template`, the same report prints in
+   Pagestone's own look, or in that of your [default template](company-design.md).
 
 ```json
 --8<-- "examples/showcase.json"

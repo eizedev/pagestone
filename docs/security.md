@@ -9,7 +9,7 @@ Five answers about the server as it comes. Ask whoever will run it which
 [exceptions](#what-changes) apply.
 
 - **Your data:** the caller, the program that asks for a PDF, chooses between two ways. A PDF
-  [returned at once](#the-server) is not kept, nor is its data. For one to
+  [returned at once](#the-server) is not kept, nor is its data or a design sent with it. For one to
   [fetch later](reference/rest-api.md#jobs), the server saves the data until printing starts and the PDF
   for an hour. Its event log holds [no report data](reference/operations.md#privacy), but the caller's
   address, each saved PDF's ID and, with sign-in, the caller's name. Where the operator switches on
@@ -66,22 +66,21 @@ the start of its title, or as its file alone where all of it counts.
 ## What Pagestone trusts
 
 - **Untrusted:** everything a caller sends. That is the data, the Markdown and HTML text, the
-  report schema, uploaded reports, the design tokens, pictures and diagram source, and over REST and MCP the caller
-  and the AI model themselves.
+  report schema, uploaded reports, pictures and diagram source. So is a
+  [design sent with a request](concepts/templates.md#a-look-for-one-print). Over REST and MCP, so are the
+  caller and the AI model themselves.
 - **Trusted:** the operator's configuration, its token and key files, the templates in
-  `templates.dir` ([your own templates](concepts/templates.md#your-own-templates)), the reports in
+  `templates.dir`, with their designs, logos and pictures ([your own templates](concepts/templates.md#your-own-templates)), the reports in
   `reports.dir` ([reports on the server](concepts/reports.md)), the fonts in `fonts.dir`
-  ([your own fonts](concepts/fonts.md#your-own-fonts)), the design of `design.file`
-  ([the operator's design](concepts/design-tokens.md#the-operators-design)) and the logo of `branding.logo`
-  ([the logo](reference/branding.md#the-logo)). A caller's own
-  template is planned, sandboxed: [#44](https://github.com/eizedev/pagestone/issues/44).
+  ([your own fonts](concepts/fonts.md#your-own-fonts)). A caller's own
+  layout, CSS, logo and pictures are planned, sandboxed: [#44](https://github.com/eizedev/pagestone/issues/44).
 
 Trusted does not mean without a fault. A damaged font, design or logo file must not stop the server or
 fill its memory.
 
 | Promise | Enforced in | Proved by |
 | --- | --- | --- |
-| A damaged design, logo or font file does not stop the server. Its log names the file, and prints go on in the last good state ([a broken file](concepts/folders.md#a-broken-file)). | `src/server/folders.ts` | `test/server/design.test.ts`: `starts with a broken design, refuses every print, and prints once it is corrected`, `starts with a broken logo, and refuses only a cover that sends none`; `test/server/fonts.test.ts`: `a font added, broken and corrected counts without a restart` |
+| A damaged design, logo or font file does not stop the server. Its log names the file, and prints go on in the last good state ([a broken file](concepts/folders.md#a-broken-file)). | `src/server/folders.ts` | `test/server/default-template.test.ts`: `a broken change prints the last good state, a correction counts without a restart`, `starts with a broken logo, and refuses only what shows it until it is corrected`; `test/server/fonts.test.ts`: `a font added, broken and corrected counts without a restart` |
 | A font file is unpacked and read only within limits. | `src/engine/fonts/tables.ts`, `src/engine/fonts/font-file.ts`, `src/engine/fonts/characters.ts` | `test/engine/fonts/font-file.test.ts`: `is not unpacked beyond what a font may hold`, `with thousands of names that share one text is read without a copy for each`, `with a list that gives every code of Unicode a glyph is refused, not kept` |
 
 ## The print browser
@@ -107,6 +106,7 @@ fill its memory.
 | Charts are drawn on the server as SVG, without a browser, and pass an allowlist without scripts, links, images or event handlers. | `src/engine/charts/echarts/renderer.ts`, `src/engine/svg/chart.ts` | `test/engine/svg/chart.test.ts`: `svg sanitiser`; `test/engine/charts/hostile.test.ts`: `stay text in every chart type` |
 | Diagrams and caller drawings pass one SVG check: nothing that runs, links out or loads, within limits of size and drawing cost ([SVG check](concepts/svg.md)). | `src/engine/svg/check.ts` | `test/engine/diagram/mermaid.test.ts`: `an external image or style in the diagram fails the block and reaches nothing`; `test/engine/blocks/image.test.ts`: `scripts, HTML, links, event handlers and loaded styles are refused`; `test/engine/svg/cost.test.ts`: `the cost limit holds for one drawing`; `test/engine/svg/check.test.ts` |
 | Mermaid draws in a page of its own that runs only the bundled Mermaid. Caller text reaches it only as diagram source and as checked values of the design, and an `init` directive cannot loosen it. | `src/engine/pdf/chromium/mermaid-page.ts` | `test/engine/pdf/mermaid-page.test.ts`: `Mermaid is loaded, and the page runs no other script`; `test/engine/diagram/mermaid.test.ts`: `cannot loosen security, bring HTML labels or change the design` |
+| A design sent with a request is checked before anything prints, and reaches the stylesheet, the charts and the diagrams only as checked values. A layout, CSS, a logo or pictures beside it are refused, and no later print uses it. | `src/engine/schema/template-checks.ts`, `src/engine/schema/request.ts`, `src/engine/tokens/css.ts`, `src/engine/tokens/drawing.ts` | `test/engine/templates/sent-design-errors.test.ts`: `a sent design has the errors of the same design in a folder`; `test/engine/validate-tokens.test.ts`: `become only typed CSS`; `test/engine/charts/design.test.ts`: `refuses hostile token values`; `test/engine/diagram/theme.test.ts`: `refuses hostile values of a design`; `test/engine/templates/sent-template.test.ts`: `refuses ${what} at its place`, `changes only what it sets, and only its own print` |
 | A template renders in a fresh worker without environment variables, ended at its limits of time, memory and output. | `src/engine/templates/host.ts`, `src/engine/templates/limits.ts` | `test/engine/templates/containment.test.ts`: `the timeout, the output cap and an abort end a render`, `the worker's heap ends a render`, `the worker sees no environment variable` |
 | A template reads no file: LiquidJS takes partials only from the template's own files, held in memory, and data cannot name one. | `src/engine/templates/setup.ts` | `test/engine/templates/containment.test.ts`: `a template reaches no file` |
 | One time limit covers the whole render, also a step that ignores its signal. It cannot interrupt work that runs in one go, such as reading the data or laying out a chart; the [limits](concepts/limits.md) bound that work, and raising them lengthens it. | `src/engine/job.ts` | `test/engine/job.test.ts`: `a step that does not end on its signal still ends the job at the limit` |
@@ -114,7 +114,7 @@ fill its memory.
 | REST and MCP take no file paths. The command line reads only the files it is given, under its root folder, and refuses a link that leaves it. | `src/cli/files.ts` | `test/cli/files.test.ts`: `refuses a path with ".."`, `refuses an absolute path outside the root`, `refuses a symbolic link that leads outside` |
 | Every finished PDF is checked before it leaves: no JavaScript, forms, attachments or launch actions, and links only to `https`, `mailto` and in-document targets. | `src/engine/pdf/finished-engine.ts`, `src/engine/pdf/finish/check.ts` | `test/engine/pdf/factories.test.ts`: `every engine factory index.ts exports returns an engine wrapped in finished()`; `test/engine/pdf/finish.test.ts`: `the check refuses` |
 | A PDF names no browser, user, host or path of the machine that printed it. | `src/engine/pdf/finish/metadata.ts` | `test/engine/pdf/finished-print.test.ts`: `the engine's PDFs name no user, host or path of the machine that printed them` |
-| An error holds no value of the request: no data, text, named value, column or data set name, only a path into the request. The operator's setting `render.namesInProblems` adds names, and a request that names a report on the server gets the names in its description ([problems](reference/problems.md#names-in-problems)). | `src/engine/errors.ts` | `test/engine/error-privacy.test.ts`: `the error holds no value of the request`; `test/engine/values/check.test.ts`: `no message holds a value, and a name only with namesInProblems` |
+| An error holds no value of the request: no data, text, named value, column or data set name and no value of a design, only a path into the request. The operator's setting `render.namesInProblems` adds names, and a request that names a report on the server gets the names in its description ([problems](reference/problems.md#names-in-problems)). | `src/engine/errors.ts` | `test/engine/error-privacy.test.ts`: `the error holds no value of the request`; `test/engine/values/check.test.ts`: `no message holds a value, and a name only with namesInProblems` |
 
 ## The server
 
@@ -129,7 +129,7 @@ fill its memory.
 | With sign-in, a job belongs to the token that created it; another token gets 404. A job and its PDF are gone after `jobs.ttlMs`. | `src/server/jobs/store.ts`, `src/server/jobs/jobs.ts` | `test/server/auth.test.ts`: `belong to the token that created them: another token gets 404 for each`; `test/server/jobs.test.ts`: `a job past its time to live answers 404 and its PDF is gone` |
 | Nobody uploads a report until the operator gives them the right, and an update gives nobody a new one. | `src/engine/auth/scopes.ts`, `src/server/reports/routes.ts` | `test/server/reports/uploads.test.ts`; `test/server/reports/mcp.test.ts`: `without uploads, the tools and their descriptions are those of every server` |
 | Another person's private report answers as a name nobody has, on REST, over MCP and in a render. Who manages reports learns only its name, its owner and whether it prints ([who may do what](concepts/uploaded-reports.md#who-may-do-what)). | `src/server/reports/access.ts` | `test/server/reports/access.test.ts`; `test/server/reports/mcp.test.ts`: `a private report answers every tool like a name nobody has` |
-| A render that `/v1/render` answers leaves neither its request nor its PDF in the server's temporary folder, home folder or `jobs.dir`. | `src/server/render.ts`, `src/engine/pdf/chromium/pdf-stream.ts` | `test/server/nothing-kept.test.ts`: `a render answered at once leaves neither its request nor its PDF on the disk` |
+| A render that `/v1/render` answers leaves neither its request, a design sent with it included, nor its PDF in the server's temporary folder, home folder or `jobs.dir`. | `src/server/render.ts`, `src/engine/pdf/chromium/pdf-stream.ts` | `test/server/nothing-kept.test.ts`: `a render answered at once leaves neither its request nor its PDF on the disk` |
 | On Linux and macOS, the PDFs of jobs are readable by the server's user only. | `src/server/jobs/store.ts` | `test/server/jobs-store.test.ts`: `the PDFs are readable by the server's user only` |
 | Parallel renders, the wait list, the request bodies read at once and each caller's jobs are bounded; past a bound the answer is 429 at once. | `src/server/slots.ts`, `src/server/reading.ts`, `src/server/jobs/admission.ts` | `test/server/concurrency.test.ts`: `past limits.concurrency.waitList gets 429 at once`, `the render routes read as many bodies at once as the server renders and lets wait`; `test/server/jobs-limits.test.ts`; `test/server/mcp-limits.test.ts` |
 | The log holds no path, query, header value or body of a request. At `log.level` `debug`, though, the message of an unexpected error may quote one. [What is never logged](reference/operations.md#privacy) names every exception, such as the caller's address. | `src/server/log.ts`, `src/server/requests.ts` | `test/server/request-log.test.ts`: `nothing a caller sent reaches the log`, `writes an error line with its kind` |
@@ -196,6 +196,9 @@ behind a proxy the proxy's. `off` leaves it out ([the log's settings](reference/
   ([the PDF](reference/mcp.md#the-pdf)).
 - **A template in `templates.dir` is the operator's code.** Its worker bounds time, memory and
   output, but does not defend against the template's author.
+- **A template is open to every caller.** Whoever may render may use each one, and whoever may list them reads
+  its name and description ([the list](reference/templates.md#the-list)). Who names a
+  [broken one](reference/templates.md#a-broken-template) reads what is wrong in its files.
 - **A name nobody else can take** tells that someone has a private report or one in the trash under it
   ([names](concepts/uploaded-reports.md#names)).
 - **A static token is one person to the server.** Whoever has it sees the private

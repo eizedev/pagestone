@@ -2,7 +2,7 @@
 // standard input, the environment and a working folder. The tests check exit codes and streams.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,13 +64,24 @@ export function pagestone(args: string[], options: RunOptions = {}): Promise<Res
 
 /** A fresh folder for one test, removed by the returned function. */
 export function scratch(): { dir: string; remove: () => void } {
-  const dir = mkdtempSync(join(tmpdir(), "pagestone-cli-"));
+  // its real path, as the program names it: on macOS, the temporary folder is a link
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "pagestone-cli-")));
   return {
     dir,
     remove: () => {
       rmSync(dir, { recursive: true, force: true });
     },
   };
+}
+
+/** Runs `work` in a fresh folder, removed afterwards. */
+export async function inFolder(work: (dir: string) => Promise<void>): Promise<void> {
+  const { dir, remove } = scratch();
+  try {
+    await work(dir);
+  } finally {
+    remove();
+  }
 }
 
 /** A valid request with one table that shows the data set `services`, given without content. */
@@ -126,7 +137,7 @@ export const namesPagestone = (text: string) =>
   /pagestone/i.test(
     text
       .replace(
-        /\bpagestone(?= (?:example|render|validate|install-browser|--help|<command>)(?![\w-]))/g,
+        /\bpagestone(?= (?:example|template|render|validate|install-browser|--help|<command>)(?![\w-]))/g,
         "",
       )
       .replace(/[/\\]pagestone[/\\]browsers\b/g, "")

@@ -19,6 +19,7 @@ import {
 import type { Table } from "../../../src/engine/data/table.ts";
 import { pageRoom } from "../../../src/engine/templates/page-room.ts";
 import { landscape, mm, text, upright, WIDE_DESIGN, type Section } from "./turned-helpers.ts";
+import { wearing } from "../operator-design.ts";
 
 const COLUMNS = Array.from({ length: 12 }, (_, i) => `c${String(i)}`);
 const ROWS = 200;
@@ -33,14 +34,14 @@ async function documentOf(
 ) {
   const warned: RenderWarning[] = [];
   const html = await renderDocument(
-    { report: { schemaVersion: 1, sections }, template: options.catalogue && "own", tokens },
+    { report: { schemaVersion: 1, sections }, template: options.catalogue && "own" },
     {
       locale: resolveLocale({ tag: "en-GB" }),
       data: (name) => (name === "none" ? { ...TABLE, rows: [] } : TABLE),
       warn: (warning) => warned.push(warning),
       limits,
     },
-    options,
+    { ...options, ...wearing(tokens, options.catalogue) },
   );
   return { html, warned: warned.map(({ code, path }) => `${code} ${path ?? ""}`) };
 }
@@ -113,7 +114,7 @@ test("line items in a turned section measure their total in the size the templat
   const small = async (template: string) => {
     const report = { schemaVersion: 1 as const, sections: [landscape("A", items)] };
     const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
-    return (await renderDocument({ report, template, tokens }, context)).includes(
+    return (await renderDocument({ report, template }, context, wearing(tokens))).includes(
       'class="ps-table ps-table-small"',
     );
   };
@@ -149,10 +150,9 @@ const pivotIn = (
     {
       report: { schemaVersion: 1, sections: [section("A", { type: "pivot", data: "d", view })] },
       template: own?.name,
-      tokens,
     },
     { locale: resolveLocale({ tag: "en-GB" }), data: () => wide, limits },
-    own && { catalogue: createCatalogue([own]) },
+    wearing(tokens, own && createCatalogue([own])),
   );
 };
 
@@ -251,7 +251,7 @@ test("many sections read a large design no more often than one does", async () =
       sections: Array.from({ length: count }, () => ({ blocks: [] })),
     };
     const start = performance.now();
-    await checkRender({ schemaVersion: 1, tokens, report }, {});
+    await checkRender({ schemaVersion: 1, report }, wearing(tokens));
     return performance.now() - start;
   };
   await timed(1);

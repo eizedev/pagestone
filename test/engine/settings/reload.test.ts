@@ -234,6 +234,7 @@ test("what is gone from a folder is not kept, but an empty folder removes nothin
     return readdirSync(it.kept, { recursive: true })
       .map((path) => basename(String(path)))
       .filter((name) => /^[abc](\.json)?$/.test(name))
+      .filter((name, index, all) => all.indexOf(name) === index)
       .sort();
   };
   assert.deepEqual(await restart(), ["a", "a.json", "b.json"]);

@@ -18,6 +18,7 @@ import {
 import { linesOf } from "../page-lines.ts";
 import { testEngine } from "../pdf/trap.ts";
 import { landscape, text, upright, WIDE_DESIGN, type Section } from "./turned-helpers.ts";
+import { wearing } from "../operator-design.ts";
 
 const engine = testEngine({});
 after(() => engine.close());
@@ -41,10 +42,9 @@ async function printed(
   const request: RenderRequest = {
     schemaVersion: 1,
     template,
-    ...(tokens && { tokens }),
     report: { schemaVersion: 1, ...more, sections },
   };
-  const pdf = await renderPdf(request, { engine, ...(catalogue && { catalogue }) });
+  const pdf = await renderPdf(request, { engine, ...wearing(tokens, catalogue) });
   const document = await getDocument({ data: pdf.slice(), useSystemFonts: false }).promise;
   const ways: string[] = [];
   for (let number = 1; number <= document.numPages; number += 1) {

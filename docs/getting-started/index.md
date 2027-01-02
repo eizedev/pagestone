@@ -16,16 +16,16 @@ The commands are for bash; on Windows, use WSL.
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/seccomp.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/seccomp.json
     docker run --rm -p 127.0.0.1:8080:8080 \
       --cap-drop ALL --security-opt no-new-privileges \
       --security-opt seccomp=seccomp.json \
       -e PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
-      ghcr.io/eizedev/pagestone:0.5
+      ghcr.io/eizedev/pagestone:0.6
     ```
 
-    Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts,
-    a table and a design, printed by your server. The page also shows how to print your own. Ctrl+C
+    Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts
+    and a table, printed by your server. The page also shows how to print your own. Ctrl+C
     stops the server.
 
     The first file lets the print browser use its whole sandbox. If the server stops with
@@ -41,11 +41,11 @@ The commands are for bash; on Windows, use WSL.
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/examples/sla.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/examples/sla.json
     docker run --rm -i --network none \
       --cap-drop ALL --cap-add SYS_ADMIN --cap-add SYS_CHROOT \
       -e PAGESTONE_BROWSER_SANDBOX=setuid \
-      --entrypoint pagestone ghcr.io/eizedev/pagestone:0.5 render - < sla.json > sla.pdf
+      --entrypoint pagestone ghcr.io/eizedev/pagestone:0.6 render - < sla.json > sla.pdf
     ```
 
     Open `sla.pdf`: a report with a cover, key figures, a chart and tables.
@@ -61,15 +61,15 @@ The commands are for bash; on Windows, use WSL.
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/compose.yaml
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/seccomp.json
-    export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.5 PAGESTONE_REPORTS=.
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/compose.yaml
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/seccomp.json
+    export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.6 PAGESTONE_REPORTS=.
     docker compose pull
     docker compose up --detach --wait --wait-timeout 120
     ```
 
-    Then open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts, a table and a
-    design, printed by your server. The page also shows how to print your own. `docker compose down`
+    Then open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts and a table,
+    printed by your server. The page also shows how to print your own. `docker compose down`
     stops the server.
 
 === "npm"
@@ -84,7 +84,7 @@ The commands are for bash; on Windows, use WSL.
     ```
 
     The first render asks whether to download the print browser ([its size](#what-it-takes-on-disk)).
-    Then open `showcase.pdf`: key figures, charts, a table and a design. The
+    Then open `showcase.pdf`: key figures, charts and a table. The
     [examples](examples.md#showcase) page says how to put your own data and words in its two files.
 
     If npm may not write to its global folder, or a render stops with `browser-sandbox`, as on Ubuntu
@@ -102,7 +102,8 @@ A first try also skips the check of the image's signature, which [running it for
 - **A request of your own:** the [quick start](quick-start.md#a-first-request) writes one, and sends
   it by [command line](quick-start.md#command-line), [REST](quick-start.md#rest) and
   [MCP](quick-start.md#mcp) from an AI client.
-- **Your design:** [your company design](company-design.md) gives every report your colours, font and logo. Your colours are [design tokens](../concepts/design-tokens.md), and the
+- **Your own look:** [make a template](own-template.md) from a finished company design, or carry the values
+  over [from Word](word-template.md). Then [give it to every report](company-design.md). Until then, the
   [built-in templates](../reference/templates.md) are ready to use.
 - **From your own script:** [one command](without-a-server.md) prints a PDF without a server.
 - **Run it for real:** the [container image](container.md), its signature checked, hardened and with

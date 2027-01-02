@@ -1,101 +1,103 @@
-// The operator's own templates on the command line: render and validate offer the templates of
-// templates.dir beside the built-in ones, a broken one stops only the requests that name it, and
-// `reports` names every broken one.
+// The templates on the command line: the list of `pagestone templates`, and --template with a name or
+// the path of a folder (docs/concepts/templates.md#try-a-folder).
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { QUARTERLY, templateFolder } from "../engine/templates/own.ts";
-import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { call, clientOf } from "../mcp/client.ts";
-import { BIN, pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
+import { accent, logoOf, PLAIN } from "../engine/operator-design.ts";
+import { CSV, monthly, reportFolder } from "../engine/reports/own.ts";
+import { templateFolder } from "../engine/templates/own.ts";
+import { pagestone, problem, scratch } from "./run.ts";
 
 let work: ReturnType<typeof scratch>;
-let templates: ReturnType<typeof templateFolder>;
-const args = ["--data", "services=services.csv", "--json"];
-const request = (template: string) => JSON.stringify({ ...REQUEST, template });
+let folder: ReturnType<typeof templateFolder>;
 before(() => {
   work = scratch();
-  writeFileSync(join(work.dir, "services.csv"), SERVICES_CSV);
-  templates = templateFolder({ quarterly: QUARTERLY });
+  writeFileSync(join(work.dir, "plain.json"), JSON.stringify(PLAIN));
+  folder = templateFolder({
+    company: { "design.json": JSON.stringify(accent(1, 0, 0)), "logo.svg": logoOf(10) },
+    customer: { "template.json": '{"extends":"company","description":"One customer"}' },
+  });
 });
 after(() => {
   work.remove();
-  templates.remove();
+  folder.remove();
 });
 
-test("render and validate take a template of templates.dir by its name", async () => {
-  const env = { PAGESTONE_TEMPLATES_DIR: templates.dir };
-  const stdin = request("quarterly");
-  const valid = await pagestone(["validate", ...args], { stdin, env, cwd: work.dir });
-  assert.equal(valid.code, EXIT_CODES.ok, valid.stderr);
-  const output = join(work.dir, "quarterly.pdf");
-  const rendered = await pagestone(["render", ...args, "--output", output], {
-    stdin,
-    env,
-    cwd: work.dir,
+const run = (args: string[], env: Record<string, string> = {}) =>
+  pagestone(args, { cwd: work.dir, env });
+const listed = ({ stdout }: { stdout: Buffer }) => stdout.toString("utf8");
+const own = () => ({ PAGESTONE_TEMPLATES_DIR: folder.dir });
+
+test("templates lists each with what it extends, as text and as JSON", async () => {
+  const text = await run(["templates"], { ...own(), PAGESTONE_TEMPLATES_DEFAULT: "company" });
+  assert.equal(text.code, EXIT_CODES.ok, text.stderr);
+  assert.match(listed(text), /^report \(built in\): A plain report/m);
+  assert.match(listed(text), /^company \(your own, extends report, the default\)$/m);
+  assert.match(listed(text), /^customer \(your own, extends company\): One customer$/m);
+  const json = await run(["templates", "--json"], own());
+  const { templates } = JSON.parse(listed(json)) as { templates: object[] };
+  assert.deepEqual(templates.at(-1), {
+    name: "customer",
+    description: "One customer",
+    builtin: false,
+    extends: "company",
   });
-  assert.equal(rendered.code, EXIT_CODES.ok, rendered.stderr);
-  assert.equal(readFileSync(output).subarray(0, 5).toString("latin1"), "%PDF-");
 });
 
-test("a name the operator does not offer lists the templates on offer, their own among them", async () => {
-  const env = { PAGESTONE_TEMPLATES_DIR: templates.dir };
-  const result = await pagestone(["validate", ...args], {
-    stdin: request("monthly"),
-    env,
-    cwd: work.dir,
-  });
-  assert.equal(problem(result.stderr).code, "template-unknown", result.stderr);
-  assert.match(String(problem(result.stderr).message), /report, .*quarterly/);
+test("templates names every problem of a broken one after the list, and fails", async (t) => {
+  const broken = templateFolder({ company: { "design.json": "{", "logo.svg": "no" } });
+  t.after(broken.remove);
+  const result = await run(["templates", "--json"], { PAGESTONE_TEMPLATES_DIR: broken.dir });
+  assert.equal(result.code, EXIT_CODES.input, result.stderr);
+  const { code, settings } = problem(result.stderr) as { code: string; settings: object[] };
+  assert.deepEqual([code, settings.length], ["template-broken", 2]);
 });
 
-test("beside a broken template the others print, and reports names it and fails", async () => {
-  const broken = templateFolder({ quarterly: QUARTERLY, notes: { ...QUARTERLY, "notes.md": "x" } });
-  const run = (command: string[], stdin = "") =>
-    pagestone(command, {
-      stdin,
-      env: { PAGESTONE_TEMPLATES_DIR: broken.dir },
-      cwd: work.dir,
-    });
-  try {
-    const output = join(work.dir, "beside.pdf");
-    const good = await run(["render", ...args, "--output", output], request("quarterly"));
-    assert.equal(good.code, EXIT_CODES.ok, good.stderr);
-    assert.equal(readFileSync(output).subarray(0, 5).toString("latin1"), "%PDF-");
-    const named = await run(["validate", ...args], request("notes"));
-    assert.equal(named.code, EXIT_CODES.input);
-    assert.equal(problem(named.stderr).code, "template-broken");
-    assert.match(String(problem(named.stderr).message), /notes\/notes\.md: A template holds only/);
-    const listed = await run(["reports"]);
-    assert.equal(listed.code, EXIT_CODES.input);
-    assert.match(listed.stderr, /1 template is broken and cannot be used\. \(template-broken\)/);
-    assert.match(listed.stderr, /^ {2}templates\.dir, notes\/notes\.md: A template holds only/m);
-    assert.ok(!listed.stderr.includes(broken.dir), listed.stderr);
-  } finally {
-    broken.remove();
+test("--template takes a name, or a folder without any setting, and wins over the request", async () => {
+  writeFileSync(join(work.dir, "other.json"), JSON.stringify({ ...PLAIN, template: "nobody" }));
+  const pdfs: Buffer[] = [];
+  for (const [given, env] of [
+    ["customer", own()],
+    [join(folder.dir, "customer"), {}],
+  ] as const) {
+    const result = await run(["render", "other.json", "--template", given, "-o", "x.pdf"], env);
+    assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+    pdfs.push(readFileSync(join(work.dir, "x.pdf")));
   }
+  assert.equal(pdfs[0]?.length, pdfs[1]?.length);
 });
 
-test("pagestone mcp takes a template of templates.dir by its name", async () => {
-  const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: [BIN, "mcp", "--output", work.dir],
-    env: { PATH: process.env["PATH"] ?? "", PAGESTONE_TEMPLATES_DIR: templates.dir },
-    stderr: "pipe",
-  });
-  const client = clientOf("modern");
-  await client.connect(transport);
-  try {
-    const data = [{ name: "services", format: "csv", content: SERVICES_CSV }];
-    const request = { ...REQUEST, data, template: "quarterly" };
-    assert.deepEqual((await call(client, "validate_report", { request })).data, { valid: true });
-    const unknown = await call(client, "validate_report", {
-      request: { ...request, template: "x" },
-    });
-    assert.equal(unknown.data?.["code"], "template-unknown");
-  } finally {
-    await client.close();
+test("--template prints a report on the server with another template than its own", async (t) => {
+  const reports = reportFolder({ "monthly-sla.json": { ...monthly(), template: "invoice" } });
+  writeFileSync(join(work.dir, "sla.csv"), CSV);
+  t.after(reports.remove);
+  const values = ["--value", "customer=A", "--value", "status=met", "--data", "sla=sla.csv"];
+  const env = { PAGESTONE_REPORTS_DIR: reports.dir };
+  const unknown = await run(
+    ["validate", "--report", "monthly-sla", ...values, "--template", "nobody", "--json"],
+    env,
+  );
+  assert.equal((problem(unknown.stderr) as { code: string }).code, "template-unknown");
+  const other = await run(
+    ["validate", "--report", "monthly-sla", ...values, "--template", "sla"],
+    env,
+  );
+  assert.equal(other.code, EXIT_CODES.ok, other.stderr);
+});
+
+test("a folder that is missing, is no template or is broken is named as it was given", async (t) => {
+  const wrong = templateFolder({ empty: { "notes.txt": "" }, broken: { "design.json": "{" } });
+  t.after(wrong.remove);
+  for (const [given, code, message] of [
+    ["./missing", "file-not-found", /The folder \.\/missing does not exist/],
+    [join(wrong.dir, "empty"), "template-broken", /holds none of a template's files/],
+    [join(wrong.dir, "broken"), "template-broken", /broken\/design\.json: The file is not JSON/],
+  ] as const) {
+    const result = await run(["validate", "plain.json", "--template", given, "--json"]);
+    const found = problem(result.stderr) as { code: string; message: string };
+    assert.equal(found.code, code);
+    assert.match(found.message, message);
   }
 });

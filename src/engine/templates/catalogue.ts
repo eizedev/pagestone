@@ -6,7 +6,9 @@
 import type { BlockLimits } from "../blocks/limits.ts";
 import { LIMITS } from "../schema/limits.ts";
 import { brokenNamed, type BrokenEntry } from "../util/operator-folder.ts";
+import type { Look } from "./look.ts";
 import type { TemplatePage } from "./page-room.ts";
+import type { TemplatePicture } from "./pictures.ts";
 import { TemplateError } from "./limits.ts";
 
 /** A template's name and the names of its files: lower-case letters, digits, `-`, `_` and `.`. */
@@ -16,6 +18,12 @@ const NAME = new RegExp(TEMPLATE_NAME_PATTERN, "u");
 /** TEMPLATE_NAME_PATTERN in words, as a problem says it. */
 const NAME_RULE =
   "starts with a lower-case letter or a digit, then holds only those, -, _ and dots";
+
+/** What is wrong with the name of a template, as a sentence, or undefined for one it can have. */
+export function templateNameProblem(name: string): string | undefined {
+  if (NAME.test(name) && name.length <= LIMITS.template) return undefined;
+  return `A template's name ${NAME_RULE}, at most ${String(LIMITS.template)} characters.`;
+}
 
 /** The longest name of a template's file: a short word, as a partial is named in the template. */
 const FILE_NAME_LENGTH = 64;
@@ -65,6 +73,18 @@ export interface Template {
    * the template's page, with a warning where a report asks for the other one.
    */
   readonly turnsSections?: boolean;
+  /** One line for the list of the templates. */
+  readonly description?: string;
+  /** The stylesheets that print after everything else, by `<template>/layout.css`, the base's first. */
+  readonly styles?: Readonly<Record<string, string>>;
+  /** What it sets besides its layout, over the look of `base`. */
+  readonly look?: Look;
+  /** The pictures its files place by name, those of `base` among them. */
+  readonly pictures?: Readonly<Record<string, TemplatePicture>>;
+  /** The template it extends; undefined for a built-in one and one that stands alone. */
+  readonly base?: Template;
+  /** The files of its own folder as they were read, for the last good state (settings/last-good.ts). */
+  readonly source?: Readonly<Record<string, Uint8Array>>;
   /** The font-size token for a built-in template's line items total when it differs from the body. */
   readonly lineItemsTotalSize?: "font.size.h3";
 }
@@ -211,7 +231,7 @@ export function findTemplate(
   broken: readonly BrokenEntry[] = [],
 ): Template {
   return found(catalogue, name, broken, {
-    broken: "The template on the server is broken",
+    broken: "The template is broken",
     unknown: "No template of this name.",
   });
 }
@@ -231,6 +251,22 @@ export function findDefault(
   });
 }
 
+/** The most problems of a broken template a message names. */
+const PROBLEMS_SHOWN = 3;
+
+/** Why the template `broken` cannot be used: the file, its place in it and the reason of each problem. */
+export function reasonOf({ file, problems, more: cut }: BrokenEntry): string {
+  const shown = problems.slice(0, PROBLEMS_SHOWN).map((problem) => {
+    const place = problem.path === "" ? "" : ` at ${problem.path}`;
+    return `${problem.file ?? file}${place}: ${problem.message}`;
+  });
+  const more = problems.length - shown.length;
+  return [
+    ...shown,
+    ...(more > 0 ? [`It has ${cut ? "at least " : ""}${String(more)} more.`] : []),
+  ].join(" ");
+}
+
 /** The template `name`, or a TemplateError whose message starts with the one of `says` that fits. */
 function found(
   catalogue: Catalogue,
@@ -243,8 +279,7 @@ function found(
   if (template !== undefined) return template;
   const entry = brokenNamed(broken, name);
   if (entry !== undefined) {
-    const why = entry.problems.map(({ message }) => message).join(" ");
-    throw new TemplateError("template-broken", `${says.broken}, ${entry.file}: ${why}`);
+    throw new TemplateError("template-broken", `${says.broken}, ${reasonOf(entry)}`);
   }
   const offered = Object.keys(catalogue).join(", ");
   throw new TemplateError("template-unknown", `${says.unknown} Use one of: ${offered}.`);

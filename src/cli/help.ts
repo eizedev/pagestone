@@ -3,18 +3,36 @@
 // overview (branding.ts).
 // docs/reference/cli.md describes the same commands and options for readers of the docs.
 import { DEFAULT_BRANDING, docsLink, type Branding } from "../engine/index.ts";
+import {
+  AUTO_INSTALL_OPTION,
+  CONFIG_OPTION,
+  DATA_OPTIONS,
+  JSON_OPTION,
+  JSON_WARNINGS_OPTION,
+  TEMPLATE_OPTION,
+} from "./help-options.ts";
+import {
+  TEMPLATE,
+  TEMPLATE_CHECK,
+  TEMPLATE_EXAMPLE,
+  TEMPLATE_NEW,
+  TEMPLATE_PREVIEW,
+} from "./help-template.ts";
 import { COMMAND } from "./name.ts";
 
 const OVERVIEW = `Usage: {name} <command> [options]
 
-Prints reports to PDF from a render request: a report, and optionally a template and design
-tokens, as JSON.
+Prints reports to PDF from a render request: a report and its data, and
+optionally a template, as JSON.
 
 Commands:
   example [name]      Write an example's files into the current folder: start here.
   render [request]    Print a render request to a PDF.
   validate [request]  Check a render request and its data as render does, without printing.
   reports             List the reports a request may name, and what each takes.
+  templates           List the templates a request may name.
+  template <command>  Make a template of your own, the look of your reports, and
+                      look at it: new, example, preview, check.
   install-browser     Install the print browser once, or check it.
   explain <code>      Say what an error's or a warning's code means and what to do.
   token new           Make an API token for the REST server.
@@ -30,34 +48,6 @@ started, 5 an unexpected error.`;
 
 const REQUEST = `The request is a JSON file, or standard input when it is "-" or left out.`;
 
-const JSON_OPTION = `  --json              Write an error as one JSON object to standard error.`;
-
-const JSON_WARNINGS_OPTION = `  --json              Write an error, or the warnings, as one JSON object to standard
-                      error.`;
-
-const CONFIG_OPTION = `  --config <file>     The configuration file with the operator's settings. Default: the
-                      file PAGESTONE_CONFIG names, if any. A variable such as
-                      PAGESTONE_LIMITS_BUDGET_PAGES wins over the file.`;
-
-const AUTO_INSTALL_OPTION = `  --auto-install      Install a missing print browser without asking, as the setting
-                      browser.autoInstall does.`;
-
-const DATA_OPTIONS = `  --report <name>     A report of the folder reports.dir names, in place of a request:
-                      give its values and data with the options below.
-  --data <name>=<file>
-                      The content of the data set <name> that the request names
-                      without content. Once per data set.
-  --root <folder>     The folder every --data file must lie in. Default: the request
-                      file's folder; for standard input or --report, the current
-                      folder.
-  --value <name>=<text>
-                      A named value the report declares: a text, a number such as
-                      99.95 or a date such as 2026-12-31. Once per value.
-  --values <file>     A JSON file with named values: one object, each value under its
-                      name. A --value wins over it, and both win over the request's.
-  --fail-on <level>   warning: fail on any warning, with no PDF. critical: print with
-                      warnings. Only stricter than the operator's render.failOn.`;
-
 const RENDER = `Usage: {name} render [request] [options]
 
 Prints a render request to a PDF. ${REQUEST}
@@ -68,6 +58,7 @@ says how to install it; with --auto-install or browser.autoInstall, it installs 
 Options:
   -o, --output <file> Write the PDF to this file. Without it, or with "-", the PDF goes
                       to standard output, unless that is a terminal.
+${TEMPLATE_OPTION}
 ${DATA_OPTIONS}
 ${AUTO_INSTALL_OPTION}
 ${CONFIG_OPTION}
@@ -87,6 +78,7 @@ It prints no PDF: it lists the warnings and says the request is valid. Diagrams,
 does not draw or measure, and the template are left to render. ${REQUEST}
 
 Options:
+${TEMPLATE_OPTION}
 ${DATA_OPTIONS}
 ${CONFIG_OPTION}
   --json              Write an error as one JSON object to standard error. A valid
@@ -101,8 +93,8 @@ Examples:
 const EXAMPLE = `Usage: {name} example [name] [options]
 
 Writes the files of an example into the current folder, says what each is and which command
-prints it. Without a name, it writes the showcase: a CSV file, and a request with a report
-and a design. It never replaces a file: if one of them, or the PDF, is there, it writes nothing.
+prints it. Without a name, it writes the showcase: a CSV file and a request with a
+report. It never replaces a file: if one of them, or the PDF, is there, it writes nothing.
 
 Options:
   --list              Name every example and what it prints; write nothing.
@@ -130,6 +122,21 @@ ${CONFIG_OPTION}
 
 Example:
   {command} reports --config config.json`;
+
+const TEMPLATES = `Usage: {name} templates [options]
+
+Lists the templates a request may name: the built-in ones and those of the folder the
+setting templates.dir names, with the template each extends. render and validate take one
+with --template. A broken template is named after the list, and the command then fails.
+
+Options:
+${CONFIG_OPTION}
+  --json              Write the list as one JSON object, as GET /v1/templates answers it,
+                      and an error as one JSON object to standard error.
+  -h, --help          Show this help.
+
+Example:
+  {command} templates --config config.json`;
 
 const EXPLAIN = `Usage: {name} explain <code> [options]
 
@@ -186,10 +193,10 @@ Options:
 const MCP = `Usage: {name} mcp --output <folder> [options]
 
 Serves the MCP tools over standard input and output, for a client that starts {name} as
-a program: list_reports, validate_report, render_report and get_schema. Each PDF goes
-into a new file in the output folder, and the tool's result links it. A render runs while the call waits,
-within limits.jobTimeoutMs; for larger reports use the REST server's MCP endpoint.
-The server runs until the client closes standard input.
+a program: list_reports, list_templates, validate_report, render_report and get_schema.
+Each PDF goes into a new file in the output folder, and the tool's result links it. A
+render runs while the call waits, within limits.jobTimeoutMs; for larger reports use the
+REST server's MCP endpoint. The server runs until the client closes standard input.
 
 Options:
   -o, --output <folder>
@@ -204,7 +211,13 @@ ${JSON_OPTION}
 export type HelpTopic =
   | "overview"
   | "example"
+  | "template"
+  | "template new"
+  | "template example"
+  | "template preview"
+  | "template check"
   | "reports"
+  | "templates"
   | "render"
   | "validate"
   | "explain"
@@ -217,7 +230,13 @@ const TEXTS: Readonly<Record<HelpTopic, string>> = {
   example: EXAMPLE,
   render: RENDER,
   validate: VALIDATE,
+  template: TEMPLATE,
+  "template new": TEMPLATE_NEW,
+  "template example": TEMPLATE_EXAMPLE,
+  "template preview": TEMPLATE_PREVIEW,
+  "template check": TEMPLATE_CHECK,
   reports: REPORTS,
+  templates: TEMPLATES,
   explain: EXPLAIN,
   "install-browser": INSTALL_BROWSER,
   token: TOKEN,

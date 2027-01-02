@@ -63,12 +63,12 @@ export class DiagramError extends Error {
 
 /**
  * A design token a diagram cannot use (diagram-design), as a chart refuses it (chart-design). Its
- * path is the token's place in the request, such as `/tokens/tokens/color/surface/subtle`, or
- * `/tokens` for the design as a whole: a token is no place in the report.
+ * path is the token's place in its design, such as `/tokens/color/surface/subtle`, or "" for the design
+ * as a whole; a render puts the design's place in the request in front where the request sent the token.
  */
 export class DiagramDesignError extends Error {
   readonly code = "diagram-design";
-  readonly path: string;
+  path: string;
 
   constructor(message: string, token?: string) {
     super(message);

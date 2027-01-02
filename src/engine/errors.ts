@@ -6,7 +6,7 @@
 // page explains what to do, the problem links it under the operator's docs base (branding.ts).
 import { BlockError } from "./blocks/limits.ts";
 import { PivotViewError, type ViewIssue } from "./blocks/pivot/view.ts";
-import { BrandingError, DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
+import { DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
 import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
 import { ChartDesignError, ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
@@ -16,12 +16,12 @@ import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TextLimitError } from "./text/limits.ts";
-import { DesignFileError } from "./tokens/design-file.ts";
 import { FilledReportError } from "./values/fill.ts";
 import { RenderWarningsError, type RenderWarning } from "./warnings.ts";
 import { CODES, withCodeDocs, type Code } from "./codes/index.ts";
 import { namesWithheld } from "./problem-names.ts";
 import type { SchemaError } from "./schema/errors.ts";
+import type { RenderRequest } from "./schema/types.ts";
 import { variableOf } from "./settings/define.ts";
 import { limitHint, metHint, type HintReader } from "./settings/raise.ts";
 
@@ -30,7 +30,7 @@ export interface EngineProblem {
   /** The error's code, as the engine's error classes and the docs pages name it. */
   readonly code: Code;
   readonly message: string;
-  /** What to do, for a limit and for a column no data set has, in words for the reader. */
+  /** What to do, for a limit, a column no data set has and a token of a design, in words for the reader. */
   readonly hint?: string;
   /** Where in the request, as a JSON Pointer (RFC 6901), when the error knows it. */
   readonly path?: string;
@@ -73,7 +73,23 @@ const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
   "browser-unsafe": "concepts/printing/#the-sandbox",
 };
 
-const CODED = [LocaleError, TemplateError, DesignFileError, BrandingError] as const;
+/** The place of the design a request sends. */
+const SENT_DESIGN = "/template/design";
+
+/** Whether `error` refuses a token of a design, the operator's or one sent with the request. */
+const isDesignError = (error: unknown): error is ChartDesignError | DiagramDesignError =>
+  error instanceof ChartDesignError || error instanceof DiagramDesignError;
+
+/** Gives the error of a token that `request` sent in its design the token's place in the request. */
+export function placeInRequest(error: unknown, { template }: RenderRequest): void {
+  if (!isDesignError(error) || typeof template !== "object" || error.path === "") return;
+  let node: unknown = template.design;
+  for (const name of error.path.split("/").slice(1)) {
+    if (typeof node !== "object" || node === null || !Object.hasOwn(node, name)) return;
+    node = (node as Record<string, unknown>)[name];
+  }
+  error.path = SENT_DESIGN + error.path;
+}
 
 /** A problem at `path` in the request, or without a path where it is "". */
 function atPath(code: Code, message: string, path: string) {
@@ -85,7 +101,7 @@ const inReport = (path: string) => (path === "" ? "" : `/report${path}`);
 
 /**
  * The problem an engine error describes, with a path into the request where the error knows one:
- * the data set, a design token, or the place of a block in the report, prefixed with `/report`.
+ * the data set, or the place of a block in the report, prefixed with `/report`.
  * Undefined for any other error. Every problem links a docs page under `branding`'s docs base: the
  * page of the fix for a problem of the PDF engine that has one, else its code's entry (codes/).
  * A hint is written for `reader`: only an operator is told how to set a setting.
@@ -107,6 +123,7 @@ function hintOf(error: unknown, reader: HintReader): string | undefined {
     const ways = ["Print less, such as fewer rows with a table's `limit`", "split the report"];
     return limitHint({ ways, setting: `limits.budget.${error.setting}` }, error.limit, reader);
   }
+  if (isDesignError(error)) return CODES[error.code].action;
   if (
     error instanceof TextLimitError ||
     error instanceof DiagramError ||
@@ -138,13 +155,16 @@ function hintOf(error: unknown, reader: HintReader): string | undefined {
 
 /** The problem of an engine error, as describeError says, without the link to its code's entry. */
 function describeCoded(error: unknown, branding: Branding): EngineProblem | undefined {
-  // the data set in the request, or "" for data read without a request; a design error's token
-  if (
-    error instanceof DataError ||
-    error instanceof ChartDesignError ||
-    error instanceof DiagramDesignError
-  ) {
-    return atPath(error.code, error.message, error.path);
+  // the data set in the request, or "" for data read without a request
+  if (error instanceof DataError) return atPath(error.code, error.message, error.path);
+  // before the other errors of a chart: a token stands in a design, which the request may have sent
+  if (isDesignError(error)) {
+    const { code, message, path } = error;
+    return atPath(code, message, path.startsWith(SENT_DESIGN) ? path : "");
+  }
+  if (error instanceof LocaleError || error instanceof TemplateError) {
+    const { code, message } = error;
+    return { code, message };
   }
   if (
     error instanceof BlockError ||
@@ -181,10 +201,6 @@ function describeCoded(error: unknown, branding: Branding): EngineProblem | unde
   if (error instanceof RenderWarningsError) {
     const { code, message, warnings } = error;
     return { code, message, warnings };
-  }
-  if (CODED.some((type) => error instanceof type)) {
-    const { code, message } = error as InstanceType<(typeof CODED)[number]>;
-    return { code, message };
   }
   return undefined;
 }

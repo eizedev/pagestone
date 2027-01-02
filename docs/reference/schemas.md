@@ -1,6 +1,6 @@
 ---
 title: Schemas
-description: The JSON Schemas of what a caller sends to Pagestone - the report, the design tokens and the render request - with their fields, their limits and the errors validation returns.
+description: The JSON Schemas of what Pagestone takes - the report, the render request and the design tokens of a template - with their fields, their limits and the errors validation returns.
 ---
 
 # Schemas
@@ -11,7 +11,7 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 | --- | --- | --- |
 | [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.dev/schemas/report-1.json) |
 | [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.dev/schemas/tokens-1.json) |
-| [Render request](#the-render-request) | a report and, optionally, its named values, a template, design tokens, data sets and the locale, in one call | [`request-1.json`](https://pagestone.dev/schemas/request-1.json) |
+| [Render request](#the-render-request) | a report and, optionally, its named values, a template, data sets and the locale, in one call | [`request-1.json`](https://pagestone.dev/schemas/request-1.json) |
 
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
@@ -154,11 +154,11 @@ Some checks need the whole tree, so they run after the schema passed:
 
 ## The render request
 
-A render request carries a report and, optionally, the values it declares, the name of a template,
-design tokens, data sets and locale settings. The report and the tokens are whole documents with their own
-`schemaVersion`, so a report or a design kept in a file goes into a request as it is. `template`
+A render request carries a report and, optionally, the values it declares, a template,
+data sets and locale settings. The report is a whole document with its own
+`schemaVersion`, so a report kept in a file goes into a request as it is. `template`
 names one of the operator's [templates](../concepts/templates.md), by default the [default template](templates.md#the-default-template): lower-case
-letters, digits, `.`, `_` and `-`.
+letters, digits, `.`, `_` and `-`. Or it holds the content of one, [for this print alone](../concepts/templates.md#a-look-for-one-print).
 
 ```json
 {
@@ -169,10 +169,6 @@ letters, digits, `.`, `_` and `-`.
     "sections": [{ "blocks": [{ "type": "table", "data": "services" }] }]
   },
   "template": "report",
-  "tokens": {
-    "schemaVersion": 1,
-    "tokens": { "font": { "size": { "body": { "$type": "dimension", "$value": { "value": 10, "unit": "pt" } } } } }
-  },
   "data": [{ "name": "services", "format": "csv", "content": "service,uptime\nWeb,99.95\n" }],
   "locale": { "tag": "de-CH", "timeZone": "Europe/Zurich" }
 }
@@ -184,8 +180,7 @@ letters, digits, `.`, `_` and `-`.
 | `report` | yes | the report, or the name of a [report on the server](../concepts/reports.md#rendering-a-report-by-its-name); then the request gives only `values`, `data`, `failOn` and `reportVersion` |
 | `reportVersion` | no | the version of an [uploaded report](../concepts/uploaded-reports.md#versions) to print in place of its newest; only with a name |
 | `values` | no | the [named values](../concepts/values.md) the report declares, by name |
-| `template` | no | the name of one of the operator's templates, `report` by default |
-| `tokens` | no | design tokens for this report, over the [operator's](../concepts/design-tokens.md#the-order-of-the-designs) |
+| `template` | no | the name of one of the operator's [templates](templates.md#the-list), by default the operator's default template. Or the content of one: `design`, a document of the [design tokens](#design-tokens), and `extends`, the name of the template it builds on, by default the one that would print without this field. Both are optional. It wins over the one of a report on the server |
 | `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
 | `locale` | no | the locale per aspect: `tag`, `language`, `numbers`, `dates` and `timeZone`, as [locale](../concepts/locale.md) describes. Each aspect not set here comes from the operator, then the default |
 | `failOn` | no | `warning` fails this render on any [warning](problems.md#failing-on-warnings), with no PDF. It can make the operator's setting `render.failOn` stricter, never looser |
@@ -238,6 +233,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 
 | Code | What it means |
 | --- | --- |
+| `schema` | the document does not match its schema, and no other error says where |
 | `maxDepth` | the document nests deeper than the limit below; it is not checked further |
 | `unicode` | the document holds text that is not well-formed Unicode; it is not checked further |
 | `number` | the document holds a number that is not finite, such as `1e999`; it is not checked further |
@@ -253,6 +249,8 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `pageMargins` | the margins across one side of the page leave no room on it |
 | `cssNameClash` | two tokens become the same CSS property, such as `a.b-c` and `a-b.c`, in the design or with a token of the default design at another path |
 | `tokenPath` | a token of the design stands where the default design has a group, such as `border.width`, or inside a token of the default design, such as `color.accent.hover` |
+| `fontMissing` | the design starts a list of fonts with one that no PDF embeds ([fonts](../concepts/fonts.md#a-font-without-a-file)) |
+| `template-unknown`, `template-broken` | the template a request sends extends one that is not on offer, or is broken |
 | `maxTokens` | the design holds more tokens than the limit below |
 | `moreErrors` | the errors past the limit below, counted |
 | `maxErrors` | the document has too many errors to list at all; check one part of it |

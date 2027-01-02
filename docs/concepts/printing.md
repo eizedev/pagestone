@@ -165,6 +165,9 @@ So a document brings everything it shows: images and fonts as `data:` addresses,
 as SVG. A document starts with `<!doctype html>`; anything but white space before it, a comment
 too, makes the page print in quirks mode.
 
+Every font of the document is loaded before it prints. Chromium would load one only for an element that
+uses it, so a header, a footer or a page number in another font would be missing.
+
 A meta refresh never gets as far as the request block or the navigation check: the markup check
 refuses it first. Those two layers stay as the defence behind it.
 

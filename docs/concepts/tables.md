@@ -57,7 +57,7 @@ table in a landscape section.
   the width of that column.
 - A pivot and line items print in smaller text, but never in parts. Where 7.5 pt is not enough, they
   warn with `table-too-wide`.
-- A template of your own takes these steps only when it names its [`page`](templates.md#writing-a-template). Without it,
+- A template of your own takes these steps only when it names its [`page`](template-layout.md#writing-the-liquid). Without it,
   Pagestone does not know how wide the page is.
 
 To print all columns side by side, print the section on

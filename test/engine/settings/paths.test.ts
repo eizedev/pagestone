@@ -22,7 +22,7 @@ test("a relative path in the file counts from the file's folder", () => {
       jobs: { dir: "jobs" },
       templates: { dir: "../templates" },
       webhooks: { keyFiles: ["keys/a.pem", "/srv/keys/b.pem"] },
-      branding: { logo: "./logo.png" },
+      fonts: { dir: "./fonts" },
     },
     "pagestone.json",
     FOLDER,
@@ -35,7 +35,7 @@ test("a relative path in the file counts from the file's folder", () => {
     join(FOLDER, "keys/a.pem"),
     resolve("/srv/keys/b.pem"),
   ]);
-  assert.equal(settings.branding.logo, join(FOLDER, "logo.png"));
+  assert.equal(settings.fonts.dir, join(FOLDER, "fonts"));
 });
 
 test("a relative path in a variable counts from the working folder", () => {
@@ -43,29 +43,25 @@ test("a relative path in a variable counts from the working folder", () => {
     PAGESTONE_JOBS_DIR: "jobs",
     PAGESTONE_TEMPLATES_DIR: "templates",
     PAGESTONE_WEBHOOKS_KEY_FILES: ["a.pem", "keys/b.pem"].join(delimiter),
-    PAGESTONE_BRANDING_LOGO: "logo.png",
+    PAGESTONE_FONTS_DIR: "fonts",
   });
   assert.deepEqual(env.problems, []);
   const settings = settingsOf(env);
   assert.equal(settings.jobs.dir, resolve("jobs"));
   assert.equal(settings.templates.dir, resolve("templates"));
   assert.deepEqual(settings.webhooks.keyFiles, [resolve("a.pem"), resolve("keys/b.pem")]);
-  assert.equal(settings.branding.logo, resolve("logo.png"));
+  assert.equal(settings.fonts.dir, resolve("fonts"));
 });
 
-test("a variable wins over the file with its own folder, and a logo switched off stays off", () => {
-  const file = settingsFromObject({ branding: { logo: "logo.png" } }, "c.json", FOLDER);
-  const env = settingsFromEnvironment({ PAGESTONE_BRANDING_LOGO: "other.png" });
-  assert.equal(settingsOf(file, env).branding.logo, resolve("other.png"));
-  const off = settingsFromObject({ branding: { logo: null } }, "c.json", FOLDER);
-  assert.equal(settingsOf(off).branding.logo, null);
+test("a variable wins over the file with its own folder", () => {
+  const file = settingsFromObject({ fonts: { dir: "fonts" } }, "c.json", FOLDER);
+  const env = settingsFromEnvironment({ PAGESTONE_FONTS_DIR: "other" });
+  assert.equal(settingsOf(file, env).fonts.dir, resolve("other"));
 });
 
 test("names every setting that holds a path, and no other", () => {
   const paths = SETTINGS.filter(pathSetting).map(({ key }) => key);
   assert.deepEqual(paths.toSorted(), [
-    "branding.logo",
-    "design.file",
     "fonts.dir",
     "jobs.dir",
     "reports.dir",
@@ -79,7 +75,7 @@ test("Windows paths: absolute ones stay, relative ones count from the base, as W
   const values = {
     "jobs.dir": "C:\\jobs",
     "templates.dir": "D:templates",
-    "branding.logo": "\\logo.png",
+    "fonts.dir": "\\fonts",
     "webhooks.keyFiles": ["C:a.pem", "keys\\b.pem"],
   };
   const resolved = resolvedPaths(values, "D:\\operator", win32);
@@ -87,7 +83,7 @@ test("Windows paths: absolute ones stay, relative ones count from the base, as W
   // drive-relative on the base's drive: from the base
   assert.equal(resolved["templates.dir"], "D:\\operator\\templates");
   // rooted without a drive: the base's drive
-  assert.equal(resolved["branding.logo"], "D:\\logo.png");
+  assert.equal(resolved["fonts.dir"], "D:\\fonts");
   const [other, nested] = resolved["webhooks.keyFiles"] as string[];
   // drive-relative on another drive: from that drive's working folder, never from the base
   assert.ok(other?.startsWith("C:\\"), other);

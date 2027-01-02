@@ -1,5 +1,5 @@
 // The default design's tokens as numbers, read from the CSS text the generator wrote
-// (generated/default.ts): for code that reckons with a token where the request's design has none.
+// (generated/default.ts): for code that reckons with a token where the template's design has none.
 import { cssName, readDimension } from "./css.ts";
 import { tokens as defaults } from "./generated/default.ts";
 import { points } from "./values.ts";

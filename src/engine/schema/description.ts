@@ -5,13 +5,13 @@
 import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { describedDataSet } from "./data.ts";
 import { LIMITS } from "./limits.ts";
-import { requestSchema } from "./request.ts";
+import { requestSchema, templateName } from "./request.ts";
 import { REPORT_FILE } from "./report.ts";
 
 const DESCRIPTION_VERSION = 1;
 export const DESCRIPTION_FILE = "description-1.json";
 
-const { template, tokens, locale } = requestSchema.properties;
+const { locale } = requestSchema.properties;
 
 /** The schema of a report description, without its absolute `$id`. */
 export const descriptionSchema = {
@@ -31,12 +31,9 @@ export const descriptionSchema = {
         minLength: 1,
       },
       report: { description: "The report, as the report schema describes it.", $ref: REPORT_FILE },
-      template: {
-        ...template,
-        description:
-          "The name of one of the operator's templates. Without it, the operator's default template prints.",
-      },
-      tokens: { ...tokens, description: "The design tokens of the report." },
+      template: templateName(
+        "The name of one of the operator's templates. Without it, the operator's default template prints. A template as content goes only into a request.",
+      ),
       data: {
         type: "array",
         description: `The data sets the report's blocks show, without their content, at most ${String(LIMITS.dataSets)}. Their checks hold for every request.`,

@@ -1,13 +1,13 @@
 ---
 title: Templates
-description: Which templates Pagestone brings, how an operator adds their own, how a template places a report's blocks on the page with the design tokens and the bundled fonts, which fields it gets, and the limits it renders within.
+description: Which templates Pagestone brings, how an operator makes their own from a design, a logo and a few lines of CSS, how one template extends another, which colours win, and the limits a template renders within.
 ---
 
 # Templates
 
-A template turns a report into one HTML page for printing. It places the blocks, which the engine
-has already rendered to HTML, and styles them with the design tokens and the bundled fonts. This
-page is for operators and developers who choose or write templates.
+A template is the look of a report: the layout, the colours and fonts, the logo, and what stands at the top
+and the foot of each page. The report itself holds only what it says. This page is for whoever chooses a
+template or makes one.
 
 ## Choosing a template
 
@@ -15,8 +15,10 @@ A request picks a template by its name in the field `template`
 ([render request](../reference/schemas.md#the-render-request)). Without one, it gets the
 [default template](../reference/templates.md#the-default-template).
 A name the operator does not offer fails the render with `template-unknown`, whose message lists
-the names on offer. Callers pick from the operator's templates only; sending a template of their
-own comes later ([#44](https://github.com/eizedev/pagestone/issues/44)).
+the names on offer; so do `pagestone templates`, `GET /v1/templates` and the MCP tool `list_templates`, with
+a line on each. A request for a [report on the server](reports.md) may name one too, which then takes the place of
+the report's own. For other colours, fonts or measures in one print, a request
+[sends them itself](#a-look-for-one-print).
 
 Pagestone brings five, each with an example request on the
 [templates page](../reference/templates.md). An operator offers their own beside them
@@ -29,6 +31,56 @@ Pagestone brings five, each with an example request on the
 | `sla` | a service level report: the labels of key figures in capitals, each section title over a line |
 | `invoice` | an invoice or a letter: a quiet title, the total of the lines set off |
 | `documentation` | each section's title numbered, as a chapter |
+
+## A look for one print
+
+A caller needs no folder on the server to change the look. In place of a name, `template` takes the content of a template,
+for this print alone:
+
+```json
+{
+  "template": {
+    "extends": "company",
+    "design": {
+      "schemaVersion": 1,
+      "tokens": {
+        "color": {
+          "accent": {
+            "$type": "color",
+            "$value": { "colorSpace": "srgb", "components": [0.6, 0.1, 0.2] }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Both fields are optional:
+
+- `design` is the document of a [`design.json`](design-tokens.md#where-a-design-stands), with the tokens that differ:
+  colours, fonts, sizes, spacing and margins. A finished file goes in as it is.
+- `extends` is the name of the template it builds on, one of those on offer. Without it, the design changes the template
+  that would print anyway: that of the [report on the server](reports.md) the request names, or else the operator's
+  default template. Its layout, header and logo stay.
+
+It works over REST, MCP and the command line alike, and only for the request it comes with. A direct print keeps
+nothing of it, and a [job](../reference/rest-api.md#jobs) keeps it with the request until it starts to render
+([what stays on the server](index.md#what-stays-on-the-server)).
+
+A mistake in the design fails the request with its place, such as `/template/design/tokens/color/accent/$value`, and what
+to do. A colour a chart or a diagram cannot use, such as one with alpha, fails only a report that
+[draws one](charts.md#design). A font has to be one Pagestone brings or [one of the operator's](fonts.md). A token name that does not exist
+prints with the warning [`design-token-unknown`](../reference/problems.md#design-token-unknown).
+
+To keep the look as a template, put the design into a folder as `design.json`, and write the template it builds on as
+`extends` into its `template.json`: [without that](#extending-a-template), a folder builds on `report`. Run
+[`template check`](../reference/cli.md) on the folder before you use it. A folder is always refused for a
+colour, a font list or a length that a chart or a diagram cannot use, also when your report printed with it.
+
+A layout, CSS, a logo, a header or a picture cannot come this way yet
+([#44](https://github.com/eizedev/pagestone/issues/44)): they belong in [a template's folder](#your-own-templates). Only a
+[cover](../reference/layout-blocks.md#cover) brings a logo of its own.
 
 ## The page
 
@@ -47,179 +99,130 @@ The built-in templates print each page alike:
 - A [section](../reference/schemas.md#landscape-sections) can turn its pages. Its limit of
   columns goes with the page: 1.5 times as many in landscape as upright.
 
-A request's [design](design-tokens.md) can give a page of any size and margins. The header and the
+A [design](design-tokens.md) can give a page of any size and margins. The header and the
 page number stand in the top and bottom margins, so margins of less than about 10 mm leave them no
 room.
 
-## What a template gets
-
-Templates are written in [Liquid](https://liquidjs.com/), rendered by LiquidJS. Each template has a
-name, a version and a contract: the fields it expects, each required or optional. A template gets
-the fields of its contract and nothing else. A render without a required field fails with
-`template-contract` before the template runs.
-
-| Field | What it holds |
-| --- | --- |
-| `title` | the report's title, when it has one |
-| `lang` | the language of the report's text, from its [locale](locale.md), for `<html lang>` |
-| `sections` | the sections in order, each with an optional `title`, its `blocks`, and an `orientation` when its page is turned |
-| `stylesheet` | the CSS of the fonts, the default design, the request's design and the blocks |
-
-Each [block](../reference/blocks.md) is a finished HTML fragment. It is safe where it is made: every value from the caller is
-escaped and text passes the [sanitiser](text.md). So a template places a block as it is, with
-`raw`, and never as template source:
-
-```liquid
-<style>{{ stylesheet | raw }}</style>
-{% for section in sections %}
-  {% if section.title %}<h2>{{ section.title }}</h2>{% endif %}
-  {% for block in section.blocks %}{{ block | raw }}{% endfor %}
-{% endfor %}
-```
-
-Every other value a template writes with `{{ }}`, `echo` or `cycle` is escaped. A field that is missing is an error, not empty text,
-except in an `if`, which can test an optional field.
-
-Escaping for HTML is wrong inside a `<style>` element, where the browser reads CSS. Text from the
-report goes into the stylesheet only through the filter `css_escape`, inside quotes: it turns every
-character but a letter, a digit and a space into a CSS escape. The built-in templates write the
-report's title into the page header this way:
-
-```liquid
-@page { @top-left { content: "{{ title | css_escape }}"; } }
-```
-
-## Writing a template
-
-A template is a set of Liquid files: one it starts with and its partials. `include`, `render` and
-`layout` name a partial of the same template, without quotes: `{% include header %}`. The name is
-the file's name as written, never a path and never a value from the data. A template reads no file
-from the disk. Its output starts with `<!doctype html>`, with nothing but white space before it: a
-comment there makes the page print in quirks mode ([the print page](printing.md#the-print-page)).
-
-A template takes every colour, font, size and distance from the
-[design tokens](design-tokens.md) as CSS custom properties, such as
-`font-size: var(--ps-font-size-body)`. The page's size, margins and colour come from them too, as
-[`quarterly.css`](#your-own-templates) shows. The colour goes on the page, not the body, to fill the
-margins.
-
-The request's design comes after the default one in the stylesheet, so its tokens win.
-
-A template whose page holds more than a portrait page can raise the block limits that depend on the
-page, in its `blockLimits`. There is one: `pivotValueColumns`, the columns of values of a pivot, a
-whole number of at least 1. `report-landscape` sets it to 18. A limit the operator sets for the
-renders wins over the template's ([limits](limits.md#setting-the-limits)).
-
-A template whose CSS prints each row of a table at least as high as the design's tokens make it
-names its `page`: `portrait` for the design's page, `landscape` for the design's page turned. The
-rows of its tables then count towards the report's pages before printing
-([limits](limits.md#the-print-budget)), and a table too wide for the page prints in
-[smaller text or in parts](tables.md#wide-tables). Every built-in template names it. Its columns
-are measured with the design's body size, cell padding and page margins, so its CSS keeps to them. A
-template whose CSS makes rows lower must leave it out. Its pages are then counted only while
-printing, and a table too wide for them neither changes nor warns.
-
-A template that names its `page` can also turn the pages of a
-[section](../reference/schemas.md#landscape-sections). It sets `turnsSections` to `true`, takes the
-field `stylesheet`, and gives each section with an `orientation` a class in quotes, on an element around the
-section's title and blocks:
-
-```liquid
-<section{% if section.orientation %} class="ps-section-{{ section.orientation }}"{% endif %}>
-```
-
-The report's title goes with a turned first section when it stands right before it, in an `h1` or a
-`header`. In any other element, it prints on a page of its own.
-
 ## Your own templates
 
-The setting `templates.dir`, or the variable `PAGESTONE_TEMPLATES_DIR`, names a folder with the
-operator's own templates ([configuration](../reference/configuration.md#the-templates)). Each folder
-in it is one template, and a request picks it by the folder's name. The command line, the REST
-server and MCP offer them beside the built-in ones. A running server
-[takes changes over](folders.md).
-In the [container image](../getting-started/container.md#what-the-compose-file-sets), mount it
-read-only, such as `/srv/pagestone/templates:/templates:ro`, with
-`PAGESTONE_TEMPLATES_DIR: /templates`; the container's user 10001 must be able to read its files.
-A template is a folder like this:
+A template is the whole look of a report: its colours and fonts, the logo, what stands at the top and the
+foot of each page, and the layout. Yours is a folder, and every file in it is optional:
 
 ```text
-templates/
-  quarterly/
-    template.json
-    quarterly.liquid
-    quarterly.css
+company/
+  design.json     colours, fonts, sizes, the page
+  logo.svg        the logo, or logo.png or logo.jpg
+  template.json   what it extends, its header and footer
+  layout.css      CSS rules after all others
+  layout.liquid   a layout of its own
+  stamp.svg       a picture the CSS or the layout places
 ```
 
-`template.json` says what the template is besides its files:
+The [reference](../reference/templates.md#your-own-templates) has the rules: each file and field, the
+limits, and what happens to a [broken template](../reference/templates.md#a-broken-template). This section says
+what each part is for and how to start.
+
+A folder with only a `design.json` and a logo is a complete template. It prints as `report` does, in your
+colours, with your logo on each cover that has none of its own:
+
+- `design.json` holds [design tokens](design-tokens.md#the-format): only those that differ from
+  Pagestone's own. As the [default template](#the-order-of-the-look), it gives its colours to every other layout
+  too: `color.text.heading` to the headings, `color.chart.1` and on to the charts, `color.diagram.border` to the diagrams.
+- `layout.css` changes what no token does, such as `h2 { text-transform: uppercase; }`. It stays with its own layout:
+  an invoice in the look of your default template does not get it. So set a colour as a token where one fits.
+- `layout.liquid` is for [a layout of your own](template-layout.md), which few templates need.
+
+The setting `templates.dir`, or the variable `PAGESTONE_TEMPLATES_DIR`, names the folder that holds your
+templates ([configuration](../reference/configuration.md#the-templates)). A request picks one by its
+folder's name, on the command line, over REST and over MCP alike. A running server
+[takes changes over](folders.md). In the
+[container image](../getting-started/container.md#what-the-compose-file-sets), mount the folder
+read-only, such as `/srv/pagestone/templates:/templates:ro`, with
+`PAGESTONE_TEMPLATES_DIR: /templates`; the container's user 10001 must be able to read its files.
+
+Whoever may write to the folder changes every report that picks its templates, so it belongs to the operator
+alone. A layout is trusted as the operator's own code: the worker bounds its time, memory and output, but
+does not defend against its author.
+
+### Try a folder
+
+On the command line, `--template` takes the folder itself, before it is on any server and without a setting:
+
+```bash
+pagestone render request.json --template ./company --output report.pdf
+```
+
+A template it extends is looked for beside the folder first, then in `templates.dir`, then among the
+built-in ones. Outside `templates.dir`, each of these folders is read alone: [a link](../reference/templates.md#the-rules-of-the-folder)
+may not lead out of it.
+
+`--template` also takes a name, and wins over the request's. A folder of that name in the current folder comes
+first, if it holds a file of a template. Otherwise, it is the template on offer under that name. The command says
+which one it used.
+
+### Extending a template
+
+`extends` in `template.json` names the template yours builds on, one of your own or a built-in one. Without
+it, that is `report`. So a template for one customer holds only what differs:
 
 ```json
 {
-  "version": "1.0.0",
-  "fields": {
-    "title": "optional",
-    "lang": "required",
-    "sections": "required",
-    "stylesheet": "required"
-  },
-  "entry": "quarterly.liquid"
+  "extends": "company",
+  "description": "Reports for Example Ltd",
+  "footer": { "text": "Prepared for Example Ltd" }
 }
 ```
 
-| Field | What it holds |
-| --- | --- |
-| `version` | `major.minor.patch`, such as `1.0.0` |
-| `fields` | the [fields](#what-a-template-gets) it gets, each `required` or `optional` |
-| `entry` | the file the render starts with, one of the template's files |
-| `blockLimits` | optional: the block limits its page holds ([writing a template](#writing-a-template)) |
-| `page` | optional: `portrait` or `landscape` ([writing a template](#writing-a-template)) |
-| `turnsSections` | optional: `true` when it turns the pages of a section ([writing a template](#writing-a-template)) |
+Yours wins value by value, and a change to `company` reaches every template that extends it
+([the rules](../reference/templates.md#extends)).
 
-`quarterly.liquid` places the report, and includes its stylesheet by the file's name:
+### Header and footer
 
-```liquid
-<!doctype html>
-<html lang="{{ lang }}">
-<head>
-<meta charset="utf-8">
-<style>
-{{ stylesheet | raw }}
-{% include quarterly.css %}
-</style>
-</head>
-<body>
-{% if title %}<h1>{{ title }}</h1>{% endif %}
-{% for section in sections %}
-  {% if section.title %}<h2>{{ section.title }}</h2>{% endif %}
-  {% for block in section.blocks %}{{ block | raw }}{% endfor %}
-{% endfor %}
-</body>
-</html>
+`header` and `footer` add your logo and a line of text, such as the company's address, to every page but a cover.
+They need no CSS, and as part of the look they also print with every other layout:
+
+```json
+{
+  "header": { "logo": "left" },
+  "footer": { "text": "Example Ltd, 1 Example Street, Exampletown" }
+}
 ```
 
-`quarterly.css` takes the page, the font and the headings from the design tokens:
+With `"left"`, the logo stands at the top left and the report's title at the right. With `true`, it is the other
+way round ([where each part stands](../reference/templates.md#header-and-footer)).
+
+### Pictures
+
+A PNG, JPEG or SVG file in the folder is a picture of the template. `layout.css` places it by its name:
 
 ```css
-@page {
-  size: var(--ps-page-width) var(--ps-page-height);
-  margin: var(--ps-page-margin-top) var(--ps-page-margin-outside) var(--ps-page-margin-bottom)
-    var(--ps-page-margin-inside);
-  background: var(--ps-color-surface-page);
+.ps-section-title {
+  background: url("stamp.svg") no-repeat right / 12mm;
 }
-body { font-family: var(--ps-font-family-body); }
-h1 { font-size: var(--ps-font-size-h1); color: var(--ps-color-text-default); }
-h2 { font-size: var(--ps-font-size-h2); color: var(--ps-color-text-default); }
 ```
 
-With `PAGESTONE_TEMPLATES_DIR=/srv/pagestone/templates`, a request with `"template": "quarterly"`
-prints with it. The [templates reference](../reference/templates.md#your-own-templates) holds the
-rules of the folder, its limits, the trial render and what happens to a
-[broken template](../reference/templates.md#a-broken-template).
+The picture prints from inside the document, so a template needs no network
+([which pictures](../reference/templates.md#pictures)).
 
-An own template renders in the same worker, within the same [limits](#limits), as a built-in one.
-It is trusted, as the operator's own code: it prints whatever its files hold. The worker bounds its
-time, memory and output, but does not defend against the template's author. So the folder belongs
-to the operator alone: whoever may write to it changes every report that picks its templates.
+## The order of the look
+
+Each colour, font and size comes from the strongest place that sets it. From the weakest to the strongest:
+
+1. Pagestone's default design.
+2. The [default template](../reference/templates.md#the-default-template) the operator set, with those it
+   extends.
+3. The template the request names, with those it extends. A design [the request sends](#a-look-for-one-print) lies
+   over the template it extends.
+4. For the logo only: the one a [cover](../reference/layout-blocks.md#cover) has itself.
+
+So with `company` as the default, `invoice` prints in the company's colours, with its logo, header and footer.
+Only the look follows this order. The layout, which is the Liquid, the CSS and the way the page lies, comes from the
+template the request names and those it extends.
+
+## Writing a template
+
+The built-in layouts cover most reports. How to write another one is on
+[a layout of your own](template-layout.md).
 
 ## Fonts
 

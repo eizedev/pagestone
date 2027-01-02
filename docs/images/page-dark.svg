@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="866" height="592" viewBox="0 0 866 592" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-<title>A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.</title>
+<title>A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the template you pick, are on every page. Your logo is on a cover, in the header or in the footer. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.</title>
 <text x="433" y="24" font-size="16" font-weight="600" text-anchor="middle" fill="#e6e9ef">Your colours and layout</text>
-<text x="433" y="45" font-size="13.5" text-anchor="middle" fill="#9aa3b2">on every page; your logo on a cover page</text>
+<text x="433" y="45" font-size="13.5" text-anchor="middle" fill="#9aa3b2">on every page, your logo too if you like</text>
 <path d="M313 66 V58 H553 V66" fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M313 72 L523 72 L553 102 L553 392 L313 392 Z" fill="#272e3d"/>
 <path d="M313 72 L523 72 L553 102 L553 392 L313 392 Z" fill="none" stroke="#e6e9ef" stroke-width="2" stroke-linecap="round"/>

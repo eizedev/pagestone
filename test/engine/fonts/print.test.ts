@@ -6,6 +6,7 @@ import { after, suite, test } from "node:test";
 import { renderPdf, type Block, type RenderRequest } from "../../../src/engine/index.ts";
 import { testEngine } from "../pdf/trap.ts";
 import { fontsOf, FORMATS, inFont } from "./own.ts";
+import { wearing } from "../operator-design.ts";
 
 const engine = testEngine({});
 after(() => engine.close());
@@ -48,9 +49,13 @@ const printed = (family: string, blocks: Block[], files: readonly string[]) => {
         types: [{ column: "count", type: "number" }],
       },
     ],
-    tokens: inFont(family),
   };
-  return renderPdf(request, { engine, mermaid: engine, fonts: fontsOf(...files) });
+  return renderPdf(request, {
+    engine,
+    mermaid: engine,
+    fonts: fontsOf(...files),
+    ...wearing(inFont(family)),
+  });
 };
 
 suite("a report in the operator's font", () => {

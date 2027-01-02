@@ -23,6 +23,7 @@ const TOOLS = [
   "get_job",
   "get_schema",
   "list_reports",
+  "list_templates",
   "render_report",
   "start_job",
   "validate_report",

@@ -24,7 +24,7 @@ const FAILURE_KEPT_MS = 60_000;
 
 /** An example's render, and from when on another may take its place; never for one that worked. */
 interface Printing {
-  /** The settings it prints with, whose design, logo or template may change. */
+  /** The settings it prints with, whose default template may change. */
   readonly settings: Settings;
   readonly result: Promise<Rendered>;
   againFrom: number;

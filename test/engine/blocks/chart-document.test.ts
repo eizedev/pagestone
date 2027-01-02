@@ -13,6 +13,7 @@ import type { Report } from "../../../src/engine/schema/types.ts";
 import { srgb } from "../../../src/engine/tokens/dtcg.ts";
 import { tokens as defaults } from "../../../src/engine/tokens/generated/default.ts";
 import { bar, context } from "./chart-helpers.ts";
+import { wearing } from "../operator-design.ts";
 
 suite("charts in a document", () => {
   const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
@@ -26,7 +27,7 @@ suite("charts in a document", () => {
     };
     // a line chart clips its lines, so its SVG holds an id
     const line = bar({ chart: "line", series: [{ column: "opened" }] });
-    const html = await renderDocument({ report: report([line, line]), tokens: design }, context);
+    const html = await renderDocument({ report: report([line, line]) }, context, wearing(design));
     assert.match(html, /id="ps-chart-1-/);
     assert.match(html, /id="ps-chart-2-/);
     // the line takes the request's first chart colour, not the default's
@@ -60,7 +61,7 @@ suite("the design of charts", () => {
       tokens: { color: { accent: { $type: "color" as const, $value: srgb(OTHER) } } },
     };
     const line = bar({ chart: "line", series: [{ column: "opened" }] });
-    const html = await renderDocument({ report: report([line]), tokens: design }, context);
+    const html = await renderDocument({ report: report([line]) }, context, wearing(design));
     const charts = html.slice(html.indexOf('<div class="ps-chart">'));
     assert.match(charts, new RegExp(`stroke="${OTHER}"`));
   });
@@ -190,9 +191,9 @@ suite("the print budget of charts", () => {
   test("a design that puts a token inside a token of the default design fails at the tokens", async () => {
     const hover = { $type: "color" as const, $value: srgb(defaults.color.status.critical) };
     const design = { schemaVersion: 1 as const, tokens: { color: { accent: { hover } } } };
-    await assert.rejects(renderDocument({ report: report([bar()]), tokens: design }, context), {
+    await assert.rejects(renderDocument({ report: report([bar()]) }, context, wearing(design)), {
       code: "chart-design",
-      path: "/tokens",
+      path: "",
     });
   });
 
@@ -202,18 +203,20 @@ suite("the print budget of charts", () => {
       $value: { ...srgb(defaults.color.status.critical), alpha: 0.5 },
     };
     const design = { schemaVersion: 1 as const, tokens: { color: { chart: { "1": seeThrough } } } };
-    const error = await renderDocument({ report: report([bar()]), tokens: design }, context).catch(
+    const error = await renderDocument({ report: report([bar()]) }, context, wearing(design)).catch(
       (caught: unknown) => caught,
     );
     assert.ok(error instanceof ChartError);
     const told = {
       code: "chart-design",
       message: "color.chart.1 has an alpha below 1: a chart needs opaque colours.",
-      path: "/tokens/tokens/color/chart/1",
     };
-    assert.deepEqual({ code: error.code, message: error.message, path: error.path }, told);
+    // the place is in the template's design, which a caller did not send
+    assert.equal(error.path, "/tokens/color/chart/1");
+    assert.deepEqual({ code: error.code, message: error.message }, told);
     assert.deepEqual(describeError(error), {
       ...told,
+      hint: "Give the token an opaque colour, fewer font names or a length up to 1000 `px`.",
       docs: "https://pagestone.dev/reference/problems/#chart-design",
     });
   });
@@ -232,11 +235,11 @@ suite("the page of a chart", () => {
       tokens: { page: { width: mm(width), margin: { inside: mm(20), outside: mm(20) } } },
     });
     // the text is 20 mm wide, 57 pt; a bar chart needs 64 pt for its height of 36 pt
-    await assert.rejects(renderDocument({ report: report([bar()]), tokens: page(60) }, context), {
+    await assert.rejects(renderDocument({ report: report([bar()]) }, context, wearing(page(60))), {
       code: "chart-option",
       path: "/sections/0/blocks/0",
     });
-    const html = await renderDocument({ report: report([bar()]), tokens: page(63) }, context);
+    const html = await renderDocument({ report: report([bar()]) }, context, wearing(page(63)));
     assert.match(html, /<div class="ps-chart">/);
   });
 });

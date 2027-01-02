@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
 import { validateReport, validateRequest } from "../../src/engine/schema/validate.ts";
-import { brief, errors, report, tokens } from "./documents.ts";
+import { brief, errors, report } from "./documents.ts";
 
 suite("errors", () => {
   test("come all at once: three mistakes in three places are three errors", () => {
@@ -70,12 +70,12 @@ suite("each error", () => {
       validateRequest({
         schemaVersion: 1,
         report: report({ type: "heading" }, { type: "text", format: "markdown", content: 1 }),
-        tokens: tokens({ a: { $type: "dimension", $value: { value: 1, unit: "em" } } }),
+        tokens: {},
       }),
     );
     assert.ok(found.length >= 3);
     for (const error of found) {
-      assert.match(error.schemaPath, /^(report|request|tokens)-1\.json#\//, error.path);
+      assert.match(error.schemaPath, /^(report|request)-1\.json#\//, error.path);
       assert.notEqual(error.hint, "", error.path);
     }
   });
@@ -86,13 +86,10 @@ suite("each error", () => {
       validateRequest({
         schemaVersion: secret,
         report: report({ type: secret }, { type: "heading", text: secret, level: secret }),
-        tokens: tokens({
-          a: { $value: `${secret}<` },
-          b: { $type: "color", $value: { hex: secret } },
-        }),
+        tokens: { [secret]: secret },
       }),
     );
-    assert.ok(found.length >= 5);
+    assert.ok(found.length >= 4);
     assert.doesNotMatch(JSON.stringify(found), new RegExp(secret));
   });
 });

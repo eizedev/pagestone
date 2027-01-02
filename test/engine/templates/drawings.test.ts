@@ -12,6 +12,7 @@ import { readFont } from "../../../src/engine/fonts/font-file.ts";
 import { checkRender, validateRequest } from "../../../src/engine/index.ts";
 import { context } from "../blocks/chart-helpers.ts";
 import { BOXES, fontFile, fontsOf, inFont } from "../fonts/own.ts";
+import { wearing } from "../operator-design.ts";
 
 const reportOf = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
 const diagram = (content: string): Block => ({ type: "diagram", format: "mermaid", content });
@@ -69,9 +70,10 @@ suite("the drawings of a report that may carry fonts", () => {
 suite("a check of a report with many drawings", () => {
   test("refuses too many at once, without reading them", async () => {
     const source = "#1;".repeat(20_000);
-    const input = { report: reportOf(times(300, diagram(source))), tokens: inFont(BOXES) };
+    const input = { report: reportOf(times(300, diagram(source))) };
+    const options = { fonts: fontsOf("boxes-regular.ttf"), ...wearing(inFont(BOXES)) };
     const before = process.cpuUsage();
-    await assert.rejects(checkDocument(input, context, { fonts: fontsOf("boxes-regular.ttf") }), {
+    await assert.rejects(checkDocument(input, context, options), {
       code: "report-too-large",
     });
     assert.ok(process.cpuUsage(before).user < 1_000_000, "it took more than a second");
@@ -80,10 +82,11 @@ suite("a check of a report with many drawings", () => {
   test("warns as the render does where the operator raised a diagram's limit", async () => {
     const source = `flowchart LR\n A --> B\n%% ${"a".repeat(DIAGRAM_LIMITS.sourceBytes)}`;
     const report = reportOf(times(9, diagram(source)));
-    const checked = validateRequest({ schemaVersion: 1, report, tokens: inFont(BOXES) });
+    const checked = validateRequest({ schemaVersion: 1, report });
     assert.ok(checked.valid);
     const font = { ...readFont(fontFile("boxes-regular.ttf")), content: Buffer.alloc(1024 ** 2) };
     const warnings = await checkRender(checked.value, {
+      ...wearing(inFont(BOXES)),
       fonts: { "large.ttf": font },
       diagramLimits: { sourceBytes: source.length },
     });

@@ -2,7 +2,14 @@
 // and annotations. The names are public interface and chosen once (decision on #40). The
 // descriptions are fixed text: no operator setting and no value of a request goes into them.
 // tools.ts offers them and runs them.
-import { JOB_STATES, REPORT_LIST_SCHEMA, WARNINGS_SCHEMA, type Scope } from "../engine/index.ts";
+import {
+  JOB_STATES,
+  REPORT_LIST_SCHEMA,
+  TEMPLATE_LIST_SCHEMA,
+  TEMPLATE_LIST_SCOPES,
+  WARNINGS_SCHEMA,
+  type Scope,
+} from "../engine/index.ts";
 import { SCHEMA_DOCUMENTS } from "./schema.ts";
 
 export type Json = Record<string, unknown>;
@@ -11,7 +18,7 @@ export type Json = Record<string, unknown>;
 const REQUEST: Json = {
   type: "object",
   description:
-    "The render request, as POST /v1/render takes it: report, values, data and tokens; report may be a name list_reports gives. get_schema with document request returns its schema.",
+    "The render request, as POST /v1/render takes it: report, values, data and template; report may be a name list_reports gives. template is a name list_templates gives, or for colours, fonts, sizes and margins of your own in this print alone an object with design and, to build on another template than the usual one, extends, such a name; design is the document get_schema returns for tokens. get_schema with document request returns its schema.",
 };
 
 const JOB_ID: Json = {
@@ -142,10 +149,22 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
     idempotent: true,
     jobs: false,
   },
+  list_templates: {
+    title: "List the templates",
+    description:
+      "Lists the templates a request may name as its template, each with what it looks like: a template is the layout, the colours, the fonts and the logo a report prints in. default marks the one that prints a request that names none. Name another only when the user asks for it, or when the report needs its layout, such as a landscape page.",
+    input: object({}, []),
+    output: TEMPLATE_LIST_SCHEMA,
+    readOnly: true,
+    destructive: false,
+    idempotent: true,
+    jobs: false,
+    scopes: TEMPLATE_LIST_SCOPES,
+  },
   get_schema: {
     title: "Get a schema",
     description:
-      "Returns the JSON Schema of the render request, the report or the design tokens, as document says. For one block type only, such as table or chart, set document to report and block to the type. The request schema refers to the report and tokens schemas: ask for each document by name.",
+      "Returns the JSON Schema of the render request, the report or the design tokens of a template, as document says. For one block type only, such as table or chart, set document to report and block to the type. The request schema refers to the report schema: ask for each document by name.",
     input: object(
       {
         document: {

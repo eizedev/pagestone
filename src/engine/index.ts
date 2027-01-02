@@ -5,7 +5,6 @@
 export {
   BRANDING_LIMITS,
   BrandingError,
-  BrandingFileError,
   COMMAND,
   DEFAULT_BRANDING,
   docsLink,
@@ -15,8 +14,6 @@ export {
   type BrandingSetting,
   type BrandingSettings,
 } from "./branding.ts";
-export { brandingLogo, readBrandingLogo } from "./logo.ts";
-export { DesignFileError } from "./tokens/design-file.ts";
 // text from outside the code, checked before it reaches a terminal or a PDF
 export { UNPRINTABLE } from "./util/printable.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
@@ -69,6 +66,7 @@ export type {
   SvgBlock,
   TableBlock,
   TableColumn,
+  SentTemplate,
   TokenDocument,
 } from "./schema/types.ts";
 
@@ -300,31 +298,14 @@ export {
   type BudgetSetting,
   type PrintBudget,
 } from "./budget.ts";
-// templates: the report's HTML document from an operator's template, rendered in a worker
-export { renderDocument, type DocumentInput, type DocumentOptions } from "./templates/document.ts";
-export {
-  createCatalogue,
-  TEMPLATE_FIELDS,
-  type Catalogue,
-  type Template,
-  type TemplateField,
-} from "./templates/catalogue.ts";
-export { builtinTemplates, DEFAULT_TEMPLATE, ownTemplates } from "./templates/builtin.ts";
-// the operator's own templates, from the folder templates.dir names
-export { readTemplateFolder, TEMPLATE_FOLDER_LIMITS } from "./templates/folder.ts";
+// templates: the report's HTML document, the built-in templates and the operator's
+export * from "./templates/index.ts";
+export { readingOf } from "./settings/folders.ts";
 export { lookAt } from "./util/folder-look.ts";
-export { OperatorFolderError } from "./util/operator-folder.ts";
+export { OperatorFolderError, shownAt } from "./util/operator-folder.ts";
 // the reports on the server, the operator's and those people upload
 export * from "./reports/index.ts";
 export { brokenNamed, isFolder } from "./util/operator-folder.ts";
 export { printableName } from "./util/printable.ts";
 export { warning } from "./warnings.ts";
 export { EXAMPLES, exampleRequest, readExampleFile, type Example } from "./examples.ts";
-export type { TemplatePage } from "./templates/page-room.ts";
-export {
-  TEMPLATE_LIMITS,
-  TemplateError,
-  type TemplateErrorCode,
-  type TemplateLimits,
-  type TemplatePosition,
-} from "./templates/limits.ts";

@@ -122,14 +122,10 @@ test("reads no more data sets for what the report decides than a request may hav
 test("refuses what the report decides, every field of it at once", () => {
   const request = {
     ...NAMED,
-    template: "invoice",
-    tokens: {},
     locale: {},
     data: [{ name: "sla", format: "csv", minRows: 1, types: [] }],
   };
   assert.deepEqual(codes(request), [
-    ["/template", "report-field-fixed"],
-    ["/tokens", "report-field-fixed"],
     ["/locale", "report-field-fixed"],
     ["/data/0/minRows", "report-field-fixed"],
     ["/data/0/types", "report-field-fixed"],

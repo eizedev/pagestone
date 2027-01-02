@@ -29,12 +29,14 @@ function builtin(
   name: string,
   version: string,
   own: readonly string[],
+  description: string,
   extra: Pick<Template, "blockLimits" | "page" | "lineItemsTotalSize"> = {},
 ): Template {
   const entry = `${name}.liquid`;
   return {
     name,
     version,
+    description,
     fields: FIELDS,
     entry,
     files: files(entry, ...own, ...SHARED),
@@ -47,16 +49,16 @@ function builtin(
 
 /** The built-in templates, in the order the docs list them (docs/concepts/templates.md). */
 const BUILTIN = (): Template[] => [
-  builtin("report", "0.3.0", []),
-  builtin("report-landscape", "0.2.0", ["landscape.css"], {
+  builtin("report", "0.3.0", [], "A plain report on portrait pages."),
+  builtin("report-landscape", "0.2.0", ["landscape.css"], "A plain report on landscape pages.", {
     blockLimits: PAGE_BLOCK_LIMITS.landscape,
     page: "landscape",
   }),
-  builtin("sla", "0.2.0", ["sla.css"]),
-  builtin("invoice", "0.2.0", ["invoice.css"], {
+  builtin("sla", "0.2.0", ["sla.css"], "A service level report with its key figures as cards."),
+  builtin("invoice", "0.2.0", ["invoice.css"], "An invoice or a letter.", {
     lineItemsTotalSize: "font.size.h3",
   }),
-  builtin("documentation", "0.2.0", ["documentation.css"]),
+  builtin("documentation", "0.2.0", ["documentation.css"], "Documentation with numbered sections."),
 ];
 
 let catalogue: Catalogue | undefined;

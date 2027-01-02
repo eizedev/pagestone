@@ -1,5 +1,5 @@
 // The operator's own templates for the tests: a folder for templates.dir made from a map of
-// template folders to their files, and the example template of docs/concepts/templates.md, read
+// template folders to their files, and the example template of docs/concepts/template-layout.md, read
 // from the page itself, so the page's example is the one the tests render.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,11 +24,14 @@ export function templateFolder(templates: TemplateFiles): { dir: string; remove:
   };
 }
 
-const PAGE = readFileSync(new URL("../../../docs/concepts/templates.md", import.meta.url), "utf8");
+const PAGE = readFileSync(
+  new URL("../../../docs/concepts/template-layout.md", import.meta.url),
+  "utf8",
+);
 
 /** The code block of `language` in the page's section on own templates that follows `before`. */
 function block(language: string, before: string): string {
-  const section = PAGE.slice(PAGE.indexOf("## Your own templates"));
+  const section = PAGE.slice(PAGE.indexOf("## An example"));
   const from = section.indexOf(before);
   const match = new RegExp(`\`\`\`${language}\\n([\\s\\S]*?)\`\`\``).exec(section.slice(from));
   if (from === -1 || match?.[1] === undefined)

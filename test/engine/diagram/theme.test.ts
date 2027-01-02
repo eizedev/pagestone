@@ -17,6 +17,7 @@ import type { MermaidRenderer } from "../../../src/engine/diagram/renderer.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import type { Report, TokenDocument } from "../../../src/engine/schema/types.ts";
 import { checkDocument, renderDocument } from "../../../src/engine/templates/document.ts";
+import { wearing } from "../operator-design.ts";
 
 const colour = (components: number[], alpha?: number) => ({
   $type: "color",
@@ -40,6 +41,23 @@ const GREEN: TokenGroup = {
 /** What the default design gives a diagram for its series, whose own suite is below. */
 const { slices, sliceText, series } = diagramTheme();
 
+test("refuses hostile values of a design", () => {
+  const family = (value: string) => ({
+    font: { family: { body: { $type: "fontFamily", $value: value } } },
+  });
+  const colourOf = (value: string) => ({
+    color: { text: { default: { $type: "color", $value: value } } },
+  });
+  for (const tree of [
+    family('Inter"><script>alert(1)</script>'),
+    family("Inter; fill:url(https://example.com)"),
+    colourOf('red" onload="alert(1)'),
+    colourOf("url(https://example.com/x)"),
+  ]) {
+    assert.throws(() => diagramTheme(tree as unknown as TokenGroup), DiagramDesignError);
+  }
+});
+
 suite("the look of a diagram", () => {
   test("the default design gives the values Mermaid drew with before", () => {
     const { color } = tokens;
@@ -56,7 +74,7 @@ suite("the look of a diagram", () => {
     });
   });
 
-  test("a request's design takes the place of the default one, token by token", () => {
+  test("a template's design takes the place of the default one, token by token", () => {
     const theme = diagramTheme(GREEN);
     assert.deepEqual(theme, {
       page: tokens.color.surface.page,
@@ -91,10 +109,11 @@ suite("a value a diagram cannot use", () => {
       () => diagramTheme(seeThrough as unknown as TokenGroup),
       (error: unknown) => {
         assert.ok(error instanceof DiagramDesignError);
+        assert.equal(error.path, "/tokens/color/line/strong");
         assert.deepEqual(describeError(error), {
           code: "diagram-design",
           message: "color.line.strong has an alpha below 1: a diagram needs opaque colours.",
-          path: "/tokens/tokens/color/line/strong",
+          hint: "Give the token an opaque colour, fewer font names or a length up to 1000 `px`.",
           docs: "https://pagestone.dev/reference/problems/#diagram-design",
         });
         return true;
@@ -260,7 +279,7 @@ suite("a report's diagrams in its design", () => {
   const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
   const designOf = (tree: TokenGroup): TokenDocument => ({ schemaVersion: 1, tokens: tree });
 
-  test("are drawn in the request's design", async () => {
+  test("are drawn in the template's design", async () => {
     const themes: unknown[] = [];
     const mermaid: MermaidRenderer = {
       renderMermaid(_source, _limits, options) {
@@ -268,21 +287,21 @@ suite("a report's diagrams in its design", () => {
         return Promise.resolve('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>');
       },
     };
-    await renderDocument({ report, tokens: designOf(GREEN) }, context, { mermaid });
+    await renderDocument({ report }, context, { mermaid, ...wearing(designOf(GREEN)) });
     assert.deepEqual(themes, [diagramTheme(GREEN)]);
   });
 
   test("fail a check on a design they cannot use, which a report without diagrams passes", async () => {
     const seeThrough = { color: { surface: { subtle: colour([1, 1, 1], 0.5) } } };
     const design = designOf(seeThrough as unknown as TokenGroup);
-    await assert.rejects(checkDocument({ report, tokens: design }, context), {
+    await assert.rejects(checkDocument({ report }, context, wearing(design)), {
       code: "diagram-design",
-      path: "/tokens/tokens/color/surface/subtle",
+      path: "/tokens/color/surface/subtle",
     });
     const plain: Report = {
       schemaVersion: 1,
       sections: [{ blocks: [{ type: "heading", text: "A" }] }],
     };
-    await checkDocument({ report: plain, tokens: design }, context);
+    await checkDocument({ report: plain }, context, wearing(design));
   });
 });

@@ -1,4 +1,4 @@
-// Reading a file an operator names, such as the configuration file, the logo or a template's file:
+// Reading a file an operator names, such as the configuration file or a template's file:
 // only a regular file, and never more bytes than the caller allows, so a named pipe, a device or a
 // huge file never holds a start up.
 import { constants } from "node:fs";

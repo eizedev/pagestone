@@ -34,19 +34,17 @@ const renamedOff = (setting: (typeof PAGESTONE_LINKS)[number]) =>
   `\`${String(DEFAULT_BRANDING[setting])}\`; none once \`branding.name\` is set to another name`;
 
 /** What each setting allows, in words, and what it is without a value where its default is none. */
-const ROWS: Readonly<Record<BrandingSetting, { allowed: string; unset?: string; path?: boolean }>> =
-  {
-    name: { allowed: lineOf(BRANDING_LIMITS.name) },
-    docsUrl: { allowed: BASE, unset: renamedOff("docsUrl") },
-    schemaBaseUrl: { allowed: BASE },
-    logo: { allowed: "the path of a PNG, JPEG or SVG file", unset: "none", path: true },
-    support: { allowed: lineOf(BRANDING_LIMITS.line), unset: renamedOff("support") },
-    pdfProducer: { allowed: lineOf(BRANDING_LIMITS.name), unset: "the name" },
-    webhookUserAgent: {
-      allowed: `${lineOf(BRANDING_LIMITS.line)} of visible ASCII`,
-      unset: "the name, in ASCII",
-    },
-  };
+const ROWS: Readonly<Record<BrandingSetting, { allowed: string; unset?: string }>> = {
+  name: { allowed: lineOf(BRANDING_LIMITS.name) },
+  docsUrl: { allowed: BASE, unset: renamedOff("docsUrl") },
+  schemaBaseUrl: { allowed: BASE },
+  support: { allowed: lineOf(BRANDING_LIMITS.line), unset: renamedOff("support") },
+  pdfProducer: { allowed: lineOf(BRANDING_LIMITS.name), unset: "the name" },
+  webhookUserAgent: {
+    allowed: `${lineOf(BRANDING_LIMITS.line)} of visible ASCII`,
+    unset: "the name, in ASCII",
+  },
+};
 
 /** The value of `setting` as it is used, or the message of the BrandingError that refuses it. */
 function checked(setting: BrandingSetting, value: string): { value: string } | { wrong: string } {
@@ -75,7 +73,6 @@ export const BRANDING_SETTINGS: readonly LineSetting[] = Object.freeze(
       allowed: ROWS[name].allowed,
       maxLength: BRANDING_LENGTHS[name],
       off: (SWITCHABLE as readonly string[]).includes(name),
-      ...(ROWS[name].path === true && { path: true }),
       docs: DOCS,
       check: (value: string) => checked(name, value),
     } satisfies LineSetting);

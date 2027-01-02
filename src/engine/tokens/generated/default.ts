@@ -3,9 +3,10 @@
 export const tokens = {
   color: {
     accent: "#2563eb",
-    text: { default: "#111827", muted: "#6b7280", "on-accent": "#ffffff" },
+    text: { default: "#111827", muted: "#6b7280", heading: "#111827", "on-accent": "#ffffff" },
     surface: { page: "#ffffff", subtle: "#f6f7f9" },
     line: { default: "#e5e7eb", strong: "#8b929e" },
+    diagram: { border: "#8b929e" },
     status: { ok: "#157554", critical: "#c62828" },
     chart: {
       "1": "#2563eb",
@@ -48,4 +49,8 @@ export const tokens = {
   logo: { width: "60mm", height: "18mm" },
 } as const;
 // The tokens that are aliases, by their paths: a design that changes the target changes them too.
-export const aliases: Readonly<Record<string, string>> = { "color.chart.1": "color.accent" };
+export const aliases: Readonly<Record<string, string>> = {
+  "color.text.heading": "color.text.default",
+  "color.diagram.border": "color.line.strong",
+  "color.chart.1": "color.accent",
+};

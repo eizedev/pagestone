@@ -18,6 +18,7 @@ import {
   type TokenDocument,
 } from "../../src/engine/index.ts";
 import { testEngine } from "./pdf/trap.ts";
+import { designOf, wearing } from "./operator-design.ts";
 
 const ROWS = 300;
 const TABLE: Block = { type: "table", data: "services", limit: ROWS };
@@ -76,7 +77,7 @@ test("rows with no text, rows beside other blocks and a template without a page 
   });
 });
 
-test("the page room follows the request's design, and a template's page is checked", () => {
+test("the page room follows the template's design, and a template's page is checked", () => {
   const design: TokenDocument = {
     schemaVersion: 1,
     tokens: {
@@ -95,12 +96,11 @@ test("the page room follows the request's design, and a template's page is check
 });
 
 /** A request of two tables of 600 rows of numbers, every seventh row without text. */
-function request(template: string, tokens?: TokenDocument["tokens"]) {
+function request(template: string) {
   const rows = Array.from({ length: 600 }, (_, i) => (i % 7 === 0 ? "," : `${String(i)},1`));
   const checked = validateRequest({
     schemaVersion: 1,
     template,
-    ...(tokens === undefined ? {} : { tokens: { schemaVersion: 1, tokens } }),
     report: {
       schemaVersion: 1,
       title: "Report",
@@ -149,9 +149,10 @@ suite("the estimate against the pages Chromium lays out", () => {
     ["report", tight],
   ] as const) {
     test(`${template}${tokens ? " with small rows" : ""}: a report at its laid-out pages is not refused`, async () => {
-      const given = request(template, tokens);
-      const pages = pagesOf(await renderPdf(given, { engine, budget: { pages: 1000 } }));
-      await renderPdf(given, { engine, budget: { pages } });
+      const given = request(template);
+      const options = { engine, ...wearing(tokens && designOf(tokens)) };
+      const pages = pagesOf(await renderPdf(given, { ...options, budget: { pages: 1000 } }));
+      await renderPdf(given, { ...options, budget: { pages } });
     });
   }
 });

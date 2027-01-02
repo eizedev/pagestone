@@ -22,7 +22,10 @@ pagestone render request.json --data services=services.csv --output report.pdf
 pagestone validate request.json --data services=services.csv
 pagestone render request.json --fail-on warning --output report.pdf
 pagestone reports
+pagestone templates
 pagestone render --report monthly-sla --data sla=sla.csv --output sla.pdf
+pagestone template example
+pagestone template preview company
 pagestone install-browser
 pagestone explain chart-labels-skipped
 pagestone token new --name reports --scope render
@@ -36,7 +39,12 @@ pagestone render --help
 | `example [name]` | Writes the files of an [example](../getting-started/examples.md) into the current folder, says what each is and names the command that prints it. Without a name, it writes the showcase. It never replaces a file: if one of them is there, or the PDF that command writes, it writes none and fails with `file-exists`. |
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints no PDF: it lists the warnings and says that the request is valid ([errors](#errors)). It leaves diagrams, which it does not draw or measure, the template's own run and the pages to `render`, so a [wide table](../concepts/tables.md#wide-tables) can warn with another code there. |
+| `templates` | Lists the [templates](templates.md#the-list) a request may name, with a line on each and the one it extends. `--json` writes them as `GET /v1/templates` answers. With a [broken template](templates.md#a-broken-template) in the folder, it names each problem and fails with `template-broken`. |
 | `reports` | Lists the [reports on the server](../concepts/reports.md) of the folder `reports.dir` names: what each shows, and the values and data it takes. `--json` writes them as `GET /v1/reports` answers. With a [broken report](../concepts/reports.md#a-broken-report) in the folder, it names each problem and fails with `report-broken`; with only a [broken template](templates.md#a-broken-template), with `template-broken`. |
+| `template new <name>` | Writes the smallest [template](#templates-of-your-own) of your own: a design with the first colours and a placeholder for your logo. |
+| `template example [name]` | Writes a [finished template](../getting-started/own-template.md#start) to start from. Without a name, it writes `company`. |
+| `template preview <template> [request]` | Prints a sample report with a template, or your request. |
+| `template check <template>` | Lists the problems of a template, or says that it can be used. It prints no PDF. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
 | `explain <code>` | Prints what a code of an error or a warning means: its level, the exit code and the HTTP status it leads to, what happened and what to do. It adds an example where one helps, and the docs page with more. `--json` writes one object of `code`, `level`, `exit`, `status`, `meaning`, `action`, `example`, `docs` and `see`, the last two links; a field a code does not have is left out. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
 | `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
@@ -52,24 +60,26 @@ a larger file is refused before it is read, and standard input once it passes th
 
 | Option | Commands | What it does |
 | --- | --- | --- |
-| `-o`, `--output <file>` | `render` | Writes the PDF to this file. Without it, or with `-`, the PDF goes to standard output. |
+| `-o`, `--output <file>` | `render`, `template preview` | Writes the PDF to this file, in place of one that is there. With `-`, the PDF goes to standard output, and so does that of `render` without the option. `template preview` then writes `<template>-preview.pdf`. |
 | `-o`, `--output <folder>` | `mcp` | The folder each PDF goes into, as a new file. It must exist. Required. |
-| `--data <name>=<file>` | `render`, `validate` | Gives the content of the data set `<name>` as a file. Once per data set. |
-| `--report <name>` | `render`, `validate` | Takes a [report by its name](#a-report-by-its-name) in place of a request. |
-| `--root <folder>` | `render`, `validate` | The folder every `--data` file must lie in. |
-| `--value <name>=<text>` | `render`, `validate` | Gives a [named value](#named-values) of the report. Once per value. |
-| `--values <file>` | `render`, `validate` | Gives named values as a JSON file ([named values](#named-values)). |
-| `--fail-on <level>` | `render`, `validate` | `warning` fails on any warning, without a PDF; `critical` prints with warnings. It may only be stricter than the operator's `render.failOn` ([failing on warnings](problems.md#failing-on-warnings)). |
-| `--auto-install` | `render`, `mcp` | Installs a missing print browser without asking, as the setting `browser.autoInstall` does ([the print browser](#the-print-browser)). |
-| `--config <file>` | `render`, `validate`, `reports`, `mcp`, `install-browser` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
-| `--list` | `example` | Names every example and what it prints; writes nothing. |
+| `--data <name>=<file>` | `render`, `validate`, `template preview` | Gives the content of the data set `<name>` as a file. Once per data set. |
+| `--report <name>` | `render`, `validate`, `template preview` | Takes a [report by its name](#a-report-by-its-name) in place of a request. |
+| `--template <name or folder>` | `render`, `validate` | The [template](../concepts/templates.md#try-a-folder) to print with, in place of the request's or the report's, also of one the request sends: a template's folder, or a name from `pagestone templates` ([which one is meant](#templates-of-your-own)). |
+| `--root <folder>` | `render`, `validate`, `template preview` | The folder every `--data` file must lie in. |
+| `--value <name>=<text>` | `render`, `validate`, `template preview` | Gives a [named value](#named-values) of the report. Once per value. |
+| `--values <file>` | `render`, `validate`, `template preview` | Gives named values as a JSON file ([named values](#named-values)). |
+| `--fail-on <level>` | `render`, `validate`, `template preview` | `warning` fails on any warning, without a PDF; `critical` prints with warnings. It may only be stricter than the operator's `render.failOn` ([failing on warnings](problems.md#failing-on-warnings)). |
+| `--auto-install` | `render`, `template preview`, `mcp` | Installs a missing print browser without asking, as the setting `browser.autoInstall` does ([the print browser](#the-print-browser)). |
+| `--config <file>` | `render`, `validate`, `reports`, `templates`, `template preview`, `template check`, `mcp`, `install-browser` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
+| `--list` | `example`, `template example` | Names every example and what it is; writes nothing. |
+| `--dir <folder>` | `template new`, `template example` | The folder the template's folder goes into, made when it is missing. Without it, the current folder. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once and shows the layers of its sandbox and the level `browser.sandbox` sets. |
 | `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
 | `--scope <scope>` | `token new` | A [scope or set](tokens.md#scopes) the token allows. Once per scope; at least one. |
 | `--owner <name>` | `token new` | For a token that [replaces another](tokens.md#expiry-rotation-and-removal): the `owner` in that one's entry, or its name if it has none, so that the new one keeps its reports. |
 | `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
-| `--json` | all | Writes an error as one JSON object to standard error, and so do a render's warnings. `validate` writes its answer for a valid request, warnings included, as one JSON object to standard output ([errors](#errors)); `token new`, `explain` and `example` write their output as one JSON object too. |
+| `--json` | all | Writes an error as one JSON object to standard error, and a render's warnings as one object too. `validate` writes its answer for a valid request, warnings included, as one JSON object to standard output ([errors](#errors)); `token new`, `explain` and `example` write their output as one JSON object too. |
 | `-h`, `--help` | all | Shows the help of the command. |
 | `--version` | none | Shows the version, on a second line the print browser's build and whether it is installed, and on a third the sandbox level `browser.sandbox` sets. Given without a command. |
 
@@ -140,6 +150,34 @@ The data is read as the description says. `--report` has no option for another `
 and give them there.
 
 So a description can be tried on your own machine before it goes to the server.
+
+## Templates of your own
+
+The commands of `template` make a [template](../concepts/templates.md#your-own-templates), the look of your
+reports, and show it. None needs a setting or a server.
+[Make your own template](../getting-started/own-template.md) leads through them.
+
+- **The template** of `preview` and `check`, and of `--template`, is a template's folder, by its path or by its
+  name in the current folder. Or it is the name of a template on offer, built in or from `templates.dir`. A
+  template's folder here wins over the same name on offer, but not over a built-in template's. A folder with none
+  of a template's files does not count. A template it extends is looked for beside its folder first.
+- **The folder it read** stands in the output of each command, for `render` and `validate` on standard error. With
+  `--json`, `check` and `preview` name it as `folder`. `render` and `validate` then say it only when a folder wins
+  over a name on offer, in a line of its own before any other: `{"template":"acme","folder":"/reports/acme"}`.
+- **No file is replaced** by `new` and `example`: they fail with `file-exists` when the folder is there. An
+  example that extends another writes that one too, and leaves it as it is when it is there. Something else under
+  that name stops it.
+- **`preview`** writes `<template>-preview.pdf` and replaces the one before. `--output` names another file, which it
+  replaces too. In the template's own folder, it writes the PDF beside that folder and refuses an `--output` in it, since
+  a template holds only its own files. With a request, it takes the options of `render` for its data and values.
+- **`check`** ends with exit code 1 and [`template-broken`](problems.md#template-broken) for a template that
+  cannot be used, or whose [logo is broken](templates.md#a-broken-logo). Text below 7 pt and the name of a
+  token that does not exist are warnings, which leave the exit code 0. Of `layout.css`, it checks the pictures and
+  the names of the tokens, not the rest of the CSS.
+- **`--json`** writes one object: `template` with the name or folder, `files` and `next` for `new` and
+  `example`, `template`, `folder`, `output` and `next` for `preview`, and `valid`, `template`, `folder` and
+  `warnings` for `check`. On Windows, `next` is missing for a folder whose name no quotes make safe in both `cmd` and
+  PowerShell. Each problem of a broken template stands in `settings` with its `source` and `message`.
 
 ## The print browser
 
@@ -326,8 +364,9 @@ an entry is left out.
 `validate` says that a request is valid on standard output, after its warnings. As text, it writes
 the line `request.json is a valid render request.` With `--json`, it writes the line the
 [REST API](rest-api.md) answers: `{"valid":true}`, with the warnings in its `warnings` list when
-there are any. On standard error is at most the line with the fonts' `settings`. A script can read the result or go by the exit code
-alone.
+there are any. On standard error are at most the line of
+[the template's folder](#templates-of-your-own) and the one with the fonts' `settings`. A script can
+read the result or go by the exit code alone.
 
 With `--fail-on warning`, or the operator's `render.failOn` set to `warning`, a render or a check
 with warnings fails with `render-warnings` and exit code 1, on standard error, also with `--json`.
@@ -342,7 +381,7 @@ Each code keeps its exit code; the [problems](problems.md) page names it in its 
 | 0 | Done: the PDF is written, or the request is valid. |
 | 1 | The request or its data cannot be rendered as sent: it is not valid, or the engine refused it. |
 | 2 | Wrong usage: an unknown command or option, a missing value, or a wrong setting. |
-| 3 | A file cannot be read or written, or is refused: outside the root, too large, not a file. The operator's logo is refused with exit code 2 when it is too large, and only where a cover needs it. |
+| 3 | A file cannot be read or written, or is refused: outside the root, too large, not a file. |
 | 4 | The print browser cannot be installed or does not start, or the PDF engine, a template's worker or a diagram's page failed on its own. |
 | 5 | An unexpected error: a bug, to be reported. |
 

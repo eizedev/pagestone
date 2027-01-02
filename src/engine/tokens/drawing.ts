@@ -5,14 +5,20 @@ import { readDimension } from "./css.ts";
 import { cssPixels, FONT_NAME_PATTERN } from "./values.ts";
 
 /**
- * The place of the token `name`, such as `color.chart.1`, in a request: `/tokens/tokens/color/chart/1`,
- * or `/tokens` for the design as a whole. A refused token's error carries it as its path.
+ * The place of the token `name`, such as `color.chart.1`, in its design: `/tokens/color/chart/1`, or
+ * "" for the design as a whole. A refused token's error carries it as its path.
  */
 export const tokenPath = (name?: string): string =>
-  name === undefined ? "/tokens" : `/tokens/tokens/${name.replaceAll(".", "/")}`;
+  name === undefined ? "" : `/tokens/${name.replaceAll(".", "/")}`;
 
 /** Refuses the value of the token `name`, such as `color.chart.1`, or the design as a whole. */
 export type Refuse = (message: string, name?: string) => never;
+
+/** The token that gives the token `name` its value: itself, or the one its aliases lead to. */
+export type GivenBy = (name: string) => string;
+
+/** Each token gives its own value, as in the default design. */
+export const itself: GivenBy = (name) => name;
 
 /** The checks of one kind of drawing, each with the value and the token's name. */
 export interface DesignChecks {
@@ -43,15 +49,24 @@ const GENERIC = new Set(["serif", "sans-serif", "monospace", "system-ui", "cursi
  * The checks of `drawing`, such as "a chart", which `refuse` a value the drawing cannot use.
  * A drawing refuses a colour with alpha: the contrast of an outline and of a label on a fill cannot
  * be judged for a fill the page shows through. A font name holds no quote (FONT_NAME_PATTERN) and is
- * quoted with single quotes, so the list fits into a double-quoted SVG attribute.
+ * quoted with single quotes, so the list fits into a double-quoted SVG attribute. What is refused is the
+ * token that gives the value, `givenBy` the name: the one to correct.
  */
-export function designChecks(drawing: string, refuse: Refuse): DesignChecks {
+export function designChecks(
+  drawing: string,
+  refuse: Refuse,
+  givenBy: GivenBy = itself,
+): DesignChecks {
+  const refused = (name: string, why: string): never => {
+    const token = givenBy(name);
+    return refuse(`${token} ${why}`, token);
+  };
   return {
     colour(value, name) {
       if (typeof value === "string" && HEX.test(value)) return value.toLowerCase();
       if (typeof value === "string" && SEE_THROUGH.test(value))
-        refuse(`${name} has an alpha below 1: ${drawing} needs opaque colours.`, name);
-      return refuse(`${name} is not a colour ${drawing} can use.`, name);
+        refused(name, `has an alpha below 1: ${drawing} needs opaque colours.`);
+      return refused(name, `is not a colour ${drawing} can use.`);
     },
     pixels(value, name) {
       // a negative length, which no drawing uses, counts as none
@@ -59,16 +74,16 @@ export function designChecks(drawing: string, refuse: Refuse): DesignChecks {
       const px = length === undefined ? Infinity : cssPixels(length);
       return px >= 0 && px <= MOST_PX
         ? px
-        : refuse(`${name} must be a length from 0 to ${String(MOST_PX)}px.`, name);
+        : refused(name, `must be a length from 0 to ${String(MOST_PX)}px.`);
     },
     family(value, name) {
-      if (typeof value !== "string") return refuse(`${name} must be text.`, name);
-      if (value.length > MOST_FAMILY_LENGTH) refuse(`${name} is too long for ${drawing}.`, name);
+      if (typeof value !== "string") return refused(name, "must be text.");
+      if (value.length > MOST_FAMILY_LENGTH) refused(name, `is too long for ${drawing}.`);
       return value
         .split(",")
         .map((part) => part.trim().replace(/^(["'])(.*)\1$/, "$2"))
         .map((part) => {
-          if (!FONT_NAME.test(part)) refuse(`${name} has a font name ${drawing} cannot use.`, name);
+          if (!FONT_NAME.test(part)) refused(name, `has a font name ${drawing} cannot use.`);
           return GENERIC.has(part) ? part : `'${part}'`;
         })
         .join(", ");

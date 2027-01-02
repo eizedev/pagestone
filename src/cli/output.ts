@@ -21,6 +21,12 @@ export function jsonLine(value: object): string {
 export const textLines = (lines: readonly string[]) =>
   `${lines.map((line) => line.replace(UNPRINTABLE, "?")).join("\n")}\n`;
 
+/** Rows of two columns, the first as wide as its longest text. */
+export function columns(rows: readonly (readonly [string, string])[]): string[] {
+  const width = Math.max(...rows.map(([first]) => first.length));
+  return rows.map(([first, second]) => `  ${first.padEnd(width)}  ${second}`);
+}
+
 /** A problem as the caller asked for it: one JSON line, or text with the display name. */
 export function problemText(problem: Problem, json: boolean, name: string): string {
   if (json) return jsonLine(problem);
@@ -33,10 +39,7 @@ export function problemText(problem: Problem, json: boolean, name: string): stri
     );
   }
   for (const issue of problem.issues ?? []) lines.push(`  ${issue.path}: ${issue.code}`);
-  // the message of a broken design holds its first problem already
-  const [, second] = problem.settings ?? [];
-  const listed = problem.code !== "design-broken" || second !== undefined ? problem.settings : [];
-  for (const { source, message } of listed ?? []) lines.push(`  ${source}: ${message}`);
+  for (const { source, message } of problem.settings ?? []) lines.push(`  ${source}: ${message}`);
   for (const { code, message, path } of problem.warnings ?? []) {
     lines.push(`  ${path ?? "the report"}: ${message} (${code})`);
   }

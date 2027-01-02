@@ -23,7 +23,7 @@ import { WaitListFull, type Slots } from "./slots.ts";
 
 /**
  * What every render of a server shares: its engine, its settings with the branding, its places. A
- * render takes the templates, reports, design and logo from the settings its request was checked
+ * render takes the templates, reports and fonts from the settings its request was checked
  * with (Sent).
  */
 export interface Renderer {

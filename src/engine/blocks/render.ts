@@ -209,12 +209,12 @@ export const blockPlace = (section: number, at: number) =>
  * Counts what each block of the report places as a whole against its print budget, the blocks in
  * columns too. renderDocument counts this way before any block renders, so a report with too many
  * diagrams fails before the first is drawn. The error names the place of the block that went over.
- * `context` holds the operator's logo, which a cover without a logo of its own shows.
+ * `context` holds the template's logo, which a cover without a logo of its own shows.
  */
 export function countReport(
   report: Report,
   budget: BudgetCounter,
-  context: Pick<BlockContext, "logo"> = {},
+  context: Pick<BlockContext, "logo" | "brokenLogo"> = {},
 ): void {
   eachBlock(report, (block, place) => {
     inBlock(place, () => {

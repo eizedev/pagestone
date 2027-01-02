@@ -7,7 +7,7 @@
 // key files and hosts (#36) are lists of plain names, which a variable separates. The branding and
 // the operator's locale defaults are lines of text, each under the rule of its own. The folder of
 // the operator's own templates, of the reports and of the fonts are paths, whose files loadSettings
-// (folders.ts) reads, and so are the files of the operator's design and logo. The check of
+// (folders.ts) reads. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
 // the engine's own tables, so a default is defined once. The limits of a render are limits.ts's,
@@ -45,14 +45,11 @@ import { CEILINGS } from "./ceilings.ts";
 import { LIMIT_SETTINGS, renderLimitsOf, type RenderLimits } from "./limits.ts";
 import type { Setting, SettingValue } from "./kinds.ts";
 import { BRANDING_SETTINGS, brandingOf } from "./branding.ts";
-import { DEFAULT_TEMPLATE_SETTING, DESIGN_SETTING, designFileOf } from "./design.ts";
+import { DEFAULT_TEMPLATE_SETTING } from "./default-template.ts";
 import { LOCALE_SETTINGS, localeOf } from "./locale.ts";
-import { UNREAD, type OperatorFile } from "./operator-files.ts";
-import type { Branding, BrandingError } from "../branding.ts";
+import type { Branding } from "../branding.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
-import type { Logo } from "../schema/types.ts";
 import {
-  type DesignSettings,
   FOLDER_DEFAULTS,
   type FolderSettings,
   type FontSettings,
@@ -88,10 +85,6 @@ export interface Settings extends RenderLimits {
   readonly docs: DocsSettings;
   /** The name, links and texts people see in place of Pagestone's (decision 0002). */
   readonly branding: Branding;
-  /** The logo of the file branding.logo names, once loadSettings has read it (operator-files.ts). */
-  readonly logo: OperatorFile<Logo, BrandingError>;
-  /** The operator's design, which prints where a report has none of its own. */
-  readonly design: DesignSettings;
   /** The operator's locale defaults: only the fields that were set. A request's come first. */
   readonly locale: LocaleSettings;
   /** How the REST server signs callers in. */
@@ -224,7 +217,6 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, RENDER_DOCS),
   flag("render.namesInProblems", RENDER_DEFAULTS.namesInProblems, NAMES_DOCS),
   ...LOCALE_SETTINGS,
-  DESIGN_SETTING,
   Object.freeze({
     kind: "folder",
     key: "fonts.dir",
@@ -302,8 +294,6 @@ export function settingsWith(values: SettingValues = {}): Settings {
     log: group("log", LOG_DEFAULTS),
     docs: group("docs", DOCS_DEFAULTS),
     branding: brandingOf(all),
-    logo: UNREAD,
-    design: Object.freeze({ file: designFileOf(all), ...UNREAD }),
     fonts: Object.freeze({ dir: all["fonts.dir"] as string, files: undefined, broken: [] }),
     locale: localeOf(values),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),

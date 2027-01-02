@@ -29,7 +29,7 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `pagestone install-browser`, or give `--auto-install` (or set `browser.autoInstall`), and it
 installs the browser before it serves. That first start downloads more than 100 MB before the
 client gets an answer, which may pass a client's start timeout: run `pagestone install-browser` once
-instead. Without a global install, write `npx -y pagestone@0.5` in place of `pagestone`, here and
+instead. Without a global install, write `npx -y pagestone@0.6` in place of `pagestone`, here and
 below. Without the browser, every render fails with `browser-missing` in the tool result.
 
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
@@ -46,7 +46,7 @@ show only that it failed.
   "mcpServers": {
     "reports": {
       "command": "npx",
-      "args": ["-y", "pagestone@0.5", "mcp", "--output", "/home/me/reports"],
+      "args": ["-y", "pagestone@0.6", "mcp", "--output", "/home/me/reports"],
       "env": { "PAGESTONE_LIMITS_JOB_TIMEOUT_MS": "120000" }
     }
   }
@@ -63,7 +63,8 @@ mkdir -p reports
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | pagestone mcp --output ./reports
 ```
 
-It prints one line with the tools `list_reports`, `validate_report`, `render_report` and `get_schema`. If the start
+It prints one line with the tools `list_reports`, `list_templates`, `validate_report`, `render_report` and
+`get_schema`. If the start
 fails, the reason is on standard error, such as `--output is not a folder`. To print a PDF too, wrap
 a request in a call, here [an example](../getting-started/examples.md) with `jq`:
 
@@ -151,7 +152,8 @@ uses yet another name, such as a service name on a Compose network, needs it in
 | `validate_report` | both | Checks a render request as `POST /v1/validate` does: the schemas, then its data and its blocks, without printing. Diagrams, the template's own run and the pages are left to `render_report`, so a [wide table](../concepts/tables.md#wide-tables) can warn with another code there. `{ "valid": true }` with any [warnings](#warnings), or the errors. Over HTTP it takes its turn in the wait list. |
 | `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a [linked PDF](#the-pdf) of the caller from its start. |
 | `list_reports` | both | The [reports on the server](../concepts/reports.md#the-list), each with the values and data it takes. A request gives the name of one as its `report`. Empty without any. |
-| `get_schema` | both | The JSON Schema of `document`: `request`, `report` or `tokens`. With `document` `report` and a `block`, such as `table`, only the part of the report schema for that block type. |
+| `list_templates` | both | The [templates](templates.md#the-list) a request may name, or extend with [a design of its own](../concepts/templates.md#a-look-for-one-print), each with a line on what it looks like. |
+| `get_schema` | both | The JSON Schema of `document`: `request`, `report` or `tokens`, the design a request may send. With `document` `report` and a `block`, such as `table`, only the part of the report schema for that block type. |
 | `start_job` | HTTP | Starts a request as a [job](rest-api.md#jobs), for a report too large for the time limit: the job's status, with its id in `jobId`. |
 | `get_job` | HTTP | The status of the job `jobId`, with the link to its PDF once it succeeded. |
 | `cancel_job` | HTTP | Cancels the job `jobId` if it waits or runs, or removes it once finished: `{ "jobId", "done": "cancelled" }` or `"removed"`. |
@@ -332,8 +334,8 @@ page shows the two commands that print a changed copy.
 
 - **Nothing to choose but the example.** `/examples/<name>.pdf` and `/examples/<name>.json` take no
   data, no settings and no other name.
-- **In the operator's look.** An example prints with the operator's design, fonts, logo and default
-  template, as a report that brings none of its own, so it shows what callers will get.
+- **In the operator's look.** An example prints with the look of the operator's default template and the
+  operator's fonts, as every report does, so it shows what callers will get.
 - **One render each.** An example takes its turn and keeps to the limits like every render. The
   server then keeps its PDF, so further clicks print nothing, until it takes over a change of the
   operator's files or stops. When a print fails, the

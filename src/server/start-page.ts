@@ -90,7 +90,7 @@ function pageOf(message: IncomingMessage, routes: Routes): string {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta name="color-scheme" content="light dark"><title>${name}</title>${STYLE}</head>
 <body><h1>${name}</h1>
-<p>This service renders reports to PDF from a render request: a report, its data and design tokens.</p>
+<p>This service renders reports to PDF from a render request: a report and its data, in the look of a template.</p>
 ${examples}
 <h2>For an AI assistant</h2>
 <p>Its MCP endpoint is <code>${endpoint}</code>. A client's configuration, here as Claude Code reads it:</p>

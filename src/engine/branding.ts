@@ -5,7 +5,6 @@
 // test/repository/branding.test.ts checks it.
 import { BASE_ADDRESS_RULE, baseAddress } from "./util/base-address.ts";
 import { UNPRINTABLE } from "./util/printable.ts";
-import { passes } from "./util/read-file.ts";
 
 /** The docs site, which also publishes the JSON Schemas under schemas/. */
 const DEFAULT_DOCS_URL = "https://pagestone.dev/";
@@ -21,8 +20,6 @@ export interface BrandingSettings {
   readonly docsUrl?: string | null | undefined;
   /** The base of the JSON Schemas' `$id` values, ending with `/`. */
   readonly schemaBaseUrl?: string | undefined;
-  /** The logo on covers, a PNG, JPEG or SVG file (logo.ts); `null` for none. Default none. */
-  readonly logo?: string | null | undefined;
   /** One line that says where to get help; `null` for none. */
   readonly support?: string | null | undefined;
   /** The producer in every PDF's metadata. Default: the name. */
@@ -38,10 +35,10 @@ export type Branding = {
 
 export type BrandingSetting = keyof Branding;
 
-/** The settings an operator can switch off: no docs links, no logo, no support line. */
-export const SWITCHABLE = Object.freeze(["docsUrl", "logo", "support"] as const);
+/** The settings an operator can switch off: no docs links, no support line. */
+export const SWITCHABLE = Object.freeze(["docsUrl", "support"] as const);
 
-/** The most characters of a setting: a name is one short line, a link or a file path longer. */
+/** The most characters of a setting: a name is one short line, a link longer. */
 export const BRANDING_LIMITS = Object.freeze({ name: 64, line: 200, address: 2000 });
 
 /**
@@ -59,7 +56,6 @@ export const DEFAULT_BRANDING: Branding = Object.freeze({
   name: DEFAULT_NAME,
   docsUrl: DEFAULT_DOCS_URL,
   schemaBaseUrl: DEFAULT_SCHEMA_BASE,
-  logo: null,
   support: "Questions and bugs: https://github.com/eizedev/pagestone/issues",
   pdfProducer: DEFAULT_NAME,
   webhookUserAgent: DEFAULT_NAME,
@@ -67,30 +63,12 @@ export const DEFAULT_BRANDING: Branding = Object.freeze({
 
 /** A setting the operator gave that cannot be used. The message names the setting, not its value. */
 export class BrandingError extends Error {
-  readonly code: "branding-invalid" | "branding-unreadable" = "branding-invalid";
   readonly setting: BrandingSetting;
-  /** Whether the same file may be fine at the next try, as after an error of the disk. */
-  readonly passing: boolean = false;
 
-  constructor(setting: BrandingSetting, message: string, options?: ErrorOptions) {
-    super(`The branding setting ${setting} ${message}`, options);
+  constructor(setting: BrandingSetting, message: string) {
+    super(`The branding setting ${setting} ${message}`);
     this.name = "BrandingError";
     this.setting = setting;
-  }
-}
-
-/**
- * A file a branding setting names that cannot be read: missing, no regular file, or refused by the
- * system. Its code leads the command line to its exit code for files (3).
- */
-export class BrandingFileError extends BrandingError {
-  override readonly code = "branding-unreadable";
-  override readonly passing: boolean;
-
-  constructor(setting: BrandingSetting, message: string, options?: ErrorOptions) {
-    super(setting, message, options);
-    this.name = "BrandingFileError";
-    this.passing = passes(this.cause);
   }
 }
 
@@ -135,7 +113,6 @@ export const BRANDING_LENGTHS: Readonly<Record<BrandingSetting, number>> = Objec
   name: BRANDING_LIMITS.name,
   docsUrl: BRANDING_LIMITS.address,
   schemaBaseUrl: BRANDING_LIMITS.address,
-  logo: BRANDING_LIMITS.address,
   support: BRANDING_LIMITS.line,
   pdfProducer: BRANDING_LIMITS.name,
   webhookUserAgent: BRANDING_LIMITS.line,
@@ -167,7 +144,6 @@ const RULES: Readonly<Record<BrandingSetting, (value: string) => string>> = {
   name: plain("name"),
   docsUrl: (value) => base("docsUrl", value),
   schemaBaseUrl: (value) => base("schemaBaseUrl", value),
-  logo: plain("logo"),
   support: plain("support"),
   pdfProducer: plain("pdfProducer"),
   webhookUserAgent: (value) => {
@@ -211,7 +187,6 @@ export function resolveBranding(settings: BrandingSettings = {}): Branding {
     name,
     docsUrl: orDefault("docsUrl"),
     schemaBaseUrl: checked("schemaBaseUrl") ?? DEFAULT_BRANDING.schemaBaseUrl,
-    logo: orDefault("logo"),
     support: orDefault("support"),
     pdfProducer: checked("pdfProducer") ?? name,
     webhookUserAgent: checked("webhookUserAgent") ?? asciiOf(name),

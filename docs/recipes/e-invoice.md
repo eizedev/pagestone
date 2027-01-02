@@ -60,7 +60,7 @@ Put your data into `invoice.json`. All names and numbers in the sample are inven
   will be credited and names no account.
 
 The words on the page are in German and stand in `WORDS`. The layout is an ordinary
-[request](../reference/schemas.md) in `pageOf`: add your [design](../concepts/design-tokens.md) or
+[request](../reference/schemas.md) in `pageOf`: add your [design](../concepts/templates.md#a-look-for-one-print) or
 pictures there. A fact you add to the page alone is missing in the XML.
 
 For a German public authority, put its Leitweg-ID into `buyerReference` and change `format` in the

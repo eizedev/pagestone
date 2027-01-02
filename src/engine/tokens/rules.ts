@@ -1,6 +1,6 @@
 // The rules for the tokens the templates read, which a JSON Schema cannot check: a page with no
 // room inside its margins, a negative font size, a page width that is not a length (#27). A
-// request's design replaces the default tokens one by one, so a rule reads each token as it
+// template's design replaces the default tokens one by one, so a rule reads each token as it
 // prints: the request's where it has one, else the operator's, which may take its value from the
 // request's through an alias, else the default's.
 import type { TokenIssue } from "./check.ts";
@@ -101,9 +101,9 @@ function sideIssues(
 
 /**
  * Every problem of the tokens the templates read, among the tokens of a design as they print over the
- * operator's (layers.ts), whose values fit their types. Each stands at the design's own token that
- * causes it, once, also where a token of the operator's takes its value through an alias. What the
- * operator's design alone says was checked with it.
+ * designs below it (layers.ts), whose values fit their types. Each stands at the design's own token that
+ * causes it, once, also where a token of a design below takes its value through an alias. What a
+ * design below says alone was checked with it.
  */
 export function roleIssues(tokens: readonly PrintedToken[]): TokenIssue[] {
   const issues = new Map<string, TokenIssue>();
@@ -125,7 +125,7 @@ export function roleIssues(tokens: readonly PrintedToken[]): TokenIssue[] {
     failed.add(name);
     const at = from.join(".");
     // the name of the token that reads the value, where the design does not have it
-    const through = at === name ? "" : `; the operator's design uses its value for ${name}`;
+    const through = at === name ? "" : `; a design below this one uses its value for ${name}`;
     if (!issues.has(at)) issues.set(at, { ...issue, path: from, message: issue.message + through });
   }
   return [...issues.values(), ...sideIssues(lengths, failed)];

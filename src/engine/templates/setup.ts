@@ -8,6 +8,7 @@ import { parentPort, workerData } from "node:worker_threads";
 import { Liquid } from "liquidjs";
 import { TEMPLATE_FILTERS } from "./filters.ts";
 import type { TemplateErrorCode, TemplateLimits, TemplatePosition } from "./limits.ts";
+import { markUrls } from "./urls.ts";
 
 /** What the host gives the worker, by structured clone. */
 export interface WorkerJob {
@@ -15,6 +16,12 @@ export interface WorkerJob {
   readonly entry: string;
   readonly data: Readonly<Record<string, unknown>>;
   readonly limits: TemplateLimits;
+  /** CSS for the end of the document's head, after the entry's own. */
+  readonly css?: string;
+  /** The stylesheets that follow `css`, in order: names of `files`, each rendered as the entry is. */
+  readonly styles?: readonly string[];
+  /** What stands for each picture in the output, by its name (pictures.ts). */
+  readonly marks?: Readonly<Record<string, string>>;
 }
 
 /** What the worker answers. */
@@ -50,6 +57,12 @@ function createLiquid(job: WorkerJob): Liquid {
   });
   for (const [name, filter] of Object.entries(TEMPLATE_FILTERS))
     liquid.registerFilter(name, filter);
+  const { marks = {} } = job;
+  liquid.registerFilter("picture", (name: unknown) => {
+    const mark = typeof name === "string" && Object.hasOwn(marks, name) ? marks[name] : undefined;
+    if (mark === undefined) throw new Error("no picture of this name");
+    return mark;
+  });
   return liquid;
 }
 
@@ -59,7 +72,12 @@ interface LiquidLike {
   readonly originalError?: unknown;
   /** The variable LiquidJS did not find, with strictVariables. */
   readonly variableName?: unknown;
-  readonly token?: { readonly file?: unknown; getPosition?: () => [number, number] };
+  /** Where it happened. The token of a variable has no file, only the text of one as its input. */
+  readonly token?: {
+    readonly file?: unknown;
+    readonly input?: unknown;
+    getPosition?: () => [number, number];
+  };
 }
 
 /** The errors of a chain: LiquidJS wraps the error that caused it as `originalError`. */
@@ -73,17 +91,28 @@ function chain(error: unknown): LiquidLike[] {
   return errors;
 }
 
-/** The innermost position of the chain, with the file only when it is one of the template's. */
-function position(errors: LiquidLike[], job: WorkerJob): TemplatePosition | undefined {
+/** The file of the template a token is from: by its name, else by its text; `rendered` where neither tells. */
+function fileOf(
+  { file, input }: NonNullable<LiquidLike["token"]>,
+  { files }: WorkerJob,
+  rendered: string,
+): string {
+  if (typeof file === "string" && Object.hasOwn(files, file)) return file;
+  if (files[rendered] === input) return rendered;
+  return Object.keys(files).find((name) => files[name] === input) ?? rendered;
+}
+
+/** The innermost position of the chain, in a file of the template; `rendered` is the one that failed. */
+function position(
+  errors: LiquidLike[],
+  job: WorkerJob,
+  rendered: string,
+): TemplatePosition | undefined {
   for (const error of errors.toReversed()) {
     const token = error.token;
     if (typeof token?.getPosition !== "function") continue;
     const [line, column] = token.getPosition();
-    const file =
-      typeof token.file === "string" && Object.hasOwn(job.files, token.file)
-        ? token.file
-        : job.entry;
-    return { file, line, column };
+    return { file: fileOf(token, job, rendered), line, column };
   }
   return undefined;
 }
@@ -109,10 +138,32 @@ function freezePrototypes(): void {
   Object.freeze(Array.prototype);
 }
 
+/** The stylesheets of the job as the end of a head, or "" without any; `starts` gets the name of each. */
+function headOf(
+  liquid: Liquid,
+  { css = "", styles = [], files, data, marks = {} }: WorkerJob,
+  starts: (name: string) => void,
+): string {
+  const rendered = styles.map((name) => {
+    starts(name);
+    const text: unknown = liquid.renderSync(liquid.parse(files[name] ?? "", name), data);
+    return markUrls(String(text), marks);
+  });
+  const all = [markUrls(css, marks), ...rendered].filter((text) => text !== "");
+  return all.length === 0 ? "" : `<style>\n${all.join("\n")}\n</style>\n`;
+}
+
+/** `html` with `head` at the end of its head, or at its end where it closes none. */
+function withHead(html: string, head: string): string {
+  const at = head === "" ? -1 : html.search(/<\/head\s*>/i);
+  return at === -1 ? html + head : html.slice(0, at) + head + html.slice(at);
+}
+
 /** Renders the job, counting the output's bytes as it streams; stops at the cap. */
 function render(liquid: Liquid, job: WorkerJob, answer: (message: WorkerAnswer) => void): void {
   let bytes = 0;
   let done = false;
+  let rendered = job.entry;
   const chunks: string[] = [];
   const finish = (message: WorkerAnswer) => {
     if (done) return;
@@ -121,7 +172,7 @@ function render(liquid: Liquid, job: WorkerJob, answer: (message: WorkerAnswer) 
   };
   const fail = (error: unknown) => {
     const errors = chain(error);
-    const where = position(errors, job);
+    const where = position(errors, job, rendered);
     const variable = errors
       .map(({ variableName }) => variableName)
       .find((name) => name !== undefined);
@@ -132,7 +183,13 @@ function render(liquid: Liquid, job: WorkerJob, answer: (message: WorkerAnswer) 
     });
   };
   let stream: NodeJS.ReadableStream;
+  let head: string;
   try {
+    head = headOf(liquid, job, (name) => {
+      rendered = name;
+    });
+    rendered = job.entry;
+    bytes = Buffer.byteLength(head, "utf8");
     stream = liquid.renderToNodeStream(
       liquid.parse(job.files[job.entry] ?? "", job.entry),
       job.data,
@@ -149,7 +206,7 @@ function render(liquid: Liquid, job: WorkerJob, answer: (message: WorkerAnswer) 
   });
   stream.on("error", fail);
   stream.on("end", () => {
-    finish({ html: chunks.join("") });
+    finish({ html: withHead(chunks.join(""), head) });
   });
 }
 

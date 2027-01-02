@@ -13,13 +13,13 @@ export const TEMPLATE_CODES = inArea(
   {
     "template-unknown": entry(
       "critical",
-      "The request names a template the operator does not offer, or names none and the operator's default template does not exist.",
+      "The request names a template the operator does not offer, or sends one that extends such a template. Or the operator's default template does not exist, which every print needs.",
       "Name one of the operator's templates, such as report. The operator corrects `templates.default`.",
       { see: "concepts/templates.md#choosing-a-template" },
     ),
     "template-broken": entry(
       "critical",
-      "The request, or the report on the server it names, uses a template of the operator's, named or by default, that has a problem or is over a limit of the folder. The message names the file and the problem. The command `reports` ends with this code where the folder holds a broken template and every report is right.",
+      "The request, or the report on the server it names, uses a template of the operator's, named or by default, that has a problem or is over a limit of the folder. Or it shows the template's logo, whose file cannot be used. The message names the file and the problem. The command `reports` ends with this code where the folder holds a broken template and every report is right.",
       "Tell the operator, who corrects the file: a running server takes that over by itself. Other templates still print. The command `reports` names every problem.",
       { see: "reference/templates.md#a-broken-template" },
     ),
@@ -27,19 +27,19 @@ export const TEMPLATE_CODES = inArea(
       "critical",
       "The template requires a field the render does not have.",
       "Ask the operator to check the template's fields.",
-      { see: "concepts/templates.md#what-a-template-gets" },
+      { see: "concepts/template-layout.md#what-a-layout-gets" },
     ),
     "template-syntax": entry(
       "critical",
       "The template is no valid Liquid, or names a filter that does not exist.",
       "Ask the operator to fix the template at the file and line the message names.",
-      { see: "concepts/templates.md#writing-a-template" },
+      { see: "concepts/template-layout.md#writing-the-liquid" },
     ),
     "template-render": entry(
       "critical",
       "Rendering the template failed, for example on a variable or a partial that does not exist.",
       "Ask the operator to fix the template at the file and line the message names.",
-      { see: "concepts/templates.md#writing-a-template" },
+      { see: "concepts/template-layout.md#writing-the-liquid" },
     ),
     "template-limit": entry(
       "critical",

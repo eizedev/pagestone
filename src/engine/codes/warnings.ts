@@ -51,6 +51,16 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "reference/layout-blocks.md#when-columns-stack",
     },
   ),
+  "page-line-cut": entry(
+    "warning",
+    "The template's header or footer has no room for its logo or its whole text beside the report's title or the page number. The text ends with an ellipsis, or the line leaves out what does not fit.",
+    "Give the report a shorter title, or the template's `header` or `footer` a shorter text.",
+    {
+      example:
+        "A company's name and address in the header of a report with a title of 80 characters.",
+      see: "concepts/templates.md#header-and-footer",
+    },
+  ),
   "data-delimiter": entry(
     "warning",
     "A CSV data set reads as one column, and another delimiter splits its first two rows into as many values, such as `;` in data read with the default `,`. Each line prints as one value.",
@@ -97,7 +107,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "warning",
     "A section has an `orientation` that its template does not print, or does not say it prints. The template turns no sections, so the section prints on the template's page. Every built-in template turns sections; one of the operator's own does only when its `template.json` says so.",
     "Name a built-in template, or ask the operator to let the template turn sections with `turnsSections` in its `template.json`.",
-    { see: "concepts/templates.md#writing-a-template" },
+    { see: "concepts/template-layout.md#writing-the-liquid" },
   ),
   "table-split": entry(
     "warning",
@@ -145,15 +155,6 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "concepts/fonts.md#diagrams-and-drawings",
     },
   ),
-  "text-font-unavailable": entry(
-    "warning",
-    "The design names first a font family that not every document embeds, such as sans-serif, DejaVu Sans, or one the operator has added no file of. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
-    "Name Inter or JetBrains Mono first, or a font the operator has added. DejaVu Sans after a font without a file keeps the symbols.",
-    {
-      example: 'A design whose font.family.body is ["Source Sans 3", "sans-serif"].',
-      see: "concepts/fonts.md#a-font-without-a-file",
-    },
-  ),
   "text-glyph-missing": entry(
     "warning",
     "The report prints characters that neither a bundled font nor one of the operator's has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
@@ -162,12 +163,18 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "text-too-small": entry(
     "warning",
-    "The design sets font.size.small or font.size.chart below 7 pt. A report with this design prints captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend too small to read well on paper.",
+    "The design of the template sets font.size.small or font.size.chart below 7 pt. A report with this design prints captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend too small to read well on paper.",
     "Give the token a size of at least 7 pt, such as the default design's 7.5 pt.",
     {
       example: "A design whose font.size.chart is 6 pt.",
       see: "concepts/design-tokens.md#what-a-design-must-keep",
     },
+  ),
+  "design-token-unknown": entry(
+    "warning",
+    "A template names a design token that nothing knows: its design sets one that the default design does not have and nothing uses, or its layout.css reads one that no design has. The report prints without what the name was meant for. Of a template on the server, only `template check` says so; of a design sent with a request, the answer does.",
+    "Correct the name. The reference lists every token of the default design.",
+    { example: "A design that sets color.acccent.", see: "reference/design-tokens.md" },
   ),
   "value-placeholder-invalid": entry(
     "warning",

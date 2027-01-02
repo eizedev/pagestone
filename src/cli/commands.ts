@@ -14,6 +14,7 @@ import {
   notJson,
   parseDocument,
   parseRequest,
+  readExampleFile,
   renderOptionsOf,
   renderPdf,
   type RenderRequest,
@@ -45,14 +46,17 @@ export interface Io {
 }
 
 /**
- * What a command prints or checks: a request in a file, "-" for standard input, or a report of
- * reports.dir by its name, which stands for a request that holds nothing else.
+ * What a command prints or checks: a request in a file, "-" for standard input, a report of
+ * reports.dir by its name, which stands for a request that holds nothing else, or a request that
+ * comes with the program, as a file of examples/.
  */
-export type Asked = { readonly file: string } | { readonly report: string };
+export type Asked =
+  { readonly file: string } | { readonly report: string } | { readonly example: string };
 
 /** How messages name what was asked for: the path as it was given, "Standard input" for "-". */
 function shownAs(asked: Asked): string {
   if ("report" in asked) return `The request for the report ${JSON.stringify(asked.report)}`;
+  if ("example" in asked) return "The sample report";
   return asked.file === "-" ? "Standard input" : asked.file;
 }
 
@@ -62,6 +66,7 @@ function requestBytes(asked: Asked, io: Io, limit: number): Promise<Uint8Array> 
     const request = { schemaVersion: 1, report: asked.report };
     return Promise.resolve(new TextEncoder().encode(JSON.stringify(request)));
   }
+  if ("example" in asked) return Promise.resolve(readExampleFile(asked.example));
   const { file } = asked;
   return file === "-" ? readLimited(io.stdin, limit, shownAs(asked)) : readGivenFile(file, limit);
 }
@@ -97,6 +102,7 @@ async function readRequest(
   const parsed = parseRequest(bytes, {
     ...validateOptionsOf(settings),
     ...(values === undefined ? {} : { values }),
+    template: flags.template,
   });
   if ("request" in parsed) return parsed;
   throw new CliError(
@@ -128,6 +134,8 @@ export interface DataFlags {
   readonly value: readonly string[] | undefined;
   /** --values: a JSON file with named values, which --value wins over; more than one is refused. */
   readonly values: readonly string[] | undefined;
+  /** --template: the name of a template in the settings, over the request's. */
+  readonly template: string | undefined;
   /** --fail-on: stricter than the operator's render.failOn, never looser. */
   readonly failOn: FailOn | undefined;
   /** Says the report's warnings once it is printed or checked, with what is wrong with the fonts. */
@@ -249,7 +257,7 @@ async function readData(
 
 /** The root folder: the one given, else the request file's folder, else the current folder: a report's is the operator's. */
 function rootOf(asked: Asked, flags: DataFlags): Promise<Root> {
-  const beside = "report" in asked || asked.file === "-" ? "." : dirname(resolve(asked.file));
+  const beside = !("file" in asked) || asked.file === "-" ? "." : dirname(resolve(asked.file));
   return openRoot(flags.root ?? beside);
 }
 
@@ -303,8 +311,6 @@ export async function render(
   const root = await rootOf(asked, flags);
   const contents = await readData(files, root, settings);
   const options = optionsOf(settings, flags, report);
-  // before a browser is installed for a render that cannot work
-  if (options.brokenDesign !== undefined) throw options.brokenDesign;
   await ensureBrowser(io, {
     name,
     autoInstall: flags.autoInstall,

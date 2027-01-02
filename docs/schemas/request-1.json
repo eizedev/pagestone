@@ -3,7 +3,7 @@
   "$id": "https://pagestone.dev/schemas/request-1.json",
   "title": "Render request, schema version 1",
   "type": "object",
-  "description": "What a caller sends to get a PDF: the report and, optionally, the values it declares, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
+  "description": "What a caller sends to get a PDF: the report and, optionally, the values it declares, the template, the data sets its blocks show and the locale. The field names are public interface.",
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -16,7 +16,7 @@
       "const": 1
     },
     "report": {
-      "description": "The report, as the report schema describes it, or the name of a report the server has. With a name, the request also gives values, data and failOn only: everything else comes from the server's description.",
+      "description": "The report, as the report schema describes it, or the name of a report the server has. With a name, the request also gives values, template, data and failOn only: everything else comes from the server's description.",
       "type": ["object", "string"],
       "anyOf": [
         {
@@ -53,14 +53,34 @@
       }
     },
     "template": {
-      "type": "string",
-      "description": "The name of one of the operator's templates. Without it, the operator's default template prints: `report`, unless the operator set another. A name the operator does not offer fails the render.",
-      "pattern": "^[a-z0-9][a-z0-9._-]*$",
-      "maxLength": 64
-    },
-    "tokens": {
-      "description": "Design tokens for this report, as the design token schema describes them. Each takes the place of the operator's.",
-      "$ref": "tokens-1.json"
+      "description": "The name of one of the operator's templates, or a template of your own for this print alone, as an object with `extends` and `design`. Without it, the operator's default template prints: `report`, unless the operator set another. With the name of a report the server has, it takes the place of that report's template. A name the operator does not offer fails the render.",
+      "type": ["object", "string"],
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "The name of one of the operator's templates.",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 64
+        },
+        {
+          "type": "object",
+          "description": "A template for this print alone: what it holds lies over the template it extends. Nothing of it stays on the server.",
+          "additionalProperties": false,
+          "properties": {
+            "extends": {
+              "type": "string",
+              "description": "The name of the template it builds on, one of the operator's. Without it, the one that would print without this field: that of the report on the server, or else the operator's default template. A name only, never a path.",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$",
+              "maxLength": 64
+            },
+            "design": {
+              "description": "Its design tokens, the document a template's file design.json holds. Each takes the place of the one below.",
+              "$ref": "tokens-1.json"
+            }
+          },
+          "required": []
+        }
+      ]
     },
     "data": {
       "type": "array",

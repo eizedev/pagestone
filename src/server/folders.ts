@@ -1,5 +1,5 @@
-// Taking over changes in the operator's files while the server runs: templates.dir, reports.dir,
-// fonts.dir, the design and the logo (docs/concepts/folders.md). Every folders.reloadMs the server looks at them,
+// Taking over changes in the operator's files while the server runs: templates.dir, reports.dir
+// and fonts.dir (docs/concepts/folders.md). Every folders.reloadMs the server looks at them,
 // without reading a file. When two looks in a row see the same, and it is not what the server has
 // read, it reads them again: files that are still being copied differ from look to look. What it reads
 // becomes new settings. A request keeps the settings it was checked with (Sent, body.ts), so a render
@@ -29,13 +29,7 @@ interface Changes {
 }
 
 /** What the operator's files of `settings` hold, by the names the log gives it. */
-function entriesOf({
-  templates,
-  reports,
-  fonts,
-  design,
-  logo,
-}: Settings): ReadonlyMap<string, unknown> {
+function entriesOf({ templates, reports, fonts }: Settings): ReadonlyMap<string, unknown> {
   return new Map<string, unknown>([
     ...Object.entries(ownTemplates(templates.catalogue ?? {})).map(
       ([name, template]) => [`templates/${name}`, template] as const,
@@ -44,13 +38,11 @@ function entriesOf({
       ([name, report]) => [`reports/${name}`, report] as const,
     ),
     ...Object.entries(fonts.files ?? {}).map(([name, font]) => [`fonts/${name}`, font] as const),
-    ...(design.value === undefined ? [] : [["design.file", design.value] as const]),
-    ...(logo.value === undefined ? [] : [["branding.logo", logo.value] as const]),
   ]);
 }
 
 /** The names of the broken ones, as entriesOf gives them. */
-const brokenOf = ({ templates, reports, fonts, design, logo }: Settings): ReadonlySet<string> =>
+const brokenOf = ({ templates, reports, fonts }: Settings): ReadonlySet<string> =>
   new Set([
     ...templates.broken.map(({ name }) => `templates/${name ?? ""}`),
     ...reports.broken.map(({ name }) => `reports/${name ?? ""}`),
@@ -59,8 +51,6 @@ const brokenOf = ({ templates, reports, fonts, design, logo }: Settings): Readon
       (name) => `fonts/${name}`,
     ),
     ...fonts.broken.map(({ name }) => `fonts/${name ?? ""}`),
-    ...(design.error === undefined ? [] : ["design.file"]),
-    ...(logo.error === undefined ? [] : ["branding.logo"]),
   ]);
 
 function changesOf(before: Settings, after: Settings): Changes {
@@ -78,15 +68,9 @@ function changesOf(before: Settings, after: Settings): Changes {
   };
 }
 
-/** The paths a look at the operator's files sees: the folders and the single files. */
-function watchedOf({ templates, reports, fonts, design, branding }: Settings) {
-  const given = (paths: readonly (string | null)[]) =>
-    paths.filter((path) => path !== null && path !== "") as string[];
-  return {
-    dirs: given([templates.dir, reports.dir, fonts.dir]),
-    files: given([design.file, branding.logo]),
-  };
-}
+/** The operator's folders, which a look sees. */
+const watchedOf = ({ templates, reports, fonts }: Settings) =>
+  [templates.dir, reports.dir, fonts.dir].filter((dir) => dir !== "");
 
 /** The operator's files of a running server, as they were last taken over. */
 export class Folders {
@@ -134,8 +118,8 @@ export class Folders {
 
   #next(): void {
     const { folders } = this.#settings;
-    const { dirs, files } = watchedOf(this.#settings);
-    if (this.#closed || folders.reloadMs === 0 || dirs.length + files.length === 0) return;
+    const none = watchedOf(this.#settings).length === 0;
+    if (this.#closed || folders.reloadMs === 0 || none) return;
     // one look after the other: a slow disk never has two at once
     this.#timer = setTimeout(() => {
       this.#looking = this.look().finally(() => {
@@ -150,8 +134,7 @@ export class Folders {
    */
   async look(): Promise<void> {
     try {
-      const { dirs, files } = watchedOf(this.#settings);
-      const see = () => lookAt(dirs, files);
+      const see = () => lookAt(watchedOf(this.#settings));
       const seen = await see();
       if (seen === this.#read) {
         this.#seen = seen;

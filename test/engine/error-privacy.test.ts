@@ -128,3 +128,26 @@ for (const [name, { code, blocks, data, options }] of Object.entries(CASES)) {
     }
   });
 }
+
+/** Tokens that are wrong in each way a design can be, with the marker as their value. */
+const WRONG_TOKENS: Record<string, object> = {
+  fontMissing: { font: { family: { body: { $type: "fontFamily", $value: `${MARKER} Sans` } } } },
+  aliasMissing: { color: { accent: { $type: "color", $value: `{${MARKER}.accent}` } } },
+  type: { color: { accent: { $type: "color", $value: MARKER } } },
+  anyOf: { color: { $type: "color", accent: { $value: { unit: MARKER } } } },
+  enum: { color: { accent: { $type: MARKER, $value: 1 } } },
+  typeMismatch: { color: { $type: "color", accent: { $value: MARKER } } },
+};
+
+for (const [code, tokens] of Object.entries(WRONG_TOKENS)) {
+  test(`a sent design with ${code}: the error holds no value of the request`, () => {
+    const design = { schemaVersion: 1, tokens };
+    const checked = validateRequest({ ...request([]), template: { design } });
+    assert.ok(!checked.valid);
+    assert.ok(
+      checked.errors.some((error) => error.code === code),
+      JSON.stringify(checked.errors),
+    );
+    assert.ok(!JSON.stringify(checked.errors).includes(MARKER), JSON.stringify(checked.errors));
+  });
+}

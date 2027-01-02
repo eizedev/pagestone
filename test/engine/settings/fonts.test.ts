@@ -1,6 +1,6 @@
-// The operator's fonts in the settings (folders.ts, last-good.ts, problems.ts): the design may name
-// them, each file keeps its last good state, also over a restart, and one a design still needs
-// prints on after its file is gone.
+// The operator's fonts in the settings (folders.ts, last-good.ts, problems.ts): each file keeps its
+// last good state, also over a restart, and one that a template in its last good state needs prints on
+// after its file is gone.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +24,7 @@ function company(t: TestContext, files: readonly string[] = BOTH, design: unknow
   });
   const layer = {
     fonts: { dir: fonts.dir },
-    design: { file: look.design },
+    ...look.layer,
     storage: { dir: storage.dir },
   };
   return {
@@ -44,14 +44,11 @@ function company(t: TestContext, files: readonly string[] = BOTH, design: unknow
 const textOf = ({ source, message }: SettingsProblem) => `${source}: ${message}`;
 const said = (settings: Settings) => operatorProblems(settings).map(textOf);
 
-/** The names of the font files a render gets, and the code of a design that stops it. */
-function offered(settings: Settings) {
-  const { fonts = {}, brokenDesign } = renderOptionsOf(settings);
-  return [...Object.keys(fonts), ...(brokenDesign === undefined ? [] : [brokenDesign.code])];
-}
+/** The names of the font files a render gets. */
+const offered = (settings: Settings) => Object.keys(renderOptionsOf(settings).fonts ?? {});
 
 suite("the operator's fonts at a start", () => {
-  test("go to every render, and the design may name them", async (t) => {
+  test("go to every render", async (t) => {
     const settings = await company(t).load();
     assert.deepEqual(said(settings), []);
     assert.deepEqual(offered(settings), BOTH.toSorted());
@@ -69,15 +66,16 @@ suite("the operator's fonts at a start", () => {
     });
   });
 
-  test("break the design that names one no file has, with the files that cannot be used", async (t) => {
+  test("break the template whose design names one no file has, with the files that cannot be used", async (t) => {
     const settings = await company(t, ["boxes-variable.ttf"], inFont("Boxes Variable")).load();
-    assert.deepEqual(offered(settings), ["design-broken"]);
-    const [font = "", design = "", ...rest] = said(settings);
-    assert.match(font, /^fonts\.dir, boxes-variable\.ttf: It is a variable font/);
+    assert.deepEqual(offered(settings), []);
+    const [design = "", font = "", standard = "", ...rest] = said(settings);
     assert.match(
       design,
-      /^design\.file, design\.json at \/tokens\/font\/family\/body: .*Boxes Variable.*boxes-variable\.ttf: It is a variable font.*No report prints/,
+      /^templates\.dir, company\/design\.json at \/tokens\/font\/family\/body: .*Boxes Variable.*boxes-variable\.ttf: It is a variable font/,
     );
+    assert.match(font, /^fonts\.dir, boxes-variable\.ttf: It is a variable font/);
+    assert.match(standard, /^templates\.default: .*No report prints/);
     assert.deepEqual(rest, []);
   });
 
@@ -108,14 +106,17 @@ suite("the operator's fonts while a server runs", () => {
     own.write("boxes-regular.ttf", "no font");
     assert.deepEqual(offered(await own.load()), ["boxes-bold.ttf"]);
   });
+});
 
-  test("a file the design still needs prints on after it is gone, until the design is changed", async (t) => {
+suite("a font file that is removed", () => {
+  test("prints on while a template in its last good state needs it", async (t) => {
     const own = company(t, [...BOTH, "boxes-regular.otf"]);
     const before = await own.load();
+    await own.kept.keep(before);
     for (const name of BOTH) own.removeFile(name);
     const gone = (await reloadFolders(before)).settings;
     assert.deepEqual(offered(gone), [...BOTH, "boxes-regular.otf"].toSorted());
-    assert.deepEqual(said(gone).slice(0, 2), [
+    assert.deepEqual(said(gone).slice(1), [
       "fonts.dir, boxes-bold.ttf: The file is gone. Its last good state still prints.",
       "fonts.dir, boxes-regular.ttf: The file is gone. Its last good state still prints.",
     ]);
@@ -124,6 +125,14 @@ suite("the operator's fonts while a server runs", () => {
     own.writeDesign(inFont("Boxes OTF"));
     const changed = (await reloadFolders(gone)).settings;
     assert.deepEqual([said(changed), offered(changed)], [[], ["boxes-regular.otf"]]);
+  });
+
+  test("is gone when every template prints without it", async (t) => {
+    const own = company(t);
+    const before = await own.load();
+    own.removeFile("boxes-bold.ttf");
+    const { settings } = await reloadFolders(before);
+    assert.deepEqual([said(settings), offered(settings)], [[], ["boxes-regular.ttf"]]);
   });
 
   test("a folder that is suddenly empty stays whole as it was", async (t) => {
@@ -160,24 +169,21 @@ suite("the folder of the operator's fonts, missing when a server starts", () => 
     assert.deepEqual([said(back), offered(back)], [[], BOTH.toSorted()]);
   });
 
-  test("with nothing kept, breaks the design that needs it", async (t) => {
+  test("with nothing kept, breaks the template that needs it, until the font is back", async (t) => {
     const own = company(t);
     own.remove();
     const missing = await own.load(true);
-    assert.deepEqual(offered(missing), ["design-broken"]);
-    const [font, design = ""] = said(missing);
+    assert.deepEqual(offered(missing), []);
+    const [design = "", font] = said(missing);
+    assert.match(design, /^templates\.dir, .* fonts\.dir: The folder does not exist\.$/);
     assert.equal(font, "fonts.dir: The folder does not exist.");
-    assert.match(
-      design,
-      /^design\.file, .* fonts\.dir: The folder does not exist\. No report prints/,
-    );
     // back, but still empty: the reason is another one now
     mkdirSync(own.dir);
-    const empty = await reloadFolders(missing);
-    assert.deepEqual([empty.untouched, offered(empty.settings)], [[], ["design-broken"]]);
-    assert.ok(!said(empty.settings).join(" ").includes("The folder does not exist"));
+    const empty = (await reloadFolders(missing)).settings;
+    assert.match(said(empty).join("\n"), /starts with the font Boxes TTF/);
+    assert.ok(!said(empty).join("\n").includes("The folder does not exist"));
     for (const name of BOTH) own.write(name, fontFile(name));
-    const back = (await reloadFolders(empty.settings)).settings;
+    const back = (await reloadFolders(empty)).settings;
     assert.deepEqual([said(back), offered(back)], [[], BOTH.toSorted()]);
   });
 });

@@ -40,7 +40,7 @@ export function diagramsOf(report: Report): PlacedDiagram[] {
 /**
  * Every drawing of the report that becomes an image with fonts of its own: its diagrams, its SVG
  * blocks and its covers' SVG logos. An SVG is the text its check reads, so a font it names counts.
- * The operator's logo is one entry, however many covers show it: nothing has counted them yet.
+ * The template's logo is one entry, however many covers show it: nothing has counted them yet.
  *
  * They are read before the blocks count, so only within the limits they count against: of a report
  * over one of them it gives none, since no drawing of it prints (countReport, drawDiagrams,

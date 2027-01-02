@@ -260,3 +260,9 @@ export async function ensureBrowser(
     throw installError(error);
   }
 }
+
+/** The line that says the next print downloads the browser, where it is missing. */
+export const browserNote = (): string[] =>
+  printBrowser().state === "installed"
+    ? []
+    : ["The print browser is missing: the first render downloads it, or says how to install it."];

@@ -27,7 +27,7 @@ report by REST, command line or MCP, and get back a PDF in your design.
   <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/flow-narrow-dark.svg">
   <source media="(max-width: 860px)" srcset="docs/images/flow-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
-  <img src="docs/images/flow-light.svg" alt="You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download without consent; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.">
+  <img src="docs/images/flow-light.svg" alt="You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (one of the operator's templates with your colours, logo and layout, picked by name, or colours and fonts sent with the request). On your server (container image or npm package; no telemetry, no download without consent; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.">
 </picture>
 
 A report is made of [blocks](https://pagestone.dev/reference/blocks/). A page can hold these, among others:
@@ -36,7 +36,7 @@ A report is made of [blocks](https://pagestone.dev/reference/blocks/). A page ca
   <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/page-narrow-dark.svg">
   <source media="(max-width: 860px)" srcset="docs/images/page-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/page-dark.svg">
-  <img src="docs/images/page-light.svg" alt="A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.">
+  <img src="docs/images/page-light.svg" alt="A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the template you pick, are on every page. Your logo is on a cover, in the header or in the footer. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.">
 </picture>
 
 ## What comes out
@@ -57,12 +57,12 @@ Start the server with Docker, in bash (on Windows, use WSL):
 
 ```bash
 mkdir -p pagestone-try && cd pagestone-try
-curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/seccomp.json
+curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/seccomp.json
 docker run --rm -p 127.0.0.1:8080:8080 \
   --cap-drop ALL --security-opt no-new-privileges \
   --security-opt seccomp=seccomp.json \
   -e PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
-  ghcr.io/eizedev/pagestone:0.5
+  ghcr.io/eizedev/pagestone:0.6
 ```
 
 Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: your server prints the
@@ -88,7 +88,11 @@ REST service or an MCP client, or [run it for real](https://pagestone.dev/gettin
 - The server can [keep the descriptions of your reports](https://pagestone.dev/concepts/reports/), so a caller sends only a
   report's name, its values and its data. People can
   [upload reports of their own](https://pagestone.dev/concepts/uploaded-reports/), private or shared.
-- One design file, a logo and your own fonts give every report [your company design](https://pagestone.dev/getting-started/company-design/).
+- One folder with your colours, your logo and your layout gives every report [your company design](https://pagestone.dev/getting-started/company-design/).
+  [Make yours](https://pagestone.dev/getting-started/own-template/) from a finished one: one command shows it with a sample report.
+- Keeping something on the server is a choice: a request can bring the report, the data and
+  [a design for one print](https://pagestone.dev/concepts/templates/#a-look-for-one-print), and a direct print
+  [leaves none of it there](https://pagestone.dev/concepts/#what-stays-on-the-server).
 - The container brings its print browser and needs no Node.js.
 - It also runs on [older hosts](https://pagestone.dev/getting-started/#older-host-or-nas) without user namespaces and seccomp, such as a NAS with
   Linux 4.4. The browser's sandbox is weaker there, so print only content you trust.

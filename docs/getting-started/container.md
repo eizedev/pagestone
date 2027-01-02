@@ -19,9 +19,9 @@ seccomp profile beside it, so fetch both with the release's tag. Then check the 
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), by the digest the tag names now:
 
 ```bash
-git clone --depth 1 --branch v0.5.0 https://github.com/eizedev/pagestone.git
+git clone --depth 1 --branch v0.6.0 https://github.com/eizedev/pagestone.git
 cd pagestone
-digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.5 --format '{{ .Manifest.Digest }}')
+digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.6 --format '{{ .Manifest.Digest }}')
 export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone@$digest
 cosign verify "$PAGESTONE_IMAGE" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -171,7 +171,7 @@ Each image carries a provenance and an SBOM attestation, and the workflow that b
 digest with cosign, without a key ([checked above](#container-image)). Read the SBOM:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.5 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.6 --format '{{ json .SBOM }}'
 ```
 
 ## What the image holds
@@ -245,7 +245,7 @@ What you set:
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
 - The [branding](../reference/branding.md), in the configuration file or with an `environment:`
   entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`, and a
-  [design, logo and font](company-design.md#settings) for every report.
+  [template and font of your own](company-design.md#settings) for every report.
 - Read-only volumes for your own [templates](../concepts/templates.md#your-own-templates) and
   [reports on the server](../concepts/reports.md#in-a-container), if any. `PAGESTONE_REPORTS` is not for them.
   Reports that people upload need a [volume the server can write to](../concepts/uploads-setup.md#in-a-container).

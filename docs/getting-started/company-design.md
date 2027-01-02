@@ -1,76 +1,33 @@
 ---
-title: Your company design
-description: Give every report of a server or the command line your own colour, font and logo, from an empty folder to the first PDF - with one design file, one logo file, your font files and three settings.
+title: Your company design for every report
+description: Give every report of a server or the command line your company's look - put your template into a folder, set two settings, and print a first report.
 ---
 
-# Your company design
+# Your company design for every report
 
-A few files and three settings give every report your look: a design, a logo and your font. Nobody who sends a
-report has to do anything for it. A report that brings a design or a logo of its own still prints
-with its own.
+With a [template](../concepts/templates.md) of yours as the default one, every report has your colours, your
+logo and your font. Nobody who sends a report has to do anything for it. This page is for whoever runs
+Pagestone: the [npm package](quick-start.md#install) or the [container image](container.md).
 
-You need an installed Pagestone: the [npm package](quick-start.md#install) or the
-[container image](container.md).
+## 1. Put the template in place { #template }
 
-## 1. Write the design { #design }
+Make a folder `templates`, and put your template's folder into it, here `company`. You have none yet? Take the
+finished one and [make it yours](own-template.md#change):
 
-Make a folder, such as `company`, and put the file `design.json` into it. This one changes the accent
-colour, the first colour of the charts and the size of the text:
-
-```json
-{
-  "$schema": "https://pagestone.dev/schemas/tokens-1.json",
-  "schemaVersion": 1,
-  "tokens": {
-    "color": {
-      "$type": "color",
-      "accent": { "$value": { "colorSpace": "srgb", "components": [0.69, 0.14, 0.29] } },
-      "chart": {
-        "1": { "$value": { "colorSpace": "srgb", "components": [0.69, 0.14, 0.29] } }
-      }
-    },
-    "font": {
-      "size": { "body": { "$type": "dimension", "$value": { "value": 10.5, "unit": "pt" } } }
-    }
-  }
-}
+```bash
+pagestone template example --dir templates
 ```
 
-A colour is red, green and blue from 0 to 1: divide each value of `#b0244a` by 255. Everything you
-leave out keeps Pagestone's neutral look. [Design token names](../reference/design-tokens.md) lists
-all you can set.
+Without the npm package, copy the folder
+[`company`](https://github.com/eizedev/pagestone/tree/main/examples/templates/company) from the repository.
 
-## 2. Add the logo { #logo }
-
-Put your logo beside it as `logo.svg`, a PNG or a JPEG works too. Convert the text in an SVG to paths
-first. The logo stands on every [cover](../reference/layout-blocks.md#cover) that has none of its own.
-
-## 3. Add your font { #font }
-
-Skip this step to print in the bundled font, Inter.
-
-Make the folder `company/fonts` and put your font's files into it, one for regular and one for bold. TTF, OTF,
-WOFF and WOFF2 work, a variable font does not. Its licence must allow you to embed it in the PDFs you hand
-on.
-
-Then name its family in `design.json`, in the group `font`, before `size`. Write it as a font menu shows
-it, here `Corporate`:
-
-```json
-"family": { "body": { "$type": "fontFamily", "$value": "Corporate" } },
-```
-
-A character your font lacks, such as a check mark, prints in a bundled one
-([fonts](../concepts/fonts.md#your-own-fonts)).
-
-## 4. Set them { #settings }
+## 2. Set it { #settings }
 
 === "Command line"
 
     ```bash
-    export PAGESTONE_DESIGN_FILE="$PWD/company/design.json"
-    export PAGESTONE_BRANDING_LOGO="$PWD/company/logo.svg"
-    export PAGESTONE_FONTS_DIR="$PWD/company/fonts"
+    export PAGESTONE_TEMPLATES_DIR="$PWD/templates"
+    export PAGESTONE_TEMPLATES_DEFAULT=company
     ```
 
 === "Server with npm"
@@ -81,26 +38,23 @@ A character your font lacks, such as a check mark, prints in a bundled one
 
     ```json
     {
-      "design": { "file": "company/design.json" },
-      "branding": { "logo": "company/logo.svg" },
-      "fonts": { "dir": "company/fonts" },
+      "templates": { "dir": "templates", "default": "company" },
       "storage": { "dir": "storage" }
     }
     ```
 
 === "Container"
 
-    Mount the folder, not the single files, so that the server sees a new version. Put `company` beside
+    Mount the folders, not single files, so that the server sees a new version. Put `templates` beside
     `compose.yaml`, and add these lines to the service's `volumes` and `environment`, which the file already has:
 
     ```yaml
         volumes:
-          - ./company:/company:ro
+          - ./templates:/templates:ro
           - storage:/var/lib/pagestone/storage
         environment:
-          PAGESTONE_DESIGN_FILE: /company/design.json
-          PAGESTONE_BRANDING_LOGO: /company/logo.svg
-          PAGESTONE_FONTS_DIR: /company/fonts
+          PAGESTONE_TEMPLATES_DIR: /templates
+          PAGESTONE_TEMPLATES_DEFAULT: company
           PAGESTONE_STORAGE_DIR: /var/lib/pagestone/storage
     ```
 
@@ -108,8 +62,11 @@ A character your font lacks, such as a check mark, prints in a bundled one
 
     The container's user 10001 must be able to read all files.
 
-Leave the line for the fonts out when you have none: a command stops at a folder that does not exist, and
-a server's log reports it at each start.
+Does the template name a font of your own? Make the folder `fonts` beside `templates`, put the
+[font's files](../concepts/fonts.md#your-own-fonts) into it, and set it in the same place:
+`PAGESTONE_FONTS_DIR="$PWD/fonts"` on the command line, or `"fonts": { "dir": "fonts" }` in the configuration file.
+A container needs the volume `./fonts:/fonts:ro` and `PAGESTONE_FONTS_DIR: /fonts`. Make the folder before you set
+it: a command stops at one that does not exist.
 
 In the storage folder, the server keeps the last good state of these files for
 [its next start](../concepts/folders.md#after-a-restart). Only the server writes to it.
@@ -117,9 +74,9 @@ In the storage folder, the server keeps the last good state of these files for
 Restart the server once, so that it reads the new settings. A container gets them only when it is made
 again: run the `docker compose` line with `up --detach` you started it with, not `restart`.
 
-## 5. Print a report { #print }
+## 3. Print a report { #print }
 
-Save this as `first.json`. It names no design and no logo:
+Save this as `first.json`. It names no template and no logo:
 
 ```json
 {
@@ -158,26 +115,26 @@ Save this as `first.json`. It names no design and no logo:
 pagestone render first.json --output first.pdf
 ```
 
-The cover shows your logo, the bars have your colour, and the text prints in your font. A server prints the same PDF from the same
-request.
+The cover shows your logo, the bars have your colour. A server prints the same PDF from the same request.
 
-## When you change the design { #change }
+## When you change the template { #change }
 
-Save the file. A running server takes it over within about 20 seconds, and the next report has the
-new look ([changing files](../concepts/folders.md)). The logo and the fonts work the same way.
+Save the files. A running server takes it over within about 20 seconds, and the next report has the
+new look ([changing files](../concepts/folders.md)). Font files work the same way.
 
 After a mistake in a file that was fine before, the server goes on with the last good state. Its log names
 the file, the place and the reason. A new file with a mistake has no such state, and neither has any file
-after a restart without the storage folder. What needs the file then fails until you correct it, and every
-report needs the design.
+after a restart without the storage folder. Every report
+then fails until you correct it: none leaves without your look unnoticed. A
+[broken logo](../reference/templates.md#a-broken-logo) stops only the reports that show it.
 
-`pagestone validate first.json` checks the design before you bring it to a server: with a mistake in it,
-it names what is wrong and ends with exit code 1. Run it again after a correction: one mistake can hide another.
+[Check a changed copy](own-template.md#check) before you bring it to a server.
 
 ## More { #more }
 
-- **A layout of your own:** write a [template](../concepts/templates.md#your-own-templates) and make
-  it the [default template](../reference/templates.md#the-default-template).
+- **One customer looks different:** a template can [build on yours](own-template.md#customers).
+- **One print looks different:** a request can [send a design of its own](../concepts/templates.md#a-look-for-one-print),
+  over your template.
 - **Your name:** the [branding](../reference/branding.md) replaces Pagestone's name on the service and in
   each PDF's metadata.
-- **Which design wins:** [the order of the designs](../concepts/design-tokens.md#the-order-of-the-designs).
+- **Which look wins:** [the order of the look](../concepts/templates.md#the-order-of-the-look).

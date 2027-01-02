@@ -173,6 +173,11 @@ npm run images
 `npm test` fails while a committed image differs from its drawing, and while a page's alt text
 differs from the image's title. The script needs no network.
 
+The pictures of the example templates on [their page](docs/getting-started/own-template.md) are printed pages. After a
+change to an example template, its sample report or the default design, print them again with
+`npm run template-images`, look at them and commit them. No test compares them, since each system draws letters a
+little differently.
+
 ### What CI runs
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`. The

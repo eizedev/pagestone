@@ -7,6 +7,82 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-02
+
+### Added
+
+- A template holds the whole look of a report, and every file in its folder is optional: `design.json` for the
+  colours, fonts and sizes, a logo, `layout.css` for CSS rules after all others, and pictures. A folder with only a
+  design and a logo is a complete template. One template can extend another with `extends` in `template.json` and
+  holds only what differs, and the default template's look lies under that of every other one
+  ([your own templates](https://pagestone.dev/concepts/templates/#your-own-templates),
+  [#842](https://github.com/eizedev/pagestone/issues/842)).
+- A request can send the look for one print, without a file on the server: `template` takes a name as before, or content.
+  Its `design` is the document of a `design.json`, and `extends` names the template it builds on. It sets
+  colours, fonts, sizes, spacing and margins over REST, MCP and the command line alike, also for a report
+  on the server, whose own look stays as it is
+  ([a look for one print](https://pagestone.dev/concepts/templates/#a-look-for-one-print)).
+- A template can put its logo and a line of text, such as the company's name and address, into the header and the
+  footer of every page but a cover. In the header, the logo stands at the right or at the left. A line without room is cut, with the new warning `page-line-cut`
+  ([header and footer](https://pagestone.dev/concepts/templates/#header-and-footer)).
+- Two new design tokens: `color.text.heading` colours all headings and the headings of table columns,
+  `color.diagram.border` the lines and borders of diagrams. Unset, both print as before
+  ([the default design](https://pagestone.dev/concepts/design-tokens/#the-default-design)).
+- `render` and `validate` take `--template` with a template's name or the path of its folder
+  ([try a folder](https://pagestone.dev/concepts/templates/#try-a-folder)).
+- `pagestone templates`, `GET /v1/templates` and the MCP tool `list_templates` list the templates a request may name
+  ([the list](https://pagestone.dev/reference/templates/#the-list)).
+- A template of your own is made, looked at and checked on the command line, without a setting or a server.
+  `template example` writes a finished company design to start from, and `template new` the smallest
+  template. `template preview` prints a sample report with cover, tables, charts and diagram in its look, or a
+  report of yours. `template check` lists the mistakes with their files and places, such as a font no PDF
+  embeds, and warns of names of tokens that do not exist ([make your own template](https://pagestone.dev/getting-started/own-template/),
+  [#843](https://github.com/eizedev/pagestone/issues/843)).
+- A guide says where each value of a company's Word design goes in a template: colours, font, margins, logo,
+  header and footer ([from Word to a template](https://pagestone.dev/getting-started/word-template/),
+  [#844](https://github.com/eizedev/pagestone/issues/844)).
+
+### Changed
+
+- **Breaking**: the look of a report comes from a template alone. A request with the field `tokens` is refused, and a
+  report on the server that holds them, uploaded ones included, does not print until they are out. Who is
+  affected: people who send `tokens` or keep them in a report. What to do: in a request, move the value as it is to
+  `template.design`, and the name of a template, if it had one, to `template.extends`. For a report, put the value as
+  `design.json`, without a change, into a new template that extends the one the report named, or else the default
+  one, and name the new template
+  ([upgrading](https://pagestone.dev/upgrading/#tokens-in-requests-and-reports),
+  [#842](https://github.com/eizedev/pagestone/issues/842)).
+- **Breaking**: the settings `design.file` and `branding.logo`, and the variables `PAGESTONE_DESIGN_FILE` and
+  `PAGESTONE_BRANDING_LOGO`, are gone. With one of them set, the server and every command that reads the settings stop and say what to do. Who
+  is affected: people who set one. What to do: move the two files into a template, without a change, and
+  make it the default template; every report prints as before
+  ([upgrading](https://pagestone.dev/upgrading/#the-look-of-every-report)).
+- **Breaking**: the problem codes `design-broken`, `branding-invalid` and `branding-unreadable` and the log events
+  `design_broken` and `logo_broken` are gone with them. A broken logo still refuses only what shows it, now also a
+  header or a footer ([a broken logo](https://pagestone.dev/reference/templates/#a-broken-logo)). Who is affected:
+  people whose program or alert looks for one of them. What to do: look for `template-broken` and `template_broken`
+  ([upgrading](https://pagestone.dev/upgrading/#codes-and-events)).
+- **Breaking**: a design that names first a font no file has makes its template broken, as it made the operator's
+  design, and a request that sends such a design is refused. The warning `text-font-unavailable`, with which `tokens` in a request printed in the next font, is gone. Who
+  is affected: people who move such `tokens` into a template or to `template.design`. What to do: add the font's files to `fonts.dir`, or start
+  the list with another font ([upgrading](https://pagestone.dev/upgrading/#tokens-in-requests-and-reports)).
+- The warning `text-too-small` also comes for a small text in the operator's own design, where no warning came before.
+- The errors of a large request that is not valid come faster.
+- A request that names a report on the server may also name a `template`, which wins over the report's.
+- **Breaking**: a [default template](https://pagestone.dev/reference/templates/#the-default-template) that is broken or
+  does not exist refuses every print until it is corrected, not only a request that names no template: its look is part
+  of each. With only its logo broken, the prints that do not show it go on. Who is affected: people who set
+  `templates.default`. What to do: run `pagestone templates` after the update, and correct what it names
+  ([upgrading](https://pagestone.dev/upgrading/#default-template-refuses)).
+- **Breaking**: the last good state that 0.5 kept of a template in `storage.dir` is not used. Who is affected: people
+  who set `storage.dir` and have a broken template at the update; it no longer prints. What to do: check each template
+  with `template check` before the update ([upgrading](https://pagestone.dev/upgrading/#last-good-state)).
+
+### Fixed
+
+- A report of headings or pictures alone prints its page numbers and its title at the top of each page, in the font of its
+  design. They were missing or came in a font of the machine.
+
 ## [0.5.0] - 2027-01-02
 
 ### Added
@@ -38,7 +114,7 @@ All notable changes to Pagestone are listed here. The format follows
 - **Breaking**, for templates of your own: they run on LiquidJS 10.31.1, which follows Ruby Liquid more
   closely, and some filters and loops print something else without an error. For example, `.5` in a text
   counts as 0 when the template calculates with it, no longer as 0.5. The built-in templates print as before
-  ([upgrading](https://pagestone.dev/upgrading/#template-filters)).
+  ([upgrading](https://pagestone.dev/upgrading-0-4/#template-filters)).
 - A running server takes over a changed `branding.logo`. A broken logo no longer stops the start, `render`
   or `validate`: its last good state prints, and without one only a cover that sends no logo of its own fails
   ([the logo](https://pagestone.dev/reference/branding/#the-logo)).
@@ -55,7 +131,7 @@ All notable changes to Pagestone are listed here. The format follows
   [#797](https://github.com/eizedev/pagestone/issues/797)).
 - The defaults of `color.status.ok` and `color.status.critical` are darker, `#157554` and `#c62828`, as they
   now colour small text. A design that sets its own needs a contrast of 4.5:1 to the page, and a design with
-  a dark page needs to set both ([upgrading](https://pagestone.dev/upgrading/#from-0-4)).
+  a dark page needs to set both ([upgrading](https://pagestone.dev/upgrading-0-4/#from-0-4)).
 
 ## [0.4.1] - 2026-12-31
 
@@ -80,7 +156,7 @@ other step.
   changes nothing. The log names what was taken over and what was not. The new setting
   `folders.reloadMs` changes how often the server looks, and `0` switches it off
   ([changing templates and reports](https://pagestone.dev/concepts/folders/),
-  [upgrading](https://pagestone.dev/upgrading/#changes-count),
+  [upgrading](https://pagestone.dev/upgrading-0-3/#changes-count),
   [#793](https://github.com/eizedev/pagestone/issues/793)).
 - The new setting `storage.dir` names a folder of the server's own. The server keeps the last good state
   of its templates and reports there, so a file that is broken after a restart still prints as before
@@ -104,7 +180,7 @@ other step.
   ([versions](https://pagestone.dev/concepts/uploaded-reports/#versions),
   [#799](https://github.com/eizedev/pagestone/issues/799)).
 - MCP clients must reconnect: the tools take `reportVersion`, and a server that takes uploads has more tools
-  ([upgrading](https://pagestone.dev/upgrading/#mcp-uploads),
+  ([upgrading](https://pagestone.dev/upgrading-0-3/#mcp-uploads),
   [#799](https://github.com/eizedev/pagestone/issues/799)).
 - The container image has a folder for `storage.dir`, `/var/lib/pagestone/storage`
   ([in a container](https://pagestone.dev/concepts/uploaded-reports/#in-a-container),
@@ -114,22 +190,22 @@ other step.
 
 - **Breaking**, for an MCP client that sends several messages in one request: the endpoint takes one message per
   request, as the protocol has since its revision 2025-06-18
-  ([upgrading](https://pagestone.dev/upgrading/#mcp-one-message)).
+  ([upgrading](https://pagestone.dev/upgrading-0-3/#mcp-one-message)).
 - **Breaking**, for a report on the server named `versions`: the name is reserved, and a report on the server cannot have it
-  ([upgrading](https://pagestone.dev/upgrading/#versions-reserved),
+  ([upgrading](https://pagestone.dev/upgrading-0-3/#versions-reserved),
   [#793](https://github.com/eizedev/pagestone/issues/793)).
 - **Breaking**, for `.json` files in a folder below `reports.dir`: the folder is an area now, and the files are
   reports that callers see and print. For example, `monitoring/sla-report.json` is the report
   `monitoring/sla-report`. Before, folders were left out
   ([the folder](https://pagestone.dev/concepts/reports/#the-folder),
-  [upgrading](https://pagestone.dev/upgrading/#report-areas),
+  [upgrading](https://pagestone.dev/upgrading-0-3/#report-areas),
   [#793](https://github.com/eizedev/pagestone/issues/793)).
 - A broken template in `templates.dir` stops only the requests that use it, with the new code
   `template-broken`. Before, it stopped the server and the command line. The log names every broken
   template with its file and problem (event `template_broken`), and so does `pagestone reports`. Files
   and folders that are no template are left out
   ([a broken template](https://pagestone.dev/reference/templates/#a-broken-template),
-  [upgrading](https://pagestone.dev/upgrading/#broken-template),
+  [upgrading](https://pagestone.dev/upgrading-0-3/#broken-template),
   [#812](https://github.com/eizedev/pagestone/issues/812)).
 
 ### Fixed

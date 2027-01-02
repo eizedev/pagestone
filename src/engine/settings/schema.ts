@@ -41,13 +41,11 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   branding: "The name, links and texts people see in place of the defaults.",
   locale:
     "The operator's locale defaults for every render. A request's own locale settings come first.",
-  design: "The operator's design, for every report that has none of its own.",
   fonts: "The operator's own fonts, which a design may name beside the bundled ones.",
   templates:
     "The operator's own templates, offered beside the built-in ones, and the default template.",
   reports: "The reports on the server, which a request names in place of its own.",
-  folders:
-    "How the server takes over changes in the operator's templates, reports, fonts, design and logo.",
+  folders: "How the server takes over changes in the operator's templates, reports and fonts.",
   storage: "The folder of the server's own that outlives a restart.",
 };
 
@@ -322,7 +320,6 @@ export function configSchema(): object {
       browser: group("browser"),
       branding: group("branding"),
       locale: group("locale"),
-      design: group("design"),
       fonts: group("fonts"),
       templates: group("templates"),
       reports: group("reports"),

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://pagestone.dev/schemas/tokens-1.json",
+  "schemaVersion": 1,
+  "tokens": {
+    "color": {
+      "$type": "color",
+      "accent": { "$value": { "colorSpace": "srgb", "components": [0.145, 0.388, 0.922] } },
+      "text": {
+        "heading": { "$value": "{color.accent}" }
+      },
+      "chart": {
+        "2": { "$value": { "colorSpace": "srgb", "components": [0.98, 0.8, 0.082] } },
+        "3": { "$value": { "colorSpace": "srgb", "components": [0.118, 0.227, 0.541] } }
+      },
+      "diagram": {
+        "border": { "$value": "{color.accent}" }
+      }
+    }
+  }
+}

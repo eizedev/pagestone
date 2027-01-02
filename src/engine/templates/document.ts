@@ -30,23 +30,20 @@ import {
 import type { OperatorFonts } from "../fonts/folder.ts";
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { untimedJob, type Job } from "../job.ts";
-import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
+import type { DiagramBlock, Report, SentTemplate, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
-import type { BrokenEntry } from "../util/operator-folder.ts";
+import { resolveTokens } from "../tokens/dtcg.ts";
 import { warning } from "../warnings.ts";
-import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
-import {
-  findDefault,
-  findTemplate,
-  type Catalogue,
-  type Template,
-  type TemplateField,
-} from "./catalogue.ts";
+import type { Template, TemplateField } from "./catalogue.ts";
+import { chosenOf, linesOf, sourcesOf, withLogo, type Chosen, type Offered } from "./chosen.ts";
 import { inDesign } from "./design.ts";
 import { diagramsOf, drawDiagrams } from "./diagrams.ts";
-import { runTemplate, templateError } from "./host.ts";
+import { jobOf, runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
+import { logoOf } from "./look.ts";
+import { LOGO_PICTURE } from "./page-lines.ts";
 import type { TemplatePage } from "./page-room.ts";
+import { markPictures } from "./pictures.ts";
 import {
   breaksTwice,
   prints,
@@ -58,21 +55,13 @@ import {
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
   readonly report: Report;
-  /** The template's name. Default: the operator's default template. */
-  readonly template?: string | undefined;
-  /** A design whose tokens take the place of the operator's and the default design's. */
-  readonly tokens?: TokenDocument | undefined;
+  /** The template's name, or its content. Default: the operator's default template. */
+  readonly template?: string | SentTemplate | undefined;
 }
 
-export interface DocumentOptions {
-  /** The templates to pick from. Default: the built-in templates. */
-  readonly catalogue?: Catalogue;
-  /** The operator's templates that have a problem: a request that names one is told so. */
-  readonly brokenTemplates?: readonly BrokenEntry[];
-  /** The template of a report that names none. Default `report`. */
-  readonly defaultTemplate?: string;
-  /** The operator's design, whose tokens take the place of the default design's. */
-  readonly design?: TokenDocument;
+export interface DocumentOptions extends Offered {
+  /** The alternative text of the template's logo on a cover: the branding's name. Default none. */
+  readonly logoName?: string;
   /** The operator's fonts, which a design may name as it names the bundled ones. */
   readonly fonts?: OperatorFonts;
   /** Limits to use instead of the defaults in TEMPLATE_LIMITS. */
@@ -95,6 +84,12 @@ export interface DocumentOptions {
 
 let defaultCss: string | undefined;
 
+/** What colours the headings (blocks.css) in the design `tokens`: nothing unless it sets their colour. */
+const headings = (tokens: TokenDocument) =>
+  resolveTokens(tokens.tokens).some(({ path }) => path.join(".") === "color.text.heading")
+    ? ":root { --ps-heading-set: var(--ps-color-text-heading); --ps-quiet-cell: initial; }\n"
+    : "";
+
 /**
  * The CSS a template places first: the fonts, the default design and `tokens` over it, the blocks.
  * The operator's fonts come along as far as the document prints in them, the symbol font only when it
@@ -104,20 +99,22 @@ let defaultCss: string | undefined;
 function stylesheet(
   tokens: TokenDocument | undefined,
   needs: FontNeeds,
-  template: Template,
+  chosen: Chosen,
   {
     title,
     sections,
   }: { readonly title: string | undefined; readonly sections: readonly Section[] },
 ): string {
   defaultCss ??= readFileSync(new URL("../tokens/generated/default.css", import.meta.url), "utf8");
-  const design = tokens === undefined ? "" : tokensToCss(tokens.tokens);
+  const design = tokens === undefined ? "" : tokensToCss(tokens.tokens) + headings(tokens);
   const symbols = symbolStylesheet(needs);
   // the template turns sections to the one way its own page does not lie
   const orientation = sections.find((section) => section.orientation !== undefined)?.orientation;
   const turned =
-    orientation === undefined ? "" : turnedStylesheet(template.page ?? "portrait", orientation);
-  const own = ownStylesheet(printedText(title, sections), Object.values(template.files));
+    orientation === undefined
+      ? ""
+      : turnedStylesheet(chosen.template.page ?? "portrait", orientation);
+  const own = ownStylesheet(printedText(title, sections), sourcesOf(chosen));
   const fonts = [fontStylesheet(), own, symbols];
   return [...fonts, defaultCss, design, blockStylesheet(), turned].join("\n");
 }
@@ -131,10 +128,10 @@ function stylesheet(
 function fontsOf(
   title: string | undefined,
   sections: readonly Section[],
-  template: Template,
+  chosen: Chosen,
   context: BlockContext,
 ): FontNeeds {
-  const needs = fontNeeds(printedText(title, sections), Object.values(template.files));
+  const needs = fontNeeds(printedText(title, sections), sourcesOf(chosen));
   if (needs.missing > 0) {
     const count = needs.missing;
     const characters = count === 1 ? "a character" : `${String(count)} different characters`;
@@ -266,42 +263,27 @@ async function renderSections(
 
 /** A report's blocks as its template gets them. */
 interface Rendered {
-  readonly template: Template;
   readonly sections: Section[];
   readonly job: Job;
 }
 
-/** The template the input names, or the operator's default one. */
-const templateOf = (
-  { template }: DocumentInput,
-  {
-    catalogue = builtinTemplates(),
-    brokenTemplates,
-    defaultTemplate = DEFAULT_TEMPLATE,
-  }: DocumentOptions,
-): Template =>
-  template === undefined
-    ? findDefault(catalogue, defaultTemplate, brokenTemplates)
-    : findTemplate(catalogue, template, brokenTemplates);
-
 /**
- * The template the input names, and every block rendered in `context` and in the design `tokens`, for
- * a template that places them.
+ * Every block rendered in `context` and in the design `tokens`, for a `template` that places them.
  * `draw` false leaves each diagram empty instead of drawing it in the browser: a check that prints
  * nothing. Throws what renderDocument throws for the template and the blocks.
  */
 async function sectionsOf(
   input: DocumentInput,
+  template: Template,
   tokens: TokenDocument | undefined,
   context: BlockContext,
   options: DocumentOptions,
   draw: boolean,
 ): Promise<Rendered> {
-  const template = templateOf(input, options);
   const job = options.job ?? untimedJob();
   const budget = budgetCounter(printBudget(options.budget));
   // the blocks render only for a template that places them
-  if (!Object.hasOwn(template.fields, "sections")) return { template, sections: [], job };
+  if (!Object.hasOwn(template.fields, "sections")) return { sections: [], job };
   const own = checkBlockLimits(context.limits);
   // what each block places is counted first, so a report with too many diagrams draws none
   countReport(input.report, budget, context);
@@ -331,7 +313,7 @@ async function sectionsOf(
   const sections = await job.step("blocks", (signal) =>
     renderSections(input.report, contextOf, turned, most, signal),
   );
-  return { template, sections, job };
+  return { sections, job };
 }
 
 /**
@@ -346,9 +328,13 @@ export async function checkDocument(
   context: BlockContext,
   options: DocumentOptions = {},
 ): Promise<void> {
-  await inDesign(input, context, options, async (tokens) => {
-    const { template, sections } = await sectionsOf(input, tokens, context, options, false);
-    fontsOf(input.report.title, sections, template, context);
+  const chosen = chosenOf(input, options);
+  const { template } = chosen;
+  const inLook = withLogo(context, chosen, options.logoName ?? "");
+  await inDesign(input, chosen, inLook, options, async (tokens) => {
+    const { sections } = await sectionsOf(input, template, tokens, inLook, options, false);
+    fontsOf(input.report.title, sections, chosen, inLook);
+    linesOf(chosen, tokens, input.report.title, sections, inLook.warn);
   });
 }
 
@@ -361,38 +347,50 @@ export async function checkDocument(
  * place of the block that went over it. Throws a RangeError for a budget limit or a block limit
  * that printBudget or checkBlockLimits refuses.
  */
-export function renderDocument(
+export async function renderDocument(
   input: DocumentInput,
   context: BlockContext,
   options: DocumentOptions = {},
 ): Promise<string> {
-  return inDesign(input, context, options, (tokens) => documentOf(input, tokens, context, options));
+  const chosen = chosenOf(input, options);
+  const inLook = withLogo(context, chosen, options.logoName ?? "");
+  return inDesign(input, chosen, inLook, options, (tokens) =>
+    documentOf(input, chosen, tokens, inLook, options),
+  );
 }
 
 /** The HTML document of renderDocument in the design `tokens`. */
 async function documentOf(
   input: DocumentInput,
+  chosen: Chosen,
   tokens: TokenDocument | undefined,
   context: BlockContext,
   options: DocumentOptions,
 ): Promise<string> {
+  const { template, look } = chosen;
+  const logo = logoOf(look);
   const templateLimits: TemplateLimits = { ...TEMPLATE_LIMITS, ...options.limits };
-  const { template, sections, job } = await sectionsOf(input, tokens, context, options, true);
+  const { sections, job } = await sectionsOf(input, template, tokens, context, options, true);
   const { title } = input.report;
   const offered: Record<TemplateField, unknown> = {
     title,
     lang: context.locale.language,
     sections,
-    stylesheet: stylesheet(tokens, fontsOf(title, sections, template, context), template, {
+    stylesheet: stylesheet(tokens, fontsOf(title, sections, chosen, context), chosen, {
       title,
       sections,
     }),
   };
   const data = contractData(template.fields, offered);
-  return job.step("template", (signal) =>
-    runTemplate(
-      { files: template.files, entry: template.entry, data, limits: templateLimits },
-      { signal },
-    ),
+  const css = linesOf(chosen, tokens, title, sections, context.warn);
+  const { marks, place } = markPictures({
+    ...template.pictures,
+    ...(logo !== undefined && { [LOGO_PICTURE]: logo }),
+  });
+  const html = await job.step("template", (signal) =>
+    runTemplate({ ...jobOf(template, marks), css, data, limits: templateLimits }, { signal }),
   );
+  const placed = place(html, templateLimits.outputBytes);
+  if (placed === undefined) throw templateError("template-output");
+  return placed;
 }

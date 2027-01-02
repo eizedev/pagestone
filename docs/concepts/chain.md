@@ -21,7 +21,7 @@ start to end, a supplier's invoice that arrives as a PDF and leaves as your own 
    extraction tool, such as the OCR engine Tesseract or a document-extraction service.
 3. **A script or the AI client shapes the data** into a render request, and adds data of its own,
    such as the purchase order and the cost centre from your own records.
-4. **Pagestone prints the PDF** in the operator's design, over [MCP](../reference/mcp.md) or
+4. **Pagestone prints the PDF** in the look of the operator's template, over [MCP](../reference/mcp.md) or
    [REST](../reference/rest-api.md).
 
 Pagestone does the last step only. It reads no PDF and does no OCR: it takes data that is ready to

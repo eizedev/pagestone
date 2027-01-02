@@ -9,6 +9,7 @@ import type { RenderRequest, TokenDocument } from "../../../src/engine/schema/ty
 import { drawPages, openDrawingPage } from "../../golden/draw.ts";
 import { testEngine } from "../pdf/trap.ts";
 import { examples } from "./examples.ts";
+import { wearing } from "../operator-design.ts";
 
 type Rgb = readonly [number, number, number];
 
@@ -85,7 +86,7 @@ after(async () => {
 
 /** The colours in the margins of every page of a request printed with the dark design. */
 async function marginColours(request: RenderRequest): Promise<number[][][]> {
-  const pdf = await renderPdf({ ...request, tokens: darkDesign }, { engine });
+  const pdf = await renderPdf(request, { engine, ...wearing(darkDesign) });
   const drawn = await drawPages(page, pdf, [], { scale: 1, threshold: 0 });
   return Promise.all(
     drawn.map(({ png }) => page.evaluate(coloursInPage, { png, points: [...MARGIN_POINTS] })),

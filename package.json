@@ -1,6 +1,6 @@
 {
   "name": "pagestone",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Self-hosted report engine: your content, a description of the report and your design in, a branded multi-page PDF out, through REST, a command line and MCP.",
   "keywords": [
     "chromium",
@@ -42,7 +42,8 @@
   "files": [
     "dist",
     "examples/*.csv",
-    "examples/*.json"
+    "examples/*.json",
+    "examples/templates"
   ],
   "engines": {
     "node": ">=24.15.0 <25 || >=26.0.0"
@@ -57,6 +58,7 @@
     "growth": "node scripts/growth.ts",
     "mutation": "node scripts/mutation.ts",
     "images": "node scripts/doc-images.ts",
+    "template-images": "node scripts/template-images.ts",
     "decisions": "node scripts/decisions.ts",
     "codes": "node scripts/codes.ts",
     "settings": "node scripts/settings.ts",
