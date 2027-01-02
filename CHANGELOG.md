@@ -74,6 +74,11 @@ All notable changes to Pagestone are listed here. The format follows
   `templates.default`. What to do: run `pagestone templates` after the update, and correct what it names
   ([upgrading](https://pagestone.dev/upgrading/#default-template-refuses)).
 
+### Fixed
+
+- A report of headings or pictures alone prints its page numbers in the font of its design. They came in a font of the
+  machine.
+
 ## [0.5.0] - 2027-01-02
 
 ### Added

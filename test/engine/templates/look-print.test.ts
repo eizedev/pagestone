@@ -1,9 +1,12 @@
 // The look of a template in print: what its header shows on the first page whatever its layout does there,
-// and that the colour of the headings gives way to the colour of a band around them.
+// that the
+// colour of the headings gives way to the colour of a band around them, and that header and footer print in a
+// report whose text needs none of their fonts.
 import assert from "node:assert/strict";
 import { cpSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
+import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import type { Browser } from "playwright-core";
 import { renderPdf, type ChromiumEngine } from "../../../src/engine/index.ts";
 import { closeChromium, startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
@@ -28,6 +31,16 @@ const report = (...blocks: Report["sections"][number]["blocks"]): Report => ({
     { title: "Two", blocks: [TABLE] },
   ],
 });
+
+/** The names of a PDF's fonts without their subset prefix, each once. */
+async function fontsOf(pdf: Uint8Array): Promise<string[]> {
+  const names = new Set<string>();
+  for (const [, object] of (await PDFDocument.load(pdf)).context.enumerateIndirectObjects()) {
+    const name = object instanceof PDFDict ? object.get(PDFName.of("BaseFont")) : undefined;
+    if (name instanceof PDFName) names.add(name.decodeText().replace(/^[A-Z]{6}\+/, ""));
+  }
+  return [...names].sort();
+}
 
 let engine: ChromiumEngine;
 let browser: Browser;
@@ -67,6 +80,42 @@ suite("a header with its logo at the left", () => {
       const [cover, ...others] = await headersOf(name, report(COVER, TABLE), t);
       assert.doesNotMatch(cover ?? "", /Internal/);
       assert.deepEqual(others, [beside, beside]);
+    });
+  }
+});
+
+// Chromium loads a font for an element that needs it; the margin boxes alone come too late for it
+suite("a report of headings alone", () => {
+  const headings: Report = {
+    schemaVersion: 1,
+    title: "Service levels",
+    newPagePerSection: true,
+    sections: [{ title: "One" }, { title: "Two" }].map(({ title }) => ({
+      title,
+      blocks: [{ type: "heading", level: 2, text: "Head" }],
+    })),
+  };
+
+  /** The lines of each page of `headings` in the template `name`, and the fonts its PDF names. */
+  async function printed(name: string) {
+    const { catalogue } = await readTemplateFolder(join(COMPANY, ".."));
+    const request = { schemaVersion: 1, template: name, report: headings } as const;
+    const pdf = await renderPdf(request, { engine, catalogue });
+    return { lines: await linesOf(pdf), fonts: await fontsOf(pdf) };
+  }
+
+  for (const [name, foot] of [
+    ["report", ""],
+    ["company", "ExampleCompanyLtd"],
+  ] as const) {
+    test(`${name}: each page has its number and its footer, in a bundled font`, async () => {
+      const { lines, fonts } = await printed(name);
+      assert.equal(lines.length, 2);
+      for (const [page, on] of lines.entries()) {
+        const last = lettersOf(on.at(-1) ?? "");
+        assert.ok(last.startsWith(foot) && last.endsWith(`${String(page + 1)}/2`), last);
+      }
+      assert.deepEqual(fonts, ["Inter-Bold", "Inter-Regular"]);
     });
   }
 });
