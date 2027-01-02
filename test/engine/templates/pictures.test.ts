@@ -106,7 +106,10 @@ test("a drawing passes the check again where it goes into the document", () => {
   assert.match(placed(drawing(SVG), 1, 10_000) ?? "", /^data:image\/svg\+xml;base64,/);
   // a catalogue made in code may hold one no folder gave
   const script = SVG.replace("<rect", "<script>alert(1)</script><rect");
-  assert.throws(() => placed(drawing(script), 1, 10_000), /<script>/);
+  assert.throws(
+    () => placed(drawing(script), 1, 10_000),
+    (error: unknown) => error instanceof Error && error.message.includes("<script>"),
+  );
 });
 
 test("the pictures count against the limit of the document, each time they stand in it", () => {
