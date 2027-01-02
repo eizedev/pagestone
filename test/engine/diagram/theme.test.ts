@@ -41,6 +41,23 @@ const GREEN: TokenGroup = {
 /** What the default design gives a diagram for its series, whose own suite is below. */
 const { slices, sliceText, series } = diagramTheme();
 
+test("refuses hostile values of a design", () => {
+  const family = (value: string) => ({
+    font: { family: { body: { $type: "fontFamily", $value: value } } },
+  });
+  const colourOf = (value: string) => ({
+    color: { text: { default: { $type: "color", $value: value } } },
+  });
+  for (const tree of [
+    family('Inter"><script>alert(1)</script>'),
+    family("Inter; fill:url(https://example.com)"),
+    colourOf('red" onload="alert(1)'),
+    colourOf("url(https://example.com/x)"),
+  ]) {
+    assert.throws(() => diagramTheme(tree as unknown as TokenGroup), DiagramDesignError);
+  }
+});
+
 suite("the look of a diagram", () => {
   test("the default design gives the values Mermaid drew with before", () => {
     const { color } = tokens;
@@ -55,23 +72,6 @@ suite("the look of a diagram", () => {
       fontFamily: "'Inter', 'DejaVu Sans', sans-serif",
       fontSize: cssPixels({ value: defaultLength("font.size.body"), unit: "pt" }),
     });
-  });
-
-  test("refuses hostile values of a design", () => {
-    const family = (value: string) => ({
-      font: { family: { body: { $type: "fontFamily", $value: value } } },
-    });
-    const colourOf = (value: string) => ({
-      color: { text: { default: { $type: "color", $value: value } } },
-    });
-    for (const tree of [
-      family('Inter"><script>alert(1)</script>'),
-      family("Inter; fill:url(https://example.com)"),
-      colourOf('red" onload="alert(1)'),
-      colourOf("url(https://example.com/x)"),
-    ]) {
-      assert.throws(() => diagramTheme(tree as unknown as TokenGroup), DiagramDesignError);
-    }
   });
 
   test("a template's design takes the place of the default one, token by token", () => {
