@@ -6,7 +6,7 @@ export const tokens = {
     text: { default: "#111827", muted: "#6b7280", "on-accent": "#ffffff" },
     surface: { page: "#ffffff", subtle: "#f6f7f9" },
     line: { default: "#e5e7eb", strong: "#8b929e" },
-    status: { ok: "#16a34a", critical: "#dc2626" },
+    status: { ok: "#157554", critical: "#c62828" },
     chart: {
       "1": "#2563eb",
       "2": "#facc15",

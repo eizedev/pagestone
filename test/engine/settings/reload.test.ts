@@ -5,11 +5,8 @@ import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:
 import { basename, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { settingsFromObject } from "../../../src/engine/settings/check.ts";
-import {
-  folderProblems,
-  loadSettings,
-  reloadFolders,
-} from "../../../src/engine/settings/folders.ts";
+import { loadSettings, reloadFolders } from "../../../src/engine/settings/folders.ts";
+import { folderProblems } from "../../../src/engine/settings/problems.ts";
 import { LastGood } from "../../../src/engine/settings/last-good.ts";
 import type { Settings } from "../../../src/engine/settings/settings.ts";
 import { ownTemplates } from "../../../src/engine/templates/builtin.ts";

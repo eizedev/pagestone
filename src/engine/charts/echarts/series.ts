@@ -2,6 +2,7 @@
 import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
+import { clearOfTarget } from "./target.ts";
 import { barGaps, pointSize, VALUE_DISTANCE, valueText, type Context } from "./options.ts";
 
 /** A line chart shows its points while there is room for them: up to this many per series. */
@@ -9,6 +10,15 @@ const MOST_POINTS_SHOWN = 60;
 
 /** Whether a line chart shows its points, and with them the labels of their values. */
 export const pointsShown = (chart: LineChart) => chart.categories.length <= MOST_POINTS_SHOWN;
+
+/** Whether the value of series `k` at category `i` prints as a label. */
+export type Printed = (k: number, i: number) => boolean;
+
+/** The values of series `k` as ECharts takes them; one that does not print has no label. */
+const valuesOf = (values: readonly (number | null)[], k: number, printed: Printed) =>
+  values.map((value, i) =>
+    value === null || printed(k, i) ? value : { value, label: { show: false } },
+  );
 
 /**
  * The dash of series `index`, one per round of colours (seriesMark): solid, then dashed, then dotted,
@@ -52,16 +62,17 @@ export function lineSeries(
   ctx: Context,
   chart: LineChart,
   names: readonly string[],
-  labelled: boolean,
+  printed: Printed,
 ): LineSeriesOption[] {
   const { theme } = ctx;
+  const labelled = chart.labels === true;
   const lines = chart.series.map((series, i): LineSeriesOption => {
     const colour = seriesColour(theme, i);
     const { symbol } = seriesMark(theme, i);
     return {
       type: "line",
       name: names[i] ?? series.name,
-      data: [...series.values],
+      data: labelled ? valuesOf(series.values, i, printed) : [...series.values],
       silent: true,
       symbol,
       symbolSize: pointSize(ctx),
@@ -78,6 +89,7 @@ export function lineSeries(
         position: "top",
         distance: VALUE_DISTANCE,
         color: theme.text,
+        ...clearOfTarget(ctx, chart, theme.page),
         formatter: ({ value }) => valueText(ctx, value),
       },
     };
@@ -89,16 +101,17 @@ export function barSeries(
   ctx: Context,
   chart: BarChart,
   names: readonly string[],
-  labelled: boolean,
+  printed: Printed,
 ): BarSeriesOption[] {
   const { theme } = ctx;
+  const labelled = chart.labels === true;
   const outside = chart.horizontal ? "right" : "top";
   return chart.series.map((series, i) => {
     const colour = seriesColour(theme, i);
     return {
       type: "bar",
       name: names[i] ?? series.name,
-      data: [...series.values],
+      data: labelled ? valuesOf(series.values, i, printed) : [...series.values],
       silent: true,
       ...(chart.stacked ? { stack: "total" } : {}),
       ...barGaps(chart.stacked ? 1 : chart.series.length),
@@ -108,6 +121,7 @@ export function barSeries(
         position: chart.stacked ? "inside" : outside,
         distance: VALUE_DISTANCE,
         color: chart.stacked ? textOn(theme, colour) : theme.text,
+        ...clearOfTarget(ctx, chart, chart.stacked ? colour : theme.page),
         formatter: ({ value }) => valueText(ctx, value),
       },
     };

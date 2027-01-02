@@ -49,8 +49,8 @@ release may add one, and renaming or removing one is a break
 | `color.surface.subtle` | `--ps-color-surface-subtle` | `color` | `#f6f7f9` |
 | `color.line.default` | `--ps-color-line-default` | `color` | `#e5e7eb` |
 | `color.line.strong` | `--ps-color-line-strong` | `color` | `#8b929e` |
-| `color.status.ok` | `--ps-color-status-ok` | `color` | `#16a34a` |
-| `color.status.critical` | `--ps-color-status-critical` | `color` | `#dc2626` |
+| `color.status.ok` | `--ps-color-status-ok` | `color` | `#157554` |
+| `color.status.critical` | `--ps-color-status-critical` | `color` | `#c62828` |
 | `color.chart.1` | `--ps-color-chart-1` | `color` | the value of `color.accent` |
 | `color.chart.2` | `--ps-color-chart-2` | `color` | `#facc15` |
 | `color.chart.3` | `--ps-color-chart-3` | `color` | `#1e3a8a` |

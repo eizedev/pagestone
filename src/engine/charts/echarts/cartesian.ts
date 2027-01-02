@@ -5,6 +5,7 @@ import type { BarChart, LineChart } from "../spec.ts";
 import { seriesMark } from "../theme.ts";
 import { axisLabels, labelWidth, type AxisLabels } from "./labels.ts";
 import { barSeries, lineSeries } from "./series.ts";
+import { hasTarget, targetLine, targetRoom } from "./target.ts";
 import { valueLabelRoom } from "./value-labels.ts";
 import {
   axisTitle,
@@ -45,7 +46,8 @@ interface AxisSpan extends Extent {
 
 /**
  * The smallest and the largest value the value axis spans: of a stacked bar chart the sums per
- * category, positive and negative ones apart, as ECharts stacks them.
+ * category, positive and negative ones apart, as ECharts stacks them. The target counts as a value of
+ * its own, so the axis always reaches it.
  */
 function extentOf(chart: LineChart | BarChart): Extent {
   let min = Infinity;
@@ -63,6 +65,9 @@ function extentOf(chart: LineChart | BarChart): Extent {
     }
     if (stacked) [min, max] = [Math.min(min, below), Math.max(max, above)];
   });
+  const { target } = chart;
+  if (target !== undefined && hasTarget(chart))
+    [min, max] = [Math.min(min, target.value), Math.max(max, target.value)];
   return { min, max };
 }
 
@@ -127,12 +132,12 @@ function categoryBand(
 }
 
 /**
- * The plot's width, about: the chart's, less the labels of the axis up its side, which beside
- * horizontal bars take up to a quarter of it.
+ * The plot's width, about: the chart's, less the label of the target and the labels of the axis up its
+ * side, which beside horizontal bars take up to a quarter of it.
  */
 function plotWidth(ctx: Context, chart: LineChart | BarChart, valueWidth: number): number {
   const side = horizontalBars(chart) ? ctx.width / 4 : valueWidth;
-  return ctx.width - ctx.theme.gap.medium - side - LABEL_MARGIN;
+  return ctx.width - rightOf(ctx, chart) - side - LABEL_MARGIN;
 }
 
 /**
@@ -154,28 +159,33 @@ function categoryLabels(ctx: Context, chart: LineChart | BarChart, band: number)
 }
 
 /**
- * The length of one unit of value along the value axis: the plot's length over the span ECharts'
- * axis rounds out to, at its steps. Beside horizontal bars the plot loses up to a quarter of the
- * chart's width to the category labels.
+ * The length of one unit of value along the value axis up the chart: the plot's height over the span
+ * ECharts' axis rounds out to, at its steps.
  */
 function valueUnit(
   ctx: Context,
   chart: LineChart | BarChart,
   rows: number,
-  span: AxisSpan,
+  { min, max, step }: AxisSpan,
 ): number {
-  const { gap } = ctx.theme;
-  const length = horizontalBars(chart)
-    ? (ctx.width * 3) / 4 - gap.medium - LABEL_MARGIN
-    : plotOf(ctx, chart, rows);
-  const { min, max, step } = span;
   if (!(max > min)) return Infinity;
-  return length / (Math.ceil(max / step) * step - Math.floor(min / step) * step);
+  const steps = Math.ceil(max / step) - Math.floor(min / step);
+  return plotOf(ctx, chart, rows) / (steps * step);
 }
 
-/** The plot's height, about, with the room of the axis titles taken off. */
-function plotOf(ctx: Context, chart: LineChart | BarChart, rows: number): number {
+/** The room right of the plot: a gap, or the target's label. */
+const rightOf = (ctx: Context, chart: LineChart | BarChart): number =>
+  Math.max(ctx.theme.gap.medium, targetRoom(ctx, chart).right);
+
+/** The room above and below the plot that the axis titles and the target's label take. */
+function aroundPlot(ctx: Context, chart: LineChart | BarChart): { above: number; below: number } {
   const { above, below } = titleRoom(ctx, chart);
+  return { above: above + targetRoom(ctx, chart).above, below };
+}
+
+/** The plot's height, about, with the room of the axis titles and the target's label taken off. */
+function plotOf(ctx: Context, chart: LineChart | BarChart, rows: number): number {
+  const { above, below } = aroundPlot(ctx, chart);
   return plotHeight(ctx, chart.title, rows) - above - below;
 }
 
@@ -236,13 +246,23 @@ function valueSpan(ctx: Context, chart: LineChart | BarChart, values: Extent): A
 }
 
 /**
- * Where the plot starts beside horizontal bars: right of the widest category label, and of the half
- * of the first value label that stands left of the axis.
+ * Where the plot starts and ends beside horizontal bars: right of the widest category label, and a
+ * gap before the chart's edge, each with room for the half of the outer value label (`ends`) that
+ * stands beyond the axis.
  */
-function plotStart(ctx: Context, categories: readonly string[], first: string): number {
+function plotSides(
+  ctx: Context,
+  chart: LineChart | BarChart,
+  categories: readonly string[],
+  ends: readonly string[],
+): { left: number; right: number } {
   const size = ctx.theme.size.label;
   const widest = Math.max(0, ...categories.map((label) => labelWidth(label, size)));
-  return Math.max(widest + LABEL_MARGIN, labelWidth(first, size) / 2);
+  const [first = 0, last = 0] = ends.map((label) => labelWidth(label, size) / 2);
+  return {
+    left: Math.max(widest + LABEL_MARGIN, first),
+    right: Math.max(rightOf(ctx, chart), ctx.theme.gap.medium + last),
+  };
 }
 
 /**
@@ -283,7 +303,7 @@ function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Axi
     broken,
     start,
     end,
-    left: plotStart(ctx, category.data, ctx.formats.axis(digits)(start)),
+    ...plotSides(ctx, chart, category.data, [start, end].map(ctx.formats.axis(digits))),
     value: {
       ...valueAxis(ctx, fitted, digits, places.labels),
       ...places.axis,
@@ -297,6 +317,7 @@ function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Axi
         up: horizontal,
         width: across,
         inverse: horizontal,
+        apart: targetRoom(ctx, chart).above,
       }),
     },
   };
@@ -310,15 +331,17 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   );
   const rows = legendRowsOf(ctx, names);
   const span = valueSpan(ctx, chart, extentOf(chart));
-  const { band, broken, start, end, left, value, category } = axes(ctx, chart, rows, span);
+  const { band, broken, start, end, left, right, value, category } = axes(ctx, chart, rows, span);
   const horizontal = horizontalBars(chart);
-  const unit = valueUnit(ctx, chart, rows, span);
+  const unit = horizontal
+    ? (ctx.width - left - right) / (end - start)
+    : valueUnit(ctx, chart, rows, span);
   const room = { band, unit, start, end, horizontal, left };
-  const { shown, rise, beside } = valueLabelRoom(ctx, chart, room, {
+  const { printed, rise, beside } = valueLabelRoom(ctx, chart, room, {
     title: value.name,
     plot: plotOf(ctx, chart, rows),
   });
-  const titles = titleRoom(ctx, chart);
+  const around = aroundPlot(ctx, chart);
   // the title below the axis keeps to the plot that the values beside the bars leave
   const across = { up: false, width: ctx.width - left - beside };
   const under =
@@ -330,16 +353,20 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   const upright = raised ? { ...value, nameGap: ctx.theme.gap.small + rise } : value;
   const series =
     chart.type === "line"
-      ? lineSeries(ctx, chart, names, shown)
-      : barSeries(ctx, chart, names, shown);
+      ? lineSeries(ctx, chart, names, printed)
+      : barSeries(ctx, chart, names, printed);
   return {
     ...base(ctx, chart.title),
-    grid: grid(ctx, chart.title, rows, { ...titles, above: titles.above + rise, beside }),
+    grid: grid(ctx, chart.title, rows, {
+      ...around,
+      above: around.above + rise,
+      beside: Math.max(beside, targetRoom(ctx, chart).right),
+    }),
     // the legend names the series with their markers; a line's casing has no name and stays out of it
     ...(rows > 0 ? { legend: { ...legend(ctx), data: legendItems(ctx, chart, names) } } : {}),
     // horizontal bars read from the top, like a table
     xAxis: horizontal ? under : category,
     yAxis: horizontal ? category : upright,
-    series: broken ? [...series, brokenFoot(ctx, span.min)] : series,
+    series: [...series, ...targetLine(ctx, chart), ...(broken ? [brokenFoot(ctx, span.min)] : [])],
   };
 }

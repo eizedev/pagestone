@@ -10,8 +10,10 @@ These are in scope:
 Pagestone treats these as untrusted: the data, the Markdown and HTML text, the report schema, the
 design tokens, the pictures and diagrams a caller sends, and the reports people
 [upload](docs/concepts/uploaded-reports.md). Over REST and MCP, the callers and the
-AI model are untrusted too. The operator's configuration, the templates in its `templates.dir` and
-the report descriptions in its `reports.dir` are trusted. The [security baseline](docs/security.md)
+AI model are untrusted too. The operator's own files are trusted: the configuration, the templates in
+`templates.dir`, the report descriptions in `reports.dir`, the fonts in `fonts.dir`, the design of
+`design.file` and the logo of `branding.logo`. A damaged font, design or logo file must still not stop the
+server. The [security baseline](docs/security.md)
 lists what Pagestone guarantees, each promise with the code that keeps it and its test.
 
 Report a way to break a promise of the baseline, or to:

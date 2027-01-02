@@ -21,9 +21,8 @@ import { BROWSER_START_TIMEOUT_MS } from "../../../src/engine/pdf/chromium/start
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { findTemplate } from "../../../src/engine/templates/catalogue.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
+import { chromiumOptionsOf, renderOptionsOf } from "../../../src/engine/settings/options.ts";
 import {
-  chromiumOptionsOf,
-  renderOptionsOf,
   settingsWith,
   SETTINGS,
   type IntegerSetting,
@@ -94,6 +93,7 @@ suite("what renderPdf gets", () => {
       namesInProblems: false,
       locale: {},
       branding: DEFAULT_BRANDING,
+      defaultTemplate: "report",
     });
     assert.equal(settingsWith().requestBytes, REQUEST_BYTES);
   });

@@ -9,6 +9,7 @@ import {
   codeEntry,
   DEFAULT_BRANDING,
   describeError,
+  DesignFileError,
   withCodeDocs,
   type Code,
   type Branding,
@@ -128,6 +129,14 @@ function problemOfAny(
     };
   }
   const problem = describeError(error, branding, reader);
+  if (problem !== undefined && error instanceof DesignFileError) {
+    // the operator reads every problem of the file at once, to correct them in one go
+    const settings = error.problems.map(({ path, message }) => ({
+      source: `design.file, ${error.file}${path === "" ? "" : ` at ${path}`}`,
+      message,
+    }));
+    return { exit: exitOf(problem.code), problem: { ...problem, settings } };
+  }
   if (problem !== undefined) return { exit: exitOf(problem.code), problem };
   const kind = error instanceof Error ? error.name : typeof error;
   return {

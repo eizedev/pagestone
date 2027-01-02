@@ -242,7 +242,7 @@ suite("svg block, refused", () => {
     assert.throws(
       () => svg(drawing('<a href="https://secret.example/token">x</a>')),
       (error: Error) => {
-        assert.equal(error.message, "The drawing is refused: <a>.");
+        assert.match(error.message, /^The drawing is refused: <a>, /);
         return true;
       },
     );

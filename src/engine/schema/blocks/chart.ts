@@ -6,7 +6,7 @@ import { CHART_LIMITS } from "../../charts/limits.ts";
 import { CEILINGS } from "../../settings/ceilings.ts";
 import { CHART_TYPES } from "../../charts/spec.ts";
 import { blockType, flag, object, text } from "../build.ts";
-import { columnName, dateFormat, numberFormat, plainName } from "./values.ts";
+import { columnName, dateFormat, figure, numberFormat, plainName } from "./values.ts";
 
 // a title or a word the chart prints, up to the ceiling of the chart's label limit: the renderer
 // checks the operator's limit, so the schema refuses no label a render may take
@@ -20,6 +20,17 @@ const series = object(
     label: words("The series' name in the legend. Default: its name in the data set."),
   },
   ["column"],
+);
+
+const target = object(
+  "Line and bar: one value the values are measured against, drawn as a thin dashed line with its name and value at its end. The value axis always reaches it.",
+  {
+    value: figure("The target value."),
+    label: words(
+      "The word printed before the target value, in the report's language, such as Target.",
+    ),
+  },
+  ["value", "label"],
 );
 
 const axisTitle = words(
@@ -54,15 +65,19 @@ export type ChartField =
   | "donut"
   | "share"
   | "labels"
+  | "target"
   | "valueAxis"
   | "categoryAxis";
 
 /** The fields each chart type needs, then the ones it may have besides; it takes no other. */
 export const CHART_FIELDS = {
-  line: { needs: ["category", "series"], may: ["area", "labels", "valueAxis", "categoryAxis"] },
+  line: {
+    needs: ["category", "series"],
+    may: ["area", "labels", "target", "valueAxis", "categoryAxis"],
+  },
   bar: {
     needs: ["category", "series"],
-    may: ["stacked", "horizontal", "labels", "valueAxis", "categoryAxis"],
+    may: ["stacked", "horizontal", "labels", "target", "valueAxis", "categoryAxis"],
   },
   pie: { needs: ["category", "value"], may: ["donut", "share"] },
   gauge: { needs: ["value"], may: ["min", "max", "label"] },
@@ -153,6 +168,7 @@ const block = object(
     donut: flag("Pie: a ring with a hole in the middle. Default false."),
     share: flag("Pie: print each slice's share of the whole after its value. Default false."),
     labels: flag("Line, bar and heatmap: print each value. Default false."),
+    target,
     valueAxis,
     categoryAxis,
     number: numberFormat,

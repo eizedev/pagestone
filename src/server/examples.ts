@@ -4,9 +4,10 @@
 // caller chooses a name and nothing else. A link is a GET, and a page of another site can make a
 // browser send one without an Origin. So a browser that says the request comes from another site,
 // or that it only fetches ahead, is refused. Each PDF is printed once and kept, and a failed render for a
-// minute: whoever asks, and however often, an example costs the server at most a render a minute.
+// minute: whoever asks, and however often, an example costs the server at most a render a minute, and
+// one more after each change of the operator's files.
 import type { IncomingMessage } from "node:http";
-import { EXAMPLES, exampleRequest, type RenderRequest } from "../engine/index.ts";
+import { EXAMPLES, exampleRequest, type RenderRequest, type Settings } from "../engine/index.ts";
 import { json, pdf } from "./answer.ts";
 import { operation, busyProblem, PDF_ANSWER, problem } from "./openapi-answers.ts";
 import { HttpProblem } from "./problem.ts";
@@ -23,6 +24,8 @@ const FAILURE_KEPT_MS = 60_000;
 
 /** An example's render, and from when on another may take its place; never for one that worked. */
 interface Printing {
+  /** The settings it prints with, whose design, logo or template may change. */
+  readonly settings: Settings;
   readonly result: Promise<Rendered>;
   againFrom: number;
 }
@@ -47,19 +50,20 @@ export class Examples {
 
   /**
    * The PDF of `request`, the example `name`: printed in the turn of the first `caller`, and the
-   * same one for all who ask from then on. A failure is kept for a minute, so an example this
-   * server's limits do not let through cannot keep it busy. One that never began, for want of
-   * room or of a turn in time, says nothing of the example, so the next caller starts a new one.
+   * same one for all who ask from then on, until the operator's files change. A failure is kept for
+   * a minute, so an example this server's limits do not let through cannot keep it busy. One that
+   * never began, for want of room or of a turn in time, says nothing of the example, so the next
+   * caller starts a new one.
    */
   print(name: string, request: RenderRequest, caller: string): Promise<Rendered> {
+    const { settings } = this.#renderer;
     const known = this.#printed.get(name);
-    if (known !== undefined && Date.now() < known.againFrom) return known.result;
+    if (known?.settings === settings && Date.now() < known.againFrom) return known.result;
     // it runs to its end when its caller leaves: others may wait for it, and the next one will ask
     const { signal } = new AbortController();
-    const { settings } = this.#renderer;
     const sent = { request, contents: new Map<string, Uint8Array>(), settings };
     const result = render(sent, this.#renderer, signal, caller);
-    const printing: Printing = { result, againFrom: Infinity };
+    const printing: Printing = { settings, result, againFrom: Infinity };
     this.#printed.set(name, printing);
     result.catch((error: unknown) => {
       printing.againFrom = Date.now() + (neverBegan(error) ? 0 : FAILURE_KEPT_MS);

@@ -119,14 +119,14 @@
             },
             "drawingCost": {
               "type": "integer",
-              "description": "The most drawing cost of all SVG blocks of a report: what they cost the browser to print, in units of one plain element drawn once. The environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium.",
+              "description": "The most drawing cost of all SVG blocks and SVG logos of a report: what they cost the browser to print, in units of one plain element drawn once. The environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium.",
               "minimum": 0,
               "maximum": 400000,
               "default": 100000
             },
             "totalSvgBytes": {
               "type": "integer",
-              "description": "The most UTF-8 bytes of all SVG blocks and drawn diagrams of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of 10.5 MiB together took 1507 MiB, and 16 of 21 MiB killed Chromium.",
+              "description": "The most UTF-8 bytes of all SVG blocks, SVG logos and drawn diagrams of a report. The environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES wins over this file. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 drawings of 10.5 MiB together took 1507 MiB, and 16 of 21 MiB killed Chromium.",
               "minimum": 0,
               "maximum": 10485760,
               "default": 4194304
@@ -780,7 +780,7 @@
         },
         "logo": {
           "type": ["string", "null"],
-          "description": "The logo on every cover that sends none of its own. The environment variable PAGESTONE_BRANDING_LOGO wins over this file. The path of a PNG or JPEG file; \"none\" or null for none. A relative path counts from the folder of this file.",
+          "description": "The logo on every cover that sends none of its own. The environment variable PAGESTONE_BRANDING_LOGO wins over this file. The path of a PNG, JPEG or SVG file; \"none\" or null for none. A relative path counts from the folder of this file.",
           "maxLength": 2000
         },
         "support": {
@@ -840,14 +840,44 @@
         }
       }
     },
+    "design": {
+      "type": "object",
+      "description": "The operator's design, for every report that has none of its own.",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": ["string", "null"],
+          "description": "The operator's design: a file with design tokens, which print in every report where it has none of its own. The environment variable PAGESTONE_DESIGN_FILE wins over this file. The path of a JSON file with design tokens; \"none\" or null for none. A relative path counts from the folder of this file.",
+          "maxLength": 2000
+        }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "description": "The operator's own fonts, which a design may name beside the bundled ones.",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "The folder of the operator's own fonts: TTF, OTF, WOFF and WOFF2 files, one for each weight. A design names one by its family. The environment variable PAGESTONE_FONTS_DIR wins over this file. The path of a folder; without it, none: only the bundled fonts. A relative path counts from the folder of this file."
+        }
+      }
+    },
     "templates": {
       "type": "object",
-      "description": "The operator's own templates, offered beside the built-in ones.",
+      "description": "The operator's own templates, offered beside the built-in ones, and the default template.",
       "additionalProperties": false,
       "properties": {
         "dir": {
           "type": "string",
           "description": "The folder of the operator's own templates, one template per folder in it, offered beside the built-in ones. They are trusted code. The environment variable PAGESTONE_TEMPLATES_DIR wins over this file. The path of a folder; without it, none: only the built-in templates. A relative path counts from the folder of this file."
+        },
+        "default": {
+          "type": "string",
+          "description": "The template of every request and report that names none. The environment variable PAGESTONE_TEMPLATES_DEFAULT wins over this file. The name of a template, at most 64 characters.",
+          "minLength": 1,
+          "maxLength": 64,
+          "default": "report"
         }
       }
     },
@@ -901,12 +931,12 @@
     },
     "folders": {
       "type": "object",
-      "description": "How the server takes over changes in the folders of the templates and the reports.",
+      "description": "How the server takes over changes in the operator's templates, reports, fonts, design and logo.",
       "additionalProperties": false,
       "properties": {
         "reloadMs": {
           "type": "integer",
-          "description": "How long the server waits from one look at the folders of templates.dir and reports.dir to the next. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start. The environment variable PAGESTONE_FOLDERS_RELOAD_MS wins over this file. Its range stops at the longest timer Node.js keeps.",
+          "description": "How long the server waits from one look at the operator's files to the next: the folders of templates.dir, reports.dir and fonts.dir, the design and the logo. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start. The environment variable PAGESTONE_FOLDERS_RELOAD_MS wins over this file. Its range stops at the longest timer Node.js keeps.",
           "minimum": 0,
           "maximum": 2147483647,
           "default": 10000
@@ -920,7 +950,7 @@
       "properties": {
         "dir": {
           "type": "string",
-          "description": "The folder where the server keeps what must outlive a restart: the last good state of the templates and reports of the operator's folders, and the reports people upload. The environment variable PAGESTONE_STORAGE_DIR wins over this file. The path of a folder; without it, none: the server keeps nothing for its next start. A relative path counts from the folder of this file."
+          "description": "The folder where the server keeps what must outlive a restart: the last good state of the operator's templates, reports, fonts, design and logo, and the reports people upload. The environment variable PAGESTONE_STORAGE_DIR wins over this file. The path of a folder; without it, none: the server keeps nothing for its next start. A relative path counts from the folder of this file."
         }
       }
     }

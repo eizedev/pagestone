@@ -13,13 +13,13 @@ export const TEMPLATE_CODES = inArea(
   {
     "template-unknown": entry(
       "critical",
-      "The request names a template the operator does not offer.",
-      "Name one of the operator's templates, such as report.",
+      "The request names a template the operator does not offer, or names none and the operator's default template does not exist.",
+      "Name one of the operator's templates, such as report. The operator corrects `templates.default`.",
       { see: "concepts/templates.md#choosing-a-template" },
     ),
     "template-broken": entry(
       "critical",
-      "The request, or the report on the server it names, uses a template of the operator's that has a problem or is over a limit of the folder. The message names the file and the problem. The command `reports` ends with this code where the folder holds a broken template and every report is right.",
+      "The request, or the report on the server it names, uses a template of the operator's, named or by default, that has a problem or is over a limit of the folder. The message names the file and the problem. The command `reports` ends with this code where the folder holds a broken template and every report is right.",
       "Tell the operator, who corrects the file: a running server takes that over by itself. Other templates still print. The command `reports` names every problem.",
       { see: "reference/templates.md#a-broken-template" },
     ),

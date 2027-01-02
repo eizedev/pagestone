@@ -33,6 +33,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Check the data set, or leave the chart out of a report without data.",
     { see: "reference/blocks.md#chart" },
   ),
+  "chart-values-skipped": entry(
+    "warning",
+    "Some bars have no room for their value (labels), so the chart leaves these values out. The message says how many.",
+    "Give the chart more width, fewer bars or a shorter number format, such as compact, or show the values in a table.",
+    {
+      example: "A stacked bar with the parts 98 and 2.",
+      see: "concepts/line-bar-charts.md#values",
+    },
+  ),
   "columns-stacked": entry(
     "warning",
     "A block needs a wider column than its columns block gives it, such as three bar charts side by side on A4, so the columns print one below the other at the full width. The message says how many columns, or whether a landscape page, would fit.",
@@ -127,20 +136,29 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do",
     },
   ),
+  "report-fonts-too-large": entry(
+    "warning",
+    "The report's diagrams and SVG drawings print without a font of the operator's. Each of them carries a copy of the font's files, and the copies of the report together are over their limit. The rest of the report prints in the font.",
+    "Ask the operator for the font as WOFF2, which is often less than half as large, or as WOFF2 with only the characters your reports need. Or put fewer drawings into the report.",
+    {
+      example: "A report with 20 diagrams in a font whose TTF files have 1 MB each.",
+      see: "concepts/fonts.md#diagrams-and-drawings",
+    },
+  ),
   "text-font-unavailable": entry(
     "warning",
-    "The design names first a font family that not every document embeds, such as Source Sans 3, sans-serif or DejaVu Sans. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
-    "Name Inter or JetBrains Mono first; DejaVu Sans after them keeps the symbols.",
+    "The design names first a font family that not every document embeds, such as sans-serif, DejaVu Sans, or one the operator has added no file of. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
+    "Name Inter or JetBrains Mono first, or a font the operator has added. DejaVu Sans after a font without a file keeps the symbols.",
     {
       example: 'A design whose font.family.body is ["Source Sans 3", "sans-serif"].',
-      see: "concepts/templates.md#fonts",
+      see: "concepts/fonts.md#a-font-without-a-file",
     },
   ),
   "text-glyph-missing": entry(
     "warning",
-    "The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
-    "Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs.",
-    { example: "A report titled in Chinese.", see: "concepts/templates.md#fonts" },
+    "The report prints characters that neither a bundled font nor one of the operator's has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
+    "Check the PDF, since a font of the machine may still print them. Where it shows missing-glyph signs, leave them out, or ask the operator to add a font that has them.",
+    { example: "A report titled in Chinese.", see: "concepts/fonts.md#characters-no-font-has" },
   ),
   "text-too-small": entry(
     "warning",
@@ -162,7 +180,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "value-unused": entry(
     "warning",
-    "The request gives a named value the report does not declare, or the report declares one that none of its texts and key figures uses. The report prints without it.",
+    "The request gives a named value the report does not declare, or the report declares one that none of its texts, key figures and targets uses. The report prints without it.",
     "Correct the name, or leave the value out.",
     { example: 'A request that gives "custmer" beside "customer".', see: "concepts/values.md" },
   ),

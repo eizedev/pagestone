@@ -1,11 +1,12 @@
-// How the server starts with its settings: every problem of every source on standard error, as
-// text or as JSON lines in the log's format, and exit code 2, or the settings it serves with, and
-// a line for the PAGESTONE_ variables nothing reads and for each problem of a broken template or report. The
-// settings themselves, their check and their sources are the engine's (src/engine/settings/),
-// shared with the command line.
+// How the server starts with its settings: every problem of every source on standard error, as text
+// or as JSON lines in the log's format, and exit code 2, or the settings it serves with, and a line
+// for the PAGESTONE_ variables nothing reads and for each problem of a broken file of the
+// operator's. The settings themselves, their check and their sources are the engine's
+// (src/engine/settings/), shared with the command line.
 import {
-  folderProblems,
+  fontNotes,
   loadSettings,
+  operatorProblems,
   settingsFromEnvironment,
   wrongCount,
   type Settings,
@@ -51,7 +52,7 @@ function writeProblems(
 }
 
 /**
- * The settings to start with, the folders of templates.dir and reports.dir read, or SETTINGS_EXIT_CODE after
+ * The settings to start with, the operator's files read, or SETTINGS_EXIT_CODE after
  * writing every problem to `stderr`: the one call a server's start makes before it listens.
  */
 export async function settingsOrExit(
@@ -87,22 +88,32 @@ export function warnUnread(log: Log, layers: readonly SettingsLayer[]): void {
   );
 }
 
-/** The event of each code of a broken entry of the operator's folders. */
+/** The event of each code of a problem of the operator's files. */
 const BROKEN_EVENTS = {
   "template-broken": "template_broken",
   "report-broken": "report_broken",
+  "template-unknown": "default_template_unknown",
+  "design-broken": "design_broken",
+  "branding-invalid": "logo_broken",
+  "branding-unreadable": "logo_broken",
 } as const;
 
 /**
- * Names every problem of the broken templates and reports, at every level but off: a broken one
- * stops nothing but itself, so the log is where the operator learns of it. Those that `before` had
- * too were named when they came up.
+ * Names every problem of the operator's files, at every level but off: a broken one stops nothing
+ * but what needs it, so the log is where the operator learns of it. Those that `before` had
+ * too were named when they came up. What fontNotes says is no problem, only worth knowing.
  */
 export function warnBroken(log: Log, settings: Settings, before?: Settings): void {
-  const known = new Set(before && folderProblems(before).map((each) => JSON.stringify(each)));
-  for (const problem of folderProblems(settings)) {
+  const known = new Set(before && operatorProblems(before).map((each) => JSON.stringify(each)));
+  for (const problem of operatorProblems(settings)) {
     if (known.has(JSON.stringify(problem))) continue;
     const { code, source, message } = problem;
-    log.write("error", BROKEN_EVENTS[code], `${source}: ${message}`, { code }, true);
+    const event = code === undefined ? "font_broken" : BROKEN_EVENTS[code];
+    log.write("error", event, `${source}: ${message}`, code === undefined ? {} : { code }, true);
+  }
+  const textOf = ({ source, message }: SettingsProblem) => `${source}: ${message}`;
+  const notes = new Set(before && fontNotes(before).map(textOf));
+  for (const note of fontNotes(settings).map(textOf)) {
+    if (!notes.has(note)) log.write("info", "font_note", note);
   }
 }

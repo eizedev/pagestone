@@ -33,7 +33,8 @@ export const descriptionSchema = {
       report: { description: "The report, as the report schema describes it.", $ref: REPORT_FILE },
       template: {
         ...template,
-        description: "The name of one of the operator's templates. Default `report`.",
+        description:
+          "The name of one of the operator's templates. Without it, the operator's default template prints.",
       },
       tokens: { ...tokens, description: "The design tokens of the report." },
       data: {

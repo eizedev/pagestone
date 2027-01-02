@@ -1,6 +1,6 @@
 // What the routes of a server share (Routes): its engine, its places, its jobs and webhooks, and what
 // it serves, put together from what the server was configured with (start.ts).
-import type { ChromiumEngine, Picture, Settings } from "../engine/index.ts";
+import type { ChromiumEngine, Settings } from "../engine/index.ts";
 import { callerOf, ownerOf, type SignIn } from "./auth/sign-in.ts";
 import type { DocsSite } from "./docs.ts";
 import { Examples } from "./examples.ts";
@@ -29,8 +29,6 @@ import { webhooksOf } from "./webhooks/start.ts";
 export interface Configured {
   readonly settings: Settings;
   readonly log: Log;
-  /** The operator's logo, read from the file branding.logo names. */
-  readonly logo: Picture | undefined;
   readonly signIn: SignIn | undefined;
   /** The docs to serve, if the operator wants them and the installation has them. */
   readonly docs: DocsSite | undefined;
@@ -44,19 +42,13 @@ export interface Configured {
 }
 
 /** What every render shares: with the settings as the folders give them now, not at the start. */
-function rendererOf(
-  logo: Picture | undefined,
-  folders: Folders,
-  engine: ChromiumEngine,
-  slots: SlotLimits,
-): Renderer {
+function rendererOf(folders: Folders, engine: ChromiumEngine, slots: SlotLimits): Renderer {
   return {
     engine,
     // read anew by each request: the folders may have changed since the last one
     get settings() {
       return folders.settings;
     },
-    logo,
     slots: new Slots(slots),
     times: new RenderTimes(),
   };
@@ -139,8 +131,8 @@ export function routesOf(
   ready: Readonly<ReadyState>,
   slots: SlotLimits,
 ): Routes {
-  const { settings, log, logo, signIn, docs } = configured;
-  const renderer = rendererOf(logo, folders, engine, slots);
+  const { settings, log, signIn, docs } = configured;
+  const renderer = rendererOf(folders, engine, slots);
   const { jobs, webhooks } = workOf(configured, store, renderer);
   const examples = signIn === undefined ? examplesOf(renderer) : undefined;
   const { reports, uploads } = reportsOf(folders, renderer, signIn !== undefined, log);

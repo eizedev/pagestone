@@ -14,7 +14,9 @@ the size of a request, the time of a render and the
 it [logs](operations.md) and which [tokens](tokens.md) it signs callers in with. The
 [branding](branding.md) replaces the name and links people see, and the
 [locale](../concepts/locale.md) gives every report its language, numbers, dates and time zone where
-the request sets none. `templates.dir` adds the operator's own [templates](#the-templates), and
+the request sets none. `design.file` gives every report the operator's [design](#the-design).
+`fonts.dir` adds the operator's own [fonts](#the-fonts),
+`templates.dir` their [templates](#the-templates), and
 `reports.dir` the [reports](#the-reports) a request can name.
 
 The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
@@ -251,7 +253,7 @@ the logo or the support line; in the file, `null` does too.
 | `branding.name` | `PAGESTONE_BRANDING_NAME` | `Pagestone` | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
 | `branding.docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/`; none once `branding.name` is set to another name | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user | [why](../reference/branding.md#the-settings) |
-| `branding.logo` | `PAGESTONE_BRANDING_LOGO` | none | the path of a PNG or JPEG file; `none` for none | [why](../reference/branding.md#the-settings) |
+| `branding.logo` | `PAGESTONE_BRANDING_LOGO` | none | the path of a PNG, JPEG or SVG file; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues`; none once `branding.name` is set to another name | one line of at most 200 characters; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.pdfProducer` | `PAGESTONE_BRANDING_PDF_PRODUCER` | the name | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
 | `branding.webhookUserAgent` | `PAGESTONE_BRANDING_WEBHOOK_USER_AGENT` | the name, in ASCII | one line of at most 200 characters of visible ASCII | [why](../reference/branding.md#the-settings) |
@@ -318,6 +320,36 @@ a tag Node.js has no locale data for, or a time zone it does not know, is a prob
 
 <!-- End of the written table. -->
 
+## The design
+
+`design.file` names the operator's design, a JSON file with design tokens. They print in every report
+where it has none of its own ([the order of the designs](../concepts/design-tokens.md#the-order-of-the-designs)).
+In the file it is `{ "design": { "file": "/srv/pagestone/design.json" } }`. A
+[broken design](../concepts/design-tokens.md#the-operators-design) does not stop the server.
+
+<!-- The design's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `design.file` | `PAGESTONE_DESIGN_FILE` | none | the path of a JSON file with design tokens; `none` for none | [why](../concepts/design-tokens.md#the-order-of-the-designs) |
+
+<!-- End of the written table. -->
+
+## The fonts
+
+`fonts.dir` names the folder of the operator's own fonts, which the operator's design and a report's
+may name ([your own fonts](../concepts/fonts.md#your-own-fonts)). In the file it is
+`{ "fonts": { "dir": "/srv/pagestone/fonts" } }`. A font file that cannot be used does not stop the
+server, and neither does a folder that is [missing or cannot be read](../concepts/fonts.md#a-folder-that-cannot-be-read).
+
+<!-- The fonts' table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `fonts.dir` | `PAGESTONE_FONTS_DIR` | none: only the bundled fonts | the path of a folder | [why](../concepts/fonts.md#your-own-fonts) |
+
+<!-- End of the written table. -->
+
 ## The templates
 
 `templates.dir` names the folder of the operator's own templates, which requests pick by name
@@ -327,11 +359,15 @@ CSS files. In the file it is `{ "templates": { "dir": "/srv/pagestone/templates"
 [templates reference](templates.md#your-own-templates) the rules and limits of the folder. A folder that
 cannot be read when the server or a command starts is a problem like a wrong value; a [broken template](templates.md#a-broken-template) in it is not.
 
+`templates.default` names the template of every request and report that names none
+([the default template](templates.md#the-default-template)).
+
 <!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->
 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `templates.dir` | `PAGESTONE_TEMPLATES_DIR` | none: only the built-in templates | the path of a folder | [why](../concepts/templates.md#your-own-templates) |
+| `templates.default` | `PAGESTONE_TEMPLATES_DEFAULT` | `report` | the name of a template, at most 64 characters | [why](../reference/templates.md#the-default-template) |
 
 <!-- End of the written table. -->
 
@@ -362,10 +398,10 @@ The other settings are for the [reports people upload](../concepts/uploaded-repo
 
 ## The folders
 
-`folders.reloadMs` is the time from one look at the folders of `templates.dir` and `reports.dir` to
-the next. A running server takes a change over when two looks in a row see the same files, so after
-at most two of these times. `0` switches the looks off: a change then counts from the next start.
-[Changing templates and reports](../concepts/folders.md) says what happens to a broken file and an
+`folders.reloadMs` is the time from one look at the operator's files to the next: the folders of
+`templates.dir`, `reports.dir` and `fonts.dir`, the design and the logo. A running server takes a change
+over when two looks in a row see the same files, so after at most two of these times. `0` switches the looks off: a change then counts from the next start.
+[Changing files while the server runs](../concepts/folders.md) says what happens to a broken file and an
 empty folder.
 
 <!-- The folders' table below is written by npm run settings. Do not edit it by hand. -->
@@ -380,7 +416,7 @@ empty folder.
 
 `storage.dir` names a folder of the server's own, for what must outlive a restart. In it, `uploaded-reports` holds
 the [uploaded reports](../concepts/uploads-setup.md#the-folder). `last-good`
-holds the last good state of the templates and reports of the operator's folders, so a file that is
+holds the last good state of the operator's templates, reports, fonts, design and logo, so a file that is
 broken [after a restart](../concepts/folders.md#after-a-restart) still prints as before. The server
 creates the folder where it is missing, and only its own user may read what it writes. A command of the
 command line does not use it.
@@ -446,13 +482,17 @@ The command line reports the same problems as the error
 No command checks a whole configuration without starting the server. Before a restart,
 `pagestone install-browser --check` with the same `PAGESTONE_CONFIG` and variables reports the
 problems of every setting, as above, and starts the print browser once. The server's own start
-checks run only when it starts: the logo file, sign-in and its issuers, the address it listens on,
+checks run only when it starts: sign-in and its issuers, the address it listens on,
 the connections, the webhook keys and the folder of `jobs.dir`. Keep the previous file, so a server
 that does not start can go back to it.
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too. So is a folder of
-  `templates.dir` or `reports.dir` that cannot be read. A [broken template](templates.md#a-broken-template)
-  or a [broken report](../concepts/reports.md#a-broken-report) in it is not: the server starts without it.
+  `templates.dir` or `reports.dir` that cannot be read. One of `fonts.dir` is a problem for the command
+  line only: a [server starts without it](../concepts/fonts.md#a-folder-that-cannot-be-read). A
+  [broken template](templates.md#a-broken-template), [report](../concepts/reports.md#a-broken-report) or
+  [font](../concepts/fonts.md#a-file-that-cannot-be-used) in it is not: the server starts without it.
+  Neither is a broken [design](../concepts/design-tokens.md#the-operators-design) or
+  [logo](branding.md#the-logo), nor a `templates.default` no template has: only what needs it fails.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
 - A variable that starts with the prefix of a group of settings, such as `PAGESTONE_LIMITS_` or
   `PAGESTONE_BRANDING_`, but names no setting is a problem. So a typo after the prefix does not

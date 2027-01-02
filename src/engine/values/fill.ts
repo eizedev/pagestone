@@ -1,5 +1,5 @@
 // Fills a report's named values into its description, once the locale is known: each text gets its
-// values as they print, a key figure its numbers as they were sent. A text block with several texts
+// values as they print, a key figure and a target their numbers as they were sent. A text block with several texts
 // keeps the one its value picks. Its source stays as written, and its values go in after it is parsed
 // and sanitised (text/fill.ts), so no value is read as Markdown or HTML. The filled report is checked against the schema again: its limits count what
 // prints. A report that declares no values is given back as it is.

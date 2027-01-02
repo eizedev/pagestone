@@ -7,12 +7,55 @@ All notable changes to Pagestone are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-02
+
+### Added
+
+- An operator can give every report their own design and default template: `design.file` names a file with
+  design tokens, `templates.default` a template. A report's own tokens win one by one, then the operator's
+  print, then the default design's. It holds for REST, the command line, MCP and reports on the server
+  ([your company design](https://pagestone.dev/getting-started/company-design/),
+  [#792](https://github.com/eizedev/pagestone/issues/792)).
+- An operator can add the company's own fonts: `fonts.dir` names a folder with TTF, OTF, WOFF and WOFF2 files,
+  and a design names a font by its family. Text, tables, charts and diagrams are measured and printed in it,
+  and the PDF embeds it. A character the font lacks prints in a bundled one. Where the copies of the font in all
+  diagrams and drawings of a report are over 8 MiB together, these print without it, with the warning
+  `report-fonts-too-large`
+  ([your own fonts](https://pagestone.dev/concepts/fonts/#your-own-fonts),
+  [#316](https://github.com/eizedev/pagestone/issues/316)).
+- The logo of a cover can be an SVG file, in a request and as `branding.logo`. It passes the same checks as
+  an SVG drawing and fills the logo's frame in its proportions
+  ([cover](https://pagestone.dev/reference/layout-blocks/#cover),
+  [#213](https://github.com/eizedev/pagestone/issues/213)).
+- A line or bar chart takes a `target`, one value with its label. It prints as a thin dashed line with its
+  name and value at the end, without points and without a legend entry, and the value axis always reaches
+  it. Until now a target had to be a series of its own, which looked like a second measurement
+  ([target](https://pagestone.dev/concepts/line-bar-charts/#target),
+  [#798](https://github.com/eizedev/pagestone/issues/798)).
+
 ### Changed
 
 - **Breaking**, for templates of your own: they run on LiquidJS 10.31.1, which follows Ruby Liquid more
   closely, and some filters and loops print something else without an error. For example, `.5` in a text
   counts as 0 when the template calculates with it, no longer as 0.5. The built-in templates print as before
   ([upgrading](https://pagestone.dev/upgrading/#template-filters)).
+- A running server takes over a changed `branding.logo`. A broken logo no longer stops the start, `render`
+  or `validate`: its last good state prints, and without one only a cover that sends no logo of its own fails
+  ([the logo](https://pagestone.dev/reference/branding/#the-logo)).
+- A key figure says at one look whether its target is met. Below the value stands the target, then a check
+  or a cross, then the deviation: `Target 99.90%`, the cross, `−0.18`. The mark and the deviation are green or
+  red, and the triangle is gone. The deviation has a real minus sign, and as many digits as it needs not to
+  read as zero. A value exactly on its target shows only the check
+  ([key figure](https://pagestone.dev/reference/blocks/#key-figure),
+  [#800](https://github.com/eizedev/pagestone/issues/800)).
+- One value without room no longer hides the values of all bars (`labels`). Only the values that do not fit are
+  left out, and the new warning `chart-values-skipped` says how many. A render that fails on warnings
+  (`failOn`) now fails for such a chart. Lines and heatmaps print as before
+  ([values](https://pagestone.dev/concepts/line-bar-charts/#values),
+  [#797](https://github.com/eizedev/pagestone/issues/797)).
+- The defaults of `color.status.ok` and `color.status.critical` are darker, `#157554` and `#c62828`, as they
+  now colour small text. A design that sets its own needs a contrast of 4.5:1 to the page, and a design with
+  a dark page needs to set both ([upgrading](https://pagestone.dev/upgrading/#from-0-4)).
 
 ## [0.4.1] - 2026-12-31
 

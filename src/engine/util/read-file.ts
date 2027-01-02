@@ -12,6 +12,14 @@ export class NotRegularFileError extends Error {
   }
 }
 
+/** The system's errors that stay until someone changes the file or its folder; any other may pass. */
+const LASTING = new Set(["ENOENT", "EACCES", "EPERM", "ELOOP", "ENOTDIR", "ENAMETOOLONG"]);
+
+/** Whether the cause of `error`, met when a file was read, may be gone at the next try. */
+export const passes = (error: unknown): boolean =>
+  !(error instanceof NotRegularFileError) &&
+  !LASTING.has((error as NodeJS.ErrnoException).code ?? "");
+
 // O_NONBLOCK: a file swapped for a named pipe after the check below opens without waiting for a
 // writer, and the handle's own check refuses it. O_NOFOLLOW, where asked: a path whose links were
 // resolved before does not open a link put in its place. Windows has neither flag.

@@ -315,10 +315,3 @@ test("serves its OpenAPI document under the name of the configuration file", asy
     rmSync(folder, { recursive: true, force: true });
   }
 });
-
-test("does not start with a logo file it cannot read, exit code 2", async () => {
-  const [code, stderr] = await refused({ PAGESTONE_BRANDING_LOGO: "/nonexistent/logo.png" });
-  assert.equal(code, 2);
-  assert.match(stderr, /The branding setting logo names a file that cannot be read/);
-  assert.doesNotMatch(stderr, /nonexistent/);
-});

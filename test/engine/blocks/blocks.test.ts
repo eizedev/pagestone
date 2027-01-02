@@ -10,6 +10,7 @@ import {
   type BlockContext,
   type KpiBlock,
 } from "../../../src/engine/index.ts";
+import { contrastPairs } from "../../../src/engine/tokens/default.ts";
 import { fails } from "./helpers.ts";
 
 const context: BlockContext = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
@@ -41,6 +42,22 @@ const uptime: KpiBlock = {
   target: { value: 99.9, label: "Target" },
 };
 
+/** The line of a key figure with a target: the text between its tags, with the mark as [met] or [missed]. */
+const statusLine = (block: KpiBlock, context = {}) => {
+  const html = render(block, context);
+  const state = /^<div class="ps-kpi ps-kpi-(met|missed)">/.exec(html)?.[1] ?? "none";
+  const line = /<div class="ps-kpi-status">(.*?)<\/div>/.exec(html)?.[1] ?? "";
+  return line
+    .replace('<span class="ps-kpi-mark"></span>', `[${state}]`)
+    .split(/<[^>]*>/)
+    .join("");
+};
+const against = (value: KpiBlock["value"], more: Partial<KpiBlock> = {}): KpiBlock => ({
+  ...uptime,
+  value,
+  ...more,
+});
+
 suite("key figures", () => {
   test("the value alone, in its format", () => {
     const plain: KpiBlock = {
@@ -53,24 +70,6 @@ suite("key figures", () => {
       render(plain),
       '<div class="ps-kpi"><div class="ps-kpi-label">Uptime</div><div class="ps-kpi-value">99.95%</div></div>',
     );
-  });
-
-  test("with a target: the target, the exact deviation with its sign, and whether it is met", () => {
-    const html = render(uptime);
-    assert.match(html, /^<div class="ps-kpi ps-kpi-met">/);
-    assert.match(
-      html,
-      /<span class="ps-kpi-deviation"><span class="ps-kpi-arrow ps-kpi-up"><\/span>\+0\.05<span class="ps-kpi-mark"><\/span><\/span> <span class="ps-kpi-target">Target 99\.90%<\/span>/,
-    );
-    const lower = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
-    assert.match(lower, /^<div class="ps-kpi ps-kpi-missed">/);
-    // above a target where lower is better: the triangle points up, in the colour of a miss
-    assert.match(lower, /"ps-kpi-arrow ps-kpi-up"/);
-    const equal = render({ ...uptime, value: "99.90" });
-    assert.match(equal, /ps-kpi-met.*"ps-kpi-deviation">0\.00</);
-    // a miss that rounds to zero keeps its minus, so the figure says what the mark says
-    const close = render({ ...uptime, value: "99.8996" });
-    assert.match(close, /ps-kpi-missed.*ps-kpi-down"><\/span>-0\.00</);
   });
 
   test("amounts as decimal text stay exact, in the locale of numbers", () => {
@@ -91,51 +90,95 @@ suite("key figures", () => {
   });
 });
 
+suite("a key figure against its target", () => {
+  test("with a target: the target, whether it is met, then the exact deviation", () => {
+    assert.equal(statusLine(uptime), "Target 99.90% [met]+0.05");
+    assert.equal(statusLine(against(99.72)), "Target 99.90% [missed]\u22120.18");
+    const german = { locale: resolveLocale({ tag: "de-DE" }) };
+    assert.equal(statusLine(against(99.72), german), "Target 99,90\u00a0% [missed]\u22120,18");
+  });
+
+  test("with lower values better, a plus is a miss and a minus is not", () => {
+    const downtime = (value: number): KpiBlock => ({
+      type: "kpi",
+      label: "Downtime",
+      value,
+      target: { value: 8, label: "Target", better: "lower" },
+    });
+    assert.equal(statusLine(downtime(12)), "Target 8 [missed]+4");
+    assert.equal(statusLine(downtime(5)), "Target 8 [met]\u22123");
+  });
+
+  test("a value exactly on its target shows the check alone", () => {
+    assert.equal(statusLine(against("99.90")), "Target 99.90% [met]");
+    const lower = { target: { value: 99.9, label: "Target", better: "lower" } } as const;
+    assert.equal(statusLine(against(99.9, lower)), "Target 99.90% [met]");
+  });
+
+  test("a deviation that would round to zero gets the digits that show it", () => {
+    assert.equal(statusLine(against(99.898)), "Target 99.90% [missed]\u22120.002");
+    assert.equal(statusLine(against("99.8999996")), "Target 99.90% [missed]\u22120.0000004");
+    assert.equal(statusLine(against("99.9001")), "Target 99.90% [met]+0.0001");
+    // one that rounds to a digit keeps the value's
+    assert.equal(statusLine(against("99.8949")), "Target 99.90% [missed]\u22120.01");
+    assert.equal(
+      statusLine(against("99.89999999999999999999")),
+      "Target 99.90% [missed]\u22120.00000000000000000001",
+    );
+    const plain = (number?: KpiBlock["number"]): KpiBlock => ({
+      type: "kpi",
+      label: "Score",
+      value: 99.9996,
+      ...(number && { number }),
+      target: { value: 100, label: "Target" },
+    });
+    // without a format, which shows up to three digits; with whole numbers; and with an amount
+    assert.equal(statusLine(plain()), "Target 100 [missed]\u22120.0004");
+    assert.equal(statusLine(plain({ digits: 0 })), "Target 100 [missed]\u22120.0004");
+    assert.equal(
+      statusLine(plain({ style: "currency", currency: "USD" })),
+      "Target US$100.00 [missed]\u2212US$0.0004",
+    );
+  });
+});
+
 suite("the deviation of a percentage", () => {
   test("has the digits and the locale of the value, but no unit", () => {
     const html = render(uptime, { locale: resolveLocale({ tag: "de-DE" }) });
     assert.match(html, /"ps-kpi-value">99,95\u00a0%</);
-    assert.match(html, /<\/span>\+0,05<span class="ps-kpi-mark">/);
+    assert.match(html, /<span class="ps-kpi-mark"><\/span>\+0,05</);
     assert.match(html, /Target 99,90\u00a0%</);
   });
 });
 
-suite("the mark of a key figure's target", () => {
-  test("a met or missed target is also marked without colour, after the deviation", () => {
-    // the mark sits inside the deviation, which does not wrap, so it never stands on a line alone
-    const mark =
-      /<span class="ps-kpi-deviation">(<span class="ps-kpi-arrow [^"]+"><\/span>)?[^<]*<span class="ps-kpi-mark"><\/span><\/span>/;
-    assert.match(render(uptime), mark);
-    const missed = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
-    assert.match(missed, /^<div class="ps-kpi ps-kpi-missed">/);
-    assert.match(missed, mark);
-    // the blocks' stylesheet draws a check in a met and a cross in a missed key figure's mark
-    const css = readFileSync(
-      new URL("../../../src/engine/blocks/blocks.css", import.meta.url),
-      "utf8",
-    );
-    assert.match(css, /\.ps-kpi-deviation \{[^}]*white-space: nowrap;/);
-    assert.match(css, /\.ps-kpi-met \.ps-kpi-mark::before \{[^}]*border-width: 0 /);
-    assert.match(css, /\.ps-kpi-missed \.ps-kpi-mark::after \{[^}]*rotate\(-45deg\)/);
-  });
-});
+suite("the look of a key figure's target", () => {
+  const css = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const blocks = css("../../../src/engine/blocks/blocks.css");
 
-suite("the state of a key figure", () => {
-  test("shows at the value, as a triangle in the status colour, not as a coloured edge", () => {
-    const css = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-    const blocks = css("../../../src/engine/blocks/blocks.css");
-    assert.match(blocks, /\.ps-kpi-met \{\s*--ps-kpi-state: var\(--ps-color-status-ok\);/);
-    assert.match(blocks, /\.ps-kpi-missed \{\s*--ps-kpi-state: var\(--ps-color-status-critical\);/);
+  test("a check or a cross says without colour whether it is met, beside the deviation", () => {
+    // the mark sits inside the deviation, which does not wrap, so it never stands on a line alone
     assert.match(
-      blocks,
-      /\.ps-kpi-arrow\.ps-kpi-up \{\s*border-bottom: [^;]+ var\(--ps-kpi-state\);/,
+      render(uptime),
+      /<span class="ps-kpi-deviation"><span class="ps-kpi-mark"><\/span>[^<]+<\/span>/,
     );
-    assert.match(
-      blocks,
-      /\.ps-kpi-arrow\.ps-kpi-down \{\s*border-top: [^;]+ var\(--ps-kpi-state\);/,
-    );
-    // the deviation stays in the text colour: the status colours are too light for small text
-    assert.match(blocks, /\.ps-kpi-deviation \{[^}]*color: var\(--ps-color-text-default\);/);
+    assert.match(blocks, /\.ps-kpi-deviation \{[^}]*white-space: nowrap;/);
+    assert.match(blocks, /\.ps-kpi-met \.ps-kpi-mark::before \{[^}]*border-width: 0 /);
+    assert.match(blocks, /\.ps-kpi-missed \.ps-kpi-mark::after \{[^}]*rotate\(-45deg\)/);
+  });
+
+  test("the mark and the deviation take the status colour, and the block no coloured edge", () => {
+    for (const [state, colour] of [
+      ["met", "ok"],
+      ["missed", "critical"],
+    ] as const) {
+      const rule = new RegExp(
+        `\\.ps-kpi-${state} \\.ps-kpi-deviation \\{\\s*color: var\\(--ps-color-status-${colour}\\);`,
+      );
+      assert.match(blocks, rule);
+      // small text: its contrast is checked as text's, not as a graphic's
+      const pair = contrastPairs.find(({ fore }) => fore === `color.status.${colour}`);
+      assert.equal(pair?.use, "text");
+    }
     // the block has one thin border all round, in the default line colour, and no fill
     assert.match(
       blocks,

@@ -1,31 +1,29 @@
-// How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
-// names, then the PAGESTONE_ variables), its branding among them, the operator's templates in
-// templates.dir, the reports in reports.dir and the logo the branding names, and does not start on a wrong one. It refuses an address beyond loopback without sign-in
-// (auth.tokens or auth.issuers, auth/sign-in.ts), unless the operator set server.allowUnauthenticated, and then warns that
-// it runs open; it warns of each configured token that has expired too. It listens first, so
-// /healthz answers at once, then starts the browser, installed first with browser.autoInstall
-// (browser.ts); /readyz says ready once that passed its check. A browser that does not start ends
-// the server. With webhooks on, it does not start without signing keys it can read, nor without
-// sign-in beyond loopback while they may reach any host (webhooks/start.ts), nor while its browser
-// may print without its syscall filter (sandbox.ts). Stopping (stop.ts) lets the renders that run
-// finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
-// browser. It serves the docs of the image under /docs/ while the operator wants them (docs.ts).
-// How long it waits for a request and for its answer to be taken, and how many connections it
-// holds: connections.ts. From the moment its settings are read, everything it says goes through its
-// log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
+// How the REST server starts and stops. It reads its settings (the configuration file
+// PAGESTONE_CONFIG names, then the PAGESTONE_ variables), its branding among them, the operator's
+// templates in templates.dir, the reports in reports.dir, the design and the logo, and does not
+// start on a wrong setting; a broken file stops only what needs it. It refuses an address beyond
+// loopback without sign-in (auth.tokens or auth.issuers, auth/sign-in.ts), unless the operator set
+// server.allowUnauthenticated, and then warns that it runs open; it warns of each configured token
+// that has expired too. It listens first, so /healthz answers at once, then starts the browser,
+// installed first with browser.autoInstall (browser.ts); /readyz says ready once that passed its
+// check. A browser that does not start ends the server. With webhooks on, it does not start without
+// signing keys it can read, nor without sign-in beyond loopback while they may reach any host
+// (webhooks/start.ts), nor while its browser may print without its syscall filter (sandbox.ts).
+// Stopping (stop.ts) lets the renders that run finish, ends the webhooks' deliveries, stops the
+// jobs and removes their PDFs, then closes the browser. It serves the docs of the image under
+// /docs/ while the operator wants them (docs.ts). How long it waits for a request and for its
+// answer to be taken, and how many connections it holds: connections.ts. From the moment its
+// settings are read, everything it says goes through its log (log.ts): the problems of a wrong
+// setting come first, before there is a log, as plain lines.
 import type { Server } from "node:http";
 import {
   ownTemplates,
   bundledVersions,
-  BLOCK_LIMITS,
-  BrandingError,
   chromiumOptionsOf,
   createChromiumEngine,
-  readBrandingLogo,
   readSettings,
   renamed,
   type ChromiumEngine,
-  type Picture,
   type Settings,
 } from "../engine/index.ts";
 import { authOf, expiredTokens, readyOf, signInOf } from "./auth/sign-in.ts";
@@ -90,20 +88,6 @@ export interface RunningServer {
   close(): Promise<void>;
 }
 
-/**
- * The operator's logo the setting branding.logo names, read once with the image limits the renders
- * use, or the problem line of a logo file that cannot be used.
- */
-async function logoOf(settings: Settings): Promise<{ logo: Picture | undefined } | BrandingError> {
-  try {
-    const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
-    return { logo: await readBrandingLogo(settings.branding, limits) };
-  } catch (error) {
-    if (error instanceof BrandingError) return error;
-    throw error;
-  }
-}
-
 /** Listens on `port` and `host`, or rejects with the reason it cannot, such as a port in use. */
 function listen(server: Server, port: number, host: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -125,7 +109,7 @@ function urlOf(server: Server): string {
 
 /**
  * The settings, log and branding to serve with, or the exit code 2 after writing why the server
- * does not start: a wrong setting, a logo file it cannot use, an address it refuses, webhooks
+ * does not start: a wrong setting, an address it refuses, webhooks
  * that anyone may send to any host, or a lowered sandbox open to anyone.
  */
 async function configured(options: StartOptions): Promise<Configured | typeof SETTINGS_EXIT_CODE> {
@@ -140,8 +124,6 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
     return SETTINGS_EXIT_CODE;
   };
   warnBroken(log, settings);
-  const logo = await logoOf(settings);
-  if (logo instanceof BrandingError) return refuse(logo.message, logo.code);
   const signIn = signInOf(settings.auth, log, publicResourceOf(settings.server));
   if (signIn !== undefined && "problem" in signIn)
     return refuse(signIn.problem, "settings-invalid");
@@ -177,7 +159,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   const docs = await docsOf(options, settings);
   warnUnseenProxy(log, settings, { signedIn: signIn !== undefined, reach });
   const openSetuid = openSandboxWarning(settings, reach);
-  return { settings, log, ...logo, signIn, webhookKeys, webhookMeans, openSetuid, ...docs };
+  return { settings, log, signIn, webhookKeys, webhookMeans, openSetuid, ...docs };
 }
 
 /**

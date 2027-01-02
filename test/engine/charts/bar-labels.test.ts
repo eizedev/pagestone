@@ -75,7 +75,7 @@ suite("the plot beside the values of horizontal bars", () => {
     assert.deepEqual(await at(spec), await at({ ...spec, labels: false }));
   });
 
-  test("keeps a quarter of the chart's width, or the chart prints no values", async () => {
+  test("keeps a quarter of the chart's width, or that value stays out", async () => {
     const svg = await render(chart([[11_999_998.75, 1, 2]]), { width: 90, valueFormat: EUROS });
     assert.ok(!texts(svg).includes("11.999.998,75\u00a0€"));
   });

@@ -14,7 +14,7 @@ The pages of this section explain each one as it is built.
 | A description of the report | the [report schema](../reference/schemas.md#the-report): which blocks go where, such as headings, text, tables, [charts](charts.md), [diagrams](diagrams.md). It can hold [named values](values.md) that change with each request, such as a customer. The operator can keep it [on the server](reports.md), and a request then only names it |
 | Your design, optional | [design tokens](design-tokens.md) in the DTCG format: colours, fonts, spacing, page measures; and a [template](templates.md), one of the operator's, picked by name |
 
-The chosen template lays out the blocks with the design tokens and the bundled fonts. The
+The chosen template lays out the blocks with the design tokens and the [fonts](fonts.md). The
 [locale](locale.md) says how numbers, dates and times read, with each aspect set on its own.
 
 Chromium prints the result to PDF on a page that loads nothing and runs no script
@@ -33,16 +33,19 @@ Three things give a report its look, each on a page of its own:
 
 - **Colours, fonts and the page:** the [design tokens](design-tokens.md) in the request's `tokens`
   field, a design in the [DTCG format](design-tokens.md#the-format). A token such as
-  `color.accent` changes every template that uses it.
+  `color.accent` changes every template that uses it. An operator can set a design for every report
+  ([the order of the designs](design-tokens.md#the-order-of-the-designs)).
 - **The logo:** the `logo` of a [cover](../reference/layout-blocks.md#cover), a block that goes
-  into a section like any other. It takes `mediaType` (`image/png` or `image/jpeg`), `alt` and
+  into a section like any other. It takes `mediaType` (`image/png`, `image/jpeg` or `image/svg+xml`), `alt` and
   `content`: the picture as base64. Make that text from a file with
   `base64 < logo.png | tr -d '\n' > logo.b64` in a POSIX shell, or with
   `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path logo.png))) | Set-Content -NoNewline logo.b64`
   in PowerShell. The text in `logo.b64` is the value of `content`. An operator can set one logo
   for every cover that sends none, with the setting `branding.logo`.
 - **The layout:** the [template](templates.md) the request's `template` names, one of the built-in
-  ones or the operator's own.
+  ones or the operator's own, else the operator's [default template](../reference/templates.md#the-default-template).
+
+[Your company design](../getting-started/company-design.md) sets a design, a logo and fonts for every report at once.
 
 The other [branding settings](../reference/branding.md) are for the operator: they put the
 operator's name and links on the service, its messages and the PDF's metadata, not on the look of

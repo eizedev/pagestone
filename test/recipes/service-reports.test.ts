@@ -24,7 +24,7 @@ import { checkRender } from "../../src/engine/render.ts";
 import { validateRequest } from "../../src/engine/schema/validate.ts";
 import { settingsFromObject } from "../../src/engine/settings/check.ts";
 import { loadSettings } from "../../src/engine/settings/folders.ts";
-import { renderOptionsOf } from "../../src/engine/settings/settings.ts";
+import { renderOptionsOf } from "../../src/engine/settings/options.ts";
 import { jsonBlocks } from "../engine/docs-pages.ts";
 
 const sample = fileURLToPath(new URL("../../recipes/service-reports", import.meta.url));

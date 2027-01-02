@@ -20,7 +20,7 @@
     {
       "name": "availability",
       "format": "json",
-      "content": "[{\"month\": \"October\", \"availability\": 99.93, \"target\": 99.9}, {\"month\": \"November\", \"availability\": 99.72, \"target\": 99.9}, {\"month\": \"December\", \"availability\": 99.96, \"target\": 99.9}]"
+      "content": "[{\"month\": \"October\", \"availability\": 99.93}, {\"month\": \"November\", \"availability\": 99.72}, {\"month\": \"December\", \"availability\": 99.96}]"
     }
   ],
   "report": {
@@ -100,12 +100,12 @@
               {
                 "column": "availability",
                 "label": "Availability"
-              },
-              {
-                "column": "target",
-                "label": "Target"
               }
             ],
+            "target": {
+              "value": 99.9,
+              "label": "Target"
+            },
             "number": {
               "style": "percent",
               "digits": 2

@@ -14,9 +14,14 @@ function pixels(length: string | null): number {
 /**
  * Sets the width and height of the image from its viewBox, within the bounds, and drops any size
  * the SVG gave itself, with Mermaid's max-width for a web page. With `fromSize`, an SVG without a
- * viewBox gets one from its width and height.
+ * viewBox gets one from its width and height. With `leastSize`, a smaller image is scaled up until
+ * its longer side has that many pixels.
  */
-export function setSize(root: Element, limits: SvgLimits, fromSize: boolean): void {
+export function setSize(
+  root: Element,
+  limits: SvgLimits,
+  { fromSize, leastSize = 0 }: { fromSize: boolean; leastSize?: number | undefined },
+): void {
   if (fromSize && !root.hasAttribute("viewBox")) {
     const width = pixels(root.getAttribute("width"));
     const height = pixels(root.getAttribute("height"));
@@ -31,7 +36,8 @@ export function setSize(root: Element, limits: SvgLimits, fromSize: boolean): vo
   if (width > limits.size || height > limits.size || width * height > limits.area) {
     throw new SvgRefusal("an image larger than any page");
   }
-  root.setAttribute("width", String(Math.ceil(width)));
-  root.setAttribute("height", String(Math.ceil(height)));
+  const scale = Math.max(1, leastSize / Math.max(width, height));
+  root.setAttribute("width", String(Math.ceil(width * scale)));
+  root.setAttribute("height", String(Math.ceil(height * scale)));
   root.removeAttribute("style");
 }

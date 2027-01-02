@@ -1,6 +1,7 @@
 // The one list of the places in a report that take named values, by block type: every text a report
-// prints from its description, and the value and the target of a key figure. Checking a report's
-// placeholders and filling them both walk it, so what is checked is what is filled.
+// prints from its description, the value and the target of a key figure, and a chart's target.
+// Checking a report's placeholders and filling them both walk it, so what is checked is what is
+// filled.
 //
 // Not among them: the source of a diagram, where Mermaid reads `{{text}}` as a shape, and a drawing,
 // which are source and not text; names, such as a data set's or a column's; and the data itself.
@@ -23,7 +24,7 @@ import { isPlainObject } from "../util/plain-object.ts";
 /** A text block's text, or the texts a named value picks one of. */
 type TextContent = TextBlock["content"];
 
-/** A key figure's value or target, and the format its named value declares. */
+/** A key figure's value or a target, and the format its named value declares. */
 interface Figure {
   readonly value: DecimalValue;
   readonly number?: NumberFormatSpec | undefined;
@@ -33,7 +34,7 @@ interface Figure {
 export interface Fill {
   /** A text that prints as it is, such as a title. */
   readonly text: (text: string, at: string) => string;
-  /** The value or the target of a key figure, which stays a number. */
+  /** The value or the target of a key figure, or the target of a chart, which stays a number. */
   readonly figure: (value: DecimalValue, at: string) => Figure;
   /** The value of a pair with a format of its own, which reads the value as it was sent. */
   readonly formatted: (
@@ -145,13 +146,21 @@ function inLineItems(block: LineItemsBlock, at: string, fill: Fill): LineItemsBl
   };
 }
 
+/** A chart. Its own number format wins over the one its target's value declares, as in a key figure. */
 function inChart(block: ChartBlock, at: string, fill: Fill): ChartBlock {
-  const { series, valueAxis, categoryAxis } = block;
+  const { series, target, valueAxis, categoryAxis } = block;
+  const figure = target && fill.figure(target.value, `${at}/target/value`);
+  const number = block.number ?? figure?.number;
   return {
     ...inFields(block, ["title", "label"], at, fill),
     ...(series && {
       series: each(series, `${at}/series`, (one, place) => inFields(one, ["label"], place, fill)),
     }),
+    ...(number && { number }),
+    ...(target &&
+      figure && {
+        target: { ...inFields(target, ["label"], `${at}/target`, fill), value: figure.value },
+      }),
     ...(valueAxis && { valueAxis: inFields(valueAxis, ["title"], `${at}/valueAxis`, fill) }),
     ...(categoryAxis && {
       categoryAxis: inFields(categoryAxis, ["title"], `${at}/categoryAxis`, fill),

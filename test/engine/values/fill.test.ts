@@ -53,6 +53,25 @@ test("print in a text in the locale and the declared format", () => {
   });
 });
 
+test("a chart's target keeps its number; the chart's format wins over the value's", () => {
+  const data = [{ name: "d", format: "csv", content: "a,b\n1,2\n" }];
+  const chart = (number?: object) => {
+    const target = { value: "{{up}}", label: "SLA" };
+    const series = [{ column: "b" }];
+    const block = { type: "chart", chart: "line", data: "d", category: "a", series, target };
+    const request = withValues(declared, values, [{ ...block, ...(number && { number }) }]);
+    const valid = checked({ ...request, data });
+    assert.ok(!Array.isArray(valid), JSON.stringify(valid));
+    const [filledBlock] = blocksOf(fillRequest(valid, GERMAN).request);
+    assert.ok(filledBlock?.type === "chart");
+    return [filledBlock.target, filledBlock.number];
+  };
+  const target = { value: "99.87", label: "SLA" };
+  assert.deepEqual(chart(), [target, PERCENT]);
+  const whole = { style: "percent", digits: 0 };
+  assert.deepEqual(chart(whole), [target, whole]);
+});
+
 test("a key figure keeps its numbers; its own format wins, then the value's, then the target's", () => {
   const kpi = (value: string, target: string, number?: object) => {
     const block = { type: "kpi", label: "a", value, target: { value: target, label: "b" } };

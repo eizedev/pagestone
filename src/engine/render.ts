@@ -7,7 +7,7 @@
 // than its pages. What prints but looks poor is a warning (warnings.ts): the blocks collect them,
 // and the render stops on them before it prints when its level says so.
 import { BlockError, checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
-import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
+import { DEFAULT_BRANDING, type Branding, type BrandingError } from "./branding.ts";
 import { withCodeDocs } from "./codes/index.ts";
 import type { TableParts } from "./blocks/context.ts";
 import { printBudget, ReportTooLargeError, type PrintBudget } from "./budget.ts";
@@ -20,11 +20,13 @@ import { JOB_LIMITS, runJob, type Job } from "./job.ts";
 import { resolveLocale, type LocaleSettings } from "./locale/resolve.ts";
 import { withNames } from "./problem-names.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
-import type { Picture, RenderRequest } from "./schema/types.ts";
+import type { Logo, RenderRequest, TokenDocument } from "./schema/types.ts";
 import type { Catalogue } from "./templates/catalogue.ts";
 import { checkDocument, renderDocument } from "./templates/document.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TEXT_LIMITS, type TextLimits } from "./text/limits.ts";
+import type { OperatorFonts } from "./fonts/folder.ts";
+import type { DesignFileError } from "./tokens/design-file.ts";
 import { limitsWith } from "./util/limits.ts";
 import { valueWarnings } from "./values/check.ts";
 import type { BrokenEntry } from "./util/operator-folder.ts";
@@ -51,6 +53,17 @@ export interface RenderOptions {
   readonly catalogue?: Catalogue;
   /** The operator's templates that cannot be used, as loadSettings finds them. */
   readonly brokenTemplates?: readonly BrokenEntry[];
+  /** The template of a request that names none: the setting templates.default. Default `report`. */
+  readonly defaultTemplate?: string;
+  /**
+   * The operator's design, as loadSettings reads it from design.file: its tokens print where the
+   * request's design has none.
+   */
+  readonly design?: TokenDocument;
+  /** The operator's fonts, as loadSettings reads them from fonts.dir: a design may name them. */
+  readonly fonts?: OperatorFonts;
+  /** Why the operator's design cannot be used: every render fails with it. */
+  readonly brokenDesign?: DesignFileError;
   /**
    * The most milliseconds the whole render may take, in place of JOB_LIMITS.timeoutMs (60 s). The
    * operator sets it, never a caller: the server's setting limits.jobTimeoutMs.
@@ -91,7 +104,9 @@ export interface RenderOptions {
    * The operator's logo, from brandingLogo (logo.ts): a cover that sends no logo of its own
    * shows it.
    */
-  readonly logo?: Picture;
+  readonly logo?: Logo;
+  /** Why the operator's logo cannot be used: a cover that sends none of its own fails with it. */
+  readonly brokenLogo?: BrandingError;
   /**
    * Stops the render when it aborts, as its time limit does, and the render rejects with the
    * signal's reason: a REST job its caller cancels (#32).
@@ -123,12 +138,9 @@ export interface RenderOptions {
 
 /**
  * What a check of a request takes: a render's options, without what prints. Its branding sets the
- * docs links. A check draws no diagram, so the limits of a diagram are not among them.
+ * docs links.
  */
-export type CheckOptions = Omit<
-  RenderOptions,
-  "engine" | "mermaid" | "onWarnings" | "diagramLimits"
->;
+export type CheckOptions = Omit<RenderOptions, "engine" | "mermaid" | "onWarnings">;
 
 /** The request's warnings as its blocks render, and the check of them against its level. */
 function warningsOf(request: RenderRequest, options: CheckOptions) {
@@ -210,7 +222,7 @@ async function naming<T>(request: RenderRequest, options: CheckOptions, work: ()
  * The limits of each step the options give, over their defaults, checked with the budget's and the
  * blocks' before any data is read: each a whole number of at least 1.
  */
-function stepLimits(options: CheckOptions & Pick<RenderOptions, "diagramLimits">) {
+function stepLimits(options: CheckOptions) {
   return {
     block: checkBlockLimits(options.blockLimits),
     data: limitsWith(DATA_LIMITS, options.dataLimits, { option: "dataLimits" }),
@@ -223,10 +235,19 @@ function stepLimits(options: CheckOptions & Pick<RenderOptions, "diagramLimits">
   };
 }
 
-/** The templates the options offer, and those that cannot be used. */
-const templatesOf = ({ catalogue, brokenTemplates }: CheckOptions) => ({
+/** What the operator offers a document: the templates, with the default one, the design and the fonts. */
+const offeredOf = ({
+  catalogue,
+  brokenTemplates,
+  defaultTemplate,
+  design,
+  fonts,
+}: CheckOptions) => ({
   ...(catalogue === undefined ? {} : { catalogue }),
   ...(brokenTemplates === undefined ? {} : { brokenTemplates }),
+  ...(defaultTemplate === undefined ? {} : { defaultTemplate }),
+  ...(design === undefined ? {} : { design }),
+  ...(fonts === undefined ? {} : { fonts }),
 });
 
 type StepLimits = ReturnType<typeof stepLimits>;
@@ -241,6 +262,7 @@ async function preparedOf(
   limits: StepLimits,
   { job, budget, warn }: { job: Job; budget: PrintBudget; warn: (warning: RenderWarning) => void },
 ) {
+  if (options.brokenDesign !== undefined) throw options.brokenDesign;
   const locale = resolveLocale(request.locale, options.locale);
   // before the data is read: a text over its limit once filled fails at once
   const { request: filled, values } = fillRequest(request, locale, budget);
@@ -264,6 +286,7 @@ async function preparedOf(
     warn,
     ...(values === undefined ? {} : { values }),
     ...(options.logo === undefined ? {} : { logo: options.logo }),
+    ...(options.brokenLogo === undefined ? {} : { brokenLogo: options.brokenLogo }),
   };
   return { filled, context };
 }
@@ -301,7 +324,7 @@ export async function renderPdf(
           const html = await renderDocument(filled, document, {
             job,
             budget,
-            ...templatesOf(options),
+            ...offeredOf(options),
             mermaid: options.mermaid,
             diagramLimits: limits.diagram,
           });
@@ -343,7 +366,11 @@ export async function checkRender(
         });
         await withParts(
           (parts) =>
-            checkDocument(filled, { ...context, parts }, { job, budget, ...templatesOf(options) }),
+            checkDocument(
+              filled,
+              { ...context, parts },
+              { job, budget, ...offeredOf(options), diagramLimits: limits.diagram },
+            ),
           warnings.mark(),
         );
         return warnings.settle();

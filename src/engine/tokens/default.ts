@@ -37,8 +37,8 @@ export const defaultTokens = {
     // named as the levels of a problem (decision 0012); a KPI that meets its target or misses it
     // (blocks.css). `warning` comes when a template shows that level
     status: {
-      ok: color("#16a34a"),
-      critical: color("#dc2626"),
+      ok: color("#157554"),
+      critical: color("#c62828"),
     },
     // the series of a chart, in order: hues that stay apart for the common colour vision
     // deficiencies and in lightness (test/engine/charts/palette.test.ts); a ninth series takes the
@@ -131,8 +131,8 @@ export const contrastPairs: readonly { fore: string; back: string; use: Contrast
   { fore: "color.accent", back: "color.surface.page", use: "text" },
   { fore: "color.accent", back: "color.surface.subtle", use: "text" },
   { fore: "color.text.on-accent", back: "color.accent", use: "text" },
-  { fore: "color.status.ok", back: "color.surface.page", use: "graphic" },
-  { fore: "color.status.critical", back: "color.surface.page", use: "graphic" },
+  { fore: "color.status.ok", back: "color.surface.page", use: "text" },
+  { fore: "color.status.critical", back: "color.surface.page", use: "text" },
   { fore: "color.line.strong", back: "color.surface.page", use: "graphic" },
   { fore: "color.chart.negative", back: "color.surface.page", use: "graphic" },
 ];

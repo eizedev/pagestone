@@ -6,8 +6,8 @@
 // lists, set only in the configuration file, since a list does not fit a variable. The webhooks'
 // key files and hosts (#36) are lists of plain names, which a variable separates. The branding and
 // the operator's locale defaults are lines of text, each under the rule of its own. The folder of
-// the operator's own templates and the one of the reports are paths, whose files loadSettings
-// (folders.ts) reads. The check of
+// the operator's own templates, of the reports and of the fonts are paths, whose files loadSettings
+// (folders.ts) reads, and so are the files of the operator's design and logo. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
 // the engine's own tables, so a default is defined once. The limits of a render are limits.ts's,
@@ -23,13 +23,10 @@ import {
   LOG_LEVELS,
   type LogSettings,
 } from "./log.ts";
-import type { RenderOptions } from "../render.ts";
-import type { ValidateOptions } from "../schema/data-checks.ts";
 import { FAIL_ON } from "../warnings.ts";
 import { NAMES_DOCS, RENDER_DEFAULTS, RENDER_DOCS, type RenderSettings } from "./render.ts";
 import { BROWSER_DEFAULTS, BROWSER_DOCS, SANDBOX_DOCS, type BrowserSettings } from "./browser.ts";
 import { SANDBOX_LEVELS } from "../pdf/chromium/sandbox-level.ts";
-import type { ChromiumEngineOptions } from "../pdf/chromium/engine.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 import {
@@ -48,13 +45,17 @@ import { CEILINGS } from "./ceilings.ts";
 import { LIMIT_SETTINGS, renderLimitsOf, type RenderLimits } from "./limits.ts";
 import type { Setting, SettingValue } from "./kinds.ts";
 import { BRANDING_SETTINGS, brandingOf } from "./branding.ts";
+import { DEFAULT_TEMPLATE_SETTING, DESIGN_SETTING, designFileOf } from "./design.ts";
 import { LOCALE_SETTINGS, localeOf } from "./locale.ts";
-import type { Branding } from "../branding.ts";
+import { UNREAD, type OperatorFile } from "./operator-files.ts";
+import type { Branding, BrandingError } from "../branding.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
-import { storedReport } from "../reports/stored.ts";
+import type { Logo } from "../schema/types.ts";
 import {
+  type DesignSettings,
   FOLDER_DEFAULTS,
   type FolderSettings,
+  type FontSettings,
   type ReportSettings,
   STORAGE_DEFAULTS,
   type StorageSettings,
@@ -87,17 +88,23 @@ export interface Settings extends RenderLimits {
   readonly docs: DocsSettings;
   /** The name, links and texts people see in place of Pagestone's (decision 0002). */
   readonly branding: Branding;
+  /** The logo of the file branding.logo names, once loadSettings has read it (operator-files.ts). */
+  readonly logo: OperatorFile<Logo, BrandingError>;
+  /** The operator's design, which prints where a report has none of its own. */
+  readonly design: DesignSettings;
   /** The operator's locale defaults: only the fields that were set. A request's come first. */
   readonly locale: LocaleSettings;
   /** How the REST server signs callers in. */
   readonly auth: AuthSettings;
   /** The webhooks of the jobs (#36). */
   readonly webhooks: WebhookSettings;
+  /** The operator's own fonts, which a design may name beside the bundled ones. */
+  readonly fonts: FontSettings;
   /** The operator's own templates, beside the built-in ones. */
   readonly templates: TemplateSettings;
   /** The operator's reports, which a request may name. */
   readonly reports: ReportSettings;
-  /** How the REST server takes over changes in the folders of both. */
+  /** How the REST server takes over changes in the operator's files. */
   readonly folders: FolderSettings;
   /** The folder of the REST server's own that outlives a restart. */
   readonly storage: StorageSettings;
@@ -217,6 +224,15 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, RENDER_DOCS),
   flag("render.namesInProblems", RENDER_DEFAULTS.namesInProblems, NAMES_DOCS),
   ...LOCALE_SETTINGS,
+  DESIGN_SETTING,
+  Object.freeze({
+    kind: "folder",
+    key: "fonts.dir",
+    variable: variableOf("fonts.dir"),
+    default: "",
+    unset: "none: only the bundled fonts",
+    docs: "concepts/fonts.md#your-own-fonts",
+  }),
   Object.freeze({
     kind: "folder",
     key: "templates.dir",
@@ -225,6 +241,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     unset: "none: only the built-in templates",
     docs: TEMPLATES_DOCS,
   }),
+  DEFAULT_TEMPLATE_SETTING,
   Object.freeze({
     kind: "folder",
     key: "reports.dir",
@@ -285,11 +302,15 @@ export function settingsWith(values: SettingValues = {}): Settings {
     log: group("log", LOG_DEFAULTS),
     docs: group("docs", DOCS_DEFAULTS),
     branding: brandingOf(all),
+    logo: UNREAD,
+    design: Object.freeze({ file: designFileOf(all), ...UNREAD }),
+    fonts: Object.freeze({ dir: all["fonts.dir"] as string, files: undefined, broken: [] }),
     locale: localeOf(values),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     // the folder's templates are read by loadSettings, which checks the folder
     templates: Object.freeze({
       dir: all["templates.dir"] as string,
+      default: all["templates.default"] as string,
       catalogue: undefined,
       broken: [],
     }),
@@ -309,76 +330,4 @@ export function settingsWith(values: SettingValues = {}): Settings {
       allowInsecureIssuers: all["auth.allowInsecureIssuers"] as boolean,
     }),
   });
-}
-
-/**
- * The options of validateRequest that the settings fill: whether a problem names names, and the
- * operator's reports. Throws a TypeError for settings whose reports.dir loadSettings has not read.
- */
-export function validateOptionsOf({ render, reports }: Settings): ValidateOptions {
-  const { dir, stored, broken } = reports;
-  if (dir !== "" && stored === undefined) throw new TypeError("reports.dir is not read yet.");
-  const { namesInProblems } = render;
-  return stored === undefined ? { namesInProblems } : { namesInProblems, reports: stored, broken };
-}
-
-/**
- * The options of createChromiumEngine that the settings fill: its start limit and its sandbox, and
- * where a caller without a ready line hears of a sandbox its level cannot vouch for.
- */
-export function chromiumOptionsOf(
-  settings: Settings,
-  onSandboxWarning?: (warning: string) => void,
-): Pick<ChromiumEngineOptions, "startTimeoutMs" | "sandbox" | "onSandboxWarning"> {
-  const options = { startTimeoutMs: settings.browserStartMs, sandbox: settings.browser.sandbox };
-  return onSandboxWarning === undefined ? options : { ...options, onSandboxWarning };
-}
-
-/**
- * The options of renderPdf that the settings fill, the branding among them, for a request that
- * names the report `report` of the server, or none. Throws a TypeError
- * for settings whose templates.dir loadSettings has not read: a render would quietly offer only
- * the built-in templates.
- */
-export function renderOptionsOf(
-  settings: Settings,
-  report?: string,
-): Pick<
-  RenderOptions,
-  | "catalogue"
-  | "brokenTemplates"
-  | "timeoutMs"
-  | "budget"
-  | "blockLimits"
-  | "dataLimits"
-  | "requestDataLimits"
-  | "textLimits"
-  | "diagramLimits"
-  | "chartLimits"
-  | "failOn"
-  | "namesInProblems"
-  | "operatorNames"
-  | "locale"
-  | "branding"
-> {
-  const { dir, catalogue, broken } = settings.templates;
-  if (dir !== "" && catalogue === undefined) throw new TypeError("templates.dir is not read yet.");
-  const stored = storedReport(settings.reports.stored, report);
-  return {
-    ...(catalogue === undefined ? {} : { catalogue, brokenTemplates: broken }),
-    ...(stored === undefined ? {} : { operatorNames: stored.names }),
-    timeoutMs: settings.jobTimeoutMs,
-    failOn: settings.render.failOn,
-    namesInProblems: settings.render.namesInProblems,
-    locale: settings.locale,
-    branding: settings.branding,
-    // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
-    budget: settings.budget,
-    blockLimits: settings.blockLimits,
-    dataLimits: settings.dataLimits,
-    requestDataLimits: settings.requestDataLimits,
-    textLimits: settings.textLimits,
-    diagramLimits: settings.diagramLimits,
-    chartLimits: settings.chartLimits,
-  };
 }

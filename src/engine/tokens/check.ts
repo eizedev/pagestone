@@ -7,7 +7,8 @@
 import { cssName } from "./css.ts";
 import type { TokenGroup } from "./dtcg.ts";
 import { defaultNodeAt, defaultPathOf } from "./defaults.ts";
-import { resolveEach, TokenProblem, type ResolvedToken } from "./dtcg.ts";
+import { resolveEach, resolveTokens, TokenProblem, type ResolvedToken } from "./dtcg.ts";
+import { printedTokens } from "./layers.ts";
 import { roleIssues } from "./rules.ts";
 import { FONT_WEIGHT, valueFits } from "./values.ts";
 
@@ -84,7 +85,7 @@ function countTokens(group: Record<string, unknown>, most: number): number {
   return count;
 }
 
-function problems(tree: TokenGroup): TokenIssue[] {
+function problems(tree: TokenGroup, below: TokenGroup | undefined): TokenIssue[] {
   const issues: TokenIssue[] = [];
   const reported = new Set<TokenProblem>();
   const names = new Map<string, string>();
@@ -117,14 +118,18 @@ function problems(tree: TokenGroup): TokenIssue[] {
     if (clash !== undefined) issues.push(clash);
     names.set(cssName(path), path.join("."));
   }
-  return [...issues, ...roleIssues(fitting)];
+  const printed = printedTokens(below === undefined ? [] : resolveTokens(below), fitting);
+  return [...issues, ...roleIssues(printed)];
 }
 
-/** Every problem of a design token tree that passed the token schema. */
-export function checkTokens(tree: TokenGroup, most: number): TokenIssue[] {
+/**
+ * Every problem of a design token tree that passed the token schema. `below` is the operator's design,
+ * checked before, which prints where the tree has no token.
+ */
+export function checkTokens(tree: TokenGroup, most: number, below?: TokenGroup): TokenIssue[] {
   if (countTokens(tree, most) > most) {
     const message = `The design holds more than ${String(most)} tokens`;
     return [{ path: [], code: "maxTokens", message, hint: `Use at most ${String(most)} tokens.` }];
   }
-  return problems(tree);
+  return problems(tree, below);
 }

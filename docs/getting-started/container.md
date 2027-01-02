@@ -19,9 +19,9 @@ seccomp profile beside it, so fetch both with the release's tag. Then check the 
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), by the digest the tag names now:
 
 ```bash
-git clone --depth 1 --branch v0.4.1 https://github.com/eizedev/pagestone.git
+git clone --depth 1 --branch v0.5.0 https://github.com/eizedev/pagestone.git
 cd pagestone
-digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.4 --format '{{ .Manifest.Digest }}')
+digest=$(docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.5 --format '{{ .Manifest.Digest }}')
 export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone@$digest
 cosign verify "$PAGESTONE_IMAGE" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -171,7 +171,7 @@ Each image carries a provenance and an SBOM attestation, and the workflow that b
 digest with cosign, without a key ([checked above](#container-image)). Read the SBOM:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.4 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.5 --format '{{ json .SBOM }}'
 ```
 
 ## What the image holds
@@ -185,8 +185,8 @@ docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.4 --format '{{ json
   never loads, and FFmpeg. It also leaves out the browser's interface texts in languages other
   than English: a report's language does not depend on them. In the dependencies, it leaves out
   optional packages, source maps, type declarations and documentation files.
-- **No fonts but the bundled ones.** A Chinese character prints as a missing-glyph sign
-  ([fonts](../concepts/templates.md#fonts)).
+- **No fonts but the bundled ones.** A Chinese character prints as a missing-glyph sign, unless you
+  [add a font](../concepts/fonts.md#your-own-fonts) that has it.
 - **The docs site.** The image build builds it as the docs site is built, from the repository and
   the pinned shared design, and the server serves it under `/docs/`.
 - **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
@@ -245,7 +245,7 @@ What you set:
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
 - The [branding](../reference/branding.md), in the configuration file or with an `environment:`
   entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`, and a
-  [logo in a container](../reference/branding.md#the-logo-in-a-container).
+  [design, logo and font](company-design.md#settings) for every report.
 - Read-only volumes for your own [templates](../concepts/templates.md#your-own-templates) and
   [reports on the server](../concepts/reports.md#in-a-container), if any. `PAGESTONE_REPORTS` is not for them.
   Reports that people upload need a [volume the server can write to](../concepts/uploads-setup.md#in-a-container).

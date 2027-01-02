@@ -3,10 +3,13 @@
 // their unicode ranges come from the Fontsource packages that faces.ts names.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { parseFragment } from "parse5";
+import { documentFonts } from "./carried.ts";
 import { FACES, faceFile, SUBSETS, SYMBOL_FACES, type FontFace } from "./faces.ts";
 import { dejavu } from "./generated/dejavu.ts";
+import type { OperatorFont } from "./font-file.ts";
+import { fontsInUse } from "./in-use.ts";
 import { interCharacters } from "./metrics.ts";
+import { escaped, referenced } from "./written.ts";
 
 const require = createRequire(import.meta.url);
 
@@ -112,38 +115,6 @@ function lacking(text: string, into: Set<number>): void {
   }
 }
 
-// a character reference as HTML writes it: `&rarr;`, `&#8594;` or `&#x2192;`; the browser also
-// reads a numeric one without its `;`, and a named one only for Latin-1 letters
-const REFERENCE = /&(?:#x[0-9a-f]+;?|#[0-9]+;?|[a-z][a-z0-9]*;)/giu;
-// a character escape as CSS writes it: `\2192`
-const CSS_ESCAPE = /\\([0-9a-f]{1,6})/giu;
-
-/**
- * Adds to `into` each character the HTML writes as a reference that the body font cannot print. A
- * sanitised text without tags keeps its references, and a template author may write `&rarr;` for
- * an arrow. The references are decoded by parse5, as the browser decodes them, once each.
- */
-function lackingReferences(html: string, into: Set<number>): void {
-  const references = new Set(html.match(REFERENCE));
-  if (references.size === 0) return;
-  const decoded = parseFragment([...references].join(" ")).childNodes.map((node) =>
-    "value" in node ? node.value : "",
-  );
-  lacking(decoded.join(""), into);
-}
-
-/**
- * Adds to `into` each character a template's CSS writes as an escape, such as
- * `content: "\2192"`, that the body font cannot print. It reads any backslash with hex digits, also
- * outside a stylesheet: at worst a document carries the symbol font it does not need.
- */
-function lackingEscapes(source: string, into: Set<number>): void {
-  for (const [, hex] of source.matchAll(CSS_ESCAPE)) {
-    const code = parseInt(hex ?? "", 16);
-    if (code <= 0x10ffff) lacking(String.fromCodePoint(code), into);
-  }
-}
-
 /**
  * Code points that are no character: unassigned ones and halves of a surrogate pair. A CSS escape
  * read outside a stylesheet, such as `\added` in a comment, can make one; no font is missing it.
@@ -169,7 +140,10 @@ function symbolCharacters(): ReadonlySet<number> {
 export interface FontNeeds {
   /** Whether it prints a character the body font cannot print, so it needs the symbol font. */
   readonly symbols: boolean;
-  /** How many different characters it prints that no bundled font has: they print in a font of the machine. */
+  /**
+   * How many different characters it prints that neither a bundled font has nor one of the operator's
+   * in use: they print in a font of the machine.
+   */
   readonly missing: number;
 }
 
@@ -181,12 +155,16 @@ export function fontNeeds(text: string, written: readonly string[] = []): FontNe
   const lacked = new Set<number>();
   for (const html of [text, ...written]) {
     lacking(html, lacked);
-    lackingReferences(html, lacked);
+    lacking(referenced(html), lacked);
   }
-  for (const source of written) lackingEscapes(source, lacked);
+  for (const source of written) lacking(escaped(source), lacked);
   const symbol = symbolCharacters();
+  const own = fontsInUse()?.named ?? [];
   const missing = [...lacked].filter(
-    (code) => !symbol.has(code) && !NO_CHARACTER.test(String.fromCodePoint(code)),
+    (code) =>
+      !symbol.has(code) &&
+      !own.some(({ widths }) => widths.has(code)) &&
+      !NO_CHARACTER.test(String.fromCodePoint(code)),
   ).length;
   return { symbols: lacked.size > 0, missing };
 }
@@ -203,9 +181,6 @@ export function symbolStylesheet(needs: FontNeeds): string {
   return symbolRules;
 }
 
-/** The faces of the body font: what a diagram's text is measured and printed in. */
-export const BODY_FACES: readonly FontFace[] = [FACES.regular, FACES.bold];
-
 /**
  * The @font-face rules of the faces, every bundled face by default. With a text, only the subsets
  * it has a character of: an image carries its fonts itself, and most need Latin alone.
@@ -219,4 +194,65 @@ export function fontStylesheet(
     .filter(({ covers }) => text === undefined || uses(text, covers))
     .map(({ css }) => css)
     .join("\n");
+}
+
+/** What an SVG holds that prints text in bold, in an attribute or in CSS. */
+const BOLD = /bold|weight|\b[6-9]00\b/i;
+
+/** What `format()` of CSS calls each kind of file. */
+const CSS_FORMAT = { ttf: "truetype", otf: "opentype", woff: "woff", woff2: "woff2" } as const;
+
+/** The rule of each font of the operator's, kept as long as the font: its file is large. */
+const ownRules = new WeakMap<OperatorFont, string>();
+
+/** One @font-face rule with an operator's font as a data: address. */
+function ownRule(font: OperatorFont): string {
+  let css = ownRules.get(font);
+  if (css === undefined) {
+    const { family, italic, weight, format, content } = font;
+    const address = `data:font/${format};base64,${content.toString("base64")}`;
+    css = [
+      "@font-face {",
+      `  font-family: ${JSON.stringify(family)};`,
+      `  font-style: ${italic ? "italic" : "normal"};`,
+      `  font-weight: ${String(weight)};`,
+      `  src: url(${address}) format("${CSS_FORMAT[format]}");`,
+      "}",
+    ].join("\n");
+    ownRules.set(font, css);
+  }
+  return css;
+}
+
+/**
+ * The @font-face rules of the operator's fonts a document prints in: `text`, its HTML, in the template
+ * of the files `written`. They stand after the bundled ones, so a file of the operator's with the family
+ * of a bundled font prints instead of it.
+ */
+export function ownStylesheet(text: string, written: readonly string[]): string {
+  const inUse = fontsInUse();
+  return inUse === undefined ? "" : documentFonts(inUse, text, written).map(ownRule).join("\n");
+}
+
+/** The faces of the body font: what a diagram's text is measured and printed in. */
+const BODY_FACES: readonly FontFace[] = [FACES.regular, FACES.bold];
+
+/**
+ * The @font-face rules of the body font, regular and bold, for what does not see the document's own:
+ * the page that draws a diagram, and an image. With an image's `text` and `source`, only what it
+ * needs: the subsets of the bundled font, and of the operator's fonts those its SVG names.
+ */
+export function bodyStylesheet(image?: { readonly text: string; readonly source: string }): string {
+  const { body, drawn } = fontsInUse() ?? {};
+  const { regular = [], bold = [] } = body ?? {};
+  const source = image?.source.toLowerCase() ?? "";
+  const faces = new Set([...regular, ...(image === undefined || BOLD.test(source) ? bold : [])]);
+  const own = [...faces].filter(
+    (font) =>
+      font !== undefined &&
+      drawn?.has(font) === true &&
+      (image === undefined ||
+        (image.text.trim() !== "" && source.includes(font.family.toLowerCase()))),
+  ) as OperatorFont[];
+  return [fontStylesheet(BODY_FACES, image?.text), ...own.map(ownRule)].filter(Boolean).join("\n");
 }

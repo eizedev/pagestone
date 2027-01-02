@@ -36,7 +36,7 @@ test("does not start on a wrong setting: every problem of every source, then exi
   );
 });
 
-test("starts with the settings when all are right, the built-in templates and no reports read, and writes nothing", async () => {
+test("starts with the settings when all are right, the built-in templates and no reports or fonts read, and writes nothing", async () => {
   let written = "";
   const result = await settingsOrExit(
     [settingsFromEnvironment({})],
@@ -45,9 +45,10 @@ test("starts with the settings when all are right, the built-in templates and no
       write: (text: string) => (written += text),
     },
   );
-  const templates = { dir: "", catalogue: builtinTemplates(), broken: [] };
+  const templates = { dir: "", default: "report", catalogue: builtinTemplates(), broken: [] };
   const reports = { ...settingsWith().reports, stored: Object.create(null) as object };
-  assert.deepEqual(result, { ...settingsWith(), templates, reports });
+  const fonts = { ...settingsWith().fonts, files: {} };
+  assert.deepEqual(result, { ...settingsWith(), templates, reports, fonts });
   assert.equal(written, "");
 });
 

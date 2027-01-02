@@ -18,7 +18,7 @@ import {
 } from "./problems.ts";
 import { exampleText, type ExampleOptions } from "./example.ts";
 import { explainText } from "./explain.ts";
-import { jsonLine, textLines } from "./output.ts";
+import { problemText, warningsText } from "./output.ts";
 import { ensureBrowser, installBrowser, levelLine, versionLine } from "./browser.ts";
 import { render, validate, type Asked, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
@@ -28,6 +28,7 @@ import { settingsFrom, settingsOf } from "./settings.ts";
 import {
   DEFAULT_BRANDING,
   FAIL_ON,
+  fontFindings,
   packageVersion,
   readSettings,
   renamed,
@@ -36,7 +37,6 @@ import {
   type Code,
   type Settings,
   type FailOn,
-  type RenderWarning,
 } from "../engine/index.ts";
 
 export type { Io } from "./commands.ts";
@@ -96,43 +96,6 @@ type Command = keyof typeof OPTIONS;
 
 const isCommand = (word: string | undefined): word is Command =>
   word !== undefined && Object.hasOwn(OPTIONS, word);
-
-/** A problem as the caller asked for it: one JSON line, or text with the display name. */
-function report(problem: Problem, json: boolean, name: string): string {
-  if (json) return jsonLine(problem);
-  const lines = [`${name}: ${problem.message} (${problem.code})`];
-  if (problem.path !== undefined) lines.push(`  at ${problem.path}`);
-  for (const error of problem.errors ?? []) {
-    const at = error.path === "" ? "the document" : error.path;
-    lines.push(
-      `  ${at}: ${error.message} (${error.code})${error.hint === "" ? "" : ` ${error.hint}`}`,
-    );
-  }
-  for (const issue of problem.issues ?? []) lines.push(`  ${issue.path}: ${issue.code}`);
-  for (const { source, message } of problem.settings ?? []) lines.push(`  ${source}: ${message}`);
-  for (const { code, message, path } of problem.warnings ?? []) {
-    lines.push(`  ${path ?? "the report"}: ${message} (${code})`);
-  }
-  if (problem.hint !== undefined) lines.push(...problem.hint.split("\n"));
-  if (problem.docs !== undefined) lines.push(`See ${problem.docs}`);
-  return textLines(lines);
-}
-
-/**
- * A report's warnings as the caller asked for them: one JSON line, or a line of text for each
- * with its place and its hint below.
- */
-function warningsText(warnings: readonly RenderWarning[], json: boolean, name: string): string {
-  if (json) return jsonLine({ warnings });
-  return textLines(
-    warnings.flatMap(({ code, message, path, hint, docs }) => [
-      `${name}: warning: ${message} (${code})`,
-      ...(path === undefined ? [] : [`  at ${path}`]),
-      `  ${hint}`,
-      ...(docs === undefined ? [] : [`  See ${docs}`]),
-    ]),
-  );
-}
 
 /** The level --fail-on names, or a usage error. */
 function failOnFlag(given: string | undefined, usage: string): FailOn | undefined {
@@ -315,18 +278,20 @@ async function runRequest(
   }
   const request: Asked =
     given.report === undefined ? { file: file ?? "-" } : { report: given.report };
+  const failOn = failOnFlag(given["fail-on"], usage);
+  const settings = await commandSettings(given.config, io.env, shown);
+  const json = given.json === true;
   const flags: DataFlags = {
     root: given.root,
     data: given.data,
     value: given.value,
     values: given.values,
-    failOn: failOnFlag(given["fail-on"], usage),
-    json: given.json === true,
+    failOn,
+    json,
     onWarnings: (warnings) => {
-      io.stderr.write(warningsText(warnings, given.json === true, shown.name));
+      io.stderr.write(warningsText(warnings, fontFindings(settings), json, shown.name));
     },
   };
-  const settings = await commandSettings(given.config, io.env, shown);
   if (command === "validate") return validate(request, flags, io, settings);
   const autoInstall = settings.browser.autoInstall || given["auto-install"] === true;
   return render(request, { ...flags, output: given.output, autoInstall }, io, {
@@ -371,7 +336,7 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
     const { exit, problem } = problemOf(error, shown.branding);
     // read from the arguments themselves, also when parsing them failed; "--" ends the options
     const options = args.includes("--") ? args.slice(0, args.indexOf("--")) : args;
-    io.stderr.write(report(withOptionHint(problem), options.includes("--json"), shown.name));
+    io.stderr.write(problemText(withOptionHint(problem), options.includes("--json"), shown.name));
     return exit;
   }
 }

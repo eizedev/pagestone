@@ -7,7 +7,9 @@ description: The one check of every SVG a report holds - charts, Mermaid diagram
 
 A report holds SVG from three sources: the [charts](charts.md) ECharts draws, the
 [diagrams](diagrams.md) Mermaid draws, and the drawings a caller sends in an
-[SVG block](../reference/blocks.md#svg-drawing). None of them is trusted as it comes. One check in
+[SVG block](../reference/blocks.md#svg-drawing) or as the logo of a
+[cover](../reference/layout-blocks.md#cover). The [operator's logo](../reference/branding.md#the-settings)
+counts as such a drawing too. None of them is trusted as it comes. One check in
 Node.js takes each of them before Chromium sees it, with the same limits and the same cost model,
 and a profile for each source.
 
@@ -15,7 +17,7 @@ and a profile for each source.
 | --- | --- | --- |
 | Chart | inline | drops every element and attribute outside a short list, and every value outside its form |
 | Diagram | as an image | refuses it, comments included: Mermaid writes none |
-| SVG block | as an image | removes what drawing programs write beside the drawing, refuses the rest |
+| SVG block, logo | as an image | removes what drawing programs write beside the drawing, refuses the rest |
 
 A diagram and a drawing go into the PDF as an image with a `data:` address. An image runs no
 script, loads nothing and keeps its styles to itself, so what the check misses stays harmless.
@@ -96,7 +98,8 @@ drops. A chart within its [own limits](charts.md#limits) stays far within these.
 
 A diagram's image takes its size only from its `viewBox`. A drawing without a `viewBox` takes it
 from its `width` and `height`, in `px`, `pt`, `pc`, `in`, `cm`, `mm` or without a unit. A size
-in percent is refused: an image has nothing it could be a percentage of.
+in percent is refused: an image has nothing it could be a percentage of. A logo's size is scaled up to
+fill the frame the design gives it, since its `viewBox` may be in any unit.
 
 ## Drawing cost
 
@@ -163,27 +166,19 @@ its target with its own. A marker in `marker-mid`,
 `marker` or a style is drawn at every point of its path and counts for each; at the start or end
 it counts once.
 
-One drawing may cost at most 50,000, and the drawings of all SVG blocks of a report together at most
+One drawing may cost at most 50,000, and the drawings of all SVG blocks and logos of a report together at most
 `drawingCost` of the [print budget](limits.md#the-print-budget). At 50,000, a drawing of plain
 elements, or of 5,000 small filtered ones, took Chromium about 0.2 GB to print on a laptop, which
 is where the weights come from. In a container, 8 drawings of about 49,000 each took about 1.5 GiB
 in all, which sets the [ceiling](../reference/configuration.md#ceilings) of `drawingCost`. A
-flowchart of 500 edges costs about 3,000, most other diagrams under 200. The bytes of all SVG blocks and of every drawn diagram count against `totalSvgBytes`,
+flowchart of 500 edges costs about 3,000, most other diagrams under 200. The bytes of all SVG blocks and logos and of every drawn diagram count against `totalSvgBytes`,
 since the check's time grows with them. A diagram's or a chart's cost is checked against the limit
 of one drawing, but not added to `drawingCost`: the budget's `diagrams` setting and a chart's [own
 limits](charts.md#limits) bound them.
 
 ## Fonts
 
-An image sees none of the report's fonts, so Pagestone embeds its bundled body font, Inter, in a
-diagram or a drawing, in the subsets its text uses: text that names `font-family: Inter` prints
-in it. Text in another font prints in a font of the machine; convert it to paths where the font
-matters.
-
-An image carries only Inter, not the symbol font the report's text gets
-([fonts](templates.md#fonts)). So a symbol in a diagram's or a drawing's text, such as `→`, `✓` or
-`≥`, and a Greek, Cyrillic or Hebrew letter, prints in a font of the machine. Where a symbol in a
-drawing must look the same everywhere, convert that text to paths. The symbol font, about 950 KB, is
-too large to embed in every image; [#201](https://github.com/eizedev/pagestone/issues/201) is about
-embedding only the glyphs an image uses. A chart is not an image: it takes the fonts of the page
-([charts](charts.md#fonts)).
+An image sees none of the report's fonts, so Pagestone embeds in it what its text uses: the bundled body
+font, Inter, and the operator's own where the text names it. Text in another font prints in a font of
+the machine; convert it to paths where the font matters. The same goes for a symbol such as `→` or `✓`.
+[Diagrams and drawings](fonts.md#diagrams-and-drawings) has the details.

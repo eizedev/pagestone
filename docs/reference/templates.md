@@ -90,6 +90,17 @@ Download the [PDF](../assets/examples/documentation.pdf) or the [request](../ass
 --8<-- "examples/documentation.json"
 ```
 
+## The default template
+
+A request or a [report on the server](../concepts/reports.md) that names no template prints with the one of the
+setting `templates.default`, or the variable `PAGESTONE_TEMPLATES_DEFAULT`. Unset, that is `report`. It
+takes the name of a built-in template or of one of your own.
+
+A name no template has, or a template that is [broken](#a-broken-template), does
+not stop the server. Its log says so at the start. Requests that name a template print, and the others
+fail with [`template-unknown`](problems.md#template-unknown) or
+[`template-broken`](problems.md#template-broken); the message names the template.
+
 ## Your own templates
 
 An operator offers their own templates in the folder `templates.dir` names. The

@@ -5,6 +5,7 @@ import type { TokenDocument } from "../schema/types.ts";
 import { warning, type RenderWarning } from "../warnings.ts";
 import { tokenPath } from "./drawing.ts";
 import { resolveTokens } from "./dtcg.ts";
+import { printedTokens } from "./layers.ts";
 import { points, type DimensionValue } from "./values.ts";
 
 /** The least size of the smallest text, in points; the default design's 7.5 pt is above it. */
@@ -18,16 +19,22 @@ const ROUNDING = 0.001;
 
 /**
  * A warning for each token of the smallest text that the design sets below SMALLEST_TEXT_PT, at its
- * place in the request. A token the design leaves to the default design prints at 7.5 pt.
+ * place in the request, also where it reaches one of the operator's `design` through an alias. A token
+ * the design leaves to the default design prints at 7.5 pt.
  */
-export function smallTextWarnings(tokens: TokenDocument | undefined): RenderWarning[] {
+export function smallTextWarnings(
+  tokens: TokenDocument | undefined,
+  design?: TokenDocument,
+): RenderWarning[] {
+  if (tokens === undefined) return [];
   const warnings: RenderWarning[] = [];
-  for (const { path, type, value } of tokens === undefined ? [] : resolveTokens(tokens.tokens)) {
+  const under = design === undefined ? [] : resolveTokens(design.tokens);
+  for (const { path, type, value, from } of printedTokens(under, resolveTokens(tokens.tokens))) {
     const name = path.join(".");
-    if (!SMALLEST.has(name) || type !== "dimension") continue;
+    if (from === undefined || !SMALLEST.has(name) || type !== "dimension") continue;
     if (points(value as DimensionValue) >= SMALLEST_TEXT_PT - ROUNDING) continue;
     const message = `${name} prints text smaller than ${String(SMALLEST_TEXT_PT)} pt.`;
-    warnings.push(warning("text-too-small", message, tokenPath(name)));
+    warnings.push(warning("text-too-small", message, tokenPath(from.join("."))));
   }
   return warnings;
 }

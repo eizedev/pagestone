@@ -19,6 +19,8 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   render: "PAGESTONE_RENDER_",
   locale: "PAGESTONE_LOCALE_",
   browser: "PAGESTONE_BROWSER_",
+  design: "PAGESTONE_DESIGN_",
+  fonts: "PAGESTONE_FONTS_",
   templates: "PAGESTONE_TEMPLATES_",
   reports: "PAGESTONE_REPORTS_",
   folders: "PAGESTONE_FOLDERS_",

@@ -132,7 +132,9 @@ function numberOptions(format: unknown): Intl.NumberFormatOptions {
 export interface NumberFormatOptions {
   /**
    * Always write the sign, as a deviation shows it: a plus before a positive number, and a minus
-   * also before a negative one that rounds to zero, such as -0.004 with two digits.
+   * also before a negative one that rounds to zero, such as -0.004 with two digits. The minus is the
+   * minus sign (U+2212), as wide as the plus: a hyphen is easy to miss in small type. Every other
+   * number keeps the locale's own, which a spreadsheet reads as a number.
    */
   readonly signed?: boolean;
   /**
@@ -172,10 +174,14 @@ export function numberFormat(
     ...(options.signed === true ? { signDisplay: "always" } : {}),
   });
   // Intl reads a decimal's text exactly and rounds it half away from zero, as it does a number
+  const exact = (value: number | Decimal) =>
+    typeof value === "number" ? finite(value) : (decimalText(value) as Intl.StringNumericLiteral);
+  if (options.signed !== true) return (value) => intl.format(exact(value));
   return (value) =>
-    typeof value === "number"
-      ? intl.format(finite(value))
-      : intl.format(decimalText(value) as Intl.StringNumericLiteral);
+    intl
+      .formatToParts(exact(value))
+      .map((part) => (part.type === "minusSign" ? part.value.replace("-", "\u2212") : part.value))
+      .join("");
 }
 
 type Show = "date" | "time" | "datetime";

@@ -19,7 +19,7 @@ const width = {
   maximum: 100,
 } as const;
 
-// what a picture is made of, in an image block and as a cover's logo
+// what a picture is made of, in an image block and, in one format more, as a cover's logo
 const picture = {
   mediaType: {
     description: "The file's format: `image/png` or `image/jpeg`. Its first bytes must match.",
@@ -40,8 +40,19 @@ export const image = object(
 );
 
 export const logo = object(
-  "A logo on the cover: a picture in PNG or JPEG, sent as base64, checked as an image block is. It takes the place of the operator's logo.",
-  picture,
+  "A logo on the cover: a picture in PNG, JPEG or SVG, sent as base64, checked as an image block is, an SVG as an svg block is. It takes the place of the operator's logo.",
+  {
+    mediaType: {
+      description:
+        "The file's format: `image/png`, `image/jpeg` or `image/svg+xml`. The file must be of it.",
+      enum: ["image/png", "image/jpeg", "image/svg+xml"],
+    },
+    content: {
+      ...picture.content,
+      description: `The file as base64, an SVG too. Once decoded, a PNG or JPEG keeps the limits of an image block, and an SVG the one of an svg block (limits.block.svgBytes, ${String(BLOCK_LIMITS.svgBytes / MIB)} MiB by default), which the renderer checks.`,
+    },
+    alt,
+  },
   ["mediaType", "content", "alt"],
 );
 

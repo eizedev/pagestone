@@ -210,21 +210,42 @@ export function findTemplate(
   name: string,
   broken: readonly BrokenEntry[] = [],
 ): Template {
+  return found(catalogue, name, broken, {
+    broken: "The template on the server is broken",
+    unknown: "No template of this name.",
+  });
+}
+
+/**
+ * The template `name` of the setting templates.default, for a request that names none. Its problem
+ * says so and names it: whoever sent the request named no template.
+ */
+export function findDefault(
+  catalogue: Catalogue,
+  name: string,
+  broken: readonly BrokenEntry[] = [],
+): Template {
+  return found(catalogue, name, broken, {
+    broken: `The operator's default template, ${name}, is broken`,
+    unknown: `The operator's default template, ${name}, does not exist.`,
+  });
+}
+
+/** The template `name`, or a TemplateError whose message starts with the one of `says` that fits. */
+function found(
+  catalogue: Catalogue,
+  name: string,
+  broken: readonly BrokenEntry[],
+  says: { readonly broken: string; readonly unknown: string },
+): Template {
   // an own property only: Object.prototype's names are no templates
   const template = Object.hasOwn(catalogue, name) ? catalogue[name] : undefined;
-  if (template === undefined) {
-    const found = brokenNamed(broken, name);
-    if (found !== undefined) {
-      const why = found.problems.map(({ message }) => message).join(" ");
-      throw new TemplateError(
-        "template-broken",
-        `The template on the server is broken, ${found.file}: ${why}`,
-      );
-    }
-    throw new TemplateError(
-      "template-unknown",
-      `No template of this name. Use one of: ${Object.keys(catalogue).join(", ")}.`,
-    );
+  if (template !== undefined) return template;
+  const entry = brokenNamed(broken, name);
+  if (entry !== undefined) {
+    const why = entry.problems.map(({ message }) => message).join(" ");
+    throw new TemplateError("template-broken", `${says.broken}, ${entry.file}: ${why}`);
   }
-  return template;
+  const offered = Object.keys(catalogue).join(", ");
+  throw new TemplateError("template-unknown", `${says.unknown} Use one of: ${offered}.`);
 }

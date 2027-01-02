@@ -135,11 +135,13 @@ suite("formatting", () => {
     assert.equal(numberFormat(swiss, { digits: 2 })(of("1.005")), "1.01");
   });
 
-  test("a signed format writes the sign also of a value that rounds to zero", () => {
+  test("a signed format writes the sign also of a value that rounds to zero, and a real minus sign", () => {
     const signed = numberFormat(swiss, { style: "percent", digits: 2 }, { signed: true });
     assert.equal(signed(of("0.05")), "+0.05%");
-    assert.equal(signed(of("-0.05")), "-0.05%");
+    assert.equal(signed(of("-0.05")), "\u22120.05%");
     assert.equal(signed(of("0.001")), "+0.00%");
-    assert.equal(signed(of("-0.004")), "-0.00%");
+    assert.equal(signed(of("-0.004")), "\u22120.00%");
+    // every other number keeps the locale's own minus, which a spreadsheet reads
+    assert.equal(numberFormat(swiss, { digits: 2 })(of("-0.05")), "-0.05");
   });
 });

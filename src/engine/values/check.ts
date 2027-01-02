@@ -30,7 +30,7 @@ interface Use {
   readonly name: string;
   readonly at: string;
   /**
-   * The type the place needs: a key figure a number, a choice a text, a pair with a format of its
+   * The type the place needs: a key figure or a target a number, a choice a text, a pair with a format of its
    * own that format's. A text takes any type.
    */
   readonly needs?: NamedValue["type"];
@@ -125,7 +125,7 @@ function formatError({ number, date }: NamedValue, at: string): SchemaError[] {
 /**
  * Gives `add` the errors of a report's named values, as far as the report alone shows them, with paths into the
  * report: a name declared twice, a format that cannot be used, a placeholder no value is declared
- * for, and a key figure, a pair with a format or a choice of texts whose value is not declared as
+ * for, and a key figure, a target, a pair with a format or a choice of texts whose value is not declared as
  * the type it needs.
  */
 export function declaredErrors(report: Report, options: Naming, add: AddError): void {
@@ -302,7 +302,7 @@ export function valueWarnings(
     });
   const idle = declared.flatMap(({ name }, index) => {
     if (used.has(name)) return [];
-    const message = "The report declares a value that no text and no key figure of it uses.";
+    const message = "The report declares a value that no text, key figure or target of it uses.";
     return [warning("value-unused", message, `/report/values/${String(index)}`)];
   });
   return [...given, ...idle, ...(names.size > 0 ? bracesWarnings(report, options) : [])];

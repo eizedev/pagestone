@@ -40,8 +40,9 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
 | `donut` | pie | a ring with a hole in the middle |
 | `share` | pie | print each slice's share of the whole below its value, or after it where the labels would crowd, with one fraction digit. A slice too small for 0.1% prints <0.1%, and one too large for 99.9% beside others >99.9% |
-| `labels` | line, bar, heatmap | print each value, where each fits its bar, point or cell; where one does not, the chart prints none. Beside horizontal bars the bars get shorter, so that each value prints whole; the plot keeps at least a quarter of the chart's width |
-| `valueAxis` | line, bar | the value axis: a `title` that names what it counts and its unit, such as Downtime (min), and its `min` and `max`; see [line and bar](#line-and-bar) |
+| `labels` | line, bar, heatmap | print each value; see [values](line-bar-charts.md#values) |
+| `target` | line, bar | one value the others are measured against, with its `label`: a dashed line across the plot; see [target](line-bar-charts.md#target) |
+| `valueAxis` | line, bar | the value axis: a `title` that names what it counts and its unit, such as Downtime (min), and its `min` and `max`; see [the value axis](line-bar-charts.md#the-value-axis) |
 | `categoryAxis` | line, bar | the category axis: a `title`, such as Service |
 | `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
 | `date` | all | how categories that are dates show: a [date format](../reference/formats.md#date-formats) |
@@ -60,52 +61,9 @@ its time in UTC rather than local time.
 
 ### Line and bar
 
-One category per row of the data set, and one series per value column.
-Nothing is summed: a [pivot](../reference/blocks.md#pivot) does that. An empty value is a gap: no
-bar, a break in the line. A chart with more than one series has a legend. Where the value axis
-starts and ends:
-
-| Chart | Value axis | Why |
-| --- | --- | --- |
-| Bars, and a line with `area` | from zero | their length or area shows the value |
-| A plain line | from the lowest to the highest value | a change between values close together shows, such as availability between 99.7 and 100 % |
-| A plain line whose number format shows two labels of the axis as the same text, or when it has one value or all values equal | from zero | the labels could not tell the values apart, so 0.3 and 0.1 + 0.2 draw a flat line; more `digits` in `number` let the axis span them |
-| Any of them whose values are all 0, unless `max` is above 0 or `min` is below 0 | 0 to 1, with these two labels alone; with a `max` of 0 or less, -1 to 0 | a month without incidents reads as counts, not as fractions |
-| Any of them with `valueAxis.min`, `valueAxis.max` or both | from `min` where it is set, to `max` where it is set; the other end as above | the report sets the span, such as 99 to 100 % for an availability target; a value beyond either extends the axis to it and is never cut off |
-
-Bars and areas keep zero on their axis: a `min` above 0 or a `max` below 0 fails with `chart-value`
-at that field. A plain line's value axis often does not start at 0. Such an axis has no base line:
-a break mark at its foot, two zigzags across the start of the lowest grid line, shows that this
-line is not zero.
-
-An end set with `min` or `max` has its label. A step label less than half a step from it gives
-way, so 49 stands below 60 rather than beside 50. Beside horizontal bars, a step label that would
-touch it gives way too. In a very narrow chart with very long numbers, the end you set or the
-outermost step can still have no label.
-
-#### Axis titles
-
-`valueAxis.title` and `categoryAxis.title` name what an axis counts and its unit, such as
-Downtime (min). Each title prints in one line in the chart's label colour, shortened with an
-ellipsis where it is wider than the plot. The title of the axis that runs up the chart is not
-turned: it stands above the axis and starts at it, higher where the label of a value (`labels`)
-would reach it. The title of the axis across stands centred below its labels. Beside horizontal
-bars the categories run up the chart, so their title stands above them. Each title takes its room
-from the plot; the chart keeps its size. Where two points of a line are only just a
-line of text apart, the smaller plot can leave their labels no room, and the chart then prints none.
-
-```json
-{
-  "type": "chart",
-  "chart": "line",
-  "data": "availability",
-  "category": "month",
-  "series": [{ "column": "availability", "label": "Availability" }],
-  "number": { "style": "percent", "digits": 2 },
-  "valueAxis": { "title": "Availability", "min": 99, "max": 100 },
-  "categoryAxis": { "title": "Month" }
-}
-```
+One category per row of the data set, and one series per value column. [Line and bar
+charts](line-bar-charts.md) has the rest: where the value axis starts and ends, the titles of the
+axes, the values at the bars and points, and a target.
 
 ### Pie
 
@@ -165,7 +123,7 @@ Every category, every row and column of a heatmap, and every series in the legen
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
 wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
 Two labels side by side keep half a line apart. The room is measured with the widths of the body
-font, Inter, as the PDF prints it; see [fonts](#fonts). At the text width of an A4 page, six
+font, as the PDF prints it; see [fonts](#fonts). At the text width of an A4 page, six
 categories have room for about 15 characters on each line, fewer beside wide value labels. Two
 names or dates that print alike, shortened or formatted, warn with `chart-labels-ambiguous` at
 their field, such as `category`; a dense axis warns with `chart-labels-skipped`
@@ -198,6 +156,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
 | Axis lines and outlines | `color.line.strong` |
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.chart`, `font.size.h3`, `font.size.kpi` |
+| The target's line, half as wide as a series, and its label | `color.text.default` |
 | Line widths, gaps | `border.width.default`, `border.width.strong`, `space.3`, `space.4` |
 
 Some chart colours are light. A bar, a slice, a point or a line whose colour has less than 3:1
@@ -230,20 +189,19 @@ clearly in it, so a line chart does not rely on colour alone:
 
 ## Fonts
 
-The PDF prints charts in the body font. To lay out labels, legends and titles, Pagestone measures
-text with the advance widths of the regular and bold faces of Inter, in its Latin and Latin
-Extended subsets. They come from the font files of Inter, and a test fails when they differ from
-them. A character outside those subsets, such as a Greek or a Chinese one, counts as one em wide.
+The PDF prints charts in the body font: Inter, or the [operator's own](fonts.md#your-own-fonts). To lay
+out labels, legends and titles, Pagestone measures text with the advance widths of its regular and bold
+faces, which come from the font files. A character neither the operator's font nor Inter has, such as a
+Greek or a Chinese one, counts as one em wide.
 A Greek or Cyrillic letter prints in DejaVu Sans, on average 0.6 to 0.8 em wide. So such a label
 mostly gets more room than it takes, but a few letters, such as some bold Cyrillic ones, are wider
-than one em ([#389](https://github.com/eizedev/pagestone/issues/389)). A design with another body font
-is measured as Inter, so its labels can be a little shorter or longer than the room ECharts leaves.
+than one em ([#389](https://github.com/eizedev/pagestone/issues/389)). A design with a body font that has
+[no file](fonts.md#a-font-without-a-file) is measured as Inter, so its labels can be a little shorter or
+longer than the room ECharts leaves.
 
-A chart goes into the page inline, not as an image, so its text takes the fonts of the page. The
-default design names DejaVu Sans after Inter, so a symbol in a label, such as `→` or `≥`, prints in
-the symbol font where the page embeds it. A design with its own body font names `DejaVu Sans`
-after it to keep that ([fonts](templates.md#fonts)). A diagram or an SVG
-drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
+A chart goes into the page inline, not as an image, so its text takes the fonts of the page, the symbol
+font for a label with `→` or `≥` among them. A diagram or an SVG drawing is an image and carries
+[its own copy](fonts.md#diagrams-and-drawings) of the body font.
 
 ## Limits
 

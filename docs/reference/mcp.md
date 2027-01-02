@@ -29,7 +29,7 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `pagestone install-browser`, or give `--auto-install` (or set `browser.autoInstall`), and it
 installs the browser before it serves. That first start downloads more than 100 MB before the
 client gets an answer, which may pass a client's start timeout: run `pagestone install-browser` once
-instead. Without a global install, write `npx -y pagestone@0.4` in place of `pagestone`, here and
+instead. Without a global install, write `npx -y pagestone@0.5` in place of `pagestone`, here and
 below. Without the browser, every render fails with `browser-missing` in the tool result.
 
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
@@ -46,7 +46,7 @@ show only that it failed.
   "mcpServers": {
     "reports": {
       "command": "npx",
-      "args": ["-y", "pagestone@0.4", "mcp", "--output", "/home/me/reports"],
+      "args": ["-y", "pagestone@0.5", "mcp", "--output", "/home/me/reports"],
       "env": { "PAGESTONE_LIMITS_JOB_TIMEOUT_MS": "120000" }
     }
   }
@@ -332,8 +332,11 @@ page shows the two commands that print a changed copy.
 
 - **Nothing to choose but the example.** `/examples/<name>.pdf` and `/examples/<name>.json` take no
   data, no settings and no other name.
+- **In the operator's look.** An example prints with the operator's design, fonts, logo and default
+  template, as a report that brings none of its own, so it shows what callers will get.
 - **One render each.** An example takes its turn and keeps to the limits like every render. The
-  server then keeps its PDF until it stops, so further clicks print nothing. When a print fails, the
+  server then keeps its PDF, so further clicks print nothing, until it takes over a change of the
+  operator's files or stops. When a print fails, the
   server gives the same answer for a minute, or until it is started again, and then tries again.
 - **Not for other websites.** A browser says when another site caused a request (`Sec-Fetch-Site`),
   and the server refuses it with 403 `origin-refused`, as it does what a browser fetches ahead of a

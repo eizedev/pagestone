@@ -12,7 +12,8 @@ page is for operators and developers who choose or write templates.
 ## Choosing a template
 
 A request picks a template by its name in the field `template`
-([render request](../reference/schemas.md#the-render-request)). Without one, it gets `report`.
+([render request](../reference/schemas.md#the-render-request)). Without one, it gets the
+[default template](../reference/templates.md#the-default-template).
 A name the operator does not offer fails the render with `template-unknown`, whose message lists
 the names on offer. Callers pick from the operator's templates only; sending a template of their
 own comes later ([#44](https://github.com/eizedev/pagestone/issues/44)).
@@ -62,7 +63,7 @@ the fields of its contract and nothing else. A render without a required field f
 | `title` | the report's title, when it has one |
 | `lang` | the language of the report's text, from its [locale](locale.md), for `<html lang>` |
 | `sections` | the sections in order, each with an optional `title`, its `blocks`, and an `orientation` when its page is turned |
-| `stylesheet` | the CSS of the bundled fonts, the default design, the request's design and the blocks |
+| `stylesheet` | the CSS of the fonts, the default design, the request's design and the blocks |
 
 Each [block](../reference/blocks.md) is a finished HTML fragment. It is safe where it is made: every value from the caller is
 escaped and text passes the [sanitiser](text.md). So a template places a block as it is, with
@@ -196,7 +197,7 @@ templates/
 </html>
 ```
 
-`quarterly.css` takes the page and the headings from the design tokens:
+`quarterly.css` takes the page, the font and the headings from the design tokens:
 
 ```css
 @page {
@@ -205,6 +206,7 @@ templates/
     var(--ps-page-margin-inside);
   background: var(--ps-color-surface-page);
 }
+body { font-family: var(--ps-font-family-body); }
 h1 { font-size: var(--ps-font-size-h1); color: var(--ps-color-text-default); }
 h2 { font-size: var(--ps-font-size-h2); color: var(--ps-color-text-default); }
 ```
@@ -221,45 +223,12 @@ to the operator alone: whoever may write to it changes every report that picks i
 
 ## Fonts
 
-Pagestone brings Inter for text and JetBrains Mono for code, each in its regular and bold faces.
-Each comes in its Latin and Latin Extended subsets, which cover the languages of Western, Central
-and Northern Europe. No italic face is bundled, so italic text prints in a slanted form of the
-regular face. They are installed with Pagestone from the
-[Fontsource](https://fontsource.org/) packages, under the SIL Open Font License, and the
-stylesheet embeds them as `data:` addresses: the print page loads nothing else. A diagram carries
-the subsets of the body font its text uses in its image, so its labels print as they were
-measured. That adds about 85 KB of HTML per diagram for Latin text, and about 210 KB when its text
-also uses Latin Extended.
-
-Arrows, check marks, shapes and maths operators such as `≥` are not in these subsets, nor are the
-letters of other scripts. They print in DejaVu Sans, regular and bold, which the default design
-names after Inter and after JetBrains Mono. It has Greek, Cyrillic, Armenian, Georgian and Hebrew
-letters, about 165 Arabic characters, and about 1,900 symbols such as arrows and shapes. In code,
-these characters break the column grid: DejaVu Sans is not a monospace font. Its
-[licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE) allows commercial use,
-changes and redistribution. A document gets the symbol font, about 950 KB of HTML, only when it
-prints a character Inter has no glyph for. That character may be in the report's text or in the
-template's files, written as itself or as a reference such as `&rarr;` or `\2192` in CSS. A design
-that names its own font families can name `DejaVu Sans` after them to keep it. A symbol in a diagram
-or an SVG drawing prints in a font of the machine: an image carries only the body font
-([SVG](svg.md#fonts)).
-
-A design's `fontFamily` token, such as `font.family.body`, prints in the first family of its list
-that the document embeds or the machine has. Every document embeds `Inter` and `JetBrains Mono`;
-`DejaVu Sans` only for a character they lack. Any other family, a generic one such as `sans-serif`
-included, comes from the machine where it has one. So a design whose list starts with another
-family, `DejaVu Sans` included, prints differently from machine to machine. The PDF still prints,
-with the warning [`text-font-unavailable`](../reference/problems.md#text-font-unavailable) at that token.
-
-No bundled font has Chinese, Japanese, Korean, Thai or Devanagari letters. DejaVu Sans has only a
-few emoji, and lacks some symbols such as `ⓘ` or `⏱`. Such a character prints in a font of the
-machine where it has one. The [container image](../getting-started/container.md) brings no other
-font. There it falls back to DejaVu Sans, which has no glyph for it, so it prints as a missing-glyph
-sign. The image check renders a Chinese title and finds only Inter and DejaVu Sans in the PDF. So a
-report in these scripts prints differently from machine to machine. A render or a check of such a
-report warns with [`text-glyph-missing`](../reference/problems.md#text-glyph-missing), which says
-how many such characters it prints, never which. Fonts of an organisation's own are for the operator
-to add ([#316](https://github.com/eizedev/pagestone/issues/316)); a request cannot bring font files.
+A template prints in the fonts of the design, the bundled ones or the operator's own, where its CSS asks for
+them with `font-family: var(--ps-font-family-body)`. Their files are in the `stylesheet` it places, and the
+print page loads nothing else. So name an own font in the [design](fonts.md#your-own-fonts). A family that
+only the template's CSS names is not embedded: unless the machine has it installed, the text prints in another
+font, without a warning. The [fonts](fonts.md) page says which there are, how to add one, and what happens
+to a character none of them has.
 
 ## Limits
 

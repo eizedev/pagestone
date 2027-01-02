@@ -1,8 +1,10 @@
-// Whether a chart prints the labels of its values (`labels`): of all of them or, where one would
-// overlap its neighbour or leave its bar, of none (#283). A chart with some of its values labelled
-// reads as if the others were missing. Where they print, the title of the value axis makes room for
-// them (#732). The room is measured as the axes lay the chart out.
+// Which values of a chart print as labels (`labels`). The points of a line, and the cells of a
+// heatmap, have one size or stand on one line: where one label would overlap its neighbour or leave
+// its cell, none prints (#283). A bar has a room of its own, so only the values without room stay
+// out, and a warning counts them (#797). Where labels print, the title of the value axis makes room
+// for them (#732). The room is measured as the axes lay the chart out.
 import { textWidth } from "../../fonts/metrics.ts";
+import { warning } from "../../warnings.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { labelWidth, lineHeight } from "./labels.ts";
 import {
@@ -13,7 +15,7 @@ import {
   valueText,
   type Context,
 } from "./options.ts";
-import { pointsShown } from "./series.ts";
+import { pointsShown, type Printed } from "./series.ts";
 
 /**
  * Whether the label of every value fits a room `across` wide and `up` high, with half a line
@@ -25,14 +27,17 @@ export function valueLabelsFit(
   across: number,
   up: number,
 ): boolean {
-  const size = ctx.theme.size.label;
-  if (lineHeight(size) > up) return false;
-  return values.every(
-    (value) =>
-      value === null ||
-      textWidth(valueText(ctx, value), size, "regular") + lineHeight(size) / 2 <= across,
-  );
+  if (lineHeight(ctx.theme.size.label) > up) return false;
+  return values.every((value) => value === null || fitsAcross(ctx, value, across));
 }
+
+/** How wide the label of a value prints. */
+const valueWidth = (ctx: Context, value: number): number =>
+  textWidth(valueText(ctx, value), ctx.theme.size.label, "regular");
+
+/** Whether the label of a value fits a room `across` wide, with half a line to the next one. */
+const fitsAcross = (ctx: Context, value: number, across: number): boolean =>
+  valueWidth(ctx, value) + lineHeight(ctx.theme.size.label) / 2 <= across;
 
 /** The share of a category kept free of value labels, so that those of two categories stay apart. */
 const CATEGORY_GAP = 0.2;
@@ -71,6 +76,7 @@ function valueLabelRise(
   { band, unit, end, horizontal }: ValueRoom,
   title: string | undefined,
   beside: number,
+  printed: Printed,
 ): number {
   if (title === undefined || horizontal || (chart.type === "bar" && chart.stacked === true))
     return 0;
@@ -82,8 +88,8 @@ function valueLabelRise(
   chart.series.forEach(({ values }, k) => {
     const middle = bars ? barMiddle(k, chart.series.length) : 0;
     values.forEach((value, i) => {
-      if (value === null) return;
-      const width = textWidth(valueText(ctx, value), size, "regular");
+      if (value === null || !printed(k, i)) return;
+      const width = valueWidth(ctx, value);
       if ((i + 0.5 + middle) * band - width / 2 >= titleEnd) return;
       // a bar below zero has its label at the zero line, its upper end
       const top = bars ? Math.max(value, 0) : value;
@@ -93,30 +99,23 @@ function valueLabelRise(
   return rise;
 }
 
-/** The share of the chart's width a plot keeps beside the values of its bars, or it prints none. */
+/** The share of the chart's width a plot keeps beside the values of its bars. */
 const LEAST_PLOT = 1 / 4;
 
 /** ECharts rounds the end of a bar to a whole pixel. */
 const BAR_ROUNDING = 1;
 
 /**
- * The room right of the plot that the values beside horizontal bars need to print whole (#743): the
- * plot ends where the longest bar and its value reach the chart's edge. Undefined where the plot
- * would be narrower than LEAST_PLOT.
+ * The width the plot may have at most for the value beside a horizontal bar to print whole (#743):
+ * there the bar and its value reach the chart's edge.
  */
-function roomBeside(ctx: Context, chart: BarChart, room: ValueRoom): number | undefined {
-  const { left, start, end } = room;
-  let plot = ctx.width - left;
-  for (const value of chart.series.flatMap(({ values }) => values)) {
-    if (value === null) continue;
-    const width = textWidth(valueText(ctx, value), ctx.theme.size.label, "regular");
-    const bar = ctx.width - left - VALUE_DISTANCE - width - BAR_ROUNDING;
-    // a bar below zero has its label at the zero line, its right end
-    const share = (Math.max(value, 0) - start) / (end - start);
-    // at the start of the axis only the value itself has to fit
-    if (share > 0 || bar < 0) plot = Math.min(plot, share > 0 ? bar / share : bar);
-  }
-  return plot < ctx.width * LEAST_PLOT ? undefined : ctx.width - left - plot;
+function plotBeside(ctx: Context, { left, start, end }: ValueRoom, value: number): number {
+  const bar = ctx.width - left - VALUE_DISTANCE - valueWidth(ctx, value) - BAR_ROUNDING;
+  // a bar below zero has its label at the zero line, its right end
+  const share = (Math.max(value, 0) - start) / (end - start);
+  // at the start of the axis only the value itself has to fit
+  if (share > 0) return bar / share;
+  return bar < 0 ? bar : Infinity;
 }
 
 /** Whether the points of the series at one category stay a line apart, so their labels do not overlap. */
@@ -129,52 +128,74 @@ function apart(ctx: Context, chart: LineChart, unit: number): boolean {
   });
 }
 
-/** Whether each part of a stacked bar holds its label, which prints inside it. */
-function inside(ctx: Context, chart: BarChart, { unit, horizontal }: ValueRoom): boolean {
-  const size = ctx.theme.size.label;
-  return chart.series.every(({ values }) =>
-    values.every((value) => {
-      if (value === null || value === 0) return true;
-      const length = Math.abs(value) * unit;
-      return horizontal
-        ? textWidth(valueText(ctx, value), size, "regular") <= length
-        : lineHeight(size) <= length;
-    }),
-  );
-}
+/** Whether a line chart prints its values: only where each fits its category and its points keep a line apart. */
+const lineLabelled = (ctx: Context, chart: LineChart, { band, unit }: ValueRoom): boolean =>
+  valueLabelsFit(
+    ctx,
+    chart.series.flatMap(({ values }) => values),
+    band,
+    Infinity,
+  ) && apart(ctx, chart, unit);
 
 /**
- * Whether a line or bar chart prints its values: only where each fits its bar or its category, and
- * the points of a line at one category, or the parts of a stacked bar, keep them a line apart. Side
- * by side bars share their category; stacked ones each take it all.
+ * Whether the value of a bar has room. Side by side bars share their category, and each keeps to
+ * its share; a stacked bar takes it all, and each part holds its value inside. A part of 0 has no
+ * length, and its value prints where it would be.
  */
-function cartesianLabelled(ctx: Context, chart: LineChart | BarChart, room: ValueRoom): boolean {
-  const stacked = chart.type === "bar" && chart.stacked === true;
-  const bars = chart.type === "bar" ? room.band * (1 - CATEGORY_GAP) : room.band;
-  const each = chart.type === "bar" && !stacked ? bars / chart.series.length : bars;
-  const values = chart.series.flatMap((series) => series.values);
+function barFits(ctx: Context, chart: BarChart, room: ValueRoom, value: number): boolean {
+  const { band, unit, horizontal } = room;
+  const stacked = chart.stacked === true;
+  const thick = (band * (1 - CATEGORY_GAP)) / (stacked ? 1 : chart.series.length);
+  const line = lineHeight(ctx.theme.size.label);
+  const length = value === 0 ? Infinity : Math.abs(value) * unit;
   // beside horizontal bars a label runs along the bar, and needs a bar's height
-  const fit = room.horizontal
-    ? valueLabelsFit(ctx, values, Infinity, each)
-    : valueLabelsFit(ctx, values, each, Infinity);
-  if (!fit) return false;
-  if (chart.type === "line") return apart(ctx, chart, room.unit);
-  return !stacked || inside(ctx, chart, room);
+  if (!horizontal) return fitsAcross(ctx, value, thick) && (!stacked || line <= length);
+  if (line > thick) return false;
+  return stacked
+    ? valueWidth(ctx, value) <= length
+    : plotBeside(ctx, room, value) >= ctx.width * LEAST_PLOT;
 }
 
 /** How a chart makes room for its values: by a raised title, and by a plot that ends further left. */
 interface LabelRoom {
-  readonly shown: boolean;
+  readonly printed: Printed;
   readonly rise: number;
   readonly beside: number;
 }
 
-const NO_LABELS: LabelRoom = { shown: false, rise: 0, beside: 0 };
+const NO_LABELS: LabelRoom = { printed: () => false, rise: 0, beside: 0 };
+
+/** The values of the bars that print, and a warning with the number of those that have no room. */
+function barLabels(
+  ctx: Context,
+  chart: BarChart,
+  room: ValueRoom,
+  title: string | undefined,
+): LabelRoom {
+  const fit = chart.series.map(({ values }) =>
+    values.map((value) => value !== null && barFits(ctx, chart, room, value)),
+  );
+  const printed: Printed = (k, i) => fit[k]?.[i] === true;
+  const values = chart.series.flatMap((series) => series.values).filter((value) => value !== null);
+  const missing = values.length - fit.flat().filter(Boolean).length;
+  if (missing > 0) {
+    const message = `The bars have no room for ${String(missing)} of ${String(values.length)} values, which are left out.`;
+    ctx.warn(warning("chart-values-skipped", message, "/labels"));
+  }
+  const gap = lineHeight(ctx.theme.size.label) / 2;
+  const rise = valueLabelRise(ctx, chart, room, title, gap, printed);
+  if (!room.horizontal || chart.stacked === true) return { printed, rise, beside: 0 };
+  const whole = ctx.width - room.left;
+  const plot = chart.series
+    .flatMap((series, k) => series.values.filter((_, i) => printed(k, i)))
+    .reduce<number>((least, value) => Math.min(least, plotBeside(ctx, room, value ?? 0)), whole);
+  return { printed, rise, beside: whole - plot };
+}
 
 /**
- * Whether the chart prints its values, and how far its title and its plot make room for them. The
- * title keeps half a line from a label beside it, as two labels do; where the lower plot could then
- * not hold the labels, it only has to miss them.
+ * Which values the chart prints, and how far its title and its plot make room for them. The title
+ * keeps half a line from a label beside it, as two labels do; where the lower plot could then not
+ * hold the labels of a line, it only has to miss them.
  */
 export function valueLabelRoom(
   ctx: Context,
@@ -182,17 +203,15 @@ export function valueLabelRoom(
   room: ValueRoom,
   { title, plot }: { readonly title: string | undefined; readonly plot: number },
 ): LabelRoom {
+  if (chart.labels !== true) return NO_LABELS;
+  if (chart.type === "bar") return barLabels(ctx, chart, room, title);
   // ECharts labels the points of a line, and none where it shows none
-  if (chart.labels !== true || (chart.type === "line" && !pointsShown(chart))) return NO_LABELS;
-  if (chart.type === "bar" && room.horizontal && chart.stacked !== true) {
-    const beside = roomBeside(ctx, chart, room);
-    const shown = beside !== undefined && cartesianLabelled(ctx, chart, room);
-    return shown ? { shown, rise: 0, beside } : NO_LABELS;
-  }
+  if (!pointsShown(chart)) return NO_LABELS;
+  const printed = () => true;
   for (const beside of [lineHeight(ctx.theme.size.label) / 2, 0]) {
-    const rise = valueLabelRise(ctx, chart, room, title, beside);
+    const rise = valueLabelRise(ctx, chart, room, title, beside, printed);
     const unit = room.unit * (1 - rise / plot);
-    if (cartesianLabelled(ctx, chart, { ...room, unit })) return { shown: true, rise, beside: 0 };
+    if (lineLabelled(ctx, chart, { ...room, unit })) return { printed, rise, beside: 0 };
   }
   return NO_LABELS;
 }

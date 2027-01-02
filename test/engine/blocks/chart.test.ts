@@ -37,6 +37,7 @@ suite("charts of categories from columns of a data set", () => {
       [bar(), { valueAxis: { title: "Tickets" } }],
       [line, { valueAxis: { max: 1000 } }],
       [line, { categoryAxis: { title: "Quarter" } }],
+      [bar(), { target: { value: 100, label: "Goal" } }],
     ];
     for (const [block, option] of options) {
       assert.notEqual(render({ ...block, ...option }), render(block), JSON.stringify(option));

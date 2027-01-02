@@ -23,7 +23,7 @@ import type { ChartBlock } from "../../../src/engine/schema/types.ts";
 import type { DiagramLimits } from "../../../src/engine/diagram/limits.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import { settingsFromEnvironment } from "../../../src/engine/settings/check.ts";
-import { renderOptionsOf } from "../../../src/engine/settings/settings.ts";
+import { renderOptionsOf } from "../../../src/engine/settings/options.ts";
 import { renderDocument } from "../../../src/engine/templates/document.ts";
 import { settingsOf } from "./helpers.ts";
 

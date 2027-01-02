@@ -277,8 +277,8 @@ export function plotHeight(ctx: Context, title: string | undefined, rows: number
 
 /**
  * The plot's place inside the chart; the axis labels count into it, and `room`: that of axis titles
- * above and below it, and right of it that of the values `beside` its bars, which the last label of
- * the axis may share.
+ * above and below it, and right of it that of the values `beside` its bars or of the target's label,
+ * which the last label of the axis may share.
  */
 export function grid(
   ctx: Context,

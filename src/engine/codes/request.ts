@@ -27,13 +27,13 @@ export const REQUEST_CODES = inArea(
     ),
     "value-undeclared": entry(
       "critical",
-      "A text or a key figure of the report holds a placeholder, such as {{customer}}, for a value the report does not declare. Or a text block picks its text by such a value. It is one of the `errors` of `request-invalid`; its path names the text.",
+      "A text, a key figure or a target of the report holds a placeholder, such as {{customer}}, for a value the report does not declare. Or a text block picks its text by such a value. It is one of the `errors` of `request-invalid`; its path names the text.",
       "Declare the value in the report's `values`, or correct the name where it is used.",
       { see: "concepts/values.md" },
     ),
     "value-type": entry(
       "critical",
-      "A named value is not of the type the report declares, such as a text where it declares a number. Or a key figure names a value that is no `number`, or a text block picks its text by one that is no `text`. It is one of the `errors` of `request-invalid`.",
+      "A named value is not of the type the report declares, such as a text where it declares a number. Or a key figure or a target names a value that is no `number`, or a text block picks its text by one that is no `text`. It is one of the `errors` of `request-invalid`.",
       "Give a number such as 99.95, a date such as 2026-12-31 or a text, as the report declares the value.",
       { example: 'The number "99,95", with a comma.', see: "concepts/values.md#types" },
     ),

@@ -6,7 +6,7 @@
 // page explains what to do, the problem links it under the operator's docs base (branding.ts).
 import { BlockError } from "./blocks/limits.ts";
 import { PivotViewError, type ViewIssue } from "./blocks/pivot/view.ts";
-import { DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
+import { BrandingError, DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
 import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
 import { ChartDesignError, ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
@@ -16,6 +16,7 @@ import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TextLimitError } from "./text/limits.ts";
+import { DesignFileError } from "./tokens/design-file.ts";
 import { FilledReportError } from "./values/fill.ts";
 import { RenderWarningsError, type RenderWarning } from "./warnings.ts";
 import { CODES, withCodeDocs, type Code } from "./codes/index.ts";
@@ -72,7 +73,7 @@ const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
   "browser-unsafe": "concepts/printing/#the-sandbox",
 };
 
-const CODED = [LocaleError, TemplateError] as const;
+const CODED = [LocaleError, TemplateError, DesignFileError, BrandingError] as const;
 
 /** A problem at `path` in the request, or without a path where it is "". */
 function atPath(code: Code, message: string, path: string) {

@@ -44,7 +44,7 @@ const NAMED_VALUE = {
 /** The values a report declares. */
 export const namedValues = {
   type: "array",
-  description: `The values each request for this report gives, at most ${String(LIMITS.namedValues)}. {{name}} stands for one in every text the report prints, and as the value or the target of a key figure. Without them, {{name}} is text.`,
+  description: `The values each request for this report gives, at most ${String(LIMITS.namedValues)}. {{name}} stands for one in every text the report prints, and as the value of a key figure or the target of one or of a chart. Without them, {{name}} is text.`,
   maxItems: LIMITS.namedValues,
   items: NAMED_VALUE,
 } as const;

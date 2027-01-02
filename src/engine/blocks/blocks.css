@@ -28,42 +28,26 @@ h3.ps-heading {
   border-radius: var(--ps-border-radius);
   break-inside: avoid;
 }
-/* the direction of the deviation as a triangle in the colour of the state: a graphic, which the
-   status colours have contrast enough for, unlike small text */
-.ps-kpi-arrow {
-  display: inline-block;
-  width: 0;
-  height: 0;
-  margin-inline-end: 0.3em;
-  border-inline: 0.36em solid transparent;
-  vertical-align: 0.05em;
-}
-.ps-kpi-arrow.ps-kpi-up {
-  border-bottom: 0.62em solid var(--ps-kpi-state);
-}
-.ps-kpi-arrow.ps-kpi-down {
-  border-top: 0.62em solid var(--ps-kpi-state);
-}
-.ps-kpi-met {
-  --ps-kpi-state: var(--ps-color-status-ok);
-}
-.ps-kpi-missed {
-  --ps-kpi-state: var(--ps-color-status-critical);
-}
-/* the arrow and the mark stay on the line of the number; the deviation in the text colour */
+/* whether the target is met: the mark and the deviation in the colour of the state. They stay on one
+   line, apart from the target before them */
 .ps-kpi-deviation {
-  margin-inline-end: 0.5em;
+  margin-inline-start: 0.3em;
   white-space: nowrap;
-  color: var(--ps-color-text-default);
 }
-/* a check for a met target, a cross for a missed one, drawn in the deviation's text colour, so the
+.ps-kpi-met .ps-kpi-deviation {
+  color: var(--ps-color-status-ok);
+}
+.ps-kpi-missed .ps-kpi-deviation {
+  color: var(--ps-color-status-critical);
+}
+/* a check for a met target, a cross for a missed one, drawn in the colour of the deviation, so the
    state reads without colour and needs no font */
 .ps-kpi-mark {
   display: inline-block;
   position: relative;
   width: 0.8em;
   height: 0.8em;
-  margin-inline-start: 0.4em;
+  margin-inline-end: 0.4em;
   vertical-align: -0.05em;
 }
 .ps-kpi-mark::before,
