@@ -42,12 +42,15 @@ const uptime: KpiBlock = {
   target: { value: 99.9, label: "Target" },
 };
 
-/** The line of a key figure with a target: its text, with the mark as [met] or [missed]. */
+/** The line of a key figure with a target: the text between its tags, with the mark as [met] or [missed]. */
 const statusLine = (block: KpiBlock, context = {}) => {
   const html = render(block, context);
   const state = /^<div class="ps-kpi ps-kpi-(met|missed)">/.exec(html)?.[1] ?? "none";
   const line = /<div class="ps-kpi-status">(.*?)<\/div>/.exec(html)?.[1] ?? "";
-  return line.replace('<span class="ps-kpi-mark"></span>', `[${state}]`).replaceAll(/<[^>]*>/g, "");
+  return line
+    .replace('<span class="ps-kpi-mark"></span>', `[${state}]`)
+    .split(/<[^>]*>/)
+    .join("");
 };
 const against = (value: KpiBlock["value"], more: Partial<KpiBlock> = {}): KpiBlock => ({
   ...uptime,

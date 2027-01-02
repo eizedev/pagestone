@@ -10,6 +10,7 @@ import { checkDocument } from "../../../src/engine/templates/document.ts";
 import { drawingsOf } from "../../../src/engine/templates/diagrams.ts";
 import { readFont } from "../../../src/engine/fonts/font-file.ts";
 import { checkRender, validateRequest } from "../../../src/engine/index.ts";
+import { context } from "../blocks/chart-helpers.ts";
 import { BOXES, fontFile, fontsOf, inFont } from "../fonts/own.ts";
 
 const reportOf = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
@@ -70,7 +71,7 @@ suite("a check of a report with many drawings", () => {
     const source = "#1;".repeat(20_000);
     const input = { report: reportOf(times(300, diagram(source))), tokens: inFont(BOXES) };
     const before = process.cpuUsage();
-    await assert.rejects(checkDocument(input, {}, { fonts: fontsOf("boxes-regular.ttf") }), {
+    await assert.rejects(checkDocument(input, context, { fonts: fontsOf("boxes-regular.ttf") }), {
       code: "report-too-large",
     });
     assert.ok(process.cpuUsage(before).user < 1_000_000, "it took more than a second");
