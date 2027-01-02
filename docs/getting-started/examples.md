@@ -1,6 +1,6 @@
 ---
 title: Examples
-description: The examples that come with Pagestone, each with its files and its finished PDF - the showcase goes the whole way from a CSV file through the report and its design to the printed pages.
+description: The examples that come with Pagestone, each with its files and its finished PDF - the showcase goes the whole way from a CSV file through the report to the printed pages.
 ---
 
 # Examples
@@ -24,7 +24,7 @@ nothing where a file of the example or its PDF is there already.
 
 | Name | What it prints | Files | PDF |
 | --- | --- | --- | --- |
-| `showcase` | a year of three solar parks: key figures, charts, a table and a design | [data](../assets/examples/showcase.csv), [request](../assets/examples/showcase.json) | [PDF](../assets/examples/showcase.pdf) |
+| `showcase` | a year of three solar parks: key figures, charts and a table | [data](../assets/examples/showcase.csv), [request](../assets/examples/showcase.json) | [PDF](../assets/examples/showcase.pdf) |
 | `report` | a support report on one page | [request](../assets/examples/report.json) | [PDF](../assets/examples/report.pdf) |
 | `report-landscape` | a year of months in a pivot table, on a landscape page | [request](../assets/examples/report-landscape.json) | [PDF](../assets/examples/report-landscape.pdf) |
 | `wide-tables` | amounts by month, too wide for the page: in smaller text, in parts and on a landscape page | [request](../assets/examples/wide-tables.json) | [PDF](../assets/examples/wide-tables.pdf) |
@@ -64,10 +64,9 @@ order:
    `--data energy=showcase.csv` gives it the file.
 3. `report` holds two sections of [blocks](../reference/blocks.md): key figures, text, a bar chart,
    a line chart and a table with a total.
-4. `tokens` is the design: the colours of the charts, the text and the lines, and two font sizes, in
-   place of the default ones. Every other
-   [design token](../concepts/design-tokens.md) keeps its value. Without `tokens`, the same report
-   prints in the default design.
+
+It names no template, so it prints in Pagestone's own look, or in that of your
+[default template](company-design.md) once you have one.
 
 ```json
 --8<-- "examples/showcase.json"

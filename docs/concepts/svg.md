@@ -8,8 +8,9 @@ description: The one check of every SVG a report holds - charts, Mermaid diagram
 A report holds SVG from three sources: the [charts](charts.md) ECharts draws, the
 [diagrams](diagrams.md) Mermaid draws, and the drawings a caller sends in an
 [SVG block](../reference/blocks.md#svg-drawing) or as the logo of a
-[cover](../reference/layout-blocks.md#cover). The [operator's logo](../reference/branding.md#the-settings)
-counts as such a drawing too. None of them is trusted as it comes. One check in
+[cover](../reference/layout-blocks.md#cover). The logo and the
+[pictures](templates.md#pictures) of a template
+count as such drawings too. None of them is trusted as it comes. One check in
 Node.js takes each of them before Chromium sees it, with the same limits and the same cost model,
 and a profile for each source.
 

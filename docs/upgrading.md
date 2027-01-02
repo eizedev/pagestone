@@ -36,6 +36,11 @@ where you trust everyone who can send it a request.
 1. Keep a copy of the configuration file and the variables for the next update. Then take out what only the newer version
    knows. The older version does not start on it, with exit code 2, and its message names the setting.
 
+    0.5 knows no template without a `template.json`, and takes the company's look from two settings. So where
+    `templates.default` names a template of a design and a logo, take it out, and set `design.file` and
+    `branding.logo` to the two files in its folder. The files need no change. Send no `template` with the name of a
+    report, which 0.5 refuses.
+
     0.4 and every version before it stop on these from 0.5:
 
     - **A new setting in the file:** `design`, `fonts` and `templates.default`.
@@ -128,158 +133,123 @@ the container and run the line again.
 
 ## Releases
 
-### From 0.4 to 0.5 { #from-0-4 }
+### From 0.5 to 0.6 { #from-0-5 }
 
-Requests and reports of 0.4 go on working. Without the new settings, two things print differently:
+The whole look of a report now comes from a [template](concepts/templates.md#your-own-templates): its colours and
+fonts, the logo and the layout. Three other places are gone: the settings `design.file` and `branding.logo`, and the
+field `tokens` of a request and of a report on the server. Nothing prints in other colours unnoticed: each of them
+is refused, with a message that says what to do.
 
-- **A [key figure](reference/blocks.md#key-figure) with a target:** the target, a check or a cross, and the
-  deviation stand below the value. The green and the red of the default design are darker, and the deviation
-  prints in them. A design with a dark page that sets no `color.status.ok` and `color.status.critical` needs
-  both now, in light values, or the deviation is hard to read.
-- **Bars with [`labels`](concepts/line-bar-charts.md#values):** when a value has no room, the others now
-  print, with the warning `chart-values-skipped`. A render that fails on warnings (`failOn`) fails for such a
-  chart.
+Who is affected: people who set one of the two settings, send `tokens`, or keep them in a report on the server.
+Everyone else has nothing to change, but should read [what else is different](#default-template-refuses). Prepare the
+templates as the sections below say, then change the settings and the version in one go.
 
-A broken [`branding.logo`](reference/branding.md#the-logo) no longer stops the start. `render` and
-`validate` fail only for a report with a cover that has no logo of its own. Whoever relied on the start to
-find a broken logo now watches the server's log for the event `logo_broken`.
+#### Take 0.6 { #take-0-6 }
 
-#### Take 0.5 { #take-0-5 }
-
-An image or a package pinned to `0.4`, as the pages of 0.4 showed it, never becomes 0.5, and 0.4 gets
+An image or a package pinned to `0.5`, as the pages of 0.5 showed it, never becomes 0.6, and 0.5 gets
 no more fixes. So change the pin:
 
-- **npm, installed globally:** run `npm install --global pagestone@0.5`, then
-  `pagestone install-browser`. Restart what still runs 0.4: a `pagestone-server` you started, and an
+- **npm, installed globally:** run `npm install --global pagestone@0.6`, then
+  `pagestone install-browser`. Restart what still runs 0.5: a `pagestone-server` you started, and an
   AI client that started `pagestone mcp`.
 - **npm as a service:** the commands of [its update](getting-started/service.md#update).
-- **MCP through `npx`:** write `pagestone@0.5` in place of `pagestone@0.4` in the
+- **MCP through `npx`:** write `pagestone@0.6` in place of `pagestone@0.5` in the
   [client's configuration](reference/mcp.md#over-stdio), run
-  `npx -y pagestone@0.5 install-browser`, and restart the client.
+  `npx -y pagestone@0.6 install-browser`, and restart the client.
 - **The container image from the Compose file:** in the clone, run
-  `git fetch --depth 1 origin tag v0.5.0` and `git checkout v0.5.0`. Then run both blocks of the
+  `git fetch --depth 1 origin tag v0.6.0` and `git checkout v0.6.0`. Then run both blocks of the
   [container page](getting-started/container.md#container-image) again, from `digest=`.
 - **The container image from the Compose file without a clone**, as
   [Try it](getting-started/index.md#try-it) sets it up: in its folder, `pagestone-try`, run the
   lines of the tab "Docker Compose" again, from the first `curl`.
-- **The container image from a `docker run` line:** write `:0.5` in place of `:0.4`, and fetch the
-  `seccomp.json` of `v0.5.0` if the line names one.
+- **The container image from a `docker run` line:** write `:0.6` in place of `:0.5`, and fetch the
+  `seccomp.json` of `v0.6.0` if the line names one.
 - **Kubernetes:** the steps of [its update](getting-started/kubernetes.md#update).
 
-#### Some Liquid filters and loops print something else { #template-filters }
+#### The look of every report: `design.file` and `branding.logo` { #the-look-of-every-report }
 
-Templates run on a newer LiquidJS, which follows Ruby Liquid more closely. The built-in templates print
-as before. A template of your own gets no error, but it prints something else when it does one of these:
+With one of these settings, or its variable `PAGESTONE_DESIGN_FILE` or `PAGESTONE_BRANDING_LOGO`, the server and every
+command stop with exit code 2. The two files become a template. They need no change, and every report prints as before:
 
-| The template | Before | Now |
-| --- | --- | --- |
-| calculates with a text that starts with a number, such as `3px` or `3,5` | 0 | 3 |
-| calculates with a text such as `1e3` | 1000 | 1 |
-| calculates with a text such as `.5` | 0.5 | 0 |
-| uses `replace` with an empty search text, such as `-` into `ab` | `a-b` | `-a-b-` |
-| has several loops with `offset:continue` | a later loop can start at the same place again | each goes on where the one before ended |
-| uses `uniq` or `compact` with a property | the property is ignored | it counts |
-| uses `round` with a fraction of digits, such as 2.7 | does not round to 2 digits | rounds to 2 digits |
-| keeps entries with `where_exp` by a bare value, such as `"item.total"` | only `true` keeps an entry | every value but `false` and `nil` keeps it, also 0 and an empty text |
-| drops entries with `reject_exp` by a bare value | an entry with `nil` is dropped | it is kept |
-| looks for an entry with `find_exp`, `find_index_exp` or `has_exp` by a bare value that is 0 or an empty text | not found | found |
-| counts a text with emojis with `size`, as a filter or as `.size` | an emoji counts as 2 or more | most count as 1 |
-| formats a time with `date` in a fixed time zone, on a server whose own zone has clock changes | some hours around the change print an hour off | other hours do, and for some zones more of them |
+1. Choose the folder for your templates: the one `templates.dir` names already, or a new one, here `templates`.
+2. Copy the files into a template named `company`. The logo keeps its type: `logo.svg`, `logo.png` or `logo.jpg`.
 
-Who is affected: people with templates of their own in `templates.dir`. Numbers such as `12` and `1.5` in a
-text count as before.
+    ```bash
+    mkdir -p templates/company
+    cp design.json templates/company/design.json
+    cp logo.svg templates/company/logo.svg
+    ```
 
-What to do: print a report with each of your templates before the update and again after it, and compare
-them. If one differs, search the template for the filters above, for `.size`, for `offset:continue` and for
-filters that calculate, such as `plus` and `times`:
+3. Take the old settings out and set these, here as variables:
 
-- **Numbers:** send them as JSON numbers, or in a text as `0.5` and `1000`.
-- **Bare values:** write the comparison, such as `"item.active == true"`. Comparisons work as before.
-- **Times:** run Pagestone with the environment variable `TZ=UTC`, on the server and the command line.
-  Then `date` prints a time right in every time zone you name. This also changes what `date` prints
-  without a time zone, and how it reads a time without an offset. So name the zone in the template, and
-  send times with `Z` or an offset, such as `2026-07-01T12:00:00Z`.
+    ```bash
+    export PAGESTONE_TEMPLATES_DIR="$PWD/templates"
+    export PAGESTONE_TEMPLATES_DEFAULT=company
+    ```
 
-### From 0.3 to 0.4 { #from-0-3 }
+    In the configuration file, it is `"templates": { "dir": "templates", "default": "company" }` in place of
+    `design` and the `logo` of `branding`. In a container, mount the folder of the templates.
 
-Requests and reports of 0.3 go on working, except where a section below says so. Uploads stay off until
-you switch them on.
+4. Did `templates.default` name a template already, such as `quarterly`? Then that one still gives the layout. Add
+   `company/template.json` with `{ "extends": "quarterly" }`, and set `templates.default` to `company`.
 
-#### Take 0.4 { #take-0-4 }
+Then `pagestone validate` with any request says whether all is well.
 
-From 0.3, go straight to the newest version: the steps of [Take 0.5](#take-0-5), with `0.3` where they say
-`0.4`. Then read the sections below and those [from 0.4 to 0.5](#from-0-4).
+One thing is stricter: a design with text below 7 pt now warns on each report with
+[`text-too-small`](reference/problems.md#text-too-small), which fails a render that fails on warnings (`failOn`).
 
-#### MCP takes one message per request { #mcp-one-message }
+#### `tokens` in requests and reports { #tokens-in-requests-and-reports }
 
-`POST /mcp` takes one JSON-RPC message per request. An array of them, which only the MCP revision 2025-03-26
-knew, gets 400 with a JSON-RPC error, and none of them runs.
+A request with `tokens` fails with `request-invalid`. A [report on the server](concepts/reports.md) that holds
+them is [broken](concepts/reports.md#a-broken-report), in `reports.dir` and [uploaded](concepts/uploaded-reports.md)
+alike: it does not print until it is corrected.
 
-Who is affected: people with an MCP client of their own that sends arrays.
+What to do:
 
-What to do: send each message in a request of its own. Clients made with an MCP SDK
-do so already, unless they were told to send arrays.
+1. Put the value of `tokens`, as it is, into the file `design.json` of a new folder in `templates.dir`, such as
+   `solar/design.json`.
+2. Did the request or the report also name a `template`, such as `sla`? Add `solar/template.json` with
+   `{ "extends": "sla" }`, so that it keeps that layout. If it named none, and `templates.default` names a template with a layout of its own,
+   extend that one.
+3. Do the `tokens` name a font first that is neither Inter, JetBrains Mono nor one of `fonts.dir`? They printed in
+   the next font, with a warning. In a template, such a list is [an error](concepts/fonts.md#a-font-without-a-file).
+   Add the font's files, or start the list with another font.
+4. Take `tokens` out, and write `"template": "solar"`.
 
-#### A broken template no longer stops the start { #broken-template }
+Reports with the same colours share one template. Who may not write into `templates.dir`, such as a person who uploads
+reports, asks the operator for the template. You can put the templates there before the
+update: 0.5 does not use them, though its log calls one with a `template.json` broken, and every other template goes on
+working. An uploaded report prints again once its owner
+[uploads](concepts/uploaded-reports.md) it without `tokens`.
 
-One [broken template](reference/templates.md#a-broken-template) in `templates.dir` stopped the server
-and the command line with exit code 2. Now they start without it, and only a request that uses it
-fails, with [`template-broken`](reference/problems.md#template-broken). Files and folders in
-`templates.dir` that are no template are left out.
+`pagestone reports` names every report of `reports.dir` that still holds them. For uploaded ones, look for
+`report_broken` in the server's log after the start.
 
-Who is affected: people who relied on the failed start to find a broken template, such as in a
-deployment.
+#### A default template without which nothing prints { #default-template-refuses }
 
-What to do: run `pagestone reports` with the server's settings before you start the server. It ends with exit
-code 1 and names every broken template and report. Or watch the server's log for the event
-`template_broken`.
+The look of the [default template](reference/templates.md#the-default-template) now lies under that of every other
+template. So where `templates.default` names one of your own, a broken or missing one refuses every print, not only a
+request that names no template.
 
-#### A folder in `reports.dir` is an area { #report-areas }
+Who is affected: people who set `templates.default`.
 
-The server ignored folders in [`reports.dir`](concepts/reports.md#the-folder). Now each is an area, and a
-`.json` file in it is a report, such as `monitoring/sla-report`.
+What to do: nothing, unless requests name other templates, such as `invoice`. A template of 0.5 has no design, so these print
+as before. Once you add a design or a logo to it, they print in that look too.
 
-Who is affected: people who keep `.json` files in such a folder that callers must not see, such as
-drafts or old versions. The [list](concepts/reports.md#the-list) shows them, and everyone who may render
-may print them.
+What a program of yours may read has changed as well:
 
-What to do: move these files out of `reports.dir`, or give their folder a name that starts with a dot.
+- The problem codes `design-broken`, `branding-invalid` and `branding-unreadable` are gone. `template-broken` takes
+  their place.
+- The warning `text-font-unavailable` is gone. A design that names a font no file has makes its template broken.
+- The log's events `design_broken` and `logo_broken` are gone. `template_broken` takes their place.
+- [`list_templates`](reference/mcp.md#the-tools) is a new MCP tool, and the schema of `render_report` changed: MCP clients must
+  reconnect.
 
-#### No report is named `versions` { #versions-reserved }
+### Earlier releases { #earlier }
 
-The name `versions` is reserved. A file `versions.json` in [`reports.dir`](concepts/reports.md#the-folder)
-is a [broken report](concepts/reports.md#a-broken-report) now, and the log names it.
+Each step has a page of its own. Read those from your version on, the oldest first, then the sections above:
 
-Who is affected: people whose report on the server has this name.
-
-What to do: rename the file, and use the new name in the requests.
-
-#### MCP clients reconnect { #mcp-uploads }
-
-`render_report`, `validate_report` and `start_job` take a request with the new field `reportVersion`, and
-`get_schema` returns it. A server that takes [uploaded reports](concepts/uploaded-reports.md) also has
-[more tools](reference/mcp.md#uploaded-reports), and describes `list_reports` and `get_schema` anew.
-
-Who is affected: people who use the MCP tools.
-
-What to do: reconnect the client, or restart it.
-
-#### A changed file counts without a restart { #changes-count }
-
-The server read `templates.dir` and `reports.dir` only when it started. Now it takes changes over
-[while it runs](concepts/folders.md).
-
-Who is affected: people who change files in these folders and expect them to count from the next restart.
-
-What to do: prepare changes in another folder and copy them in when they are to count. Or switch the
-looks off with [`folders.reloadMs`](reference/configuration.md#the-folders) set to `0`.
-
-### From 0.2 to 0.3 { #from-0-2 }
-
-[Upgrading from 0.2 to 0.3](upgrading-0-2.md) has its breaks and their steps. From 0.2 to a later
-release, read both pages.
-
-### From 0.1 to 0.2 { #from-0-1 }
-
-[Upgrading from 0.1 to 0.2](upgrading-0-1.md) has its breaks and their steps. From 0.1 to a later
-release, read that page, then [the one from 0.2 to 0.3](upgrading-0-2.md) and this one.
+- [From 0.1 to 0.2](upgrading-0-1.md)
+- [From 0.2 to 0.3](upgrading-0-2.md)
+- [From 0.3 to 0.4](upgrading-0-3.md)
+- [From 0.4 to 0.5](upgrading-0-4.md)

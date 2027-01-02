@@ -334,8 +334,8 @@ page shows the two commands that print a changed copy.
 
 - **Nothing to choose but the example.** `/examples/<name>.pdf` and `/examples/<name>.json` take no
   data, no settings and no other name.
-- **In the operator's look.** An example prints with the operator's design, fonts, logo and default
-  template, as a report that brings none of its own, so it shows what callers will get.
+- **In the operator's look.** An example prints with the look of the operator's default template and the
+  operator's fonts, as every report does, so it shows what callers will get.
 - **One render each.** An example takes its turn and keeps to the limits like every render. The
   server then keeps its PDF, so further clicks print nothing, until it takes over a change of the
   operator's files or stops. When a print fails, the

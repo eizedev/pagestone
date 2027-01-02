@@ -69,7 +69,24 @@ samp {
 .ps-quiet-headings .ps-table th,
 .ps-quiet-headings .ps-text th {
   font-size: var(--ps-font-size-small);
-  color: var(--ps-color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+/* their colour stands on the thead, as in blocks.css, so a band's own colour wins over it */
+:where(.ps-quiet-headings :is(.ps-table, .ps-text) thead) {
+  color: var(--ps-heading-set, var(--ps-color-text-muted));
+}
+/* a thead with text in a plain cell keeps that in the text's colour: there each heading has its own. In a
+   design that sets the headings' colour (--ps-quiet-cell is empty then), plain cells take it too */
+:where(:root) {
+  --ps-quiet-cell: var(--ps-color-text-muted);
+}
+:where(.ps-quiet-headings :is(.ps-table, .ps-text) thead:has(td:not(:empty))) {
+  color: var(--ps-heading-set, inherit);
+}
+:where(.ps-quiet-headings :is(.ps-table, .ps-text) thead:has(td:not(:empty)) th) {
+  color: var(--ps-quiet-cell, inherit);
+}
+:where(.ps-quiet-headings :is(.ps-table, .ps-text) :is(tbody, tfoot) th) {
+  color: var(--ps-color-text-muted);
 }

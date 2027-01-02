@@ -46,7 +46,7 @@ const error = (path: string, code: string, message: string, hint: string): Schem
 });
 
 /** The fields of a request, and of its data sets, that the description alone decides. */
-const FIXED = ["tokens", "locale"] as const;
+const FIXED = ["locale"] as const;
 const FIXED_IN_DATA = ["minRows", "types"] as const;
 
 /** One error per field a request that names its report may not send, read before the schema. */
@@ -156,7 +156,7 @@ export function dataUnknown(
  * description says the rest; its checks stay the description's, since fixedErrors let none through. The data sets it leaves out follow, read as the description says.
  */
 export function describedRequest(sent: SentRequest, { description }: StoredReport): RenderRequest {
-  const { report, tokens, locale, data = [] } = description;
+  const { report, locale, data = [] } = description;
   const given = sent.data ?? [];
   const described = (set: DataSet): DataSet => {
     const own = data.find(({ name }) => name === set.name);
@@ -177,7 +177,6 @@ export function describedRequest(sent: SentRequest, { description }: StoredRepor
     report,
     ...(values !== undefined && { values }),
     ...(template !== undefined && { template }),
-    ...(tokens !== undefined && { tokens }),
     data: [...given.map(described), ...data.filter(({ name }) => !names.has(name))],
     ...(locale !== undefined && { locale }),
     ...(failOn !== undefined && { failOn }),

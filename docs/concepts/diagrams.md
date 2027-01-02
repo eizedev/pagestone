@@ -72,7 +72,7 @@ A diagram takes the report's design, and its source has limits:
 
 ## The design
 
-A diagram is drawn in the request's [design tokens](design-tokens.md), laid over the default design
+A diagram is drawn in the template's [design tokens](design-tokens.md), laid over the default design
 as the page's are, so it matches the tables and charts beside it:
 
 | Part of the diagram | Token |
@@ -80,7 +80,7 @@ as the page's are, so it matches the tables and charts beside it:
 | the page behind it | `color.surface.page` |
 | the fill of a node, such as a box, and the background of an edge label | `color.surface.subtle` |
 | labels | `color.text.default` |
-| lines, arrows and the borders of nodes | `color.line.strong` |
+| lines, arrows and the borders of nodes | `color.diagram.border`, by default `color.line.strong` |
 | the slices of a `pie`, the bars and lines of an `xychart-beta` | the chart series, `color.chart.1` and on |
 | the font and its size | `font.family.body`, `font.size.body` |
 
@@ -184,4 +184,4 @@ diagram's text, so it can go into a log.
 Its code starts with `diagram-`; the
 [problems](../reference/problems.md#blocks-charts-text-and-diagrams) page lists each with what it
 means and what to do. A design token a diagram cannot use fails as a `DiagramDesignError`, with
-the token's path, such as `/tokens/tokens/color/line/strong` ([the design](#the-design)).
+the token's path, such as `/tokens/color/line/strong` ([the design](#the-design)).

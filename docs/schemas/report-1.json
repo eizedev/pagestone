@@ -2111,7 +2111,7 @@
                       },
                       "logo": {
                         "type": "object",
-                        "description": "A logo on the cover: a picture in PNG, JPEG or SVG, sent as base64, checked as an image block is, an SVG as an svg block is. It takes the place of the operator's logo.",
+                        "description": "A logo on the cover: a picture in PNG, JPEG or SVG, sent as base64, checked as an image block is, an SVG as an svg block is. It takes the place of the template's logo.",
                         "additionalProperties": false,
                         "properties": {
                           "mediaType": {

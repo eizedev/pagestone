@@ -31,7 +31,6 @@
       "pattern": "^[a-z0-9][a-z0-9._-]*$",
       "maxLength": 64
     },
-    "tokens": { "description": "The design tokens of the report.", "$ref": "tokens-1.json" },
     "data": {
       "type": "array",
       "description": "The data sets the report's blocks show, without their content, at most 50. Their checks hold for every request.",

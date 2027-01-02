@@ -56,8 +56,8 @@ nothing.
 
 ## A first request { #a-first-request }
 
-A render request holds the data, the report and, if you like, its design. Write a short one into
-an empty folder:
+A render request holds the data, the report and, if you like, the name of a template. Write a short
+one into an empty folder:
 
 ```bash
 cat > report.json <<'EOF'

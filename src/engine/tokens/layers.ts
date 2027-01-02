@@ -1,6 +1,6 @@
-// Two designs over the default one: the operator's (the setting design.file) and the one of a report.
-// The report's tokens win, token by token, and everything that reads a design, the stylesheet, the
-// charts, the diagrams and the room of a page, gets one design with both in it.
+// Two designs over the default one: that of a template and the one of the template it extends. The upper
+// one wins, token by token, and everything that reads a design, the stylesheet, the charts, the
+// diagrams and the room of a page, gets one design with both in it.
 import type { TokenDocument } from "../schema/types.ts";
 import { cssName } from "./css.ts";
 import { resolveTokens, type ResolvedToken, type TokenGroup } from "./dtcg.ts";

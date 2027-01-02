@@ -7,7 +7,8 @@ date: 2026-12-29
 
 # 0015 A report on the server decides its design and its checks
 
-Source: [#778](https://github.com/eizedev/pagestone/issues/778).
+Source: [#778](https://github.com/eizedev/pagestone/issues/778). Amended by
+[0020](0020-template-holds-the-look.md): a request may choose the template, and no report holds tokens.
 
 ## Context and Problem Statement
 

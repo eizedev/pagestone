@@ -66,14 +66,12 @@ the start of its title, or as its file alone where all of it counts.
 ## What Pagestone trusts
 
 - **Untrusted:** everything a caller sends. That is the data, the Markdown and HTML text, the
-  report schema, uploaded reports, the design tokens, pictures and diagram source, and over REST and MCP the caller
+  report schema, uploaded reports, pictures and diagram source, and over REST and MCP the caller
   and the AI model themselves.
 - **Trusted:** the operator's configuration, its token and key files, the templates in
-  `templates.dir` ([your own templates](concepts/templates.md#your-own-templates)), the reports in
+  `templates.dir`, with their designs, logos and pictures ([your own templates](concepts/templates.md#your-own-templates)), the reports in
   `reports.dir` ([reports on the server](concepts/reports.md)), the fonts in `fonts.dir`
-  ([your own fonts](concepts/fonts.md#your-own-fonts)), the design of `design.file`
-  ([the operator's design](concepts/design-tokens.md#the-operators-design)) and the logo of `branding.logo`
-  ([the logo](reference/branding.md#the-logo)). A caller's own
+  ([your own fonts](concepts/fonts.md#your-own-fonts)). A caller's own
   template is planned, sandboxed: [#44](https://github.com/eizedev/pagestone/issues/44).
 
 Trusted does not mean without a fault. A damaged font, design or logo file must not stop the server or
@@ -81,7 +79,7 @@ fill its memory.
 
 | Promise | Enforced in | Proved by |
 | --- | --- | --- |
-| A damaged design, logo or font file does not stop the server. Its log names the file, and prints go on in the last good state ([a broken file](concepts/folders.md#a-broken-file)). | `src/server/folders.ts` | `test/server/design.test.ts`: `starts with a broken design, refuses every print, and prints once it is corrected`, `starts with a broken logo, and refuses only a cover that sends none`; `test/server/fonts.test.ts`: `a font added, broken and corrected counts without a restart` |
+| A damaged design, logo or font file does not stop the server. Its log names the file, and prints go on in the last good state ([a broken file](concepts/folders.md#a-broken-file)). | `src/server/folders.ts` | `test/server/default-template.test.ts`: `a broken change prints the last good state, a correction counts without a restart`, `starts with a broken logo, and refuses only what shows it until it is corrected`; `test/server/fonts.test.ts`: `a font added, broken and corrected counts without a restart` |
 | A font file is unpacked and read only within limits. | `src/engine/fonts/tables.ts`, `src/engine/fonts/font-file.ts`, `src/engine/fonts/characters.ts` | `test/engine/fonts/font-file.test.ts`: `is not unpacked beyond what a font may hold`, `with thousands of names that share one text is read without a copy for each`, `with a list that gives every code of Unicode a glyph is refused, not kept` |
 
 ## The print browser
@@ -196,6 +194,9 @@ behind a proxy the proxy's. `off` leaves it out ([the log's settings](reference/
   ([the PDF](reference/mcp.md#the-pdf)).
 - **A template in `templates.dir` is the operator's code.** Its worker bounds time, memory and
   output, but does not defend against the template's author.
+- **A template is open to every caller.** Whoever may render may use each one, and whoever may list them reads
+  its name and description ([the list](reference/templates.md#the-list)). Who names a
+  [broken one](reference/templates.md#a-broken-template) reads what is wrong in its files.
 - **A name nobody else can take** tells that someone has a private report or one in the trash under it
   ([names](concepts/uploaded-reports.md#names)).
 - **A static token is one person to the server.** Whoever has it sees the private

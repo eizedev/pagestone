@@ -2,6 +2,15 @@
  * The blocks' own classes, in the design tokens' CSS properties (tokens/generated/default.css). A
  * template (#19) places this stylesheet after the tokens; its own rules may follow and refine it.
  */
+/*
+ * The colour of every heading, a layout's own included, and of the headings over a table's columns, where
+ * the design sets `color.text.heading` (templates/document.ts). `:where` lets any rule of a template win.
+ * A cover's title and a table's headings inherit it, so the colour of a band around them wins as well.
+ */
+:where(h1:not(.ps-cover-title), h2, h3, h4, h5, h6, .ps-cover-head, thead) {
+  color: var(--ps-heading-set, inherit);
+}
+
 .ps-heading {
   font-weight: var(--ps-font-weight-bold);
   line-height: var(--ps-font-line-height-heading);

@@ -119,6 +119,7 @@ A name no template has, or a template that is [broken](#a-broken-template), does
 says so at the start. But every print needs the default template, so each fails with
 [`template-unknown`](problems.md#template-unknown) or [`template-broken`](problems.md#template-broken) until it is
 corrected: no report leaves without the company's look unnoticed. The message names the template and what is wrong.
+Only a [broken logo](#a-broken-logo) fails fewer prints.
 
 ## Your own templates
 
@@ -134,19 +135,19 @@ file is a template. Any other entry of `templates.dir` is left out, such as a st
 | --- | --- |
 | `design.json` | the [design tokens](../concepts/design-tokens.md) that differ from those of the template it extends, at most 1 MiB |
 | `logo.svg`, `logo.png` or `logo.jpg` | the logo, one of the three: on each [cover](layout-blocks.md#cover) without its own, and in the header and footer that ask for it |
-| `layout.css` | CSS after everything else, its base's first. It may use Liquid. With an `entry` in `template.json`, it is a file like any other |
+| `layout.css` | [CSS](#the-classes-of-a-layoutcss) after everything else, its base's first. It may use Liquid. With an `entry` in `template.json`, it is a file like any other |
 | `layout.liquid` | [a layout of its own](../concepts/template-layout.md), in place of the one of the template it extends |
 | `template.json` | the fields below, at most 64 KiB |
 | other `.liquid` and `.css` files | partials of a layout of its own; without one, nothing uses them and they are a problem |
-| other `.svg`, `.png` and `.jpg` files | the [pictures](../concepts/templates.md#pictures) its CSS and its layout place |
+| other `.svg`, `.png` and `.jpg` files | the [pictures](#pictures) its CSS and its layout place |
 
 ### The fields of `template.json`
 
 | Field | What it holds |
 | --- | --- |
-| `extends` | the template it builds on. Default `report`; with an `entry`, none |
+| `extends` | the template it [builds on](#extends). Default `report`; with an `entry`, none |
 | `description` | one line for the [list](#the-list), at most 200 characters |
-| `header`, `footer` | the [line](../concepts/templates.md#header-and-footer) at the top right and at the foot on the left: `logo`, `true` or `false`, and `text`, one line of at most 200 characters. `""` takes away an inherited text |
+| `header`, `footer` | the [line](#header-and-footer) at the top and at the foot: `logo`, `true` or `false`, in the header also `"left"`, and `text`, one line of at most 200 characters |
 | `version` | `major.minor.patch`. Default `1.0.0` |
 
 The others describe [a layout of its own](../concepts/template-layout.md):
@@ -159,6 +160,63 @@ The others describe [a layout of its own](../concepts/template-layout.md):
 | `turnsSections` | `true` when it turns the pages of a section |
 | `blockLimits` | the block limits its page holds |
 
+### Extends
+
+A template wins over the one it extends value by value: a token, the logo, the `logo` and the `text` of the header or
+footer. An empty text, `""`, takes away an inherited one. What it leaves out comes from the other one. The rules of its `layout.css` come after those of the
+other one. At most five templates build on each other, and never in a circle.
+
+### Header and footer
+
+They print on every page but a cover, in landscape too.
+
+| Value | Where it stands |
+| --- | --- |
+| `header` with `"logo": true`, or only a `text` | at the top right, across from the report's title |
+| `header` with `"logo": "left"` | at the top left, also on the first page. The report's title stands at the right, from the second page on |
+| `footer` | at the foot on the left, across from the page number |
+
+- The text stands beside the logo. It is one line, printed as it is: the [named values](../concepts/values.md) of a
+  report are not filled in.
+- A line too long for the room beside the title or the page number ends in an ellipsis, with the warning
+  [`page-line-cut`](problems.md#page-line-cut).
+- The logo is as high as two and a half lines of small text, and smaller where the margin of the page is narrow.
+
+### Pictures
+
+A template has the pictures of those it extends too, and its own win by name. They pass the same checks as the
+[pictures](blocks.md#image) and [SVG files](../concepts/svg.md) of a report. A name in `layout.css` that no picture has
+makes the template [broken](#a-broken-template), with the file and the line.
+
+### The classes of a `layout.css` { #the-classes-of-a-layoutcss }
+
+These names stay as they are ([versioning](../versioning.md#what-is-public-interface)). Any other class may change with a
+release.
+
+| Class | What it is on |
+| --- | --- |
+| `.ps-cover`, and the page `@page ps-cover` | a [cover](layout-blocks.md#cover) and its page |
+| `.ps-cover-head`, `.ps-cover-logo`, `.ps-cover-title`, `.ps-cover-subtitle` | the upper part of a cover, and in it the logo, the title and the subtitle |
+| `.ps-report-title` | the report's title on the first page |
+| `.ps-section-title` | the title of a section |
+| `.ps-kpi` | a [key figure](blocks.md#key-figure) |
+| `.ps-keyvalue` | labels with their values, also the details of a cover |
+| `.ps-table`, `.ps-table-total` | a [table](blocks.md#table), and its total row |
+| `.ps-text` | a [text](blocks.md#text) block |
+
+A band takes its own `color`: on `.ps-cover-head` or a table's `thead` or `tr`, it wins over `color.text.heading`. A
+cover's subtitle and any other heading in a band, such as an `h2`, need the colour in a rule of their own.
+
+A `layout.css` may use Liquid, such as the report's `title`. What it prints there is CSS, not HTML, so it needs the filter
+`css_escape`, inside quotes. A report may have no title, so ask for it first
+([why](../concepts/template-layout.md#what-a-layout-gets)):
+
+```liquid
+{% if title %}
+.ps-text::after { content: "{{ title | css_escape }}"; }
+{% endif %}
+```
+
 ### The rules of the folder
 
 - The folder's name is the template's name. It starts with a lower-case letter or a digit, then
@@ -168,11 +226,15 @@ The others describe [a layout of its own](../concepts/template-layout.md):
 - The files lie directly in the template's folder, no other kind and no folder. A file's name follows the rule
   of a template's name. A name that starts with a dot is skipped, in `templates.dir` and in each template's
   folder: systems and editors put such files there.
-- A link may lead to a file elsewhere in `templates.dir`, never out of it.
+- A link may lead to a file elsewhere in `templates.dir`, never out of it. Where `--template`, `template check` or
+  `template preview` takes a folder by its path, a link may lead only to a file in that folder. The same holds for
+  the folder of a template it extends, which may not be a link itself.
 - The folder holds at most 32 templates, a template at most 32 files. Of more templates, the first 32 by name
   are loaded. A template's Liquid and CSS files have at most 1,000,000 bytes together: what the worker
   [parses](../concepts/templates.md#limits) for one render. Its pictures have at most 10 MiB together, and each
   keeps the limits of an [image](blocks.md#image) or an [SVG file](../concepts/svg.md).
+- Each list of fonts in the design starts with Inter, JetBrains Mono or a font of `fonts.dir`
+  ([a font without a file](../concepts/fonts.md#a-font-without-a-file)).
 - The design has to print over the one of the template it extends and over the one of the default template. A
   page whose margins leave no room there is a problem ([what a design must
   keep](../concepts/design-tokens.md#what-a-design-must-keep)).
@@ -216,3 +278,17 @@ A problem never quotes a Liquid or CSS file, apart from the name of a picture th
 
 Only a folder that is missing or cannot be read is a wrong setting. It stops the start, and every
 command that reads the settings, with [`settings-invalid`](cli.md#errors).
+
+#### A broken logo
+
+A logo is broken when it is no picture, is too large, or is one of several. It stops only the prints that show it:
+
+- a cover without a logo of its own
+- a report whose template has a `logo` in its header or footer
+
+They fail with [`template-broken`](problems.md#template-broken), with the file and the reason. Everything else prints,
+also with the templates that extend this one. One of them that has a logo of its own prints that. A logo that was
+fine before still prints. The log, `pagestone templates` and `pagestone reports` name a broken logo as they name a
+broken template.
+
+A template whose `layout.css` or Liquid places the logo by its file name is broken as a whole.

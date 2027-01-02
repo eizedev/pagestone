@@ -6,7 +6,7 @@ import type { Warn } from "../warnings.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findDefault, findTemplate, type Template } from "./catalogue.ts";
 import type { DocumentInput, DocumentOptions } from "./document.ts";
-import { lookOver, type Look } from "./look.ts";
+import { logoError, logoOf, lookOver, type Look } from "./look.ts";
 import { pageLinesCss, pageLineTexts } from "./page-lines.ts";
 import type { TemplatePage } from "./page-room.ts";
 
@@ -36,9 +36,15 @@ export function chosenOf(
   return { template, look: lookOver(usual?.look, template.look) };
 }
 
-/** `context` with the logo of the look, which a cover without one shows. */
-export const withLogo = (context: BlockContext, { look }: Chosen, name: string): BlockContext =>
-  look?.logo === undefined ? context : { ...context, logo: { ...look.logo, alt: name } };
+/** `context` with the logo of the look, which a cover without one shows, or why it cannot be used. */
+export function withLogo(context: BlockContext, { look }: Chosen, name: string): BlockContext {
+  const [logo, brokenLogo] = [logoOf(look), logoError(look)];
+  return {
+    ...context,
+    ...(logo !== undefined && { logo: { ...logo, alt: name } }),
+    ...(brokenLogo !== undefined && { brokenLogo }),
+  };
+}
 
 /** The text of every file the document may print from, and of the look's header and footer. */
 export const sourcesOf = ({ template: { files, styles = {} }, look }: Chosen) => [

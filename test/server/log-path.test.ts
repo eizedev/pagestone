@@ -17,7 +17,7 @@ test("a path of indexes and the schemas' property names stays as it is", () => {
 });
 
 test("a token group's name, a data set's name and an unknown property become *", () => {
-  assert.equal(logPath("/tokens/tokens/MarkerGroup/$value"), "/tokens/tokens/*/$value");
+  assert.equal(logPath("/tokens/MarkerGroup/$value"), "/tokens/*/$value");
   assert.equal(logPath("/data/MarkerSet"), "/data/*");
   // escaped as JSON Pointer: a name with / or ~ in it is one segment
   assert.equal(logPath("/report/Marker~1Key~0x"), "/report/*");
@@ -27,14 +27,14 @@ test("a token group's name, a data set's name and an unknown property become *",
 
 test("a number stays only as the index of a list the schemas declare", () => {
   // a token group, a data set or a property named with digits is the caller's text
-  assert.equal(logPath("/tokens/tokens/4111111111111111/$value"), "/tokens/tokens/*/$value");
+  assert.equal(logPath("/tokens/4111111111111111/$value"), "/tokens/*/$value");
   assert.equal(logPath("/data/0/types/12345"), "/data/0/types/12345");
   assert.equal(logPath("/report/12345"), "/report/*");
   // below a name the caller chose, a number is no index either
-  assert.equal(logPath("/tokens/tokens/Marker/sections/7"), "/tokens/tokens/*/sections/*");
+  assert.equal(logPath("/tokens/Marker/sections/7"), "/tokens/*/sections/*");
   // a number no list holds: a leading zero, or more digits than any list's size
-  assert.equal(logPath("/tokens/tokens/sections/007"), "/tokens/tokens/sections/*");
-  assert.equal(logPath("/tokens/tokens/lines/4111111111111111"), "/tokens/tokens/lines/*");
+  assert.equal(logPath("/tokens/sections/007"), "/tokens/sections/*");
+  assert.equal(logPath("/tokens/lines/4111111111111111"), "/tokens/lines/*");
 });
 
 test("a field of another type, as a tool's problem may carry, is left out", () => {
@@ -61,14 +61,12 @@ test("a refused request's line names its place, with each name the caller chose 
     // a name of digits only, which a path could take for an index
     const digits = "4111111111111111";
     const { report } = invoice();
-    const tokens = (name: string) => ({ schemaVersion: 1, tokens: { [name]: { $value: 1 } } });
     const from = linesOf(running).length;
-    // refused at a place a caller named: a property, a data set, two token groups
+    // refused at a place a caller named: a property, a data set, a name of digits
     for (const refused of [
       { report: { ...report, [canary]: canary } },
       { report, data: [{ name: canary, format: "csv", [canary]: 1 }] },
-      { report, tokens: tokens(canary) },
-      { report, tokens: tokens(digits) },
+      { report: { ...report, [digits]: 1 } },
     ]) {
       const invalid = await postJson(running.server, "/v1/validate", {
         schemaVersion: 1,
@@ -80,7 +78,7 @@ test("a refused request's line names its place, with each name the caller chose 
       (await linesUntilNow(running, from))
         .filter((line) => line.event === "request")
         .map((line) => line.path),
-      ["/report/*", "/data/0/*", "/tokens/tokens/*", "/tokens/tokens/*"],
+      ["/report/*", "/data/0/*", "/report/*"],
     );
     assert.ok(!running.stderr.includes(canary), running.stderr);
     assert.ok(!running.stderr.includes(digits), running.stderr);

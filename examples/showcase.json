@@ -114,48 +114,5 @@
       }
     ],
     "newPagePerSection": true
-  },
-  "tokens": {
-    "schemaVersion": 1,
-    "tokens": {
-      "color": {
-        "text": {
-          "default": {
-            "$type": "color",
-            "$value": { "colorSpace": "srgb", "components": [0.11, 0.169, 0.2] }
-          },
-          "muted": {
-            "$type": "color",
-            "$value": { "colorSpace": "srgb", "components": [0.357, 0.42, 0.451] }
-          }
-        },
-        "line": {
-          "default": {
-            "$type": "color",
-            "$value": { "colorSpace": "srgb", "components": [0.851, 0.886, 0.875] }
-          }
-        },
-        "chart": {
-          "1": {
-            "$type": "color",
-            "$value": { "colorSpace": "srgb", "components": [0.824, 0.478, 0] }
-          },
-          "2": {
-            "$type": "color",
-            "$value": { "colorSpace": "srgb", "components": [0.059, 0.463, 0.431] }
-          },
-          "3": {
-            "$type": "color",
-            "$value": { "colorSpace": "srgb", "components": [0.118, 0.227, 0.373] }
-          }
-        }
-      },
-      "font": {
-        "size": {
-          "h1": { "$type": "dimension", "$value": { "value": 24, "unit": "pt" } },
-          "kpi": { "$type": "dimension", "$value": { "value": 20, "unit": "pt" } }
-        }
-      }
-    }
   }
 }

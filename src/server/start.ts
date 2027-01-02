@@ -1,6 +1,6 @@
 // How the REST server starts and stops. It reads its settings (the configuration file
 // PAGESTONE_CONFIG names, then the PAGESTONE_ variables), its branding among them, the operator's
-// templates in templates.dir, the reports in reports.dir, the design and the logo, and does not
+// templates in templates.dir, the reports in reports.dir and the fonts in fonts.dir, and does not
 // start on a wrong setting; a broken file stops only what needs it. It refuses an address beyond
 // loopback without sign-in (auth.tokens or auth.issuers, auth/sign-in.ts), unless the operator set
 // server.allowUnauthenticated, and then warns that it runs open; it warns of each configured token

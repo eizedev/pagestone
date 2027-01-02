@@ -117,7 +117,6 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "The name people see in place of the default one: the command line's, the MCP server's and the start page's.",
   "branding.docsUrl": "The base of every docs link, in the help and in errors.",
   "branding.schemaBaseUrl": "The start of the $id of each JSON Schema the server serves.",
-  "branding.logo": "The logo on every cover that sends none of its own.",
   "branding.support":
     "One line that says where to get help, under the command line's help and after an unexpected error.",
   "branding.pdfProducer": "The producer in every PDF's metadata.",
@@ -136,8 +135,6 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "The default locale of dates and times: their order, separators and month names; it comes before locale.tag.",
   "locale.timeZone":
     "The default time zone a date and time with an offset is shown in, after a request's own.",
-  "design.file":
-    "The operator's design: a file with design tokens, which print in every report where it has none of its own.",
   "fonts.dir":
     "The folder of the operator's own fonts: TTF, OTF, WOFF and WOFF2 files, one for each weight. A design names one by its family.",
   "templates.dir":
@@ -157,9 +154,9 @@ export const MEANINGS: Readonly<Record<string, string>> = Object.freeze({
     "The most bytes of all uploaded reports together, old versions and the trash included. Over it, the server takes no more.",
   "reports.maxStored": "The most uploaded reports there may be, the trash included.",
   "folders.reloadMs":
-    "How long the server waits from one look at the operator's files to the next: the folders of templates.dir, reports.dir and fonts.dir, the design and the logo. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start.",
+    "How long the server waits from one look at the operator's files to the next: the folders of templates.dir, reports.dir and fonts.dir. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start.",
   "storage.dir":
-    "The folder where the server keeps what must outlive a restart: the last good state of the operator's templates, reports, fonts, design and logo, and the reports people upload.",
+    "The folder where the server keeps what must outlive a restart: the last good state of the operator's templates, reports and fonts, and the reports people upload.",
   "browser.autoInstall":
     "Whether a missing or outdated print browser is installed without asking: by the command line at its first render, by the server at its start.",
   "browser.sandbox":

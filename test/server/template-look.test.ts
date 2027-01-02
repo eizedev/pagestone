@@ -1,9 +1,11 @@
 // The operator's templates as a caller of the server sees them: the list on REST and MCP, a template
 // beside the name of a report, and a changed base, which holds for all that extend it at once.
 import assert from "node:assert/strict";
-import { rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { accent, accentOf, PLAIN, printed } from "../engine/operator-design.ts";
 import { monthly, NAMED, reportFolder } from "../engine/reports/own.ts";
 import { templateFolder } from "../engine/templates/own.ts";
@@ -95,4 +97,43 @@ test("a changed base holds for all that extend it; a broken one keeps what was g
     "the corrected base",
     async () => (await accents()) === all.map(() => GREEN).join(),
   );
+});
+
+test("only a token that prints or writes reports lists the templates", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "pagestone-template-scopes-"));
+  const storage = join(root, "storage");
+  mkdirSync(storage);
+  const tokens = { render: newToken(), "reports:delete": newToken() };
+  const entries = Object.entries(tokens).map(([scope, token]) => ({
+    name: scope.replace(":", "-"),
+    sha256: tokenHash(token).toString("base64url"),
+    scopes: [scope],
+  }));
+  const config = join(root, "config.json");
+  writeFileSync(config, JSON.stringify({ auth: { tokens: entries } }));
+  const { server } = await started({ PAGESTONE_CONFIG: config, PAGESTONE_STORAGE_DIR: storage });
+  t.after(async () => {
+    await server.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const bearer = (scope: keyof typeof tokens) => ({ authorization: `Bearer ${tokens[scope]}` });
+  const list = (headers: Record<string, string>) =>
+    fetch(new URL("/v1/templates", server.url), { headers });
+  assert.deepEqual(await problemOf(await list({})), [401, "sign-in-required"]);
+  const foreign = await list(bearer("reports:delete"));
+  assert.deepEqual(await problemOf(foreign), [403, "insufficient-scope"]);
+  assert.equal((await list(bearer("render"))).status, 200);
+
+  const endpoint = new URL("/mcp", server.url);
+  await assert.rejects(httpClient(endpoint, "modern"));
+  const names = async (scope: keyof typeof tokens) => {
+    const client = await httpClient(endpoint, "modern", bearer(scope));
+    t.after(() => client.close());
+    const { tools } = await client.listTools();
+    return { client, names: tools.map(({ name }) => name) };
+  };
+  assert.ok((await names("render")).names.includes("list_templates"));
+  const other = await names("reports:delete");
+  assert.ok(!other.names.includes("list_templates") && other.names.includes("delete_report"));
+  await assert.rejects(call(other.client, "list_templates"), /list_templates/);
 });

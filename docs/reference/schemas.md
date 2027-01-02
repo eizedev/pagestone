@@ -1,6 +1,6 @@
 ---
 title: Schemas
-description: The JSON Schemas of what a caller sends to Pagestone - the report, the design tokens and the render request - with their fields, their limits and the errors validation returns.
+description: The JSON Schemas of what Pagestone takes - the report, the render request and the design tokens of a template - with their fields, their limits and the errors validation returns.
 ---
 
 # Schemas
@@ -11,7 +11,7 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 | --- | --- | --- |
 | [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.dev/schemas/report-1.json) |
 | [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.dev/schemas/tokens-1.json) |
-| [Render request](#the-render-request) | a report and, optionally, its named values, a template, design tokens, data sets and the locale, in one call | [`request-1.json`](https://pagestone.dev/schemas/request-1.json) |
+| [Render request](#the-render-request) | a report and, optionally, its named values, a template, data sets and the locale, in one call | [`request-1.json`](https://pagestone.dev/schemas/request-1.json) |
 
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
@@ -155,8 +155,8 @@ Some checks need the whole tree, so they run after the schema passed:
 ## The render request
 
 A render request carries a report and, optionally, the values it declares, the name of a template,
-design tokens, data sets and locale settings. The report and the tokens are whole documents with their own
-`schemaVersion`, so a report or a design kept in a file goes into a request as it is. `template`
+data sets and locale settings. The report is a whole document with its own
+`schemaVersion`, so a report kept in a file goes into a request as it is. `template`
 names one of the operator's [templates](../concepts/templates.md), by default the [default template](templates.md#the-default-template): lower-case
 letters, digits, `.`, `_` and `-`.
 
@@ -169,10 +169,6 @@ letters, digits, `.`, `_` and `-`.
     "sections": [{ "blocks": [{ "type": "table", "data": "services" }] }]
   },
   "template": "report",
-  "tokens": {
-    "schemaVersion": 1,
-    "tokens": { "font": { "size": { "body": { "$type": "dimension", "$value": { "value": 10, "unit": "pt" } } } } }
-  },
   "data": [{ "name": "services", "format": "csv", "content": "service,uptime\nWeb,99.95\n" }],
   "locale": { "tag": "de-CH", "timeZone": "Europe/Zurich" }
 }
@@ -185,7 +181,6 @@ letters, digits, `.`, `_` and `-`.
 | `reportVersion` | no | the version of an [uploaded report](../concepts/uploaded-reports.md#versions) to print in place of its newest; only with a name |
 | `values` | no | the [named values](../concepts/values.md) the report declares, by name |
 | `template` | no | the name of one of the operator's [templates](templates.md#the-list), `report` by default. It wins over the one of a report on the server |
-| `tokens` | no | design tokens for this report, over the [operator's](../concepts/design-tokens.md#the-order-of-the-designs) |
 | `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
 | `locale` | no | the locale per aspect: `tag`, `language`, `numbers`, `dates` and `timeZone`, as [locale](../concepts/locale.md) describes. Each aspect not set here comes from the operator, then the default |
 | `failOn` | no | `warning` fails this render on any [warning](problems.md#failing-on-warnings), with no PDF. It can make the operator's setting `render.failOn` stricter, never looser |

@@ -109,7 +109,7 @@ test("an unknown name is refused, and neither the answer nor the log repeats it"
   const line = await lineOf(running, response);
   assert.deepEqual([line.report, line.path, line.code], [undefined, "/report", "request-invalid"]);
   // also where the request fails before the name is looked at
-  for (const change of [{ tokens: {} }, { sections: [] }, { values: 1 }]) {
+  for (const change of [{ locale: {} }, { sections: [] }, { values: 1 }]) {
     const refused = await post("/v1/render", { ...NAMED, report: UNKNOWN, ...change });
     assert.equal(refused.status, 422);
     assert.equal((await lineOf(running, refused)).report, undefined);

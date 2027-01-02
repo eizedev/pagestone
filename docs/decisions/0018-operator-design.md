@@ -7,7 +7,8 @@ date: 2027-01-01
 
 # 0018 The operator's design is a default, and a broken file refuses only what needs it
 
-Source: [#792](https://github.com/eizedev/pagestone/issues/792).
+Source: [#792](https://github.com/eizedev/pagestone/issues/792). Amended by
+[0020](0020-template-holds-the-look.md): the look, logo included, comes from a template alone.
 
 ## Context and Problem Statement
 

@@ -22,7 +22,6 @@ suite("the branding's variables", () => {
       name: "PAGESTONE_BRANDING_NAME",
       docsUrl: "PAGESTONE_BRANDING_DOCS_URL",
       schemaBaseUrl: "PAGESTONE_BRANDING_SCHEMA_BASE_URL",
-      logo: "PAGESTONE_BRANDING_LOGO",
       support: "PAGESTONE_BRANDING_SUPPORT",
       pdfProducer: "PAGESTONE_BRANDING_PDF_PRODUCER",
       webhookUserAgent: "PAGESTONE_BRANDING_WEBHOOK_USER_AGENT",
@@ -36,19 +35,15 @@ suite("the branding's variables", () => {
         PAGESTONE_BRANDING_DOCS_URL: "none",
         PAGESTONE_BRANDING_SUPPORT: "",
         PAGESTONE_BRANDING_PDF_PRODUCER: "none",
-        PAGESTONE_BRANDING_LOGO: " /srv/acme/logo.png ",
       }),
     );
     assert.equal(branding.name, "Acme");
     assert.equal(branding.docsUrl, null);
     // empty is not set: the support line takes its default, none under another name
     assert.equal(branding.support, null);
-    assert.equal(branding.logo, "/srv/acme/logo.png");
     // `none` only switches off what can be off: a producer named none is a name
     assert.equal(branding.pdfProducer, "none");
     assert.equal(branding.webhookUserAgent, "Acme");
-    const off = settingsOf(settingsFromEnvironment({ PAGESTONE_BRANDING_LOGO: "none" }));
-    assert.equal(off.branding.logo, null);
   });
 
   test("give the defaults when none is set", () => {
@@ -94,7 +89,7 @@ suite("a branding value its rules refuse", () => {
       PAGESTONE_BRANDING_WEBHOOK_USER_AGENT: "Bérichte",
     });
     const file = settingsFromObject(
-      { branding: { support: "a\nb", name: null, logo: 3 } },
+      { branding: { support: "a\nb", name: null, docsUrl: 3 } },
       "config.json",
     );
     assert.deepEqual(linesOf(env), [
@@ -105,7 +100,7 @@ suite("a branding value its rules refuse", () => {
     assert.deepEqual(linesOf(file), [
       "config.json, branding.support: The branding setting support holds a control or formatting character.",
       "config.json, branding.name: The value is not text.",
-      "config.json, branding.logo: The value is not text or null.",
+      "config.json, branding.docsUrl: The value is not text or null.",
     ]);
   });
 

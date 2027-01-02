@@ -1,6 +1,6 @@
 // A problem's path as a log line may hold it (docs/reference/operations.md#lines). A path points
-// into the request, and some of its segments are names the caller chose, such as a group of design
-// tokens or a property the schema does not know: those are the caller's text, which no line holds.
+// into the request, and some of its segments are names the caller chose, such as a property
+// the schema does not know: those are the caller's text, which no line holds.
 // So a segment stays only when it is a property name of the published JSON Schemas, words anyone
 // can read, or an index right after the name of a list; every other segment becomes `*`. Below a
 // `*`, the caller named the place, so an index there is no index of a list either. A caller who

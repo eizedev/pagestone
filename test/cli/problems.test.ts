@@ -8,7 +8,6 @@ import { runCli, type Io } from "../../src/cli/index.ts";
 import { displayName } from "../../src/cli/name.ts";
 import { EXIT_CODES, problemOf } from "../../src/cli/problems.ts";
 import {
-  BrandingError,
   CODES,
   PdfEngineError,
   type PdfEngineErrorCode,
@@ -72,13 +71,6 @@ suite("problemOf", () => {
     const none = resolveBranding({ support: null, docsUrl: null });
     assert.match(problemOf(new Error("x"), none).problem.hint ?? "", /\(--version\)\.$/);
     assert.equal(problemOf(launch, none).problem.docs, undefined);
-  });
-
-  test("a branding setting that cannot be used is wrong usage that names its variable", () => {
-    const { exit, problem } = problemOf(new BrandingError("docsUrl", "is empty."));
-    assert.equal(exit, EXIT_CODES.usage);
-    assert.equal(problem.code, "branding-invalid");
-    assert.match(problem.hint ?? "", /PAGESTONE_BRANDING_DOCS_URL/);
   });
 });
 

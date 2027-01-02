@@ -1,14 +1,12 @@
 // The JSON Schema of a render request: the report and, optionally, its named values, the template,
-// design tokens, data sets and locale settings. The report and the tokens are whole documents of their own
-// schemas, each with its own `schemaVersion`, so a report or a design kept in a file goes into a
-// request as it is.
+// data sets and locale settings. The report is a whole document of its own schema, with its own
+// `schemaVersion`, so a report kept in a file goes into a request as it is.
 import { REPORT_NAME_PATTERN } from "../reports/name.ts";
 import { TEMPLATE_NAME_PATTERN } from "../templates/catalogue.ts";
 import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { dataSet } from "./data.ts";
 import { LIMITS } from "./limits.ts";
 import { REPORT_FILE } from "./report.ts";
-import { TOKENS_FILE } from "./tokens.ts";
 import { givenValues } from "./values.ts";
 import { FAIL_ON } from "../warnings.ts";
 
@@ -50,7 +48,7 @@ export const requestSchema = {
   $id: REQUEST_FILE,
   title: `Render request, schema version ${String(REQUEST_VERSION)}`,
   ...object(
-    "What a caller sends to get a PDF: the report and, optionally, the values it declares, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
+    "What a caller sends to get a PDF: the report and, optionally, the values it declares, the template, the data sets its blocks show and the locale. The field names are public interface.",
     {
       $schema: schemaAddress(LIMITS.address),
       schemaVersion: schemaVersion(REQUEST_VERSION),
@@ -73,11 +71,6 @@ export const requestSchema = {
           "The name of one of the operator's templates. Without it, the operator's default template prints: `report`, unless the operator set another. With the name of a report the server has, it takes the place of that report's template. A name the operator does not offer fails the render.",
         pattern: TEMPLATE_NAME_PATTERN,
         maxLength: LIMITS.template,
-      },
-      tokens: {
-        description:
-          "Design tokens for this report, as the design token schema describes them. Each takes the place of the operator's.",
-        $ref: TOKENS_FILE,
       },
       data: {
         type: "array",

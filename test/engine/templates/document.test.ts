@@ -19,6 +19,7 @@ import type { Block, Report } from "../../../src/engine/schema/types.ts";
 import { TemplateError, type TemplateErrorCode } from "../../../src/engine/templates/limits.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
 import type { TokenDocument } from "../../../src/engine/schema/types.ts";
+import { wearing } from "../operator-design.ts";
 
 const text = (content: string): Block => ({ type: "text", format: "markdown", content });
 const SECTIONS: Report["sections"] = [{ title: "Overview", blocks: [text("Hello")] }];
@@ -35,7 +36,7 @@ interface Input {
 function render(input: Input, options?: DocumentOptions): Promise<string> {
   const { title, template, tokens, sections } = input;
   const report: Report = { schemaVersion: 1, sections, ...(title === undefined ? {} : { title }) };
-  return renderDocument({ report, template, tokens }, CONTEXT, options);
+  return renderDocument({ report, template }, CONTEXT, { ...wearing(tokens), ...options });
 }
 
 async function rejects(rendering: Promise<string>, code: TemplateErrorCode): Promise<void> {

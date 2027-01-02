@@ -1,12 +1,11 @@
-// The operator's logo: the file the branding setting `logo` names passes the checks of an image or an
-// svg block before any render, and becomes a picture with the branding's name as its alternative
-// text.
+// The pictures of a template, its logo among them (pictures.ts): each file passes the checks of an
+// image or an svg block when its folder is read.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BLOCK_LIMITS, BrandingError, brandingLogo } from "../../src/engine/index.ts";
-import { PNG, pngHeader } from "./blocks/helpers.ts";
+import { BLOCK_LIMITS } from "../../../src/engine/index.ts";
+import { markPictures, PictureError, pictureFrom } from "../../../src/engine/templates/pictures.ts";
+import { PNG, pngHeader } from "../blocks/helpers.ts";
 
-const ACME = { name: "Acme Reports" };
 const bytes = (base64: string) => new Uint8Array(Buffer.from(base64, "base64"));
 /** A JPEG of its start of image, an APP0 segment and a start of frame of 3 by 2 pixels. */
 const JPEG = Buffer.from([
@@ -20,26 +19,24 @@ const SVG =
 
 const refused = (content: Uint8Array, message: RegExp) => {
   assert.throws(
-    () => brandingLogo(content, ACME, BLOCK_LIMITS),
-    (error: unknown) =>
-      error instanceof BrandingError && error.setting === "logo" && message.test(error.message),
+    () => pictureFrom(content, BLOCK_LIMITS),
+    (error: unknown) => error instanceof PictureError && message.test(error.message),
   );
 };
 
-test("a PNG or JPEG file is a picture of its type, named after the branding", () => {
-  assert.deepEqual(brandingLogo(bytes(PNG), ACME, BLOCK_LIMITS), {
+test("a PNG or JPEG file is a picture of its type", () => {
+  assert.deepEqual(pictureFrom(bytes(PNG), BLOCK_LIMITS), {
     mediaType: "image/png",
     content: PNG,
-    alt: "Acme Reports",
   });
-  const jpeg = brandingLogo(new Uint8Array(JPEG), ACME, BLOCK_LIMITS);
+  const jpeg = pictureFrom(new Uint8Array(JPEG), BLOCK_LIMITS);
   assert.deepEqual([jpeg.mediaType, jpeg.content], ["image/jpeg", JPEG.toString("base64")]);
 });
 
 test("an SVG file is a drawing, also with a byte order mark and an XML declaration", () => {
   for (const start of ["", "\uFEFF", '\n<?xml version="1.0" encoding="UTF-8"?>\n']) {
     const file = new TextEncoder().encode(start + SVG);
-    const { mediaType, content } = brandingLogo(file, ACME, BLOCK_LIMITS);
+    const { mediaType, content } = pictureFrom(file, BLOCK_LIMITS);
     assert.equal(mediaType, "image/svg+xml");
     assert.deepEqual(new Uint8Array(Buffer.from(content, "base64")), file);
   }
@@ -72,34 +69,50 @@ test("a file over the pixel or byte limit of an image block is refused before it
   refused(large, /more than 10485760 bytes/);
 });
 
-test("the limits the renders use apply to the logo too, lowered or raised", () => {
+test("the limits the renders use apply to a picture too, lowered or raised", () => {
   assert.throws(
-    () => brandingLogo(bytes(PNG), ACME, { ...BLOCK_LIMITS, imageBytes: 10 }),
-    (error: unknown) => error instanceof BrandingError && /more than 10 bytes/.test(error.message),
+    () => pictureFrom(bytes(PNG), { ...BLOCK_LIMITS, imageBytes: 10 }),
+    (error: unknown) => error instanceof PictureError && /more than 10 bytes/.test(error.message),
   );
   assert.throws(
-    () => brandingLogo(bytes(PNG), ACME, { ...BLOCK_LIMITS, imagePixels: 0 }),
-    (error: unknown) => error instanceof BrandingError && error.setting === "logo",
+    () => pictureFrom(bytes(PNG), { ...BLOCK_LIMITS, imagePixels: 0 }),
+    (error: unknown) => error instanceof PictureError && /more than 0 pixels/.test(error.message),
   );
   const large = bytes(pngHeader(10_000, 10_000));
   const raised = { ...BLOCK_LIMITS, imagePixels: 100_000_000 };
-  assert.equal(brandingLogo(large, ACME, raised).mediaType, "image/png");
+  assert.equal(pictureFrom(large, raised).mediaType, "image/png");
   // an SVG has the limit of a drawing, not the one of an image
   const svg = new TextEncoder().encode(SVG);
-  assert.ok(brandingLogo(svg, ACME, { ...BLOCK_LIMITS, imageBytes: 10 }));
+  assert.ok(pictureFrom(svg, { ...BLOCK_LIMITS, imageBytes: 10 }));
   assert.throws(
-    () => brandingLogo(svg, ACME, { ...BLOCK_LIMITS, svgBytes: 10 }),
+    () => pictureFrom(svg, { ...BLOCK_LIMITS, svgBytes: 10 }),
     (error: unknown) =>
-      error instanceof BrandingError &&
+      error instanceof PictureError &&
       /more than 10 bytes, the limit of a drawing/.test(error.message),
   );
 });
 
-test("the limits are required", () => {
-  // a type check only: tsc (npm run types) fails on this unused directive once `limits` is optional
-  // again, so no caller checks the logo against BLOCK_LIMITS while its operator set others
-  const leftOut = () =>
-    // @ts-expect-error -- the limits are required
-    brandingLogo(bytes(PNG), ACME);
-  assert.equal(typeof leftOut, "function");
+/** The document `{{ mark }}`, `times` over, with `picture` in the place of each mark. */
+const placed = (picture: ReturnType<typeof pictureFrom>, times: number, most: number) => {
+  const { marks, place } = markPictures({ "a.svg": picture });
+  return place((marks["a.svg"] ?? "").repeat(times), most);
+};
+
+test("a drawing passes the check again where it goes into the document", () => {
+  const drawing = (svg: string) => ({
+    mediaType: "image/svg+xml" as const,
+    content: Buffer.from(svg).toString("base64"),
+  });
+  assert.match(placed(drawing(SVG), 1, 10_000) ?? "", /^data:image\/svg\+xml;base64,/);
+  // a catalogue made in code may hold one no folder gave
+  const script = SVG.replace("<rect", "<script>alert(1)</script><rect");
+  assert.throws(() => placed(drawing(script), 1, 10_000), /<script>/);
+});
+
+test("the pictures count against the limit of the document, each time they stand in it", () => {
+  const picture = pictureFrom(bytes(PNG), BLOCK_LIMITS);
+  const one = placed(picture, 1, 10_000)?.length ?? 0;
+  const marks = 200;
+  assert.equal(placed(picture, 3, one * 3 + marks)?.length, one * 3);
+  assert.equal(placed(picture, 3, one * 3 - 1), undefined);
 });

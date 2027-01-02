@@ -275,7 +275,6 @@ export interface RenderRequest {
   report: Report;
   values?: Record<string, GivenValue>;
   template?: string;
-  tokens?: TokenDocument;
   data?: DataSet[];
   locale?: LocaleSettings;
   failOn?: FailOn;

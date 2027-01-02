@@ -22,8 +22,8 @@ const FROM_DATA = `from ${either(DATA)} data`;
 
 /**
  * The design, labelled over the whole page: it is no part of the page but how every part looks.
- * The colours come from the design tokens and the layout from the template; the operator's logo
- * shows only on a cover (docs/reference/branding.md), so the label says so.
+ * Colours, layout and logo come from the template (docs/concepts/templates.md); without a header
+ * or footer that asks for it, the logo shows only on a cover, so the label says so.
  */
 export const DESIGN = {
   title: "Your colours and layout",
@@ -73,7 +73,7 @@ export const CALLOUTS: readonly Callout[] = [
 /** The SVG title of both page images and the alt text where they are shown. */
 export const PAGE_TITLE =
   "A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from " +
-  "the design tokens and the template you pick, are on every page, and your logo on a cover page. " +
+  "the template you pick, are on every page, and your logo on a cover page. " +
   `${CALLOUTS.map(({ title, sub }) => `${title}: ${sub.join(" ").replace(/,$/, "")}`).join(". ")}.`;
 
 /** An excerpt of the report behind the page, marked as one by its `...`, in the order of the page. */

@@ -2,11 +2,12 @@
 // each file in it is, and the template they make over the one it extends. Every file is optional. Every
 // problem of the folder is found at once, each with its file, relative to templates.dir, and its place.
 import { extname } from "node:path";
+import type { FontFolder } from "../fonts/folder.ts";
 import type { TokenDocument } from "../schema/types.ts";
 import { designIn, problemsOver } from "../tokens/design-file.ts";
 import { OperatorFolderError, shownAt } from "../util/operator-folder.ts";
 import { createCatalogue, TemplateDefinitionError, type Template } from "./catalogue.ts";
-import { DESIGN, Problems, STYLES, type TemplateFiles } from "./folder-files.ts";
+import { DESIGN, isLogo, Problems, STYLES, type TemplateFiles } from "./folder-files.ts";
 import { LAYOUT, MANIFEST } from "./manifest.ts";
 import { lookOver, type Look } from "./look.ts";
 import { tried } from "./trial.ts";
@@ -34,14 +35,15 @@ const layoutOf = ({
   ...(lineItemsTotalSize !== undefined && { lineItemsTotalSize }),
 });
 
-/** The look of the folder's own files, its design checked as it prints over `below`. */
+/** The look of the folder's own files, its design checked as it prints over `below`, in the bundled fonts and `fonts`. */
 function lookIn(
   { source, manifest, logo }: TemplateFiles,
   below: TokenDocument | undefined,
+  fonts: FontFolder,
   problems: Problems,
 ): Look {
   const { [DESIGN]: content } = source;
-  const design = content === undefined ? undefined : designIn(content, below);
+  const design = content === undefined ? undefined : designIn(content, below, fonts);
   if (design !== undefined && !("tokens" in design)) problems.add(DESIGN, design);
   const { header, footer } = manifest;
   return {
@@ -107,24 +109,34 @@ function placeOf(template: Template, file: string): string {
 
 /**
  * The template `name` its `files` make over `base`, the template it extends, checked and rendered
- * once as a trial. Throws a TemplateFolderError with every problem.
+ * once as a trial. Its design may name the bundled fonts and `fonts`. Throws a TemplateFolderError with
+ * every problem; one of the logo alone stays in `files.problems`.
  */
 export async function templateOver(
   name: string,
   files: TemplateFiles,
   base: Template | undefined,
+  fonts: FontFolder,
 ): Promise<Template> {
   const { problems } = files;
   // a file that cannot be read is missing below, which is no problem of its own
   const whole = !problems.any;
   checkUsed(files, problems);
-  const own = lookIn(files, base?.look?.design, problems);
+  const own = lookIn(files, base?.look?.design, fonts, problems);
   const look = lookOver(base?.look, Object.keys(own).length === 0 ? undefined : own);
   const template = laidOver(name, files, base, look);
   const css = files.manifest.entry === undefined ? files.texts[STYLES] : undefined;
-  for (const { name: url, line } of unknownUrls(css ?? "", template.pictures ?? {})) {
-    if (Object.hasOwn(files.source, url)) continue;
-    const message = `Line ${String(line)} names the picture ${JSON.stringify(shownAt(url))}, which neither this template nor one it extends has.`;
+  // the template has no picture of a broken logo; any other file that cannot be read has its own problem
+  const isBroken = (url: string) =>
+    isLogo(url) && look?.logo !== undefined && "problem" in look.logo;
+  const isKnown = (url: string) =>
+    Object.hasOwn(template.pictures ?? {}, url) ||
+    (!isBroken(url) && Object.hasOwn(files.source, url));
+  for (const { name: url, line } of unknownUrls(css ?? "", isKnown)) {
+    const why = isBroken(url)
+      ? "which cannot be used"
+      : "which neither this template nor one it extends has";
+    const message = `Line ${String(line)} names the picture ${JSON.stringify(shownAt(url))}, ${why}.`;
     problems.add(STYLES, [{ path: "", message }]);
   }
   if (!whole) problems.settle();
@@ -147,6 +159,16 @@ export async function templateOver(
   }
   problems.settle();
   return checked ?? template;
+}
+
+/** Throws the problems of the design in `files`, whose template has not changed: a font it names may be gone. */
+export function checkFonts(
+  files: TemplateFiles,
+  base: Template | undefined,
+  fonts: FontFolder,
+): void {
+  lookIn(files, base?.look?.design, fonts, files.problems);
+  files.problems.settle();
 }
 
 /** Throws the problems the design of `template` has over the one of the operator's default template. */

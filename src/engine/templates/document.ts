@@ -32,6 +32,7 @@ import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
+import { resolveTokens } from "../tokens/dtcg.ts";
 import type { BrokenEntry } from "../util/operator-folder.ts";
 import { warning } from "../warnings.ts";
 import type { Catalogue, Template, TemplateField } from "./catalogue.ts";
@@ -40,6 +41,7 @@ import { inDesign } from "./design.ts";
 import { diagramsOf, drawDiagrams } from "./diagrams.ts";
 import { jobOf, runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
+import { logoOf } from "./look.ts";
 import { LOGO_PICTURE } from "./page-lines.ts";
 import type { TemplatePage } from "./page-room.ts";
 import { markPictures } from "./pictures.ts";
@@ -56,8 +58,6 @@ export interface DocumentInput {
   readonly report: Report;
   /** The template's name. Default: the operator's default template. */
   readonly template?: string | undefined;
-  /** A design whose tokens take the place of the operator's and the default design's. */
-  readonly tokens?: TokenDocument | undefined;
 }
 
 export interface DocumentOptions {
@@ -67,8 +67,6 @@ export interface DocumentOptions {
   readonly brokenTemplates?: readonly BrokenEntry[];
   /** The template of a report that names none. Default `report`. */
   readonly defaultTemplate?: string;
-  /** The operator's design, whose tokens take the place of the default design's. */
-  readonly design?: TokenDocument;
   /** The alternative text of the template's logo on a cover: the branding's name. Default none. */
   readonly logoName?: string;
   /** The operator's fonts, which a design may name as it names the bundled ones. */
@@ -93,6 +91,12 @@ export interface DocumentOptions {
 
 let defaultCss: string | undefined;
 
+/** What colours the headings (blocks.css) in the design `tokens`: nothing unless it sets their colour. */
+const headings = (tokens: TokenDocument) =>
+  resolveTokens(tokens.tokens).some(({ path }) => path.join(".") === "color.text.heading")
+    ? ":root { --ps-heading-set: var(--ps-color-text-heading); --ps-quiet-cell: initial; }\n"
+    : "";
+
 /**
  * The CSS a template places first: the fonts, the default design and `tokens` over it, the blocks.
  * The operator's fonts come along as far as the document prints in them, the symbol font only when it
@@ -109,7 +113,7 @@ function stylesheet(
   }: { readonly title: string | undefined; readonly sections: readonly Section[] },
 ): string {
   defaultCss ??= readFileSync(new URL("../tokens/generated/default.css", import.meta.url), "utf8");
-  const design = tokens === undefined ? "" : tokensToCss(tokens.tokens);
+  const design = tokens === undefined ? "" : tokensToCss(tokens.tokens) + headings(tokens);
   const symbols = symbolStylesheet(needs);
   // the template turns sections to the one way its own page does not lie
   const orientation = sections.find((section) => section.orientation !== undefined)?.orientation;
@@ -371,6 +375,7 @@ async function documentOf(
   options: DocumentOptions,
 ): Promise<string> {
   const { template, look } = chosen;
+  const logo = logoOf(look);
   const templateLimits: TemplateLimits = { ...TEMPLATE_LIMITS, ...options.limits };
   const { sections, job } = await sectionsOf(input, template, tokens, context, options, true);
   const { title } = input.report;
@@ -387,7 +392,7 @@ async function documentOf(
   const css = linesOf(chosen, tokens, title, sections, context.warn);
   const { marks, place } = markPictures({
     ...template.pictures,
-    ...(look?.logo !== undefined && { [LOGO_PICTURE]: look.logo }),
+    ...(logo !== undefined && { [LOGO_PICTURE]: logo }),
   });
   const html = await job.step("template", (signal) =>
     runTemplate({ ...jobOf(template, marks), css, data, limits: templateLimits }, { signal }),

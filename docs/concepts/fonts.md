@@ -20,8 +20,8 @@ fonts/
   Corporate-Bold.ttf
 ```
 
-Then name the family in the [operator's design](design-tokens.md#the-operators-design), so that every
-report prints in it:
+Then name the family in the `design.json` of the [default
+template](../reference/templates.md#the-default-template), so that every report prints in it:
 
 ```json
 {
@@ -32,8 +32,8 @@ report prints in it:
 }
 ```
 
-A report's own design may name it too. A [template](templates.md#fonts) takes the font from the design: a
-family that only its CSS names prints in another font. Text, tables, charts and diagrams print in the font and are
+The design of any other [template](templates.md#fonts) may name it too. A
+family that only the CSS of a template names prints in another font. Text, tables, charts and diagrams print in the font and are
 measured in it, so a wide font gets the room it needs. Each PDF embeds the characters it prints.
 
 **The licence must allow it.** You embed the font in every PDF you hand on. Many licences for an office or
@@ -67,17 +67,15 @@ need not name these in the design. They stand behind your font, before any other
 ### A file that cannot be used
 
 It stops neither the server nor the other fonts. The message names the file and the reason: in the server's
-log, in what `pagestone render` and `pagestone validate` write to standard error, and in the
-[design's problem](design-tokens.md#the-operators-design) where the design names a font no file has.
+log, and in what `pagestone render` and `pagestone validate` write to standard error.
 
 - **It was fine before:** its last good state prints on.
-- **It is new:** a report's design that names it prints in the next font of its list, with the warning
-  [`text-font-unavailable`](../reference/problems.md#text-font-unavailable). The operator's design is
-  broken until the font is there.
+- **It is new:** a template that needs it is [broken](../reference/templates.md#a-broken-template) until the font is
+  there.
 
 A running server takes over a font that is added or replaced
-([changing files](folders.md)). A file that is deleted while the operator's design still names its
-family prints on, as part of the last good design.
+([changing files](folders.md)). A file that is deleted while a template still needs its family
+prints on, as part of the template's last good state.
 
 ### A folder that cannot be read
 
@@ -87,9 +85,9 @@ The log names `fonts.dir` and the reason, with the event
 without a restart.
 
 - **With [`storage.dir`](folders.md#after-a-restart):** the fonts the server kept there print.
-- **Without it:** the fonts are missing. An operator's design that names one is
-  [broken](design-tokens.md#the-operators-design), so every print fails until the folder is back. With
-  another design, or none, reports print.
+- **Without it:** the fonts are missing. A template that needs one is
+  [broken](../reference/templates.md#a-broken-template) until the folder is back, and if it is the default template,
+  every print fails. With other templates, reports print.
 
 For a command of the command line, such a folder is a wrong setting, with exit code 2.
 
@@ -106,8 +104,7 @@ For a command of the command line, such a folder is a wrong setting, with exit c
 These are fixed. Each document Chromium prints holds all files of the families it prints a character in, so
 keep only the weights you need. A smaller file also makes each render faster: WOFF2 is the smallest.
 
-A request brings no font files. It can name the families in the folder, as it can name the
-bundled ones.
+A request brings no font files.
 
 ## The bundled fonts
 
@@ -134,9 +131,11 @@ A `fontFamily` token prints in the first family of its list that the document em
 has. A document embeds `Inter`, `JetBrains Mono` and, of the operator's fonts its design names, those it
 prints a character in; `DejaVu Sans` only for a character they lack. Any other family, a generic one
 such as `sans-serif` included, comes from the machine where it has one. So a design whose list starts with another
-family, `DejaVu Sans` included, prints differently from machine to machine. The PDF still prints,
-with the warning [`text-font-unavailable`](../reference/problems.md#text-font-unavailable) at that token.
-In such a list, name `DejaVu Sans` after the others to keep the symbols.
+family, `DejaVu Sans` included, would print differently from machine to machine. It makes its template
+[broken](../reference/templates.md#a-broken-template), and the message names the font and those you can use.
+
+Only the first family of a list has to be there. In a list with your own font, name `DejaVu Sans` after the others to
+keep the symbols.
 
 ## Characters no font has
 

@@ -50,21 +50,12 @@ async function walk(path: string, depth: number, see: (...facts: unknown[]) => v
   }
 }
 
-/**
- * What a look at the folders `dirs` and the single `files` sees, as a short text; an empty name is no
- * folder.
- */
-export async function lookAt(
-  dirs: readonly string[],
-  files: readonly string[] = [],
-): Promise<string> {
+/** What a look at the folders `dirs` sees, as a short text; an empty name is no folder. */
+export async function lookAt(dirs: readonly string[]): Promise<string> {
   const hash = createHash("sha256");
   for (const dir of dirs.filter(Boolean)) {
     hash.update(`${JSON.stringify(dir)}\n`);
     await walk(dir, 1, (...facts) => hash.update(`${JSON.stringify(facts.map(String))}\n`));
-  }
-  for (const file of files) {
-    await seeFile(file, file, (...facts) => hash.update(`${JSON.stringify(facts.map(String))}\n`));
   }
   return hash.digest("hex");
 }

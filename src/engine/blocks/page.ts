@@ -10,9 +10,8 @@ import { BlockError } from "./limits.ts";
 export const renderPagebreak = (): Html => markup`<div class="ps-pagebreak"></div>`;
 
 /**
- * The logo a cover shows: its own, else the operator's, else none. Throws the problem of the
- * operator's where the cover needs it and it cannot be used. Each is checked as an image
- * or an svg block is; that it is an image, countReport counts (render.ts).
+ * The logo a cover shows: its own, else the template's, else none. Throws the problem of the
+ * template's where the cover needs it and it cannot be used. Each is checked as an image or an svg block is; that it is an image, countReport counts (render.ts).
  */
 export const coverLogo = (
   block: CoverBlock,
@@ -30,7 +29,7 @@ function renderLogo(block: CoverBlock, context: BlockContext): Html {
   try {
     source = logoAddress(logo, context);
   } catch (error) {
-    // a fault of the cover's own logo points at it; the operator's was checked when it was read,
+    // a fault of the cover's own logo points at it; the template's was checked when it was read,
     // against the same limits
     if (error instanceof BlockError && block.logo !== undefined) error.placeIn("/logo");
     throw error;

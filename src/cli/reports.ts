@@ -62,7 +62,7 @@ export function showReports(settings: Settings, json: boolean, stdout: Io["stdou
   const counts = [countOf(reports, "report"), countOf(templates, "template")].filter(Boolean);
   throw new CliError({
     code: reports > 0 ? "report-broken" : "template-broken",
-    message: `${counts.join(" and ")} ${reports + templates === 1 ? "is" : "are"} broken and cannot be used.`,
+    message: `${counts.join(" and ")} ${reports + templates === 1 ? "is" : "are"} broken${settings.templates.broken.some(({ partly }) => partly !== undefined) ? "" : " and cannot be used"}.`,
     settings: folderProblems(settings).map(({ source, message }) => ({ source, message })),
   });
 }

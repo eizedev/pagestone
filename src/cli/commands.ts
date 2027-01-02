@@ -306,8 +306,6 @@ export async function render(
   const root = await rootOf(asked, flags);
   const contents = await readData(files, root, settings);
   const options = optionsOf(settings, flags, report);
-  // before a browser is installed for a render that cannot work
-  if (options.brokenDesign !== undefined) throw options.brokenDesign;
   await ensureBrowser(io, {
     name,
     autoInstall: flags.autoInstall,

@@ -213,7 +213,9 @@ export class ReportWatch {
       if (newest && content) this.#uploaded.saw(name, newest, content);
       const errors = this.#uploaded.problemsOf(found, this.#folders.settings.templates);
       problems.push(
-        ...errors.map(({ path, message }) => `${path === "" ? "" : `At ${path}: `}${message}`),
+        ...errors.map(({ path, message, hint }) =>
+          [path === "" ? "" : `At ${path}:`, message, hint].filter((part) => part !== "").join(" "),
+        ),
       );
     }
     const owner = report && ownerLabel(report.owner);

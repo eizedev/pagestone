@@ -6,7 +6,7 @@
 // page explains what to do, the problem links it under the operator's docs base (branding.ts).
 import { BlockError } from "./blocks/limits.ts";
 import { PivotViewError, type ViewIssue } from "./blocks/pivot/view.ts";
-import { BrandingError, DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
+import { DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
 import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
 import { ChartDesignError, ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
@@ -16,7 +16,6 @@ import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TextLimitError } from "./text/limits.ts";
-import { DesignFileError } from "./tokens/design-file.ts";
 import { FilledReportError } from "./values/fill.ts";
 import { RenderWarningsError, type RenderWarning } from "./warnings.ts";
 import { CODES, withCodeDocs, type Code } from "./codes/index.ts";
@@ -73,7 +72,7 @@ const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
   "browser-unsafe": "concepts/printing/#the-sandbox",
 };
 
-const CODED = [LocaleError, TemplateError, DesignFileError, BrandingError] as const;
+const CODED = [LocaleError, TemplateError, ChartDesignError, DiagramDesignError] as const;
 
 /** A problem at `path` in the request, or without a path where it is "". */
 function atPath(code: Code, message: string, path: string) {
@@ -85,7 +84,7 @@ const inReport = (path: string) => (path === "" ? "" : `/report${path}`);
 
 /**
  * The problem an engine error describes, with a path into the request where the error knows one:
- * the data set, a design token, or the place of a block in the report, prefixed with `/report`.
+ * the data set, or the place of a block in the report, prefixed with `/report`.
  * Undefined for any other error. Every problem links a docs page under `branding`'s docs base: the
  * page of the fix for a problem of the PDF engine that has one, else its code's entry (codes/).
  * A hint is written for `reader`: only an operator is told how to set a setting.
@@ -138,13 +137,12 @@ function hintOf(error: unknown, reader: HintReader): string | undefined {
 
 /** The problem of an engine error, as describeError says, without the link to its code's entry. */
 function describeCoded(error: unknown, branding: Branding): EngineProblem | undefined {
-  // the data set in the request, or "" for data read without a request; a design error's token
-  if (
-    error instanceof DataError ||
-    error instanceof ChartDesignError ||
-    error instanceof DiagramDesignError
-  ) {
-    return atPath(error.code, error.message, error.path);
+  // the data set in the request, or "" for data read without a request
+  if (error instanceof DataError) return atPath(error.code, error.message, error.path);
+  // before the other errors of a chart: a token stands in a template's design, not in the request
+  if (CODED.some((type) => error instanceof type)) {
+    const { code, message } = error as InstanceType<(typeof CODED)[number]>;
+    return { code, message };
   }
   if (
     error instanceof BlockError ||
@@ -181,10 +179,6 @@ function describeCoded(error: unknown, branding: Branding): EngineProblem | unde
   if (error instanceof RenderWarningsError) {
     const { code, message, warnings } = error;
     return { code, message, warnings };
-  }
-  if (CODED.some((type) => error instanceof type)) {
-    const { code, message } = error as InstanceType<(typeof CODED)[number]>;
-    return { code, message };
   }
   return undefined;
 }

@@ -5,7 +5,7 @@
 // to the folder, never a file's content.
 import type { Stats } from "node:fs";
 import { access, constants, opendir, realpath, stat } from "node:fs/promises";
-import { basename, sep } from "node:path";
+import { sep } from "node:path";
 import { printableName } from "./printable.ts";
 import { NotRegularFileError, passes, readAtMost } from "./read-file.ts";
 
@@ -53,6 +53,8 @@ export interface BrokenEntry {
    * or an error of the disk: a server that looks at its folders again tries them again.
    */
   readonly passing?: boolean;
+  /** For an entry that is used all the same, but for a part of it: what does not work, as a sentence. */
+  readonly partly?: string;
   /** For a report somebody uploaded, whose correction is theirs, not the operator's. */
   readonly uploaded?: boolean;
 }
@@ -114,12 +116,16 @@ export function brokenProblems(
   what: keyof typeof ON_DISK,
   prints: (entry: BrokenEntry) => boolean,
 ) {
+  const stillDoes = (entry: BrokenEntry) => {
+    if (entry.partly !== undefined) return [entry.partly];
+    return prints(entry) ? ["Its last good state still prints."] : [];
+  };
   const problems = broken
     .filter(({ most }) => most === undefined)
     .flatMap((entry) =>
       entry.problems.map(({ path, message, file = entry.file }) => ({
         source: `${setting}${file === "" ? "" : `, ${file}`}${path === "" ? "" : ` at ${path}`}`,
-        message: prints(entry) ? `${message} Its last good state still prints.` : message,
+        message: [message, ...stillDoes(entry)].join(" "),
       })),
     );
   const over = broken.filter(({ most }) => most !== undefined);
@@ -221,25 +227,6 @@ export async function bytesOf(
   }
   if (content.length > bytes) throw new OperatorFolderError(at, tooLarge);
   return content;
-}
-
-/**
- * The content of the one file a setting names, at most `bytes` bytes, and its name as a problem shows
- * it, without the folder. A link is followed wherever it leads: the operator named the path.
- */
-export async function fileBytes(
-  path: string,
-  bytes: number,
-  tooLarge: string,
-): Promise<{ file: string; content: Uint8Array }> {
-  const file = shownAt(basename(path));
-  let real: string;
-  try {
-    real = await realpath(path);
-  } catch (error) {
-    throw unreadable(file, error, "file");
-  }
-  return { file, content: await bytesOf(real, bytes, file, tooLarge) };
 }
 
 /**

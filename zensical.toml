@@ -26,6 +26,8 @@ nav = [
   { "Versioning" = "versioning.md" },
   { "Upgrading" = [
     { "Upgrading" = "upgrading.md" },
+    { "From 0.4 to 0.5" = "upgrading-0-4.md" },
+    { "From 0.3 to 0.4" = "upgrading-0-3.md" },
     { "From 0.2 to 0.3" = "upgrading-0-2.md" },
     { "From 0.1 to 0.2" = "upgrading-0-1.md" },
   ] },
@@ -133,7 +135,7 @@ llms-full.txt holds every page listed here in one file.
   { "concepts/fonts.md" = "the bundled fonts, your own fonts as files, missing characters and weights" },
   { "concepts/templates.md" = "the built-in templates, your own templates, the order of the look" },
   { "concepts/template-layout.md" = "writing the Liquid and CSS of a layout of your own" },
-  { "concepts/folders.md" = "how a running server takes over changed templates, reports, fonts, design and logo, and what a broken file or an empty folder does" },
+  { "concepts/folders.md" = "how a running server takes over changed templates, reports and fonts, and what a broken file or an empty folder does" },
   { "concepts/locale.md" = "how language, numbers, dates and the time zone are resolved" },
   { "concepts/printing.md" = "how Chromium prints, its sandbox and the sandbox levels" },
   { "concepts/limits.md" = "the limits of a report, their defaults and the settings that change them" },
@@ -167,6 +169,8 @@ llms-full.txt holds every page listed here in one file.
   { "security.md" = "each security promise with its code and test" },
   { "versioning.md" = "the public interface, and what a release may break" },
   { "upgrading.md" = "what to change for a release, and the way back after an update" },
+  { "upgrading-0-4.md" = "what to change from 0.4 to 0.5" },
+  { "upgrading-0-3.md" = "what to change from 0.3 to 0.4" },
   { "upgrading-0-2.md" = "what to change from 0.2 to 0.3" },
   { "upgrading-0-1.md" = "what to change from 0.1 to 0.2" },
 ]

@@ -4,7 +4,7 @@ The short description is at the top of the [README](README.md).
 
 Pagestone turns prepared data into a finished document. A script, an application or an AI client
 sends its content: data, text and pictures. It adds a description of the report (the report schema:
-which blocks go where) and, optionally, a design (design tokens and a template: how it looks).
+which blocks go where) and, optionally, names a template (how it looks: colours, logo and layout).
 Pagestone sends back a branded PDF with several pages. It serves any domain: reports, SLA reports,
 invoices, documentation. This page says what Pagestone is for, what it is not,
 and what we expect of a change.
@@ -22,7 +22,7 @@ Every feature is checked against these three roles.
 ## What it is
 
 - **The engine** reads the data (JSON or CSV), the text (Markdown or HTML fragments) and the report
-  schema. It lays out the blocks with a template and the design tokens, and draws charts and
+  schema. It lays out the blocks with a template and its design tokens, and draws charts and
   diagrams with ECharts and Mermaid. A sandboxed headless Chromium prints the result.
 - **Templates and design.** Design tokens follow the DTCG format and become the look of every
   template. The server brings default templates (report, SLA report, invoice, documentation), and a

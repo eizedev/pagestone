@@ -44,11 +44,13 @@ release may add one, and renaming or removing one is a break
 | `color.accent` | `--ps-color-accent` | `color` | `#2563eb` |
 | `color.text.default` | `--ps-color-text-default` | `color` | `#111827` |
 | `color.text.muted` | `--ps-color-text-muted` | `color` | `#6b7280` |
+| `color.text.heading` | `--ps-color-text-heading` | `color` | the value of `color.text.default` |
 | `color.text.on-accent` | `--ps-color-text-on-accent` | `color` | `#ffffff` |
 | `color.surface.page` | `--ps-color-surface-page` | `color` | `#ffffff` |
 | `color.surface.subtle` | `--ps-color-surface-subtle` | `color` | `#f6f7f9` |
 | `color.line.default` | `--ps-color-line-default` | `color` | `#e5e7eb` |
 | `color.line.strong` | `--ps-color-line-strong` | `color` | `#8b929e` |
+| `color.diagram.border` | `--ps-color-diagram-border` | `color` | the value of `color.line.strong` |
 | `color.status.ok` | `--ps-color-status-ok` | `color` | `#157554` |
 | `color.status.critical` | `--ps-color-status-critical` | `color` | `#c62828` |
 | `color.chart.1` | `--ps-color-chart-1` | `color` | the value of `color.accent` |

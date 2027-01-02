@@ -24,6 +24,9 @@ export const defaultTokens = {
     text: {
       default: color("#111827"),
       muted: color("#6b7280"),
+      // every heading and the headings of a table's columns. Only a design that sets it colours them:
+      // else each keeps the colour of the text around it (templates/document.ts)
+      heading: { $value: "{color.text.default}" },
       "on-accent": color("#ffffff"),
     },
     surface: {
@@ -33,6 +36,10 @@ export const defaultTokens = {
     line: {
       default: color("#e5e7eb"),
       strong: color("#8b929e"),
+    },
+    // the lines and arrows of a diagram and the borders of its nodes (diagram/theme.ts)
+    diagram: {
+      border: { $value: "{color.line.strong}" },
     },
     // named as the levels of a problem (decision 0012); a KPI that meets its target or misses it
     // (blocks.css). `warning` comes when a template shows that level
@@ -128,12 +135,14 @@ export const contrastPairs: readonly { fore: string; back: string; use: Contrast
   { fore: "color.text.default", back: "color.surface.subtle", use: "text" },
   { fore: "color.text.muted", back: "color.surface.page", use: "text" },
   { fore: "color.text.muted", back: "color.surface.subtle", use: "text" },
+  { fore: "color.text.heading", back: "color.surface.page", use: "text" },
   { fore: "color.accent", back: "color.surface.page", use: "text" },
   { fore: "color.accent", back: "color.surface.subtle", use: "text" },
   { fore: "color.text.on-accent", back: "color.accent", use: "text" },
   { fore: "color.status.ok", back: "color.surface.page", use: "text" },
   { fore: "color.status.critical", back: "color.surface.page", use: "text" },
   { fore: "color.line.strong", back: "color.surface.page", use: "graphic" },
+  { fore: "color.diagram.border", back: "color.surface.page", use: "graphic" },
   { fore: "color.chart.negative", back: "color.surface.page", use: "graphic" },
 ];
 

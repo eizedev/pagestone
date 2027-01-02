@@ -68,12 +68,18 @@ company/
   stamp.svg       a picture the CSS or the layout places
 ```
 
+The [reference](../reference/templates.md#your-own-templates) has the rules: each file and field, the
+limits, and what happens to a [broken template](../reference/templates.md#a-broken-template). This section says
+what each part is for and how to start.
+
 A folder with only a `design.json` and a logo is a complete template. It prints as `report` does, in your
 colours, with your logo on each cover that has none of its own:
 
 - `design.json` holds [design tokens](design-tokens.md#the-format): only those that differ from
-  Pagestone's own.
-- `layout.css` changes what no token does, such as `h2 { text-transform: uppercase; }`.
+  Pagestone's own. As the [default template](#the-order-of-the-look), it gives its colours to every other layout
+  too: `color.text.heading` to the headings, `color.chart.1` and on to the charts, `color.diagram.border` to the diagrams.
+- `layout.css` changes what no token does, such as `h2 { text-transform: uppercase; }`. It stays with its own layout:
+  an invoice in the look of your default template does not get it. So set a colour as a token where one fits.
 - `layout.liquid` is for [a layout of your own](template-layout.md), which few templates need.
 
 The setting `templates.dir`, or the variable `PAGESTONE_TEMPLATES_DIR`, names the folder that holds your
@@ -83,10 +89,6 @@ folder's name, on the command line, over REST and over MCP alike. A running serv
 [container image](../getting-started/container.md#what-the-compose-file-sets), mount the folder
 read-only, such as `/srv/pagestone/templates:/templates:ro`, with
 `PAGESTONE_TEMPLATES_DIR: /templates`; the container's user 10001 must be able to read its files.
-
-The [templates reference](../reference/templates.md#your-own-templates) holds every field of
-`template.json`, the rules and limits of the folder, and what happens to a
-[broken template](../reference/templates.md#a-broken-template).
 
 Whoever may write to the folder changes every report that picks its templates, so it belongs to the operator
 alone. A layout is trusted as the operator's own code: the worker bounds its time, memory and output, but
@@ -101,7 +103,8 @@ pagestone render request.json --template ./company --output report.pdf
 ```
 
 A template it extends is looked for beside the folder first, then in `templates.dir`, then among the
-built-in ones. `--template` also takes a template's name, and wins over the request's.
+built-in ones. Each of these folders is read alone: [a link](../reference/templates.md#the-rules-of-the-folder)
+may not lead out of it. `--template` also takes a template's name, and wins over the request's.
 
 ### Extending a template
 
@@ -116,29 +119,23 @@ it, that is `report`. So a template for one customer holds only what differs:
 }
 ```
 
-Yours wins value by value: a token, the logo, the text of the footer. What it leaves out comes from
-`company`, and a change there reaches every template that extends it. The rules of its `layout.css` come after those
-of `company`. At most five templates build on each other, and never in a circle.
+Yours wins value by value, and a change to `company` reaches every template that extends it
+([the rules](../reference/templates.md#extends)).
 
 ### Header and footer
 
-`header` and `footer` add a line to every page but a cover. Each takes a `logo`, `true` or `false`, and a `text`:
+`header` and `footer` add your logo and a line of text, such as the company's address, to every page but a cover.
+They need no CSS, and as part of the look they also print with every other layout:
 
 ```json
 {
-  "header": { "logo": true },
+  "header": { "logo": "left" },
   "footer": { "text": "Example Ltd, 1 Example Street, Exampletown" }
 }
 ```
 
-The header stands at the top right, across from the report's title, and the footer at the foot on the left,
-across from the page number. Pages in landscape have them too. The text is one line, printed as it is: the
-[named values](values.md) of a report are not filled in. A line too long for the room beside the title or the
-page number ends in an ellipsis, with the warning
-[`page-line-cut`](../reference/problems.md#page-line-cut).
-
-The logo is as high as two and a half lines of small text, and smaller where the margin of the page is
-narrow.
+With `"left"`, the logo stands at the top left and the report's title at the right. With `true`, it is the other
+way round ([where each part stands](../reference/templates.md#header-and-footer)).
 
 ### Pictures
 
@@ -150,10 +147,8 @@ A PNG, JPEG or SVG file in the folder is a picture of the template. `layout.css`
 }
 ```
 
-A template has the pictures of those it extends too, and its own win by name. They pass the same checks as
-the [pictures](../reference/blocks.md#image) and [SVG files](svg.md) of a report and print from inside the
-document: a template loads nothing from the network. A name no picture has makes the template
-[broken](../reference/templates.md#a-broken-template), with the file and the line.
+The picture prints from inside the document, so a template needs no network
+([which pictures](../reference/templates.md#pictures)).
 
 ## The order of the look
 

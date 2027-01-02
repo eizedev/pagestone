@@ -29,7 +29,7 @@ export function showTemplates(settings: Settings, json: boolean, stdout: Io["std
   if (broken === 0) return;
   throw new CliError({
     code: "template-broken",
-    message: `${String(broken)} template${broken === 1 ? " is" : "s are"} broken and cannot be used.`,
+    message: `${String(broken)} template${broken === 1 ? " is" : "s are"} broken${settings.templates.broken.some(({ partly }) => partly !== undefined) ? "" : " and cannot be used"}.`,
     settings: folderProblems(settings)
       .filter(({ code }) => code === "template-broken")
       .map(({ source, message }) => ({ source, message })),

@@ -6,7 +6,7 @@ import { namesSuffix } from "../problem-names.ts";
 import type { StoredReports } from "../reports/stored.ts";
 import type { BrokenEntry } from "../util/operator-folder.ts";
 import type { SchemaError } from "./errors.ts";
-import type { Block, ContentBlock, RenderRequest, TokenDocument } from "./types.ts";
+import type { Block, ContentBlock, RenderRequest } from "./types.ts";
 
 /** How a request is checked: whether a problem names its data set and column, as renderPdf's does. */
 export interface ValidateOptions {
@@ -17,8 +17,6 @@ export interface ValidateOptions {
   readonly reports?: StoredReports;
   /** The files of reports.dir that are no reports, whose names fail with what is wrong in them. */
   readonly broken?: readonly BrokenEntry[];
-  /** The operator's design, over which the request's prints: the page has to have room with both. */
-  readonly design?: TokenDocument;
 }
 
 /** The names an error is about, as the end of its message, when the options let it name them. */

@@ -9,6 +9,7 @@ import { closeChromium, startChromium } from "../../../src/engine/pdf/chromium/l
 import type { TokenDocument } from "../../../src/engine/schema/types.ts";
 import { drawPages, openDrawingPage } from "../../golden/draw.ts";
 import { testEngine } from "../pdf/trap.ts";
+import { wearing } from "../operator-design.ts";
 
 type Rgb = readonly [number, number, number];
 
@@ -71,9 +72,8 @@ async function printed(content: string): Promise<number[]> {
         schemaVersion: 1,
         sections: [{ blocks: [{ type: "text", format: "markdown", content }] }],
       },
-      tokens: design,
     },
-    { engine },
+    { engine, ...wearing(design) },
   );
   const [first] = await drawPages(page, pdf, [], { scale: 2, threshold: 0 });
   assert.ok(first);

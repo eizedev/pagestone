@@ -12,6 +12,7 @@ import {
 } from "../util/operator-folder.ts";
 import { MANIFEST, manifestIn, type Manifest } from "./manifest.ts";
 import { TEMPLATE_LIMITS } from "./limits.ts";
+import type { BrokenLogo } from "./look.ts";
 import { PictureError, pictureFrom, type PictureLimits, type TemplatePicture } from "./pictures.ts";
 
 const MIB = 1024 * 1024;
@@ -40,14 +41,17 @@ export const DESIGN = "design.json";
 export const STYLES = "layout.css";
 const TEXTS = [".liquid", ".css"];
 const PICTURES = [".svg", ".png", ".jpg"];
-const LOGO = /^logo\.(?:svg|png|jpg)$/;
+const LOGOS: readonly string[] = ["logo.svg", "logo.png", "logo.jpg"];
+
+/** Whether the file `name` is the template's logo. */
+export const isLogo = (name: string): boolean => LOGOS.includes(name);
 
 /** Whether a folder with the file `name` is a template. */
 export const isTemplateFile = (name: string): boolean =>
   name === MANIFEST ||
   name === DESIGN ||
   name === STYLES ||
-  LOGO.test(name) ||
+  isLogo(name) ||
   extname(name).toLowerCase() === ".liquid";
 
 /** A problem of a template, in the file of it that is meant. */
@@ -66,7 +70,10 @@ export class TemplateFolderError extends Error {
   }
 }
 
-/** What collects the problems of the template `name` while the rest of it is still looked at. */
+/**
+ * What collects the problems of the template `name` while the rest of it is still looked at. Those of its
+ * logo stand apart: without it, the template prints all that does not show one.
+ */
 export class Problems {
   readonly name: string;
   readonly found: Problem[] = [];
@@ -92,13 +99,24 @@ export class Problems {
     }
   }
 
+  /** Whether there are any but those of the logo. */
   get any(): boolean {
-    return this.found.length > 0;
+    return this.found.length > this.ofLogo.length;
   }
 
-  /** Throws when there are any. */
+  get ofLogo(): readonly Problem[] {
+    const logos = LOGOS.map((logo) => shownAt(this.name, logo));
+    return this.found.filter(({ file = "" }) => logos.includes(file));
+  }
+
+  /** Every problem as one error. */
+  error(): TemplateFolderError {
+    return new TemplateFolderError(this.found, this.#passing);
+  }
+
+  /** Throws when there are any but those of the logo. */
   settle(): void {
-    if (this.any) throw new TemplateFolderError(this.found, this.#passing);
+    if (this.any) throw this.error();
   }
 }
 
@@ -108,7 +126,7 @@ export interface TemplateFiles {
   readonly manifest: Manifest;
   readonly texts: Readonly<Record<string, string>>;
   readonly pictures: Readonly<Record<string, TemplatePicture>>;
-  readonly logo?: TemplatePicture;
+  readonly logo?: TemplatePicture | BrokenLogo;
   /** What is wrong with single files; the template over its base adds the rest. */
   readonly problems: Problems;
 }
@@ -211,13 +229,17 @@ export async function templateFiles(
       else if (file !== DESIGN) pictures[file] = pictureIn(content, limits, at);
     });
   }
-  const logos = Object.keys(source).filter((file) => LOGO.test(file));
+  const logos = Object.keys(source).filter(isLogo);
   if (logos.length > 1) {
     const message = `It is one of several logos: ${logos.join(", ")}. Keep one.`;
     problems.add(logos[0] ?? "", [{ path: "", message }]);
   }
   if (manifest === undefined) problems.settle();
-  const logo = pictures[logos[0] ?? ""];
+  const [wrong] = problems.ofLogo;
+  const logo =
+    wrong === undefined
+      ? pictures[logos[0] ?? ""]
+      : { problem: `${wrong.file ?? shownAt(name)}: ${wrong.message}` };
   return {
     source,
     manifest: manifest ?? {},

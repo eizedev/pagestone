@@ -46,7 +46,7 @@ export function pageLies(tokens: TokenDocument | undefined, page: TemplatePage):
 }
 
 /**
- * The room of the page a template prints on, with the request's design. Its
+ * The room of the page a template prints on, with the template's design. Its
  * height is always above 0: a page the design leaves none counts as high as a row.
  */
 export function pageRoom(tokens: TokenDocument | undefined, page: TemplatePage): PageRoom {
@@ -64,7 +64,7 @@ export function pageRoom(tokens: TokenDocument | undefined, page: TemplatePage):
 }
 
 /**
- * The width the blocks of a template's page print in, with the request's design (blocks/room.ts). A
+ * The width the blocks of a template's page print in, with the template's design (blocks/room.ts). A
  * template that names no page may print on any: its room is a portrait page's, as a guess.
  */
 export function blockRoom(

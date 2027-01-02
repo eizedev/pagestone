@@ -17,6 +17,10 @@ A template gets a layout of its own in one of two ways:
 - **`entry`** in `template.json` names the Liquid file to start with. Without `extends`, such a template stands
   alone, as [`quarterly`](#an-example) does: it takes nothing from another template.
 
+A layout that does not start from `document.liquid` prints on a page of its own making. Unless its CSS takes them from
+the [design tokens](#writing-the-liquid), it gets the browser's default paper, without your margins, and no page number. The
+report's title in the header is missing too: only the `header` and `footer` of `template.json` still print.
+
 Either way, `page`, `turnsSections` and `blockLimits` describe the layout, so a template with Liquid of its own sets
 them itself. The `fields` come from the template it extends unless it names its own.
 
@@ -169,8 +173,8 @@ templates/
   background: var(--ps-color-surface-page);
 }
 body { font-family: var(--ps-font-family-body); }
-h1 { font-size: var(--ps-font-size-h1); color: var(--ps-color-text-default); }
-h2 { font-size: var(--ps-font-size-h2); color: var(--ps-color-text-default); }
+h1 { font-size: var(--ps-font-size-h1); color: var(--ps-color-text-heading); }
+h2 { font-size: var(--ps-font-size-h2); color: var(--ps-color-text-heading); }
 ```
 
 A request with `"template": "quarterly"` prints with it once the folder lies in `templates.dir`.

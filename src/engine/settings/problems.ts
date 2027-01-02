@@ -1,8 +1,6 @@
 // What is wrong with the operator's files, for the log and the command line: each problem with its
 // file, its reason, whether the state before still prints, and the code of a request that meets it.
 // The settings keep what is broken beside what prints (folders.ts).
-import { basename } from "node:path";
-import type { BrandingError } from "../branding.ts";
 import { DRAWING_FONT_BYTES } from "../fonts/carried.ts";
 import { incompleteFamilies } from "../fonts/in-use.ts";
 import { builtinTemplates, ownTemplates } from "../templates/builtin.ts";
@@ -14,15 +12,10 @@ import type { Settings } from "./settings.ts";
 
 /**
  * A problem of one of the operator's files, with the code a request that needs it fails with. A font
- * has none: no request fails for it, only a design of the operator's that names it is broken.
+ * has none: no request fails for it alone, but a template that names it may be broken.
  */
 export interface OperatorProblem extends SettingsProblem {
-  readonly code?:
-    | "template-broken"
-    | "report-broken"
-    | "template-unknown"
-    | "design-broken"
-    | BrandingError["code"];
+  readonly code?: "template-broken" | "report-broken" | "template-unknown";
 }
 
 /** Every problem of the operator's broken templates, then of the broken reports. */
@@ -45,23 +38,8 @@ export function folderProblems({ templates, reports }: Settings): readonly Opera
   ];
 }
 
-/** What a problem of a single file ends with: whether the state before still prints. */
-const since = (value: unknown, refused: string) =>
-  value === undefined ? `${refused} until it is corrected.` : "Its last good state still prints.";
-
-/** Every problem of the operator's design, then the one of the logo and of the default template. */
-function singleProblems({ design, branding, logo, templates }: Settings): OperatorProblem[] {
-  const problems: OperatorProblem[] = [];
-  for (const { path, message } of design.error?.problems ?? []) {
-    const source = `design.file, ${design.error?.file ?? ""}${path === "" ? "" : ` at ${path}`}`;
-    const after = since(design.value, "No report prints");
-    problems.push({ source, message: `${message} ${after}`, code: "design-broken" });
-  }
-  if (logo.error !== undefined) {
-    const source = `branding.logo, ${shownAt(basename(branding.logo ?? ""))}`;
-    const after = since(logo.value, "A cover without a logo of its own does not print");
-    problems.push({ source, message: `${logo.error.message} ${after}`, code: logo.error.code });
-  }
+/** The problem of the default template, if it has one. */
+function defaultProblems({ templates }: Settings): readonly OperatorProblem[] {
   const { catalogue = builtinTemplates(), broken, default: name } = templates;
   try {
     findDefault(catalogue, name, broken);
@@ -69,9 +47,9 @@ function singleProblems({ design, branding, logo, templates }: Settings): Operat
     if (!(error instanceof TemplateError)) throw error;
     const message = `${error.message} No report prints until it is corrected.`;
     const code = error.code === "template-broken" ? error.code : "template-unknown";
-    problems.push({ source: "templates.default", message, code });
+    return [{ source: "templates.default", message, code }];
   }
-  return problems;
+  return [];
 }
 
 /** Every problem of the operator's fonts. */
@@ -108,9 +86,9 @@ export const fontFindings = (settings: Settings): readonly SettingsProblem[] => 
   ...fontNotes(settings),
 ];
 
-/** Every problem of the operator's files: of the folders, the fonts, the design, the logo and the default template. */
+/** Every problem of the operator's files: of the folders, the fonts and the default template. */
 export const operatorProblems = (settings: Settings): readonly OperatorProblem[] => [
   ...folderProblems(settings),
   ...fontProblems(settings),
-  ...singleProblems(settings),
+  ...defaultProblems(settings),
 ];

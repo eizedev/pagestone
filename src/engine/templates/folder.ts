@@ -8,6 +8,7 @@ import { basename, dirname, join } from "node:path";
 import { realpath } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { BLOCK_LIMITS } from "../blocks/limits.ts";
+import type { FontFolder } from "../fonts/folder.ts";
 import {
   brokenBy,
   brokenNamed,
@@ -30,8 +31,10 @@ import {
   TEMPLATE_FOLDER_LIMITS,
   TemplateFolderError,
   templateFiles,
+  type TemplateFiles,
 } from "./folder-files.ts";
-import { checkOver, templateOver } from "./own.ts";
+import { logoError } from "./look.ts";
+import { checkFonts, checkOver, templateOver } from "./own.ts";
 import type { PictureLimits } from "./pictures.ts";
 
 export { TEMPLATE_FOLDER_LIMITS } from "./folder-files.ts";
@@ -76,7 +79,12 @@ export interface TemplateReading {
   readonly defaultTemplate?: string;
   /** The limits of each picture, as the renders have them. Default BLOCK_LIMITS. */
   readonly limits?: PictureLimits;
+  /** The operator's fonts, which a design may name beside the bundled ones. Default none. */
+  readonly fonts?: FontFolder;
 }
+
+/** What a template whose logo cannot be used still does, as its problem says it. */
+const WITHOUT_LOGO = "Only a cover, a header or a footer that shows it does not print.";
 
 /** `error` as the broken template `name`. */
 function brokenTemplate(error: unknown, name: string): BrokenEntry {
@@ -107,6 +115,21 @@ function problemOver(template: Template, under: Template): TemplateFolderError |
   }
 }
 
+/** The template `known` of before, when `files` over the template `below` still make the same one. */
+const unchanged = (
+  known: Template | undefined,
+  files: TemplateFiles,
+  below: Template | undefined,
+): Template | undefined =>
+  known !== undefined &&
+  !files.problems.any &&
+  known.base === below &&
+  // a logo that could not be read, and is gone now, leaves the same files
+  isDeepStrictEqual(known.look?.logo, files.logo ?? below?.look?.logo) &&
+  isDeepStrictEqual(known.source, files.source)
+    ? known
+    : undefined;
+
 /** Reads templates with those they extend, each once. */
 class Reader {
   readonly own = new Map<string, Template>();
@@ -114,15 +137,18 @@ class Reader {
   readonly #root: OperatorFolder;
   readonly #last: Catalogue;
   readonly #limits: PictureLimits;
+  readonly #fonts: FontFolder;
   /** Where a template this folder does not have is looked for. */
   readonly #beside: OfferedTemplates;
   readonly #done = new Set<string>();
 
-  constructor(root: OperatorFolder, beside: OfferedTemplates, { last, limits }: TemplateReading) {
+  constructor(root: OperatorFolder, beside: OfferedTemplates, reading: TemplateReading) {
+    const { last, limits, fonts } = reading;
     this.#root = root;
     this.#beside = beside;
     this.#last = ownTemplates(last ?? {});
     this.#limits = limits ?? BLOCK_LIMITS;
+    this.#fonts = fonts ?? { files: {}, broken: [] };
   }
 
   #known(name: string): Template | undefined {
@@ -135,10 +161,28 @@ class Reader {
 
   /** Keeps `error` as the problem of the template `name`, which prints as it did before, if it did. */
   fail(name: string, error: unknown): void {
-    this.broken.push(brokenTemplate(error, name));
+    const entry = brokenTemplate(error, name);
+    // one that only lacked its logo until now
+    const at = this.broken.findIndex((each) => each.name === name);
+    const [before] = at === -1 ? [] : this.broken.splice(at, 1);
+    const others = before?.problems.map((each) => ({ file: before.file, ...each })) ?? [];
+    this.broken.push({ ...entry, problems: [...entry.problems, ...others] });
     const known = this.#known(name);
     if (known === undefined) this.own.delete(name);
     else this.own.set(name, known);
+  }
+
+  /**
+   * Keeps the template `name`, whose logo cannot be used: as it did before, with the logo it had then, or
+   * else without one.
+   */
+  #keepWithoutLogo(name: string, template: Template, error: TemplateFolderError): void {
+    const known = this.#known(name);
+    if (known !== undefined && logoError(known.look) === undefined) this.fail(name, error);
+    else {
+      this.own.set(name, template);
+      this.broken.push({ ...brokenTemplate(error, name), partly: WITHOUT_LOGO });
+    }
   }
 
   /** Reads the template `name`, `found` in the folder; `under` are those that extend it. */
@@ -160,13 +204,12 @@ class Reader {
           : await files.problems.catch(() => this.#base(base, [...under, name]));
       // what the template prints over is not known: the rest cannot be checked
       if (base !== undefined && below === undefined) files.problems.settle();
-      const known = this.#known(name);
-      const same =
-        known !== undefined &&
-        !files.problems.any &&
-        known.base === below &&
-        isDeepStrictEqual(known.source, files.source);
-      this.own.set(name, same ? known : await templateOver(name, files, below));
+      const same = unchanged(this.#known(name), files, below);
+      if (same !== undefined) checkFonts(files, below, this.#fonts);
+      const template = same ?? (await templateOver(name, files, below, this.#fonts));
+      const { problems } = files;
+      if (problems.ofLogo.length === 0) this.own.set(name, template);
+      else this.#keepWithoutLogo(name, template, problems.error());
     } catch (error) {
       this.fail(name, error);
     }

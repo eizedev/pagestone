@@ -2,7 +2,7 @@
 // draws with (pdf/chromium/mermaid-config.ts). Each value is checked as a chart checks it
 // (tokens/drawing.ts), since it goes into the diagram's SVG; a diagram's own directives cannot
 // change it.
-import { chartDesign, mix, seriesNames, type ChartDesign } from "../charts/theme.ts";
+import { chartDesign, givenBy, mix, seriesNames, type ChartDesign } from "../charts/theme.ts";
 import { contrastRatio, MIN_CONTRAST } from "../tokens/contrast.ts";
 import { srgb, type TokenGroup } from "../tokens/dtcg.ts";
 import { designChecks } from "../tokens/drawing.ts";
@@ -17,7 +17,7 @@ export interface DiagramTheme {
   readonly fill: string;
   /** Labels: `color.text.default`. */
   readonly text: string;
-  /** Lines, arrows and the borders of nodes: `color.line.strong`. */
+  /** Lines, arrows and the borders of nodes: `color.diagram.border`. */
   readonly line: string;
   /** The slices of a pie: `color.chart.1` and on, in a shade closer to the page's. */
   readonly slices: readonly string[];
@@ -160,7 +160,7 @@ export function diagramTheme(tree?: TokenGroup): DiagramTheme {
     page,
     fill: colour(color.surface.subtle, "color.surface.subtle"),
     text,
-    line: colour(color.line.strong, "color.line.strong"),
+    line: colour(color.diagram.border, givenBy(tree, "color.diagram.border")),
     ...pieColours(series, page, text),
     series: plotColours(series, page, text),
     fontFamily: family(font.family.body, "font.family.body"),

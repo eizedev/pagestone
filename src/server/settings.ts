@@ -93,9 +93,6 @@ const BROKEN_EVENTS = {
   "template-broken": "template_broken",
   "report-broken": "report_broken",
   "template-unknown": "default_template_unknown",
-  "design-broken": "design_broken",
-  "branding-invalid": "logo_broken",
-  "branding-unreadable": "logo_broken",
 } as const;
 
 /**

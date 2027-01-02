@@ -5,7 +5,6 @@
 export {
   BRANDING_LIMITS,
   BrandingError,
-  BrandingFileError,
   COMMAND,
   DEFAULT_BRANDING,
   docsLink,
@@ -15,8 +14,6 @@ export {
   type BrandingSetting,
   type BrandingSettings,
 } from "./branding.ts";
-export { brandingLogo, readBrandingLogo } from "./logo.ts";
-export { DesignFileError } from "./tokens/design-file.ts";
 // text from outside the code, checked before it reaches a terminal or a PDF
 export { UNPRINTABLE } from "./util/printable.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)

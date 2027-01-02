@@ -1,11 +1,9 @@
-// The design a document prints in: the request's over the operator's, with the fonts it names.
+// The design a document prints in: the one of its look, with the fonts it names.
 import type { BlockContext } from "../blocks/context.ts";
-import { familiesOf, fontsInUse, printingIn } from "../fonts/in-use.ts";
+import { fontsInUse, printingIn } from "../fonts/in-use.ts";
 import type { TokenDocument } from "../schema/types.ts";
-import { fontFamilyWarnings, otherFamilies } from "../tokens/font-family.ts";
-import { layered } from "../tokens/layers.ts";
-import { smallTextWarnings } from "../tokens/small-text.ts";
-import { warning } from "../warnings.ts";
+import { smallTexts } from "../tokens/small-text.ts";
+import { warning, type Warn } from "../warnings.ts";
 import { drawingsOf } from "./diagrams.ts";
 import type { Look } from "./look.ts";
 import type { DocumentInput, DocumentOptions } from "./document.ts";
@@ -19,32 +17,29 @@ function warnOfDrawings({ warn }: BlockContext): void {
   warn?.(warning("report-fonts-too-large", message));
 }
 
+/** Warns of text too small to read on paper in the template's design. */
+function warnOfDesign(design: TokenDocument | undefined, warn: Warn) {
+  for (const { message } of smallTexts(design)) {
+    warn(warning("text-too-small", `In the template's design, ${message}`));
+  }
+}
+
 /**
- * Calls `work` with the design the document prints in, the request's over the one of the template's
- * `look` and the operator's, and with the operator's fonts it names in use (fonts/in-use.ts), after the
- * warnings of the design (tokens/small-text.ts, tokens/font-family.ts).
+ * Calls `work` with the design of the template's `look`, and with the operator's fonts it names in use
+ * (fonts/in-use.ts), after the warnings of the design.
  */
 export function inDesign<T>(
-  { report, tokens }: DocumentInput,
+  { report }: DocumentInput,
   look: Look | undefined,
   context: BlockContext,
   options: DocumentOptions,
   work: (tokens: TokenDocument | undefined) => T,
 ): T {
   const { fonts = {} } = options;
-  const design = layered(options.design, look?.design);
-  const own = familiesOf(fonts);
-  for (const warned of [...smallTextWarnings(tokens, design), ...fontFamilyWarnings(tokens, own)])
-    context.warn?.(warned);
-  for (const { path, family } of otherFamilies(look?.design, own)) {
-    const message = `The template's design names the font ${family} first in ${path.join(".")}, which is not embedded: its text prints in that family only where the machine has it, otherwise in the next one of the list.`;
-    context.warn?.(warning("text-font-unavailable", message));
-  }
+  if (context.warn !== undefined) warnOfDesign(look?.design, context.warn);
   const inFonts = (printed: TokenDocument | undefined) => {
     warnOfDrawings(context);
     return work(printed);
   };
-  return printingIn(layered(design, tokens), fonts, inFonts, () =>
-    drawingsOf(report, context, options),
-  );
+  return printingIn(look?.design, fonts, inFonts, () => drawingsOf(report, context, options));
 }

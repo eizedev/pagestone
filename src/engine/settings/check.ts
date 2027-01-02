@@ -21,6 +21,7 @@ import {
 import { MEASURED_IN } from "./ceilings.ts";
 import { FILE_ONLY_PREFIXES, UNBOUNDED, VARIABLE_PREFIXES } from "./define.ts";
 import { nearest } from "./nearest.ts";
+import { REMOVED_GROUPS, removedSetting } from "./removed.ts";
 import { unreadVariable, type UnreadVariable } from "./unread.ts";
 import { pathSetting, type LineSetting, type NamesSetting } from "./kinds.ts";
 import { isHost, isPath } from "./values.ts";
@@ -300,9 +301,12 @@ export function settingsFromObject(
       const key = prefix === "" ? name : `${prefix}.${name}`;
       const at = `${source}, ${printableName(key)}`;
       const setting = BY_KEY.get(key);
+      const removed = removedSetting(key, value);
       if (name.includes(".")) {
         problems.push({ source: at, message: "A name holds a dot; nest each part as an object." });
-      } else if (GROUPS.has(key)) {
+      } else if (removed !== undefined) {
+        problems.push({ source: at, message: removed });
+      } else if (GROUPS.has(key) || REMOVED_GROUPS.has(key)) {
         if (isPlainObject(value)) walk(value, key);
         else problems.push({ source: at, message: noGroup(value) });
       } else if (setting === undefined) {
@@ -340,6 +344,11 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
     if (FILE_ONLY_PREFIXES.some((prefix) => variable.startsWith(prefix))) {
       const message = "This is set only in the configuration file, never in a variable.";
       problems.push({ source: printableName(variable), message });
+      continue;
+    }
+    const removed = removedSetting(variable, text);
+    if (removed !== undefined) {
+      problems.push({ source: variable, message: removed });
       continue;
     }
     if (!prefixes.some((prefix) => variable.startsWith(prefix))) {

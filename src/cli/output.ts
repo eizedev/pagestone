@@ -33,10 +33,7 @@ export function problemText(problem: Problem, json: boolean, name: string): stri
     );
   }
   for (const issue of problem.issues ?? []) lines.push(`  ${issue.path}: ${issue.code}`);
-  // the message of a broken design holds its first problem already
-  const [, second] = problem.settings ?? [];
-  const listed = problem.code !== "design-broken" || second !== undefined ? problem.settings : [];
-  for (const { source, message } of listed ?? []) lines.push(`  ${source}: ${message}`);
+  for (const { source, message } of problem.settings ?? []) lines.push(`  ${source}: ${message}`);
   for (const { code, message, path } of problem.warnings ?? []) {
     lines.push(`  ${path ?? "the report"}: ${message} (${code})`);
   }

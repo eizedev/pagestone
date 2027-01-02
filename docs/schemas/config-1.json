@@ -778,11 +778,6 @@
           "maxLength": 2000,
           "default": "https://pagestone.dev/schemas/"
         },
-        "logo": {
-          "type": ["string", "null"],
-          "description": "The logo on every cover that sends none of its own. The environment variable PAGESTONE_BRANDING_LOGO wins over this file. The path of a PNG, JPEG or SVG file; \"none\" or null for none. A relative path counts from the folder of this file.",
-          "maxLength": 2000
-        },
         "support": {
           "type": ["string", "null"],
           "description": "One line that says where to get help, under the command line's help and after an unexpected error. The environment variable PAGESTONE_BRANDING_SUPPORT wins over this file. One line of at most 200 characters; \"none\" or null for none. None once branding.name is set to another name.",
@@ -837,18 +832,6 @@
           "description": "The default time zone a date and time with an offset is shown in, after a request's own. The environment variable PAGESTONE_LOCALE_TIME_ZONE wins over this file. An IANA time zone, such as Europe/Zurich, or an offset, such as +01:00.",
           "minLength": 1,
           "maxLength": 64
-        }
-      }
-    },
-    "design": {
-      "type": "object",
-      "description": "The operator's design, for every report that has none of its own.",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": ["string", "null"],
-          "description": "The operator's design: a file with design tokens, which print in every report where it has none of its own. The environment variable PAGESTONE_DESIGN_FILE wins over this file. The path of a JSON file with design tokens; \"none\" or null for none. A relative path counts from the folder of this file.",
-          "maxLength": 2000
         }
       }
     },
@@ -931,12 +914,12 @@
     },
     "folders": {
       "type": "object",
-      "description": "How the server takes over changes in the operator's templates, reports, fonts, design and logo.",
+      "description": "How the server takes over changes in the operator's templates, reports and fonts.",
       "additionalProperties": false,
       "properties": {
         "reloadMs": {
           "type": "integer",
-          "description": "How long the server waits from one look at the operator's files to the next: the folders of templates.dir, reports.dir and fonts.dir, the design and the logo. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start. The environment variable PAGESTONE_FOLDERS_RELOAD_MS wins over this file. Its range stops at the longest timer Node.js keeps.",
+          "description": "How long the server waits from one look at the operator's files to the next: the folders of templates.dir, reports.dir and fonts.dir. A change counts once two looks in a row see the same files. 0 switches the looks off: a change then counts from the next start. The environment variable PAGESTONE_FOLDERS_RELOAD_MS wins over this file. Its range stops at the longest timer Node.js keeps.",
           "minimum": 0,
           "maximum": 2147483647,
           "default": 10000
@@ -950,7 +933,7 @@
       "properties": {
         "dir": {
           "type": "string",
-          "description": "The folder where the server keeps what must outlive a restart: the last good state of the operator's templates, reports, fonts, design and logo, and the reports people upload. The environment variable PAGESTONE_STORAGE_DIR wins over this file. The path of a folder; without it, none: the server keeps nothing for its next start. A relative path counts from the folder of this file."
+          "description": "The folder where the server keeps what must outlive a restart: the last good state of the operator's templates, reports and fonts, and the reports people upload. The environment variable PAGESTONE_STORAGE_DIR wins over this file. The path of a folder; without it, none: the server keeps nothing for its next start. A relative path counts from the folder of this file."
         }
       }
     }

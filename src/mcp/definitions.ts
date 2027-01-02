@@ -18,7 +18,7 @@ export type Json = Record<string, unknown>;
 const REQUEST: Json = {
   type: "object",
   description:
-    "The render request, as POST /v1/render takes it: report, values, data and tokens; report may be a name list_reports gives. get_schema with document request returns its schema.",
+    "The render request, as POST /v1/render takes it: report, values, data and template; report may be a name list_reports gives. get_schema with document request returns its schema.",
 };
 
 const JOB_ID: Json = {
@@ -164,7 +164,7 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   get_schema: {
     title: "Get a schema",
     description:
-      "Returns the JSON Schema of the render request, the report or the design tokens, as document says. For one block type only, such as table or chart, set document to report and block to the type. The request schema refers to the report and tokens schemas: ask for each document by name.",
+      "Returns the JSON Schema of the render request, the report or the design tokens of a template, as document says. For one block type only, such as table or chart, set document to report and block to the type. The request schema refers to the report schema: ask for each document by name.",
     input: object(
       {
         document: {

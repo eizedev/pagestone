@@ -19,7 +19,7 @@ export const TEMPLATE_CODES = inArea(
     ),
     "template-broken": entry(
       "critical",
-      "The request, or the report on the server it names, uses a template of the operator's, named or by default, that has a problem or is over a limit of the folder. The message names the file and the problem. The command `reports` ends with this code where the folder holds a broken template and every report is right.",
+      "The request, or the report on the server it names, uses a template of the operator's, named or by default, that has a problem or is over a limit of the folder. Or it shows the template's logo, whose file cannot be used. The message names the file and the problem. The command `reports` ends with this code where the folder holds a broken template and every report is right.",
       "Tell the operator, who corrects the file: a running server takes that over by itself. Other templates still print. The command `reports` names every problem.",
       { see: "reference/templates.md#a-broken-template" },
     ),

@@ -82,7 +82,7 @@ export function chartBlockFits(block: ChartBlock, context: BlockContext, width: 
   }
 }
 
-/** How the charts of one document are drawn: the request's design, and an id for each chart. */
+/** How the charts of one document are drawn: the template's design, and an id for each chart. */
 export interface ChartPlacement {
   readonly design: ChartDesign;
   /** The next id, unique in the document, such as `ps-chart-3`. */

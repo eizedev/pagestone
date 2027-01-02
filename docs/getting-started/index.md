@@ -24,8 +24,8 @@ The commands are for bash; on Windows, use WSL.
       ghcr.io/eizedev/pagestone:0.5
     ```
 
-    Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts,
-    a table and a design, printed by your server. The page also shows how to print your own. Ctrl+C
+    Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts
+    and a table, printed by your server. The page also shows how to print your own. Ctrl+C
     stops the server.
 
     The first file lets the print browser use its whole sandbox. If the server stops with
@@ -68,8 +68,8 @@ The commands are for bash; on Windows, use WSL.
     docker compose up --detach --wait --wait-timeout 120
     ```
 
-    Then open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts, a table and a
-    design, printed by your server. The page also shows how to print your own. `docker compose down`
+    Then open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts and a table,
+    printed by your server. The page also shows how to print your own. `docker compose down`
     stops the server.
 
 === "npm"
@@ -84,7 +84,7 @@ The commands are for bash; on Windows, use WSL.
     ```
 
     The first render asks whether to download the print browser ([its size](#what-it-takes-on-disk)).
-    Then open `showcase.pdf`: key figures, charts, a table and a design. The
+    Then open `showcase.pdf`: key figures, charts and a table. The
     [examples](examples.md#showcase) page says how to put your own data and words in its two files.
 
     If npm may not write to its global folder, or a render stops with `browser-sandbox`, as on Ubuntu

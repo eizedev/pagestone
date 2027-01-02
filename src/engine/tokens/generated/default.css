@@ -3,11 +3,13 @@
   --ps-color-accent: #2563eb;
   --ps-color-text-default: #111827;
   --ps-color-text-muted: #6b7280;
+  --ps-color-text-heading: var(--ps-color-text-default);
   --ps-color-text-on-accent: #ffffff;
   --ps-color-surface-page: #ffffff;
   --ps-color-surface-subtle: #f6f7f9;
   --ps-color-line-default: #e5e7eb;
   --ps-color-line-strong: #8b929e;
+  --ps-color-diagram-border: var(--ps-color-line-strong);
   --ps-color-status-ok: #157554;
   --ps-color-status-critical: #c62828;
   --ps-color-chart-1: var(--ps-color-accent);

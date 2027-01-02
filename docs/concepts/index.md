@@ -1,6 +1,6 @@
 ---
 title: Concepts
-description: The three parts of a Pagestone request - your content, a description of the report and your design - how to brand a report, the steps of one render, and the three interfaces that take it.
+description: The three parts of a Pagestone request - your content, a description of the report and your design - where the look of a report comes from, the steps of one render, and the three interfaces that take it.
 ---
 
 # Concepts
@@ -10,11 +10,11 @@ The pages of this section explain each one as it is built.
 
 | Part | What it is |
 | --- | --- |
-| Your content | [data](data.md) in JSON or CSV with the numbers and rows of the report; [text](text.md) in Markdown or HTML, sanitised and printed in the report's design; [pictures](../reference/blocks.md#image) in PNG or JPEG and [SVG drawings](svg.md) |
+| Your content | [data](data.md) in JSON or CSV with the numbers and rows of the report; [text](text.md) in Markdown or HTML, sanitised and printed in the template's design; [pictures](../reference/blocks.md#image) in PNG or JPEG and [SVG drawings](svg.md) |
 | A description of the report | the [report schema](../reference/schemas.md#the-report): which blocks go where, such as headings, text, tables, [charts](charts.md), [diagrams](diagrams.md). It can hold [named values](values.md) that change with each request, such as a customer. The operator can keep it [on the server](reports.md), and a request then only names it |
-| Your design, optional | [design tokens](design-tokens.md) in the DTCG format: colours, fonts, spacing, page measures; and a [template](templates.md), one of the operator's, picked by name |
+| Your design, optional | a [template](templates.md), one of the operator's, picked by name. It holds the whole look: colours, fonts, spacing and page measures as [design tokens](design-tokens.md), the logo and the layout |
 
-The chosen template lays out the blocks with the design tokens and the [fonts](fonts.md). The
+The chosen template lays out the blocks with its design tokens and the [fonts](fonts.md). The
 [locale](locale.md) says how numbers, dates and times read, with each aspect set on its own.
 
 Chromium prints the result to PDF on a page that loads nothing and runs no script
@@ -29,25 +29,19 @@ whole picture, and [Pagestone in a chain](chain.md) shows it as the last step af
 
 ## Brand a report
 
-Three things give a report its look, each on a page of its own:
+The look of a report comes from a [template](templates.md), and only from there. The request's `template` names
+one, and the operator sets a [default template](../reference/templates.md#the-default-template) whose look every
+report gets. [Your company design](../getting-started/company-design.md) makes one from a design, a logo
+and fonts.
 
-- **Colours, fonts and the page:** the [design tokens](design-tokens.md) in the request's `tokens`
-  field, a design in the [DTCG format](design-tokens.md#the-format). A token such as
-  `color.accent` changes every template that uses it. An operator can set a design for every report
-  ([the order of the designs](design-tokens.md#the-order-of-the-designs)).
-- **The logo:** the `logo` of a [cover](../reference/layout-blocks.md#cover), a block that goes
-  into a section like any other. It takes `mediaType` (`image/png`, `image/jpeg` or `image/svg+xml`), `alt` and
-  `content`: the picture as base64. Make that text from a file with
-  `base64 < logo.png | tr -d '\n' > logo.b64` in a POSIX shell, or with
-  `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path logo.png))) | Set-Content -NoNewline logo.b64`
-  in PowerShell. The text in `logo.b64` is the value of `content`. An operator can set one logo
-  for every cover that sends none, with the setting `branding.logo`.
-- **The layout:** the [template](templates.md) the request's `template` names, one of the built-in
-  ones or the operator's own, else the operator's [default template](../reference/templates.md#the-default-template).
+One part can come with the report: a [cover](../reference/layout-blocks.md#cover) may bring a `logo` of its own,
+such as a customer's. It takes `mediaType` (`image/png`, `image/jpeg` or `image/svg+xml`), `alt` and
+`content`: the picture as base64. Make that text from a file with
+`base64 < logo.png | tr -d '\n' > logo.b64` in a POSIX shell, or with
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path logo.png))) | Set-Content -NoNewline logo.b64`
+in PowerShell. The text in `logo.b64` is the value of `content`.
 
-[Your company design](../getting-started/company-design.md) sets a design, a logo and fonts for every report at once.
-
-The other [branding settings](../reference/branding.md) are for the operator: they put the
+The [branding settings](../reference/branding.md) are for the operator: they put the
 operator's name and links on the service, its messages and the PDF's metadata, not on the look of
 a report.
 

@@ -23,6 +23,7 @@ export interface ChartDesign {
     };
     readonly surface: { readonly page: string; readonly subtle: string };
     readonly line: { readonly default: string; readonly strong: string };
+    readonly diagram: { readonly border: string };
     readonly chart: Readonly<Record<string, string>> & { readonly negative: string };
   };
   readonly font: {
@@ -60,6 +61,13 @@ export function chartDesign(tree?: TokenGroup, refuse: Refuse = design): ChartDe
     if (!own.has(path)) setValue(values, path, valueAt(values, target));
   }
   return values as unknown as ChartDesign;
+}
+
+/** The token of the design `tree` that gives the token `name` its value: an alias it does not set follows its target. */
+export function givenBy(tree: TokenGroup | undefined, name: string): string {
+  const target = aliases[name];
+  if (tree === undefined || target === undefined) return name;
+  return resolveTokens(tree).some(({ path }) => path.join(".") === name) ? name : target;
 }
 
 /** The text at a dotted path of nested values, or "" where there is none. */

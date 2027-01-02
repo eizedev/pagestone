@@ -123,7 +123,7 @@ function problems(tree: TokenGroup, below: TokenGroup | undefined): TokenIssue[]
 }
 
 /**
- * Every problem of a design token tree that passed the token schema. `below` is the operator's design,
+ * Every problem of a design token tree that passed the token schema. `below` is the design under it,
  * checked before, which prints where the tree has no token.
  */
 export function checkTokens(tree: TokenGroup, most: number, below?: TokenGroup): TokenIssue[] {

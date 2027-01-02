@@ -12,8 +12,8 @@ the report** and does the layout itself. Most others take a page, a template or 
 
 **Pagestone fits** when a script, an application or an AI client has the data ready, and you want a
 branded report without writing HTML. Tables, charts, diagrams, key figures and line items are
-[blocks](reference/blocks.md) in a JSON request, and your design is a set of
-[design tokens](concepts/design-tokens.md). A report you print often can
+[blocks](reference/blocks.md) in a JSON request, and your design is a
+[template](concepts/templates.md#your-own-templates): a folder with your colours, fonts and logo. A report you print often can
 [stay on the server](concepts/uploaded-reports.md), as the same file you tried on your machine. Once the operator switches
 uploads on, people keep their own there, over REST, [from an AI client](reference/mcp.md#uploaded-reports) or
 [from a Git repository](concepts/uploaded-reports.md#from-a-git-repository). A report is private until its owner shares it,
@@ -59,7 +59,7 @@ Checked on 2026-12-22 against the linked pages.
 
 | Tool | You give it | It runs | Licence |
 | --- | --- | --- | --- |
-| **Pagestone** | data, text and pictures, with a description of the report in JSON; for your own look, design tokens and an operator's [Liquid template](concepts/templates.md#your-own-templates) | as a command, a REST server or an MCP server: npm package or container | [MIT](https://github.com/eizedev/pagestone/blob/main/LICENSE) |
+| **Pagestone** | data, text and pictures, with a description of the report in JSON; for your own look, a [template](concepts/templates.md#your-own-templates) with design tokens and a logo | as a command, a REST server or an MCP server: npm package or container | [MIT](https://github.com/eizedev/pagestone/blob/main/LICENSE) |
 | **Headless browser**: [Puppeteer](https://pptr.dev/guides/pdf-generation), [Playwright](https://playwright.dev/docs/api/class-page#page-pdf) | a web page, and the program that opens and prints it | in your own code | Apache 2.0 ([Puppeteer](https://github.com/puppeteer/puppeteer/blob/main/LICENSE), [Playwright](https://github.com/microsoft/playwright/blob/main/LICENSE)) |
 | **PDF library**: [pdfmake](https://github.com/bpampuch/pdfmake#readme), [pdfme](https://github.com/pdfme/pdfme#readme) | a document definition (pdfmake), or a JSON template and its data (pdfme) | in your own code, in Node.js or a web page | MIT ([pdfmake](https://github.com/bpampuch/pdfmake/blob/master/LICENSE), [pdfme](https://github.com/pdfme/pdfme/blob/main/LICENSE.md)) |
 | **HTML-to-PDF service**: [Gotenberg](https://gotenberg.dev/docs) | HTML with its files, a web address, Markdown or an office file | as a server: container | [MIT](https://github.com/gotenberg/gotenberg/blob/main/LICENSE) |

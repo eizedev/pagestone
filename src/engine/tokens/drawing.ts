@@ -5,11 +5,11 @@ import { readDimension } from "./css.ts";
 import { cssPixels, FONT_NAME_PATTERN } from "./values.ts";
 
 /**
- * The place of the token `name`, such as `color.chart.1`, in a request: `/tokens/tokens/color/chart/1`,
- * or `/tokens` for the design as a whole. A refused token's error carries it as its path.
+ * The place of the token `name`, such as `color.chart.1`, in its design: `/tokens/color/chart/1`, or
+ * "" for the design as a whole. A refused token's error carries it as its path.
  */
 export const tokenPath = (name?: string): string =>
-  name === undefined ? "/tokens" : `/tokens/tokens/${name.replaceAll(".", "/")}`;
+  name === undefined ? "" : `/tokens/${name.replaceAll(".", "/")}`;
 
 /** Refuses the value of the token `name`, such as `color.chart.1`, or the design as a whole. */
 export type Refuse = (message: string, name?: string) => never;

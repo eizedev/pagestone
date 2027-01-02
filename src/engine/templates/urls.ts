@@ -21,17 +21,46 @@ export const markUrls = (css: string, marks: Readonly<Record<string, string>>): 
     return mark === undefined ? whole : `url("${mark}")`;
   });
 
-/** Each `url()` of the stylesheet `css` that names none of `pictures`, with its line. */
-export function unknownUrls(
-  css: string,
-  pictures: Readonly<Record<string, unknown>>,
-): { readonly name: string; readonly line: number }[] {
-  // a comment keeps its line breaks, so the lines stay
-  const code = css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => comment.replace(/[^\n]/g, " "));
-  return [...code.matchAll(URL_OF)].flatMap((match) => {
-    const name = nameIn(match[1] ?? "");
-    // Liquid in it is known only when it renders; `#` and `data:` load nothing
-    if (/^(?:#|data:)/i.test(name) || /[{}]/.test(name) || Object.hasOwn(pictures, name)) return [];
-    return [{ name, line: code.slice(0, match.index).split("\n").length }];
-  });
+/** The most places of a stylesheet one look at it gives: enough to correct it by. */
+const MOST_PLACES = 20;
+
+/** A name a stylesheet holds, and its line. */
+export interface NamedAt {
+  readonly name: string;
+  readonly line: number;
 }
+
+/** The stylesheet `css` with its comments blank; they keep their line breaks, so the lines stay. */
+export const withoutComments = (css: string): string =>
+  css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => comment.replace(/[^\n]/g, " "));
+
+/**
+ * The first names that `pattern`, with one group and the flag g, finds in `code` and `isMeant` takes,
+ * each with its line. The lines are counted from one name to the next, so a long stylesheet stays quick.
+ */
+export function placesOf(
+  code: string,
+  pattern: RegExp,
+  isMeant: (name: string) => boolean,
+): NamedAt[] {
+  const places: NamedAt[] = [];
+  let line = 1;
+  let at = 0;
+  for (const { index, 1: content = "" } of code.matchAll(pattern)) {
+    const name = nameIn(content);
+    if (!isMeant(name)) continue;
+    for (; at < index; at += 1) if (code[at] === "\n") line += 1;
+    places.push({ name, line });
+    if (places.length === MOST_PLACES) break;
+  }
+  return places;
+}
+
+/** The first `url()`s of the stylesheet `css` that name no picture that `isKnown`, each with its line. */
+export const unknownUrls = (css: string, isKnown: (name: string) => boolean): NamedAt[] =>
+  placesOf(
+    withoutComments(css),
+    URL_OF,
+    // Liquid in it is known only when it renders; `#` and `data:` load nothing
+    (name) => !/^(?:#|data:)/i.test(name) && !/[{}]/.test(name) && !isKnown(name),
+  );

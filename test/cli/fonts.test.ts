@@ -56,13 +56,23 @@ test("a folder of fonts that is missing is a wrong setting", async () => {
   assert.match(stderr, /fonts\.dir: The folder does not exist\./);
 });
 
-test("the one problem of a broken design is said once", async (t) => {
-  const company = companyFolder(inFont("Corporate"));
+test("a template whose font has no usable file is refused, with the file that cannot be used", async (t) => {
+  const company = companyFolder(inFont("Boxes TTF Bold"));
   t.after(company.remove);
-  const { code, stderr } = await run(["validate", "plain.json"], {
-    PAGESTONE_DESIGN_FILE: company.design,
-  });
-  assert.equal(code, EXIT_CODES.input);
-  assert.equal(stderr.split("The list starts with the font Corporate").length - 1, 1, stderr);
-  assert.match(stderr, /boxes-bold\.ttf: It is no TTF/);
+  const reason =
+    /The list starts with the font Boxes TTF Bold, which no PDF embeds: .* Inter, JetBrains Mono or Boxes TTF\. Files there that cannot be used: boxes-bold\.ttf: It is no TTF/;
+  const byName = await run(["validate", "plain.json"], company.env);
+  assert.equal(byName.code, EXIT_CODES.input);
+  assert.match(byName.stderr, reason);
+  const byPath = await run(["validate", "plain.json", "--template", join(company.dir, "company")]);
+  assert.equal(byPath.code, EXIT_CODES.input);
+  assert.match(byPath.stderr, reason);
+});
+
+test("the folder of --template may name an operator's font", async (t) => {
+  const company = companyFolder(inFont("Boxes TTF"));
+  t.after(company.remove);
+  const folder = join(company.dir, "company");
+  const { code, stderr } = await run(["validate", "plain.json", "--template", folder]);
+  assert.equal(code, EXIT_CODES.ok, stderr);
 });

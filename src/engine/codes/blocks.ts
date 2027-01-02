@@ -98,7 +98,7 @@ export const BLOCK_CODES = inArea(
     ),
     "chart-design": entry(
       "critical",
-      "A design token the chart cannot use: a colour with alpha, a list of font names over 200 characters, or a length beyond 1000 `px`.",
+      "The design of the template has a token the chart cannot use: a colour with alpha, a list of font names over 200 characters, or a length beyond 1000 `px`.",
       "Give the token an opaque colour, fewer font names or a length up to 1000 `px`.",
       { see: "concepts/charts.md#design" },
     ),
@@ -147,7 +147,7 @@ export const BLOCK_CODES = inArea(
     ),
     "diagram-design": entry(
       "critical",
-      "A design token a diagram cannot use: a colour with alpha, a list of font names over 200 characters, or a length beyond 1000 `px`.",
+      "The design of the template has a token a diagram cannot use: a colour with alpha, a list of font names over 200 characters, or a length beyond 1000 `px`.",
       "Give the token an opaque colour, fewer font names or a length up to 1000 `px`.",
       { see: "concepts/diagrams.md#the-design" },
     ),

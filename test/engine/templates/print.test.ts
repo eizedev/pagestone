@@ -15,6 +15,7 @@ import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import { renderDocument } from "../../../src/engine/templates/document.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../../../src/engine/schema/types.ts";
 import { testEngine } from "../pdf/trap.ts";
+import { wearing } from "../operator-design.ts";
 
 const CONTEXT = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
 
@@ -64,14 +65,14 @@ suite("the built-in template in print", () => {
     }
   });
 
-  test("the page size of the request's design", async () => {
+  test("the page size of the template's design", async () => {
     const length = (value: number) =>
       ({ $type: "dimension", $value: { value, unit: "mm" } }) as const;
     const tokens: TokenDocument = {
       schemaVersion: 1,
       tokens: { page: { width: length(100), height: length(150) } },
     };
-    const html = await renderDocument({ report: report("x"), tokens }, CONTEXT);
+    const html = await renderDocument({ report: report("x") }, CONTEXT, wearing(tokens));
     assert.deepEqual((await facts(await engine.print(html))).size, [mm(100), mm(150)]);
   });
 

@@ -77,6 +77,8 @@ an optional field, a route or a flag, is not breaking.
 - **Design token names**, and the CSS names they become, such as `--ps-color-accent`
   ([how the names are built](reference/design-tokens.md#how-the-names-are-built)). Templates and
   design files refer to them by name.
+- **The files and fields of a template's folder**, and the
+  [classes its `layout.css` may rely on](reference/templates.md#the-classes-of-a-layoutcss), such as `.ps-cover`.
 - **The commands**: the server's command name `pagestone-server`, and the command line: its
   command name `pagestone`, its commands, flags, exit codes, and what it
   writes to standard output. The display name an operator sets for help and messages

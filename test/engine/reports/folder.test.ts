@@ -223,9 +223,9 @@ const PROBLEMS: [string, unknown, RegExp][] = [
     /m\.json at \/template: No template of this name\. Use one of: .*report/,
   ],
   [
-    "a wrong token",
-    { ...monthly(), tokens: { schemaVersion: 1, tokens: { color: { accent: "red" } } } },
-    /m\.json at \/tokens\/tokens\/color\/accent/,
+    "a look of its own, which belongs into a template",
+    { ...monthly(), tokens: { schemaVersion: 1, tokens: {} } },
+    /m\.json at \/tokens: .*the look comes from a template\..*design\.json/,
   ],
   [
     "a wrong locale",

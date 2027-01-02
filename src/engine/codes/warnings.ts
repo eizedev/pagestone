@@ -155,15 +155,6 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "concepts/fonts.md#diagrams-and-drawings",
     },
   ),
-  "text-font-unavailable": entry(
-    "warning",
-    "The design names first a font family that not every document embeds, such as sans-serif, DejaVu Sans, or one the operator has added no file of. Its text prints in a font of the machine where it has one, so the PDF differs from machine to machine.",
-    "Name Inter or JetBrains Mono first, or a font the operator has added. DejaVu Sans after a font without a file keeps the symbols.",
-    {
-      example: 'A design whose font.family.body is ["Source Sans 3", "sans-serif"].',
-      see: "concepts/fonts.md#a-font-without-a-file",
-    },
-  ),
   "text-glyph-missing": entry(
     "warning",
     "The report prints characters that neither a bundled font nor one of the operator's has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
@@ -172,7 +163,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "text-too-small": entry(
     "warning",
-    "The design sets font.size.small or font.size.chart below 7 pt. A report with this design prints captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend too small to read well on paper.",
+    "The design of the template sets font.size.small or font.size.chart below 7 pt. A report with this design prints captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend too small to read well on paper.",
     "Give the token a size of at least 7 pt, such as the default design's 7.5 pt.",
     {
       example: "A design whose font.size.chart is 6 pt.",
