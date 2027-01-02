@@ -97,7 +97,7 @@ MCP tool `list_templates`. As JSON, each one has:
 
 | Field | What it holds |
 | --- | --- |
-| `name` | what a request gives as its `template` |
+| `name` | what a request gives as its `template`, or as `extends` in [one it sends](../concepts/templates.md#a-look-for-one-print) |
 | `description` | one line on what it looks like, when it has one |
 | `builtin` | `true` for one that comes with Pagestone, `false` for one of the operator's |
 | `extends` | the template it builds on, when it does |

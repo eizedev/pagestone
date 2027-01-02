@@ -93,10 +93,13 @@ export class TokenProblem extends Error {
   readonly code: "aliasMissing" | "aliasCycle" | "typeMissing" | "typeMismatch";
   /** The token where the problem is, as a path. */
   readonly path: readonly string[];
+  /** The message without a value of the design: an alias's target can be any text. */
+  readonly withheld: string;
 
-  constructor(code: TokenProblem["code"], key: string, message: string) {
+  constructor(code: TokenProblem["code"], key: string, message: string, withheld = message) {
     super(message);
     this.code = code;
+    this.withheld = withheld;
     this.path = key.split(".");
   }
 }
@@ -128,6 +131,7 @@ class Resolver {
         "aliasMissing",
         from,
         `Alias ${from} points to ${key}, which is missing`,
+        `Alias ${from} points to a token that is missing`,
       );
     }
     if (this.#visiting.has(key)) {

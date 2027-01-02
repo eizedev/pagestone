@@ -4,6 +4,7 @@
 // a group or inside one of its tokens, the number of tokens, and the rules for the tokens the
 // templates read (rules.ts). They run after the token schema passed, so every value already has
 // one of the shapes of values.ts.
+import type { HintReader } from "../settings/raise.ts";
 import { cssName } from "./css.ts";
 import type { TokenGroup } from "./dtcg.ts";
 import { defaultNodeAt, defaultPathOf } from "./defaults.ts";
@@ -85,7 +86,11 @@ function countTokens(group: Record<string, unknown>, most: number): number {
   return count;
 }
 
-function problems(tree: TokenGroup, below: TokenGroup | undefined): TokenIssue[] {
+function problems(
+  tree: TokenGroup,
+  below: TokenGroup | undefined,
+  reader: HintReader,
+): TokenIssue[] {
   const issues: TokenIssue[] = [];
   const reported = new Set<TokenProblem>();
   const names = new Map<string, string>();
@@ -94,7 +99,8 @@ function problems(tree: TokenGroup, below: TokenGroup | undefined): TokenIssue[]
     if (entry instanceof TokenProblem) {
       // a token that aliases a broken one shares its problem; it is reported where it is
       if (!reported.has(entry)) {
-        const { path, code, message } = entry;
+        const { path, code } = entry;
+        const message = reader === "operator" ? entry.message : entry.withheld;
         issues.push({ path, code, message, hint: HINTS[code] });
       }
       reported.add(entry);
@@ -124,12 +130,17 @@ function problems(tree: TokenGroup, below: TokenGroup | undefined): TokenIssue[]
 
 /**
  * Every problem of a design token tree that passed the token schema. `below` is the design under it,
- * checked before, which prints where the tree has no token.
+ * checked before, which prints where the tree has no token. For a caller, no message holds a value.
  */
-export function checkTokens(tree: TokenGroup, most: number, below?: TokenGroup): TokenIssue[] {
+export function checkTokens(
+  tree: TokenGroup,
+  most: number,
+  below?: TokenGroup,
+  reader: HintReader = "operator",
+): TokenIssue[] {
   if (countTokens(tree, most) > most) {
     const message = `The design holds more than ${String(most)} tokens`;
     return [{ path: [], code: "maxTokens", message, hint: `Use at most ${String(most)} tokens.` }];
   }
-  return problems(tree, below);
+  return problems(tree, below, reader);
 }

@@ -17,8 +17,8 @@ A request picks a template by its name in the field `template`
 A name the operator does not offer fails the render with `template-unknown`, whose message lists
 the names on offer; so do `pagestone templates`, `GET /v1/templates` and the MCP tool `list_templates`, with
 a line on each. A request for a [report on the server](reports.md) may name one too, which then takes the place of
-the report's own. Callers pick from the operator's templates only; sending a template of their
-own comes later ([#44](https://github.com/eizedev/pagestone/issues/44)).
+the report's own. For other colours, fonts or measures in one print, a request
+[sends them itself](#a-look-for-one-print).
 
 Pagestone brings five, each with an example request on the
 [templates page](../reference/templates.md). An operator offers their own beside them
@@ -31,6 +31,56 @@ Pagestone brings five, each with an example request on the
 | `sla` | a service level report: the labels of key figures in capitals, each section title over a line |
 | `invoice` | an invoice or a letter: a quiet title, the total of the lines set off |
 | `documentation` | each section's title numbered, as a chapter |
+
+## A look for one print
+
+A caller needs no folder on the server to change the look. In place of a name, `template` takes the content of a template,
+for this print alone:
+
+```json
+{
+  "template": {
+    "extends": "company",
+    "design": {
+      "schemaVersion": 1,
+      "tokens": {
+        "color": {
+          "accent": {
+            "$type": "color",
+            "$value": { "colorSpace": "srgb", "components": [0.6, 0.1, 0.2] }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Both fields are optional:
+
+- `design` is the document of a [`design.json`](design-tokens.md#where-a-design-stands), with the tokens that differ:
+  colours, fonts, sizes, spacing and margins. A finished file goes in as it is.
+- `extends` is the name of the template it builds on, one of those on offer. Without it, the design changes the template
+  that would print anyway: that of the [report on the server](reports.md) the request names, or else the operator's
+  default template. Its layout, header and logo stay.
+
+It works over REST, MCP and the command line alike, and only for the request it comes with. A direct print keeps
+nothing of it, and a [job](../reference/rest-api.md#jobs) keeps it with the request until it starts to render
+([what stays on the server](index.md#what-stays-on-the-server)).
+
+A mistake in the design fails the request with its place, such as `/template/design/tokens/color/accent/$value`, and what
+to do. A colour a chart or a diagram cannot use, such as one with alpha, fails only a report that
+[draws one](charts.md#design). A font has to be one Pagestone brings or [one of the operator's](fonts.md). A token name that does not exist
+prints with the warning [`design-token-unknown`](../reference/problems.md#design-token-unknown).
+
+To keep the look as a template, put the design into a folder as `design.json`, and write the template it builds on as
+`extends` into its `template.json`: [without that](#extending-a-template), a folder builds on `report`. Run
+[`template check`](../reference/cli.md) on the folder before you use it. A folder is always refused for a
+colour, a font list or a length that a chart or a diagram cannot use, also when your report printed with it.
+
+A layout, CSS, a logo, a header or a picture cannot come this way yet
+([#44](https://github.com/eizedev/pagestone/issues/44)): they belong in [a template's folder](#your-own-templates). Only a
+[cover](../reference/layout-blocks.md#cover) brings a logo of its own.
 
 ## The page
 
@@ -161,7 +211,8 @@ Each colour, font and size comes from the strongest place that sets it. From the
 1. Pagestone's default design.
 2. The [default template](../reference/templates.md#the-default-template) the operator set, with those it
    extends.
-3. The template the request names, with those it extends.
+3. The template the request names, with those it extends. A design [the request sends](#a-look-for-one-print) lies
+   over the template it extends.
 4. For the logo only: the one a [cover](../reference/layout-blocks.md#cover) has itself.
 
 So with `company` as the default, `invoice` prints in the company's colours, with its logo, header and footer.

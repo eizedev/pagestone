@@ -90,6 +90,9 @@ REST service or an MCP client, or [run it for real](https://pagestone.dev/gettin
   [upload reports of their own](https://pagestone.dev/concepts/uploaded-reports/), private or shared.
 - One folder with your colours, your logo and your layout gives every report [your company design](https://pagestone.dev/getting-started/company-design/).
   [Make yours](https://pagestone.dev/getting-started/own-template/) from a finished one: one command shows it with a sample report.
+- Keeping something on the server is a choice: a request can bring the report, the data and
+  [a design for one print](https://pagestone.dev/concepts/templates/#a-look-for-one-print), and a direct print
+  [leaves none of it there](https://pagestone.dev/concepts/#what-stays-on-the-server).
 - The container brings its print browser and needs no Node.js.
 - It also runs on [older hosts](https://pagestone.dev/getting-started/#older-host-or-nas) without user namespaces and seccomp, such as a NAS with
   Linux 4.4. The browser's sandbox is weaker there, so print only content you trust.

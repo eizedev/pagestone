@@ -84,7 +84,8 @@ description, a file named after the report, here `monthly-sla.json`:
 | `schemaVersion` | yes | `1` |
 | `description` | yes | what the report shows, in the list of reports |
 | `report` | yes | the [report](../reference/schemas.md#the-report), with the [named values](values.md) each request gives |
-| `template`, `locale` | no | as in a [request](../reference/schemas.md#the-render-request) |
+| `template` | no | the name of a [template](templates.md); a report on the server never holds the content of one |
+| `locale` | no | as in a [request](../reference/schemas.md#the-render-request) |
 | `data` | no | the data sets, each as in a request but without `content` |
 
 Try it before it goes to the server. Put the file into a folder, here `reports`, and name the folder
@@ -183,7 +184,7 @@ With a name as its `report`, a request gives:
   another `format` than the description's, only its `decimal` does. A data set whose content comes as
   an upload or with `--data` needs no entry.
 - `template`: another [template](templates.md) than the report's, when this print has to look different, such as
-  for one customer.
+  for one customer: a name, or a design sent [for this print](templates.md#a-look-for-one-print), over the report's template. The report itself stays as it is.
 - `failOn`: only stricter, as in every request.
 
 Everything else is the report's. A `locale`, and the `types` or `minRows` of a

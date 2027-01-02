@@ -68,7 +68,7 @@ them.
 | --- | --- |
 | `customers.csv` | one line per customer: a short `id`, the name, the services with `;` between them, and the agreed target in percent |
 | `availability.csv` | one line per month, customer and service, from your monitoring: the availability in percent, the outages and the minutes of downtime |
-| `reports/service-report.json` | the report: its texts, its [design](../concepts/design-tokens.md) and the data it needs |
+| `reports/service-report.json` | the report: its texts, its [template](../concepts/templates.md) if you name one, and the data it needs |
 | `service-reports.mts` | the checks and the rule for the target |
 
 - **The texts** are all in `service-report.json`, also the two sentences for a target that was met or

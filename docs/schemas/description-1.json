@@ -27,7 +27,7 @@
     },
     "template": {
       "type": "string",
-      "description": "The name of one of the operator's templates. Without it, the operator's default template prints.",
+      "description": "The name of one of the operator's templates. Without it, the operator's default template prints. A template as content goes only into a request.",
       "pattern": "^[a-z0-9][a-z0-9._-]*$",
       "maxLength": 64
     },

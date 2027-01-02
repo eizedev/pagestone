@@ -56,7 +56,7 @@ nothing.
 
 ## A first request { #a-first-request }
 
-A render request holds the data, the report and, if you like, the name of a template. Write a short
+A render request holds the data, the report and, if you like, a [template](../concepts/templates.md). Write a short
 one into an empty folder:
 
 ```bash

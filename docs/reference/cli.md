@@ -64,7 +64,7 @@ a larger file is refused before it is read, and standard input once it passes th
 | `-o`, `--output <folder>` | `mcp` | The folder each PDF goes into, as a new file. It must exist. Required. |
 | `--data <name>=<file>` | `render`, `validate`, `template preview` | Gives the content of the data set `<name>` as a file. Once per data set. |
 | `--report <name>` | `render`, `validate`, `template preview` | Takes a [report by its name](#a-report-by-its-name) in place of a request. |
-| `--template <name or folder>` | `render`, `validate` | The [template](../concepts/templates.md#try-a-folder) to print with, in place of the request's or the report's: a template's folder, or a name from `pagestone templates` ([which one is meant](#templates-of-your-own)). |
+| `--template <name or folder>` | `render`, `validate` | The [template](../concepts/templates.md#try-a-folder) to print with, in place of the request's or the report's, also of one the request sends: a template's folder, or a name from `pagestone templates` ([which one is meant](#templates-of-your-own)). |
 | `--root <folder>` | `render`, `validate`, `template preview` | The folder every `--data` file must lie in. |
 | `--value <name>=<text>` | `render`, `validate`, `template preview` | Gives a [named value](#named-values) of the report. Once per value. |
 | `--values <file>` | `render`, `validate`, `template preview` | Gives named values as a JSON file ([named values](#named-values)). |

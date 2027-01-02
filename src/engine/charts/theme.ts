@@ -5,7 +5,7 @@
 import { contrastRatio, MIN_CONTRAST } from "../tokens/contrast.ts";
 import { cssValues, type CssValues } from "../tokens/css.ts";
 import { resolveTokens, srgb, type TokenGroup } from "../tokens/dtcg.ts";
-import { designChecks, type Refuse } from "../tokens/drawing.ts";
+import { designChecks, itself, type GivenBy, type Refuse } from "../tokens/drawing.ts";
 import { aliases, tokens } from "../tokens/generated/default.ts";
 import { ChartDesignError, ChartError } from "./limits.ts";
 
@@ -38,6 +38,8 @@ export interface ChartDesign {
   };
   readonly space: { readonly "3": string; readonly "4": string };
   readonly border: { readonly width: { readonly default: string; readonly strong: string } };
+  /** Names the token that gives a value, for the error that refuses it. Without it, each gives its own. */
+  readonly givenBy?: GivenBy;
 }
 
 /**
@@ -60,14 +62,26 @@ export function chartDesign(tree?: TokenGroup, refuse: Refuse = design): ChartDe
   for (const [path, target] of Object.entries(aliases)) {
     if (!own.has(path)) setValue(values, path, valueAt(values, target));
   }
-  return values as unknown as ChartDesign;
+  return { ...(values as unknown as ChartDesign), givenBy: givenIn(tree) };
 }
 
-/** The token of the design `tree` that gives the token `name` its value: an alias it does not set follows its target. */
-export function givenBy(tree: TokenGroup | undefined, name: string): string {
-  const target = aliases[name];
-  if (tree === undefined || target === undefined) return name;
-  return resolveTokens(tree).some(({ path }) => path.join(".") === name) ? name : target;
+/**
+ * The token of the design `tree` that gives each token its value: an alias leads to its target, one of the
+ * default design too where `tree` does not set the token.
+ */
+export function givenIn(tree: TokenGroup): GivenBy {
+  let targets: Map<string, string | undefined> | undefined;
+  return (name) => {
+    targets ??= new Map(
+      resolveTokens(tree).map(({ path, aliasOf }) => [path.join("."), aliasOf?.join(".")]),
+    );
+    let giver = name;
+    for (;;) {
+      const target: string | undefined = targets.has(giver) ? targets.get(giver) : aliases[giver];
+      if (target === undefined) return giver;
+      giver = target;
+    }
+  };
 }
 
 /** The text at a dotted path of nested values, or "" where there is none. */
@@ -113,8 +127,6 @@ function design(message: string, name?: string): never {
   throw new ChartDesignError(message, name);
 }
 
-const { colour, pixels, family } = designChecks("a chart", design);
-
 /**
  * The chart theme of a design, or a ChartError (chart-design) for a value it cannot use or a token
  * it needs and does not find.
@@ -138,14 +150,17 @@ export const seriesNames = (chart: ChartDesign["color"]["chart"]): string[] =>
     .sort((a, b) => Number(a) - Number(b));
 
 function readTheme(tokens: ChartDesign): ChartTheme {
-  const { color, font } = tokens;
+  const { color, font, givenBy = itself } = tokens;
+  const { colour, pixels, family } = designChecks("a chart", design, givenBy);
   const series = seriesNames(color.chart).map((key) =>
     colour(color.chart[key] ?? "", `color.chart.${key}`),
   );
   if (series.length === 0) design("color.chart has no colours.", "color.chart");
   const bold = Number(font.weight.bold);
-  if (!Number.isInteger(bold) || bold < 1 || bold > 1000)
-    design("font.weight.bold must be 1 to 1000.", "font.weight.bold");
+  if (!Number.isInteger(bold) || bold < 1 || bold > 1000) {
+    const token = givenBy("font.weight.bold");
+    design(`${token} must be 1 to 1000.`, token);
+  }
   return {
     page: colour(color.surface.page, "color.surface.page"),
     subtle: colour(color.surface.subtle, "color.surface.subtle"),

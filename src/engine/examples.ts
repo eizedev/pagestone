@@ -34,11 +34,11 @@ const single = (name: string, text: string): Example => ({
 export const EXAMPLES: readonly [Example, ...Example[]] = [
   {
     name: "showcase",
-    text: "a year of three solar parks: key figures, charts and a table",
+    text: "a year of three solar parks: key figures, charts, a table and a design",
     data: { energy: "showcase.csv" },
     files: {
       "showcase.csv": "the data: energy per month and park",
-      "showcase.json": "the request: the report",
+      "showcase.json": "the request: the report and its design",
     },
   },
   single("report", "a support report on one page"),

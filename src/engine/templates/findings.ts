@@ -29,6 +29,20 @@ function ownDesign({ source }: Template): TokenDocument | undefined {
   return JSON.parse(new TextDecoder().decode(content)) as TokenDocument;
 }
 
+/** A warning for each token of `design`, the one at `at`, that changes nothing in the print of `template`. */
+export const unusedTokenWarnings = (
+  design: TokenDocument,
+  template: Template,
+  at = "",
+): RenderWarning[] =>
+  unusedTokens(design, template).map((token) => {
+    const name = token.join(".");
+    const close = closeTo(name);
+    const meant = close === undefined ? "" : ` Did you mean ${close}?`;
+    const message = `${name} changes nothing: no default token has this name, and nothing uses it.${meant}`;
+    return warning("design-token-unknown", message, `${at}/tokens/${token.join("/")}`);
+  });
+
 /** The warnings of the token names in the design and the layout.css of `at` that nothing knows. */
 function nameFindings(
   at: Template,
@@ -37,16 +51,8 @@ function nameFindings(
   under: Look | undefined,
 ): DesignFindings {
   const findings: DesignFinding[] = [];
-  for (const token of design === undefined ? [] : unusedTokens(design, template)) {
-    const name = token.join(".");
-    const close = closeTo(name);
-    const meant = close === undefined ? "" : ` Did you mean ${close}?`;
-    const message = `${name} changes nothing: no default token has this name, and nothing uses it.${meant}`;
-    const path = `/tokens/${token.join("/")}`;
-    findings.push({
-      ...warning("design-token-unknown", message, path),
-      file: shownAt(at.name, DESIGN),
-    });
+  for (const found of design === undefined ? [] : unusedTokenWarnings(design, template)) {
+    findings.push({ ...found, file: shownAt(at.name, DESIGN) });
   }
   const file = `${at.name}/${STYLES}`;
   const { places, more } = unknownProperties(at.styles?.[file] ?? "", template, under);

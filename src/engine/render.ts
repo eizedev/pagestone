@@ -9,6 +9,7 @@
 import { BlockError, checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
 import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
 import { withCodeDocs } from "./codes/index.ts";
+import { placeInRequest } from "./errors.ts";
 import type { TableParts } from "./blocks/context.ts";
 import { printBudget, ReportTooLargeError, type PrintBudget } from "./budget.ts";
 import { CHART_LIMITS, type ChartLimits } from "./charts/limits.ts";
@@ -190,11 +191,15 @@ async function withParts<T>(
   }
 }
 
-/** `work`, whose error names its columns and data set when the options say so (problem-names.ts). */
+/**
+ * `work`, whose error names its columns and data set when the options say so (problem-names.ts), and the place
+ * in the request of a token the request sent.
+ */
 async function naming<T>(request: RenderRequest, options: CheckOptions, work: () => Promise<T>) {
   try {
     return await work();
   } catch (error) {
+    placeInRequest(error, request);
     const { namesInProblems, operatorNames } = options;
     if (namesInProblems === true) withNames(error, request);
     else if (operatorNames !== undefined) withNames(error, request, operatorNames);

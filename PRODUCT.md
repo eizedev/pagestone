@@ -5,9 +5,9 @@ The short description is at the top of the [README](README.md).
 Pagestone turns prepared data into a finished document. A script, an application or an AI client
 sends its content: data, text and pictures. It adds a description of the report (the report schema:
 which blocks go where) and, optionally, names a template (how it looks: colours, logo and layout).
-Pagestone sends back a branded PDF with several pages. It serves any domain: reports, SLA reports,
-invoices, documentation. This page says what Pagestone is for, what it is not,
-and what we expect of a change.
+For one print, it can send colours, fonts and measures itself. Pagestone sends back a branded PDF
+with several pages. It serves any domain: reports, SLA reports, invoices, documentation. This page
+says what Pagestone is for, what it is not, and what we expect of a change.
 
 ## Who it is for
 
@@ -26,7 +26,7 @@ Every feature is checked against these three roles.
   diagrams with ECharts and Mermaid. A sandboxed headless Chromium prints the result.
 - **Templates and design.** Design tokens follow the DTCG format and become the look of every
   template. The server brings default templates (report, SLA report, invoice, documentation), and a
-  caller picks one per call.
+  caller picks one per call or sends a design for that print alone.
 - **Reports on the server.** The operator keeps report descriptions in a folder, and people with the right
   to upload keep their own there. A caller then sends only a name, values and data.
 - **Three interfaces** with the same result: a REST service under `/v1` with an OpenAPI document,
@@ -95,6 +95,10 @@ Every decision is measured against these.
 10. **Maintainable.** Each thing is defined once and reused. Every change has tests that fail without
    it and docs that describe how it works now. Parts are swappable where Pagestone uses them (the
    PDF engine, the data readers, the charts, sign-in), each with one built-in implementation.
+11. **Keeping is a choice.** What the server can keep for later, a caller can also send once with a
+   request: a report's description, a template's design and, later, the rest of a template. Data comes with each
+   request today; keeping it on the server comes later and stays optional too. A direct print
+   [leaves nothing on the server](docs/concepts/index.md#what-stays-on-the-server) but its lines in the log.
 
 ## What Pagestone is not
 
@@ -134,13 +138,13 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
 - **Templates in one piece (0.6.0):** a template holds everything about the look, with its colours, logo
   and layout. Commands start one from an example, check it and show it.
 - **Templates on the server (0.7.0):** people upload their own templates as they do reports, and the
-  command line pushes and pulls both.
+  command line pushes and pulls both. A request can send a whole template for one print, with its layout,
+  CSS and logo, after a security review of its own.
 - **Data on the server (0.8.0):** people upload data files and name them in a request.
 - **Easier to feed and to run (0.9.0):** Excel input and a letter with an address window.
 - **Less preparation (0.10.0):** transforms (group, sum, percent), a table of contents with page
   numbers, and an upload page for data files.
-- **Later:** a caller's own template per call, sandboxed, where the operator decides per token who
-  may. Kroki diagrams, e-invoices (ZUGFeRD, XRechnung), Excel output, connectors for queue,
+- **Later:** Kroki diagrams, e-invoices (ZUGFeRD, XRechnung), Excel output, connectors for queue,
   storage and delivery. An invoice before that is a designed PDF, not an e-invoice; a
   [recipe](docs/recipes/e-invoice.md) makes one from it with a script beside Pagestone.
 

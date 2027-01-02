@@ -133,6 +133,8 @@ then fails until you correct it: none leaves without your look unnoticed. A
 ## More { #more }
 
 - **One customer looks different:** a template can [build on yours](own-template.md#customers).
+- **One print looks different:** a request can [send a design of its own](../concepts/templates.md#a-look-for-one-print),
+  over your template.
 - **Your name:** the [branding](../reference/branding.md) replaces Pagestone's name on the service and in
   each PDF's metadata.
 - **Which look wins:** [the order of the look](../concepts/templates.md#the-order-of-the-look).

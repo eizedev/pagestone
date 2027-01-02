@@ -93,12 +93,16 @@ test("tokens in a request and in a report on the server are refused with what to
   const reports = reportFolder({ "monthly-sla.json": { ...monthly(), tokens } });
   t.after(reports.remove);
   const { running } = await serving(t, { PAGESTONE_REPORTS_DIR: reports.dir });
-  for (const request of [{ ...PLAIN, tokens }, NAMED]) {
+  // a request can hold the design itself; a report on the server names a template that does
+  for (const [request, todo] of [
+    [{ ...PLAIN, tokens }, /as it is, to `template\.design`/],
+    [NAMED, /as design\.json into the folder of a template/],
+  ] as const) {
     const response = await postJson(running.server, "/v1/render", request);
     assert.deepEqual(await problemOf(response.clone()), [422, "request-invalid"]);
     const text = await response.text();
     assert.match(text, /the look comes from a template/);
-    assert.match(text, /as design\.json into the folder of a template/);
+    assert.match(text, todo);
   }
 });
 

@@ -1,6 +1,6 @@
 ---
 title: A template holds the whole look, and is its only place
-description: Colours, fonts, logo, header and layout of a report come from a template and the templates it extends, over the operator's default template; requests and reports on the server hold no design tokens, and the settings for a design and a logo are gone.
+description: Colours, fonts, logo, header and layout of a report come from a template and the templates it extends, over the operator's default template; a request names a template or sends the content of one for that print alone, a report on the server names one, and the settings for a design and a logo are gone.
 status: accepted
 date: 2027-01-02
 ---
@@ -30,6 +30,12 @@ For what is sent or set at a place that is gone:
 - Ignore it, with a warning.
 - Refuse it, and say what to do.
 
+For a caller who needs a look only once, and cannot or does not want to put a template on the server:
+
+- Every look has to be a template on the server first.
+- The request keeps its field `tokens` beside `template`.
+- `template` takes a name or the content of a template.
+
 ## Decision Outcome
 
 Chosen option: a template is the only place. It is a folder in which every file is optional, so that a design and a
@@ -42,6 +48,24 @@ extends alone: an invoice stays an invoice under a default template for reports.
 
 A request that names a report on the server may also name a template. The report's own stays the default. The
 checks of the data, the locale and the texts stay the report's, as 0015 says.
+
+Chosen option for a look needed once: `template` takes a name or content. What the server can keep, a caller can also
+send with a request, and keeping it is always their choice. The content is `{ "extends": ..., "design": ... }`, both
+optional. `extends` is the field of a `template.json` and takes only the name of a template on offer, `design` is the
+document of a `design.json`. It is resolved as a folder with the same files, over the same default template, so the order
+above has no extra place. Without `extends`, it lies over the template that would print without it: that of the
+report on the server, or else the default template. A folder without `extends` builds on `report`. But a folder is a template of its own, while what a
+request sends changes one print, and whoever sends one colour must not lose the company's layout
+without a word. It holds for its own print: it joins no list
+and no last good state. A field `tokens` beside `template` would have been a second place for the look again.
+
+The content comes from a caller, so it passes the checks of a design in a folder, and an error names its place in the
+request. One check waits: a folder is refused for a colour, a font list or a length that a chart or a diagram cannot use,
+since any report may draw one. A single print is refused for it only when its report draws one.
+
+A layout, CSS, a logo and pictures are refused for now: they need a security review of their own, and the form has
+room for them. A report on the server names its template and holds none, so that a template is corrected in one
+place.
 
 Chosen option for what is gone: refuse it and say what to do. A report that prints without its colours looks
 right at first sight and may reach a customer. Keeping the old places beside the new one would keep the question
@@ -56,7 +80,9 @@ file has still makes the design broken, now in any template.
 
 - Good: one folder holds the look, can be copied, versioned and tried on the command line before a server has it.
 - Good: a change in the company's template reaches every template that extends it.
-- Bad: a caller cannot change one colour for one report. It takes a template, which the operator has to put on the
-  server.
+- Good: a caller with REST or MCP alone can change a colour for one report, and leaves nothing on the server.
+- Bad: a layout, CSS or a logo still takes a template that the operator puts on the server.
+- Bad: the same content without `extends` can print in another layout once it lies in a folder. Whoever keeps it there
+  writes the template it builds on into `extends`.
 - Bad: whoever used one of the old places has to move it. The files stay as they are, and
   [Upgrading](../upgrading.md#from-0-5) has the steps.

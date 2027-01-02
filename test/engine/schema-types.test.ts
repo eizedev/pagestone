@@ -21,6 +21,7 @@ import type {
   RenderRequest,
   Report,
   SentRequest,
+  SentTemplate,
 } from "../../src/engine/schema/types.ts";
 import { validateReport } from "../../src/engine/schema/validate.ts";
 import type {
@@ -104,13 +105,6 @@ test("the document types are the types their schemas describe", () => {
     [Column["blocks"], Block],
     [ContentBlock[], ContentBlock | ColumnsBlock | PagebreakBlock | CoverBlock]
   > = true;
-  // the request's tokens are a TokenGroup: a token tree written out level by level has no
-  // derivable type, so the request is compared without them, and without its report, which is
-  // the report compared above
-  const request: Same<
-    Omit<RenderRequest, "tokens" | "report">,
-    Omit<DerivedRequest, "tokens" | "report">
-  > = true;
   // the request requires its report, which is a Report
   const reportRequired: Same<
     "report" extends RequiredKeys<DerivedRequest> ? true : false,
@@ -135,7 +129,6 @@ test("the document types are the types their schemas describe", () => {
       content,
       layout,
       blocks,
-      request,
       reportRequired,
       reportType,
       dimension,
@@ -143,8 +136,21 @@ test("the document types are the types their schemas describe", () => {
       color,
       chartFields,
     ],
-    [true, true, true, true, true, true, true, true, true, true, true],
+    [true, true, true, true, true, true, true, true, true, true],
   );
+});
+
+test("the types of the request and of a template it sends say the same too", () => {
+  // the request is compared without its report, which is the report compared above, and its template
+  // apart, without the design: a token tree written out level by level has no derivable type
+  type Without = "template" | "report";
+  const request: Same<Omit<RenderRequest, Without>, Omit<DerivedRequest, Without>> = true;
+  type DerivedTemplate = NonNullable<DerivedRequest["template"]>;
+  const template: Same<
+    [string, Omit<SentTemplate, "design">],
+    [Extract<DerivedTemplate, string>, Omit<Exclude<DerivedTemplate, string>, "design">]
+  > = true;
+  assert.deepEqual([request, template], [true, true]);
 });
 
 test("a report typed in TypeScript is one the schema accepts", () => {

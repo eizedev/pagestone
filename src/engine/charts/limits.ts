@@ -122,7 +122,7 @@ export function overChart(error: ChartError, limit: number): ChartError {
 /**
  * A design token a chart cannot use (chart-design). Its path is the token's place in its design,
  * such as `/tokens/color/chart/1`, or "" for the design as a whole, so no block's place goes in
- * front.
+ * front: a render puts the design's place in the request there where the request sent the token.
  */
 export class ChartDesignError extends ChartError {
   constructor(message: string, token?: string) {

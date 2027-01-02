@@ -150,9 +150,16 @@ export function dataUnknown(
   });
 }
 
+/** The template `sent` with a request, over the one the description names. */
+function templateOver(sent: SentRequest["template"], described: string | undefined) {
+  if (typeof sent !== "object") return sent ?? described;
+  return described === undefined ? sent : { extends: described, ...sent };
+}
+
 /**
  * The whole request a request that names `stored` stands for. A data set it sends keeps its place,
- * so a problem's path points at it. The template it names wins over the description's. What it says of how it is written wins, field by field, and the
+ * so a problem's path points at it. The template it names wins over the description's,
+ * and one it sends as content extends the description's unless it says another. What it says of how it is written wins, field by field, and the
  * description says the rest; its checks stay the description's, since fixedErrors let none through. The data sets it leaves out follow, read as the description says.
  */
 export function describedRequest(sent: SentRequest, { description }: StoredReport): RenderRequest {
@@ -171,7 +178,8 @@ export function describedRequest(sent: SentRequest, { description }: StoredRepor
     };
   };
   const names = new Set(given.map(({ name }) => name));
-  const { schemaVersion, values, template = description.template, failOn } = sent;
+  const { schemaVersion, values, failOn } = sent;
+  const template = templateOver(sent.template, description.template);
   return {
     schemaVersion,
     report,

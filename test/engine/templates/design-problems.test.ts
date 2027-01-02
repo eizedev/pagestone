@@ -34,6 +34,19 @@ for (const [what, design, path, message] of [
   });
 }
 
+test("a colour no chart can draw is named once, at the token other tokens take it from", () => {
+  const brand = { $type: "color", $value: "{color.brand}" };
+  const design = designOf({
+    color: { brand: TRANSLUCENT, accent: brand, chart: { 2: brand }, text: { muted: TRANSLUCENT } },
+  });
+  const problems = designIn(new TextEncoder().encode(JSON.stringify(design)));
+  assert.ok(Array.isArray(problems));
+  assert.deepEqual((problems as { path: string }[]).map(({ path }) => path).sort(), [
+    "/tokens/color/brand",
+    "/tokens/color/text/muted",
+  ]);
+});
+
 test("problems of every kind are named at once, and none that only follows from another", () => {
   const length = (value: number, $type = "dimension") => ({ $type, $value: { value, unit: "mm" } });
   const design = designOf({

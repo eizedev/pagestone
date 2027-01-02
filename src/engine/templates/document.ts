@@ -30,13 +30,12 @@ import {
 import type { OperatorFonts } from "../fonts/folder.ts";
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { untimedJob, type Job } from "../job.ts";
-import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
+import type { DiagramBlock, Report, SentTemplate, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { resolveTokens } from "../tokens/dtcg.ts";
-import type { BrokenEntry } from "../util/operator-folder.ts";
 import { warning } from "../warnings.ts";
-import type { Catalogue, Template, TemplateField } from "./catalogue.ts";
-import { chosenOf, linesOf, sourcesOf, withLogo, type Chosen } from "./chosen.ts";
+import type { Template, TemplateField } from "./catalogue.ts";
+import { chosenOf, linesOf, sourcesOf, withLogo, type Chosen, type Offered } from "./chosen.ts";
 import { inDesign } from "./design.ts";
 import { diagramsOf, drawDiagrams } from "./diagrams.ts";
 import { jobOf, runTemplate, templateError } from "./host.ts";
@@ -56,17 +55,11 @@ import {
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
   readonly report: Report;
-  /** The template's name. Default: the operator's default template. */
-  readonly template?: string | undefined;
+  /** The template's name, or its content. Default: the operator's default template. */
+  readonly template?: string | SentTemplate | undefined;
 }
 
-export interface DocumentOptions {
-  /** The templates to pick from. Default: the built-in templates. */
-  readonly catalogue?: Catalogue;
-  /** The operator's templates that have a problem: a request that names one is told so. */
-  readonly brokenTemplates?: readonly BrokenEntry[];
-  /** The template of a report that names none. Default `report`. */
-  readonly defaultTemplate?: string;
+export interface DocumentOptions extends Offered {
   /** The alternative text of the template's logo on a cover: the branding's name. Default none. */
   readonly logoName?: string;
   /** The operator's fonts, which a design may name as it names the bundled ones. */
@@ -336,9 +329,9 @@ export async function checkDocument(
   options: DocumentOptions = {},
 ): Promise<void> {
   const chosen = chosenOf(input, options);
-  const { template, look } = chosen;
+  const { template } = chosen;
   const inLook = withLogo(context, chosen, options.logoName ?? "");
-  await inDesign(input, look, inLook, options, async (tokens) => {
+  await inDesign(input, chosen, inLook, options, async (tokens) => {
     const { sections } = await sectionsOf(input, template, tokens, inLook, options, false);
     fontsOf(input.report.title, sections, chosen, inLook);
     linesOf(chosen, tokens, input.report.title, sections, inLook.warn);
@@ -361,7 +354,7 @@ export async function renderDocument(
 ): Promise<string> {
   const chosen = chosenOf(input, options);
   const inLook = withLogo(context, chosen, options.logoName ?? "");
-  return inDesign(input, chosen.look, inLook, options, (tokens) =>
+  return inDesign(input, chosen, inLook, options, (tokens) =>
     documentOf(input, chosen, tokens, inLook, options),
   );
 }

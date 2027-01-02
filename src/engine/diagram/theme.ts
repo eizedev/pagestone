@@ -2,7 +2,7 @@
 // draws with (pdf/chromium/mermaid-config.ts). Each value is checked as a chart checks it
 // (tokens/drawing.ts), since it goes into the diagram's SVG; a diagram's own directives cannot
 // change it.
-import { chartDesign, givenBy, mix, seriesNames, type ChartDesign } from "../charts/theme.ts";
+import { chartDesign, mix, seriesNames, type ChartDesign } from "../charts/theme.ts";
 import { contrastRatio, MIN_CONTRAST } from "../tokens/contrast.ts";
 import { srgb, type TokenGroup } from "../tokens/dtcg.ts";
 import { designChecks } from "../tokens/drawing.ts";
@@ -34,8 +34,6 @@ export interface DiagramTheme {
 function refuse(message: string, token?: string): never {
   throw new DiagramDesignError(message, token);
 }
-
-const { colour, pixels, family } = designChecks("a diagram", refuse);
 
 /** The colours Mermaid takes for the slices of a pie; a slice after the last starts again. */
 const SLICES = 12;
@@ -152,7 +150,8 @@ function plotColours(series: readonly string[], page: string, text: string): str
  * value a diagram cannot use.
  */
 export function diagramTheme(tree?: TokenGroup): DiagramTheme {
-  const { color, font } = chartDesign(tree, refuse);
+  const { color, font, givenBy } = chartDesign(tree, refuse);
+  const { colour, pixels, family } = designChecks("a diagram", refuse, givenBy);
   const page = colour(color.surface.page, "color.surface.page");
   const text = colour(color.text.default, "color.text.default");
   const series = seriesOn(page, color.chart);
@@ -160,7 +159,7 @@ export function diagramTheme(tree?: TokenGroup): DiagramTheme {
     page,
     fill: colour(color.surface.subtle, "color.surface.subtle"),
     text,
-    line: colour(color.diagram.border, givenBy(tree, "color.diagram.border")),
+    line: colour(color.diagram.border, "color.diagram.border"),
     ...pieColours(series, page, text),
     series: plotColours(series, page, text),
     fontFamily: family(font.family.body, "font.family.body"),

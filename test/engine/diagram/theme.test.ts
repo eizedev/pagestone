@@ -57,6 +57,23 @@ suite("the look of a diagram", () => {
     });
   });
 
+  test("refuses hostile values of a design", () => {
+    const family = (value: string) => ({
+      font: { family: { body: { $type: "fontFamily", $value: value } } },
+    });
+    const colourOf = (value: string) => ({
+      color: { text: { default: { $type: "color", $value: value } } },
+    });
+    for (const tree of [
+      family('Inter"><script>alert(1)</script>'),
+      family("Inter; fill:url(https://example.com)"),
+      colourOf('red" onload="alert(1)'),
+      colourOf("url(https://example.com/x)"),
+    ]) {
+      assert.throws(() => diagramTheme(tree as unknown as TokenGroup), DiagramDesignError);
+    }
+  });
+
   test("a template's design takes the place of the default one, token by token", () => {
     const theme = diagramTheme(GREEN);
     assert.deepEqual(theme, {
@@ -96,6 +113,7 @@ suite("a value a diagram cannot use", () => {
         assert.deepEqual(describeError(error), {
           code: "diagram-design",
           message: "color.line.strong has an alpha below 1: a diagram needs opaque colours.",
+          hint: "Give the token an opaque colour, fewer font names or a length up to 1000 `px`.",
           docs: "https://pagestone.dev/reference/problems/#diagram-design",
         });
         return true;

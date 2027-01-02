@@ -18,7 +18,7 @@ export type Json = Record<string, unknown>;
 const REQUEST: Json = {
   type: "object",
   description:
-    "The render request, as POST /v1/render takes it: report, values, data and template; report may be a name list_reports gives. get_schema with document request returns its schema.",
+    "The render request, as POST /v1/render takes it: report, values, data and template; report may be a name list_reports gives. template is a name list_templates gives, or for colours, fonts, sizes and margins of your own in this print alone an object with design and, to build on another template than the usual one, extends, such a name; design is the document get_schema returns for tokens. get_schema with document request returns its schema.",
 };
 
 const JOB_ID: Json = {

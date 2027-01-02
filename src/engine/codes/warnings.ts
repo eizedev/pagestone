@@ -172,7 +172,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "design-token-unknown": entry(
     "warning",
-    "A template names a design token that nothing knows: its design.json sets one that the default design does not have and nothing uses, or its layout.css reads one that no design has. Only `template check` says so: a render prints without what the name was meant for.",
+    "A template names a design token that nothing knows: its design sets one that the default design does not have and nothing uses, or its layout.css reads one that no design has. The report prints without what the name was meant for. Of a template on the server, only `template check` says so; of a design sent with a request, the answer does.",
     "Correct the name. The reference lists every token of the default design.",
     { example: "A design that sets color.acccent.", see: "reference/design-tokens.md" },
   ),

@@ -110,6 +110,9 @@ For a server, copy the folder into the one its setting `templates.dir` names. A 
 `"template": "company"`. [Your company design for every report](company-design.md) sets this up, and prints
 every report in this look, whatever it names.
 
+You may not put files on the server? A request can [send the content of `design.json`](../concepts/templates.md#a-look-for-one-print)
+with each print. The logo, the header and the CSS need the folder.
+
 ## One look per customer { #customers }
 
 A template can build on another one and hold only what differs:

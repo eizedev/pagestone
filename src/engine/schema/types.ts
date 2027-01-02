@@ -268,13 +268,19 @@ export interface DataSet {
   header?: boolean;
 }
 
+/** A template sent with a request, for this print alone: what it holds over the one it extends. */
+export interface SentTemplate {
+  extends?: string;
+  design?: TokenDocument;
+}
+
 /** A render request with its whole report. SentRequest is what request-1.json describes. */
 export interface RenderRequest {
   $schema?: string;
   schemaVersion: 1;
   report: Report;
   values?: Record<string, GivenValue>;
-  template?: string;
+  template?: string | SentTemplate;
   data?: DataSet[];
   locale?: LocaleSettings;
   failOn?: FailOn;
@@ -287,7 +293,11 @@ export type SentRequest = Omit<RenderRequest, "report"> & {
 };
 
 /** A report the operator keeps on the server: description-1.json. */
-export interface ReportDescription extends Omit<RenderRequest, "values" | "failOn" | "data"> {
+export interface ReportDescription extends Omit<
+  RenderRequest,
+  "values" | "failOn" | "data" | "template"
+> {
   description: string;
+  template?: string;
   data?: Omit<DataSet, "content">[];
 }

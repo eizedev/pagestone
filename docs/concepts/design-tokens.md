@@ -40,7 +40,7 @@ Pagestone understands these types:
 | --- | --- |
 | `color` | an sRGB colour: `colorSpace` `srgb`, three `components` from 0 to 1, an optional `alpha`, which [charts](charts.md#design) and [diagrams](diagrams.md#the-design) refuse below 1 |
 | `dimension` | a `value` and a `unit`: `px`, `rem`, `pt` or `mm`, at most 14400 `pt` (5080 `mm`) either way, the largest PDF page side ([limits](../reference/schemas.md#limits)) |
-| `fontFamily` | a font name, or a list of names from first choice to fallback; a first name other than `Inter`, `JetBrains Mono` or a font of the operator's warns ([fonts](fonts.md)) |
+| `fontFamily` | a font name, or a list of names from first choice to fallback; a first name other than `Inter`, `JetBrains Mono` or a font of the operator's is [refused](fonts.md#a-font-without-a-file) |
 | `fontWeight` | a number from 1 to 1000 |
 | `number` | a number from -1000 to 1000, such as a line height ([limits](../reference/schemas.md#limits)) |
 
@@ -65,7 +65,8 @@ A design is the file `design.json` in the folder of a [template](templates.md#yo
 [the format](#the-format) above and at most 1 MiB. It holds only the tokens that differ. Each other one comes
 from the template it extends, then from the operator's default template, then from Pagestone's
 [default design](#the-default-design) ([the order of the look](templates.md#the-order-of-the-look)). A
-request and a report on the server hold no design: they name a template.
+request can also send the same document [for one print](templates.md#a-look-for-one-print), as `template.design`. A report on
+the server holds none: it names a template.
 [Make your own template](../getting-started/own-template.md) leads from a finished design to yours.
 
 A token that refers to another one follows it across the designs. When the company's template has
@@ -73,9 +74,9 @@ A token that refers to another one follows it across the designs. When the compa
 a token takes the place of a whole group below it, or the other way round, the stronger one stands and the
 other is left out.
 
-The file is checked when it is read: against the schema, [what a design must keep](#what-a-design-must-keep),
+The file is checked when it is read, and a sent design with its request: against the schema, [what a design must keep](#what-a-design-must-keep),
 and what a [chart](charts.md#design) and a [diagram](diagrams.md#the-design) need of one. With a problem in
-it, the template is [broken](../reference/templates.md#a-broken-template), and `pagestone templates` and
+the file, the template is [broken](../reference/templates.md#a-broken-template), and `pagestone templates` and
 `template check` name all they find in it, each with its place and the reason. A mistake in another file, such as
 `template.json`, can hide some until it is corrected. A list of fonts that starts with one neither Pagestone nor the operator brings is
 [a problem too](fonts.md#a-font-without-a-file): no PDF embeds it.
@@ -133,7 +134,7 @@ design below that refers to one of this design prints its value, so it is checke
 Lengths compare across units: 72 `pt` or 25.4 `mm` to the inch, 96 `px`, and a `rem` as 16 `px`.
 The margins are checked against the page as the design sets it, upright: a landscape template turns
 it. A token the default design does not have, such as a design's own `border.color` or
-`brand.offset`, is free. `template check` warns of one that nothing uses, which is often a slip in the name
+`brand.offset`, is free. `template check`, and the answer to a request that sends the design, warn of one that nothing uses, which is often a slip in the name
 ([`design-token-unknown`](../reference/problems.md#design-token-unknown)).
 
 The smallest text has a floor that warns instead of failing. When a design sets `font.size.small`

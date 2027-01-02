@@ -3,7 +3,7 @@
 import { type TestContext } from "node:test";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import type { RenderWarning } from "../../../src/engine/index.ts";
-import type { Report } from "../../../src/engine/schema/types.ts";
+import type { RenderRequest, Report } from "../../../src/engine/schema/types.ts";
 import { renderDocument, type DocumentOptions } from "../../../src/engine/templates/document.ts";
 import { readTemplateFolder, type TemplateReading } from "../../../src/engine/templates/folder.ts";
 import { accent } from "../operator-design.ts";
@@ -36,8 +36,12 @@ export async function offered(
     data: () => undefined,
     warn: (warning: RenderWarning) => void warnings.push(warning),
   };
-  const print = (template: string, report = REPORT, options: DocumentOptions = {}) =>
-    renderDocument({ report, template }, context, {
+  const print = (
+    template: RenderRequest["template"],
+    report = REPORT,
+    options: DocumentOptions = {},
+  ) =>
+    renderDocument({ report, ...(template !== undefined && { template }) }, context, {
       ...options,
       catalogue: read.catalogue,
       brokenTemplates: read.broken,

@@ -7,6 +7,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import { designOf, colour } from "../engine/operator-design.ts";
 import { testEngine } from "../engine/pdf/trap.ts";
 import { waitFor } from "../wait.ts";
 import { invoice, postJson, started, type Started } from "./helpers.ts";
@@ -65,6 +66,8 @@ function kept(): string[] {
 function marked() {
   const request = invoice();
   request.report.title = MARKER;
+  // a design the caller sends stays nowhere either, and nor does a name in it, which warns
+  request.template = { design: designOf({ color: { [MARKER]: colour(1, 0, 0) } }) };
   return request;
 }
 
@@ -82,6 +85,7 @@ test("a render answered at once leaves neither its request nor its PDF on the di
     () => `an empty folder, there is ${kept().join(", ")}`,
     () => kept().length === 0,
   );
+  assert.ok(!running.stderr.includes(MARKER), "the log names nothing of it");
 });
 
 test("a job keeps its PDF, which the same search finds", async () => {

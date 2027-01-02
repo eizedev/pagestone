@@ -7,6 +7,7 @@ import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { dataSet } from "./data.ts";
 import { LIMITS } from "./limits.ts";
 import { REPORT_FILE } from "./report.ts";
+import { TOKENS_FILE } from "./tokens.ts";
 import { givenValues } from "./values.ts";
 import { FAIL_ON } from "../warnings.ts";
 
@@ -42,6 +43,31 @@ const reportName = {
   maxLength: LIMITS.reportName,
 } as const;
 
+/** The name of a template, for the field `description` says. */
+export const templateName = (description: string) =>
+  ({
+    type: "string",
+    description,
+    pattern: TEMPLATE_NAME_PATTERN,
+    maxLength: LIMITS.template,
+  }) as const;
+
+/** A template as content: later fields of a template's folder can join these two. */
+const sentTemplate = object(
+  "A template for this print alone: what it holds lies over the template it extends. Nothing of it stays on the server.",
+  {
+    extends: templateName(
+      "The name of the template it builds on, one of the operator's. Without it, the one that would print without this field: that of the report on the server, or else the operator's default template. A name only, never a path.",
+    ),
+    design: {
+      description:
+        "Its design tokens, the document a template's file design.json holds. Each takes the place of the one below.",
+      $ref: TOKENS_FILE,
+    },
+  },
+  [],
+);
+
 /** The schema of a render request, without its absolute `$id`. */
 export const requestSchema = {
   $schema: DRAFT,
@@ -66,11 +92,10 @@ export const requestSchema = {
       },
       values: givenValues,
       template: {
-        type: "string",
         description:
-          "The name of one of the operator's templates. Without it, the operator's default template prints: `report`, unless the operator set another. With the name of a report the server has, it takes the place of that report's template. A name the operator does not offer fails the render.",
-        pattern: TEMPLATE_NAME_PATTERN,
-        maxLength: LIMITS.template,
+          "The name of one of the operator's templates, or a template of your own for this print alone, as an object with `extends` and `design`. Without it, the operator's default template prints: `report`, unless the operator set another. With the name of a report the server has, it takes the place of that report's template. A name the operator does not offer fails the render.",
+        type: ["object", "string"],
+        anyOf: [templateName("The name of one of the operator's templates."), sentTemplate],
       },
       data: {
         type: "array",

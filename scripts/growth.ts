@@ -99,10 +99,10 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * (dist/, built by scripts/build.ts), and the code guards watch the source's growth. The
  * budget catches what should not ship at all: test fixtures, source maps, fonts or a dependency
  * copied in. So it has room for the code to come.
- * It is the package with the template commands and their example templates, 1,867 KiB, plus a
- * little room.
+ * It is the package with the template commands, their example templates and the template a request
+ * sends, 1,900 KiB, plus a little room.
  */
-export const PACKAGE_BUDGET_KIB = 1900;
+export const PACKAGE_BUDGET_KIB = 1920;
 
 /**
  * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart

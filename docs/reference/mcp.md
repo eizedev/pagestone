@@ -152,8 +152,8 @@ uses yet another name, such as a service name on a Compose network, needs it in
 | `validate_report` | both | Checks a render request as `POST /v1/validate` does: the schemas, then its data and its blocks, without printing. Diagrams, the template's own run and the pages are left to `render_report`, so a [wide table](../concepts/tables.md#wide-tables) can warn with another code there. `{ "valid": true }` with any [warnings](#warnings), or the errors. Over HTTP it takes its turn in the wait list. |
 | `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a [linked PDF](#the-pdf) of the caller from its start. |
 | `list_reports` | both | The [reports on the server](../concepts/reports.md#the-list), each with the values and data it takes. A request gives the name of one as its `report`. Empty without any. |
-| `list_templates` | both | The [templates](templates.md#the-list) a request may name, each with a line on what it looks like. |
-| `get_schema` | both | The JSON Schema of `document`: `request`, `report` or `tokens`. With `document` `report` and a `block`, such as `table`, only the part of the report schema for that block type. |
+| `list_templates` | both | The [templates](templates.md#the-list) a request may name, or extend with [a design of its own](../concepts/templates.md#a-look-for-one-print), each with a line on what it looks like. |
+| `get_schema` | both | The JSON Schema of `document`: `request`, `report` or `tokens`, the design a request may send. With `document` `report` and a `block`, such as `table`, only the part of the report schema for that block type. |
 | `start_job` | HTTP | Starts a request as a [job](rest-api.md#jobs), for a report too large for the time limit: the job's status, with its id in `jobId`. |
 | `get_job` | HTTP | The status of the job `jobId`, with the link to its PDF once it succeeded. |
 | `cancel_job` | HTTP | Cancels the job `jobId` if it waits or runs, or removes it once finished: `{ "jobId", "done": "cancelled" }` or `"removed"`. |

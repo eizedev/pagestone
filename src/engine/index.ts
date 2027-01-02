@@ -66,6 +66,7 @@ export type {
   SvgBlock,
   TableBlock,
   TableColumn,
+  SentTemplate,
   TokenDocument,
 } from "./schema/types.ts";
 

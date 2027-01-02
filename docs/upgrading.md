@@ -39,7 +39,8 @@ where you trust everyone who can send it a request.
     0.5 knows no template without a `template.json`, and takes the company's look from two settings. So where
     `templates.default` names a template of a design and a logo, take it out, and set `design.file` and
     `branding.logo` to the two files in its folder. The files need no change. Send no `template` with the name of a
-    report, which 0.5 refuses.
+    report, which 0.5 refuses, and no template as content: its `design` goes back to the field `tokens`, as it is, and its
+    `extends` becomes the `template`.
 
     0.4 and every version before it stop on these from 0.5:
 
@@ -135,7 +136,7 @@ the container and run the line again.
 
 ### From 0.5 to 0.6 { #from-0-5 }
 
-The whole look of a report now comes from a [template](concepts/templates.md#your-own-templates): its colours and
+The whole look of a report now comes from a [template](concepts/templates.md): its colours and
 fonts, the logo and the layout. Three other places are gone: the settings `design.file` and `branding.logo`, and the
 field `tokens` of a request and of a report on the server. Nothing prints in other colours unnoticed: each of them
 is refused, with a message that says what to do.
@@ -200,20 +201,31 @@ One thing is stricter: a design with text below 7 pt now warns on each report wi
 
 #### `tokens` in requests and reports { #tokens-in-requests-and-reports }
 
-A request with `tokens` fails with `request-invalid`. A [report on the server](concepts/reports.md) that holds
-them is [broken](concepts/reports.md#a-broken-report), in `reports.dir` and [uploaded](concepts/uploaded-reports.md)
-alike: it does not print until it is corrected.
+A request with `tokens` fails with `request-invalid`. Move their value, as it is, to `template.design`:
 
-What to do:
+| 0.5 | 0.6 |
+| --- | --- |
+| `"tokens": { ... }` | `"template": { "design": { ... } }` |
+| `"tokens": { ... }, "template": "sla"` | `"template": { "extends": "sla", "design": { ... } }` |
+
+Nothing has to lie on the server for that ([a look for one print](concepts/templates.md#a-look-for-one-print)), and a request without
+a template keeps the operator's default one, as before.
+
+One thing is stricter. `tokens` that named a font first that is neither Inter, JetBrains Mono nor one of `fonts.dir`
+printed in the next font, with a warning. Now that is [an error](concepts/fonts.md#a-font-without-a-file). Start the
+list with another font, or ask the operator to add the font's files.
+
+A [report on the server](concepts/reports.md) that holds
+them is [broken](concepts/reports.md#a-broken-report), in `reports.dir` and [uploaded](concepts/uploaded-reports.md)
+alike: it does not print until it is corrected. A report names its template and holds none, so its `tokens` become a
+template on the server:
 
 1. Put the value of `tokens`, as it is, into the file `design.json` of a new folder in `templates.dir`, such as
    `solar/design.json`.
-2. Did the request or the report also name a `template`, such as `sla`? Add `solar/template.json` with
+2. Did the report also name a `template`, such as `sla`? Add `solar/template.json` with
    `{ "extends": "sla" }`, so that it keeps that layout. If it named none, and `templates.default` names a template with a layout of its own,
    extend that one.
-3. Do the `tokens` name a font first that is neither Inter, JetBrains Mono nor one of `fonts.dir`? They printed in
-   the next font, with a warning. In a template, such a list is [an error](concepts/fonts.md#a-font-without-a-file).
-   Add the font's files, or start the list with another font.
+3. Do the `tokens` name a font first that no file has? Correct it as for a request.
 4. Take `tokens` out, and write `"template": "solar"`.
 
 Reports with the same colours share one template. Who may not write into `templates.dir`, such as a person who uploads
@@ -253,8 +265,6 @@ Who is affected: people whose program, alert or AI client reads one of these. Wh
 - **Callers may choose the template of a report on the server.** A request that names such a report may now also name a
   `template`, which wins over the report's. 0.5 refused that. So a caller can print your report in the look of any
   template on offer.
-- **The example `showcase` has no colours of its own any more.** It prints in the default design, or in the look of your
-  default template. For a report in colours of its own, [make a template](getting-started/own-template.md).
 
 ### Earlier releases { #earlier }
 

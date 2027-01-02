@@ -166,6 +166,7 @@ test("an invalid report is refused with its errors, and nothing is kept", async 
   const cases: [unknown, string][] = [
     [{ ...monthly(), values: { a: 1 } }, "/values"],
     [{ ...monthly(), template: "not-there" }, "/template"],
+    [{ ...monthly(), template: { extends: "report" } }, "/template"],
   ];
   for (const [body, path] of cases) {
     const answer = await as("alice", "POST", "/v1/reports?name=a", body);

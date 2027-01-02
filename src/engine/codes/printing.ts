@@ -13,7 +13,7 @@ export const TEMPLATE_CODES = inArea(
   {
     "template-unknown": entry(
       "critical",
-      "The request names a template the operator does not offer, or the operator's default template does not exist, which every print needs.",
+      "The request names a template the operator does not offer, or sends one that extends such a template. Or the operator's default template does not exist, which every print needs.",
       "Name one of the operator's templates, such as report. The operator corrects `templates.default`.",
       { see: "concepts/templates.md#choosing-a-template" },
     ),

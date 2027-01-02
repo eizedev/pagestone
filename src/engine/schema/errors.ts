@@ -181,8 +181,12 @@ function choice(context: Context, unit: OutputUnit, below: OutputUnit[]): Found[
   const prefix = `${unit.keywordLocation}/`;
   const branches = new Map<number, OutputUnit[]>();
   for (const item of below) {
+    // it names no form: its keyword location is its place in the document
+    if (item.keyword === "false") continue;
     const index = Number(item.keywordLocation.slice(prefix.length).split("/")[0]);
-    branches.set(index, [...(branches.get(index) ?? []), item]);
+    const branch = branches.get(index);
+    if (branch === undefined) branches.set(index, [item]);
+    else branch.push(item);
   }
   // the form the document meant fails only further down, or at least is of the right type
   const forms = [...branches.values()].map((items) => failures(context, items));
@@ -225,6 +229,7 @@ function belowChoice(units: readonly OutputUnit[], start: number): OutputUnit[] 
 
 function failures(context: Context, units: readonly OutputUnit[]): Found[] {
   const found: Found[] = [];
+  const mistyped = new Set<string>();
   for (let index = 0; index < units.length; index++) {
     const unit = units[index];
     if (unit === undefined || SUMMARY.has(unit.keyword)) continue;
@@ -232,15 +237,24 @@ function failures(context: Context, units: readonly OutputUnit[]): Found[] {
       const below = belowChoice(units, index);
       index += below.length;
       // a value of a type no form has is told by the `type` beside the choice
-      const { instanceLocation: here } = unit;
-      if (found.some(({ at, error }) => at === here && error.code === "type")) continue;
+      if (mistyped.has(unit.instanceLocation)) continue;
       found.push(...choice(context, unit, below));
     } else {
+      if (unit.keyword === "type") mistyped.add(unit.instanceLocation);
       found.push(...leaf(context, unit));
     }
   }
   return found;
 }
+
+/** The error of a document the validator refuses for a reason none of the above words. */
+const unexplained = ({ root }: SchemaSet): SchemaError => ({
+  path: "",
+  schemaPath: `${root}#`,
+  code: "schema",
+  message: "Does not match its schema.",
+  hint: `Check the document against ${root}.`,
+});
 
 /**
  * The errors of a document from the validator's output, each once. A name a group does not allow
@@ -253,6 +267,8 @@ export function schemaErrors(
 ): SchemaError[] {
   const context: Context = { ...set, document, reported: new Set() };
   const errors = failures(context, output).map(({ error }) => error);
+  // the validator refuses the document, so it never passes here without a word
+  if (output.length > 0 && errors.length === 0) return [unexplained(set)];
   const named = new Set(errors.filter((e) => e.code !== "additionalProperties").map((e) => e.path));
   const seen = new Set<string>();
   return errors.filter((error) => {

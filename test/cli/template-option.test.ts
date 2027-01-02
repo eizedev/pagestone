@@ -5,7 +5,7 @@ import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:
 import { join } from "node:path";
 import { test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { PLAIN } from "../engine/operator-design.ts";
+import { accent, PLAIN } from "../engine/operator-design.ts";
 import { inFolder, pagestone } from "./run.ts";
 
 /** A folder that holds the template acme, a broken one of that name in server/, and a request. */
@@ -105,5 +105,22 @@ test("a folder that is no template, or has the name of a built-in one, does not 
       assert.equal(code, EXIT_CODES.ok, stderr);
       assert.equal(stderr, "Template: report, built in\n");
     }
+  });
+});
+
+test("a template sent in the request is checked as a folder is, and --template takes its place", async () => {
+  await inFolder(async (cwd) => {
+    const validate = async (template: unknown, ...args: string[]) => {
+      writeFileSync(join(cwd, "sent.json"), JSON.stringify({ ...PLAIN, template }));
+      return pagestone(["validate", "sent.json", ...args], { cwd });
+    };
+    const good = await validate({ extends: "sla", design: accent(1, 0, 0) });
+    assert.equal(good.code, EXIT_CODES.ok, good.stderr);
+    const wrong = { extends: "nobody", design: accent(1, 0, 0) };
+    const refused = await validate(wrong);
+    assert.equal(refused.code, EXIT_CODES.input);
+    assert.match(refused.stderr, /\/template\/extends: No template of this name/);
+    const other = await validate(wrong, "--template", "report");
+    assert.equal(other.code, EXIT_CODES.ok, other.stderr);
   });
 });

@@ -17,6 +17,11 @@ All notable changes to Pagestone are listed here. The format follows
   holds only what differs, and the default template's look lies under that of every other one
   ([your own templates](https://pagestone.dev/concepts/templates/#your-own-templates),
   [#842](https://github.com/eizedev/pagestone/issues/842)).
+- A request can send the look for one print, without a file on the server: `template` takes a name as before, or content.
+  Its `design` is the document of a `design.json`, and `extends` names the template it builds on. It sets
+  colours, fonts, sizes, spacing and margins over REST, MCP and the command line alike, also for a report
+  on the server, whose own look stays as it is
+  ([a look for one print](https://pagestone.dev/concepts/templates/#a-look-for-one-print)).
 - A template can put its logo and a line of text, such as the company's name and address, into the header and the
   footer of every page but a cover. In the header, the logo stands at the right or at the left. A line without room is cut, with the new warning `page-line-cut`
   ([header and footer](https://pagestone.dev/concepts/templates/#header-and-footer)).
@@ -41,8 +46,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 - **Breaking**: the look of a report comes from a template alone. A request with the field `tokens` is refused, and a
   report on the server that holds them, uploaded ones included, does not print until they are out. Who is
-  affected: people who send `tokens` or keep them in a report. What to do: put them as `design.json` into the folder of
-  a template, without a change, and name that template
+  affected: people who send `tokens` or keep them in a report. What to do: in a request, move the value as it is to
+  `template.design`, and the name of a template, if it had one, to `template.extends`. For a report, put the value as
+  `design.json` into the folder of a template, without a change, and name that template
   ([upgrading](https://pagestone.dev/upgrading/#tokens-in-requests-and-reports),
   [#842](https://github.com/eizedev/pagestone/issues/842)).
 - **Breaking**: the settings `design.file` and `branding.logo`, and the variables `PAGESTONE_DESIGN_FILE` and
@@ -56,12 +62,11 @@ All notable changes to Pagestone are listed here. The format follows
   people whose program or alert looks for one of them. What to do: look for `template-broken` and `template_broken`
   ([upgrading](https://pagestone.dev/upgrading/#codes-and-events)).
 - **Breaking**: a design that names first a font no file has makes its template broken, as it made the operator's
-  design. The warning `text-font-unavailable`, with which `tokens` in a request printed in the next font, is gone. Who
-  is affected: people who move such `tokens` into a template. What to do: add the font's files to `fonts.dir`, or start
+  design, and a request that sends such a design is refused. The warning `text-font-unavailable`, with which `tokens` in a request printed in the next font, is gone. Who
+  is affected: people who move such `tokens` into a template or to `template.design`. What to do: add the font's files to `fonts.dir`, or start
   the list with another font ([upgrading](https://pagestone.dev/upgrading/#tokens-in-requests-and-reports)).
 - The warning `text-too-small` also comes for a small text in the operator's own design, where no warning came before.
-- The example `showcase` prints in the default design, or in the look of your default template, no longer in colours of
-  its own.
+- The errors of a large request that is not valid come faster.
 - A request that names a report on the server may also name a `template`, which wins over the report's.
 - **Breaking**: a [default template](https://pagestone.dev/reference/templates/#the-default-template) that is broken or
   does not exist refuses every print until it is corrected, not only a request that names no template: its look is part

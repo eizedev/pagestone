@@ -216,6 +216,7 @@ suite("the print budget of charts", () => {
     assert.deepEqual({ code: error.code, message: error.message }, told);
     assert.deepEqual(describeError(error), {
       ...told,
+      hint: "Give the token an opaque colour, fewer font names or a length up to 1000 `px`.",
       docs: "https://pagestone.dev/reference/problems/#chart-design",
     });
   });

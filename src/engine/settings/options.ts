@@ -8,14 +8,16 @@ import type { Settings } from "./settings.ts";
 
 /**
  * The options of validateRequest that the settings fill: whether a problem names names, the
- * operator's reports. Throws a TypeError for settings whose reports.dir loadSettings has
- * not read.
+ * operator's reports, and the templates and fonts a template sent with a request builds on. Throws a
+ * TypeError for settings with a folder loadSettings has not read.
  */
-export function validateOptionsOf({ render, reports }: Settings): ValidateOptions {
+export function validateOptionsOf(settings: Settings): ValidateOptions {
+  const { render, reports } = settings;
   const { dir, stored, broken } = reports;
   if (dir !== "" && stored === undefined) throw new TypeError("reports.dir is not read yet.");
   return {
     namesInProblems: render.namesInProblems,
+    ...foldersOf(settings),
     ...(stored === undefined ? {} : { reports: stored, broken }),
   };
 }

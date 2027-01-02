@@ -104,7 +104,7 @@ For a command of the command line, such a folder is a wrong setting, with exit c
 These are fixed. Each document Chromium prints holds all files of the families it prints a character in, so
 keep only the weights you need. A smaller file also makes each render faster: WOFF2 is the smallest.
 
-A request brings no font files.
+A request brings no font files, but the design it [sends](templates.md#a-look-for-one-print) may name the operator's fonts.
 
 ## The bundled fonts
 
@@ -132,7 +132,8 @@ has. A document embeds `Inter`, `JetBrains Mono` and, of the operator's fonts it
 prints a character in; `DejaVu Sans` only for a character they lack. Any other family, a generic one
 such as `sans-serif` included, comes from the machine where it has one. So a design whose list starts with another
 family, `DejaVu Sans` included, would print differently from machine to machine. It makes its template
-[broken](../reference/templates.md#a-broken-template), and the message names the font and those you can use.
+[broken](../reference/templates.md#a-broken-template), and the message names the font and those you can use. A request that
+[sends such a design](templates.md#a-look-for-one-print) is refused with the same message.
 
 Only the first family of a list has to be there. In a list with your own font, name `DejaVu Sans` after the others to
 keep the symbols.

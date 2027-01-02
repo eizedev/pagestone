@@ -8,7 +8,7 @@ These are in scope:
 - the container image built from this repository
 
 Pagestone treats these as untrusted: the data, the Markdown and HTML text, the report schema,
-the pictures and diagrams a caller sends, and the reports people
+the design, the pictures and diagrams a caller sends, and the reports people
 [upload](docs/concepts/uploaded-reports.md). Over REST and MCP, the callers and the
 AI model are untrusted too. The operator's own files are trusted: the configuration, the templates in
 `templates.dir` with their designs, logos and pictures, the report descriptions in `reports.dir` and the

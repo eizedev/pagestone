@@ -3,8 +3,8 @@
 // document typed. The validator interprets the schemas and runs no code built from them; it finds
 // every schema in the set it was given and never fetches one (decision 0002).
 import { Validator } from "@cfworker/json-schema";
-import { checkTokens } from "../tokens/check.ts";
-import { removedField } from "./removed.ts";
+import { withFieldHint } from "./field-hints.ts";
+import { designErrors, sentTemplateErrors } from "./template-checks.ts";
 import { dataErrors, type ValidateOptions } from "./data-checks.ts";
 import { localeErrors } from "./locale-checks.ts";
 import { choiceConflicts, declaredErrors, valueErrors } from "../values/check.ts";
@@ -26,7 +26,6 @@ import { isPlainObject } from "../util/plain-object.ts";
 import type { SchemaError } from "./errors.ts";
 import { schemaErrors } from "./errors.ts";
 import { ErrorList, type AddError } from "./error-list.ts";
-import { LIMITS } from "./limits.ts";
 import { REPORT_FILE } from "./report.ts";
 import { LARGEST, unreadable, unreadableName, UNREADABLE } from "./readable.ts";
 import { REQUEST_FILE } from "./request.ts";
@@ -83,16 +82,7 @@ function validator(file: CheckedFile): Validator {
 const tokenChecks = (below: TokenDocument | undefined): Beyond => ({
   at: "/tokens",
   run: (document, add) => {
-    const { tokens } = document as TokenDocument;
-    for (const { path, code, message, hint } of checkTokens(tokens, LIMITS.tokens, below?.tokens)) {
-      add({
-        path: ["/tokens", ...path].join("/"),
-        schemaPath: "",
-        code,
-        message: `${message}.`,
-        hint,
-      });
-    }
+    designErrors(document as TokenDocument, below).forEach(add);
   },
 });
 
@@ -117,6 +107,12 @@ function requestChecks(
       at: "/locale",
       run: (document, add) => {
         localeErrors(document as RenderRequest, source).forEach(add);
+      },
+    },
+    {
+      at: "/template",
+      run: (document, add) => {
+        sentTemplateErrors(document as SentRequest, options).forEach(add);
       },
     },
     {
@@ -170,7 +166,8 @@ function check<T>(
   }
   const found = schemaErrors(output.errors, document, { schemas: ALL_SCHEMAS, root: file });
   const errors = new ErrorList();
-  found.map(removedField).forEach(errors.add);
+  const kind = file === DESCRIPTION_FILE ? "description" : "request";
+  for (const error of found) errors.add(withFieldHint(error, kind));
   for (const { at, run } of beyond) {
     // an error in the part a check needs, inside it or around it, holds it back; a check of the
     // whole document ("") waits for no error at all

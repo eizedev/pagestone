@@ -235,7 +235,7 @@ proxy in front should close its own idle connections to the server sooner.
 
 | Method and path | Scope | What it does |
 | --- | --- | --- |
-| `POST /v1/render` | `render` | Renders the request and answers with the PDF. |
+| `POST /v1/render` | `render` | Renders the request and answers with the PDF. Neither [stays on the server](../concepts/index.md#what-stays-on-the-server). |
 | `POST /v1/jobs` | `render` | Checks the request against the [schemas](schemas.md) and renders it as a [job](#jobs): answers 202 at once, with the job's status. A `Webhook-Url` header asks for a [webhook](webhooks.md). |
 | `GET /v1/jobs/{id}` | `render` | The status of a job. |
 | `GET /v1/jobs/{id}/result` | `render` | The PDF of a job that succeeded. |
