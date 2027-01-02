@@ -64,30 +64,30 @@ where you trust everyone who can send it a request.
     [area](concepts/reports.md#the-folder), such as `monitoring/sla-report`, `reportVersion`, and newer
     blocks or fields. For 0.3.0, put a report of an area directly into `reports.dir` and call it by the
     file's name.
-2. Install the older version, here `0.4.1`:
+2. Install the older version, here `0.5.0`:
 
     - **npm, installed globally.** The second command downloads the older version's print browser
       again if it uses another build, since the update removed that one:
 
         ```bash
-        npm install --global pagestone@0.4.1
+        npm install --global pagestone@0.5.0
         pagestone install-browser
         ```
 
     - **npm as a service:** the commands of [its update](getting-started/service.md#update), with
-      `pagestone@0.4.1` in place of `pagestone@latest`.
-    - **MCP through `npx`:** write `pagestone@0.4.1` in place of `pagestone@0.5` in the
+      `pagestone@0.5.0` in place of `pagestone@latest`.
+    - **MCP through `npx`:** write `pagestone@0.5.0` in place of `pagestone@0.6` in the
       [client's configuration](reference/mcp.md#over-stdio), and install that version's browser:
 
         ```bash
-        npx -y pagestone@0.4.1 install-browser
+        npx -y pagestone@0.5.0 install-browser
         ```
 
     - **The container image:** [below](#container-way-back).
 
 3. Restart what still runs the newer version: the server, and the AI client that started
    `pagestone mcp`.
-4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.5`, name the
+4. Keep the older version until the fault is fixed: `latest` and the minor version, `0.6`, name the
    newer one again. Then report the fault as an [issue](https://github.com/eizedev/pagestone/issues).
 
 ### The container image { #container-way-back }
@@ -107,17 +107,17 @@ Before you start the older image:
 - Name every Compose file you started the server with, in the same order, and set the same variables.
   Without your own file, the server loses what it sets, such as sign-in.
 - To check the signature first, use the [container page](getting-started/container.md)'s commands from
-  `digest=` with the older tag, such as `0.4.1`, in place of `0.5`. They set `PAGESTONE_IMAGE`, so
+  `digest=` with the older tag, such as `0.5.0`, in place of `0.6`. They set `PAGESTONE_IMAGE`, so
   leave out its line below.
 
-In the clone the container page makes, name the image and start it: here `0.4.1`, or its last rebuild
+In the clone the container page makes, name the image and start it: here `0.5.0`, or its last rebuild
 if the package page lists one. After a new release, first take the files of the version before. `--no-build` makes a wrong tag fail, instead of building the clone
 under its name:
 
 ```bash
-git fetch --depth 1 origin tag v0.4.1
-git checkout v0.4.1
-export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.4.1
+git fetch --depth 1 origin tag v0.5.0
+git checkout v0.5.0
+export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.5.0
 docker compose --file docker/compose.yaml up --no-build --detach --wait --wait-timeout 120
 ```
 
@@ -233,10 +233,13 @@ request that names no template.
 
 Who is affected: people who set `templates.default`.
 
-What to do: nothing, unless requests name other templates, such as `invoice`. A template of 0.5 has no design, so these print
-as before. Once you add a design or a logo to it, they print in that look too.
+What to do: run `pagestone templates` after the update, and correct what it names. Requests that name another template,
+such as `invoice`, print as before, since a template of 0.5 has no design. Once you add a design or a logo to
+yours, they print in that look too.
 
-What a program of yours may read has changed as well:
+#### Codes and log events { #codes-and-events }
+
+Who is affected: people whose program, alert or AI client reads one of these. What to do: look for the new name.
 
 - The problem codes `design-broken`, `branding-invalid` and `branding-unreadable` are gone. `template-broken` takes
   their place.
@@ -244,6 +247,14 @@ What a program of yours may read has changed as well:
 - The log's events `design_broken` and `logo_broken` are gone. `template_broken` takes their place.
 - [`list_templates`](reference/mcp.md#the-tools) is a new MCP tool, and the schema of `render_report` changed: MCP clients must
   reconnect.
+
+#### Also different { #also-different }
+
+- **Callers may choose the template of a report on the server.** A request that names such a report may now also name a
+  `template`, which wins over the report's. 0.5 refused that. So a caller can print your report in the look of any
+  template on offer.
+- **The example `showcase` has no colours of its own any more.** It prints in the default design, or in the look of your
+  default template. For a report in colours of its own, [make a template](getting-started/own-template.md).
 
 ### Earlier releases { #earlier }
 

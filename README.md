@@ -57,12 +57,12 @@ Start the server with Docker, in bash (on Windows, use WSL):
 
 ```bash
 mkdir -p pagestone-try && cd pagestone-try
-curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/seccomp.json
+curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/seccomp.json
 docker run --rm -p 127.0.0.1:8080:8080 \
   --cap-drop ALL --security-opt no-new-privileges \
   --security-opt seccomp=seccomp.json \
   -e PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
-  ghcr.io/eizedev/pagestone:0.5
+  ghcr.io/eizedev/pagestone:0.6
 ```
 
 Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: your server prints the

@@ -16,12 +16,12 @@ The commands are for bash; on Windows, use WSL.
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/seccomp.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/seccomp.json
     docker run --rm -p 127.0.0.1:8080:8080 \
       --cap-drop ALL --security-opt no-new-privileges \
       --security-opt seccomp=seccomp.json \
       -e PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true \
-      ghcr.io/eizedev/pagestone:0.5
+      ghcr.io/eizedev/pagestone:0.6
     ```
 
     Once it says `ready`, open <http://127.0.0.1:8080/> and click `showcase.pdf`: key figures, charts
@@ -41,11 +41,11 @@ The commands are for bash; on Windows, use WSL.
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/examples/sla.json
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/examples/sla.json
     docker run --rm -i --network none \
       --cap-drop ALL --cap-add SYS_ADMIN --cap-add SYS_CHROOT \
       -e PAGESTONE_BROWSER_SANDBOX=setuid \
-      --entrypoint pagestone ghcr.io/eizedev/pagestone:0.5 render - < sla.json > sla.pdf
+      --entrypoint pagestone ghcr.io/eizedev/pagestone:0.6 render - < sla.json > sla.pdf
     ```
 
     Open `sla.pdf`: a report with a cover, key figures, a chart and tables.
@@ -61,9 +61,9 @@ The commands are for bash; on Windows, use WSL.
 
     ```bash
     mkdir -p pagestone-try && cd pagestone-try
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/compose.yaml
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/seccomp.json
-    export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.5 PAGESTONE_REPORTS=.
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/compose.yaml
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/seccomp.json
+    export PAGESTONE_IMAGE=ghcr.io/eizedev/pagestone:0.6 PAGESTONE_REPORTS=.
     docker compose pull
     docker compose up --detach --wait --wait-timeout 120
     ```

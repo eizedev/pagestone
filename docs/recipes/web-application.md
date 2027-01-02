@@ -23,13 +23,13 @@ You need Node.js 24.15 or later for the sample portal, and the files of the
     === "Docker on Linux"
 
         ```bash
-        curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/seccomp.json
+        curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/seccomp.json
         docker run --rm --read-only --tmpfs /tmp:size=512m,mode=1777 \
           --memory 2g --memory-swap 2g --pids-limit 512 \
           --cap-drop ALL --security-opt no-new-privileges --security-opt seccomp=seccomp.json \
           --volume "$PWD/reports:/reports:ro" --env PAGESTONE_REPORTS_DIR=/reports \
           --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true --publish 127.0.0.1:8080:8080 \
-          ghcr.io/eizedev/pagestone:0.5
+          ghcr.io/eizedev/pagestone:0.6
         ```
 
     === "npm on Linux or macOS"

@@ -31,8 +31,8 @@ sends no mail.
 In an empty folder, get the settings file for Docker and a sample request:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/docker/seccomp.json
-curl -fsSL -o request.json https://raw.githubusercontent.com/eizedev/pagestone/v0.5.0/examples/sla.json
+curl -fsSLO https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/docker/seccomp.json
+curl -fsSL -o request.json https://raw.githubusercontent.com/eizedev/pagestone/v0.6.0/examples/sla.json
 ```
 
 Then print it:
@@ -41,7 +41,7 @@ Then print it:
 docker run --rm --interactive --network none \
   --read-only --tmpfs /tmp:size=512m,mode=1777 --memory 2g --memory-swap 2g --pids-limit 512 \
   --cap-drop ALL --security-opt no-new-privileges --security-opt seccomp=seccomp.json \
-  --entrypoint pagestone ghcr.io/eizedev/pagestone:0.5 \
+  --entrypoint pagestone ghcr.io/eizedev/pagestone:0.6 \
   render - --fail-on warning < request.json > report.pdf
 ```
 
@@ -53,7 +53,7 @@ docker run --rm --interactive --network none \
   that is too wide. Leave it out to print anyway.
 - When the command fails, throw `report.pdf` away: it is empty. The
   [exit code](../reference/cli.md#exit-codes) tells a script why; 125 and above come from Docker.
-- Run `docker pull ghcr.io/eizedev/pagestone:0.5` now and then. Docker keeps the image it has, and this
+- Run `docker pull ghcr.io/eizedev/pagestone:0.6` now and then. Docker keeps the image it has, and this
   gets the fixes. [Published images](container.md#published-images) says more, also on the signature.
 
 With npm, the same is `pagestone render request.json --output report.pdf --fail-on warning`.
