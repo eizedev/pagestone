@@ -7,20 +7,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
 import { EXAMPLES } from "../../src/engine/index.ts";
-import { BIN, namesPagestone, pagestone, problem, scratch } from "./run.ts";
+import { BIN, inFolder, namesPagestone, pagestone, problem } from "./run.ts";
 
 const NAMES = EXAMPLES.map(({ name }) => name);
 const source = (file: string) => readFileSync(new URL(`../../examples/${file}`, import.meta.url));
-
-/** Runs `work` in a fresh folder, removed afterwards. */
-async function inFolder(work: (dir: string) => Promise<void>): Promise<void> {
-  const { dir, remove } = scratch();
-  try {
-    await work(dir);
-  } finally {
-    remove();
-  }
-}
 
 test("without a name, writes the showcase, and the command it names prints it", async () => {
   await inFolder(async (cwd) => {

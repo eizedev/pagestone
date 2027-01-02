@@ -1,0 +1,188 @@
+{
+  "$schema": "https://pagestone.dev/schemas/tokens-1.json",
+  "schemaVersion": 1,
+  "tokens": {
+    "color": {
+      "$type": "color",
+      "accent": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.043, 0.353, 0.42]
+        }
+      },
+      "text": {
+        "default": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.086, 0.157, 0.184]
+          }
+        },
+        "muted": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.329, 0.404, 0.431]
+          }
+        },
+        "heading": {
+          "$value": "{color.accent}"
+        }
+      },
+      "surface": {
+        "subtle": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.933, 0.953, 0.957]
+          }
+        }
+      },
+      "line": {
+        "default": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.827, 0.867, 0.878]
+          }
+        },
+        "strong": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.482, 0.553, 0.58]
+          }
+        }
+      },
+      "chart": {
+        "2": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [1.0, 0.729, 0.302]
+          }
+        },
+        "3": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.486, 0.753, 0.8]
+          }
+        },
+        "4": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.71, 0.282, 0.227]
+          }
+        },
+        "5": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.141, 0.2, 0.412]
+          }
+        },
+        "6": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.518, 0.616, 0.306]
+          }
+        },
+        "7": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.706, 0.576, 0.886]
+          }
+        },
+        "8": {
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.302, 0.259, 0.227]
+          }
+        }
+      },
+      "diagram": {
+        "border": {
+          "$value": "{color.accent}"
+        }
+      }
+    },
+    "font": {
+      "size": {
+        "$type": "dimension",
+        "body": {
+          "$value": {
+            "value": 10,
+            "unit": "pt"
+          }
+        },
+        "h3": {
+          "$value": {
+            "value": 11.5,
+            "unit": "pt"
+          }
+        },
+        "h2": {
+          "$value": {
+            "value": 16,
+            "unit": "pt"
+          }
+        },
+        "h1": {
+          "$value": {
+            "value": 24,
+            "unit": "pt"
+          }
+        },
+        "kpi": {
+          "$value": {
+            "value": 20,
+            "unit": "pt"
+          }
+        },
+        "cover": {
+          "$value": {
+            "value": 32,
+            "unit": "pt"
+          }
+        }
+      }
+    },
+    "page": {
+      "margin": {
+        "$type": "dimension",
+        "top": {
+          "$value": {
+            "value": 32,
+            "unit": "mm"
+          }
+        },
+        "bottom": {
+          "$value": {
+            "value": 26,
+            "unit": "mm"
+          }
+        },
+        "inside": {
+          "$value": {
+            "value": 22,
+            "unit": "mm"
+          }
+        },
+        "outside": {
+          "$value": {
+            "value": 22,
+            "unit": "mm"
+          }
+        }
+      }
+    },
+    "logo": {
+      "$type": "dimension",
+      "width": {
+        "$value": {
+          "value": 70,
+          "unit": "mm"
+        }
+      },
+      "height": {
+        "$value": {
+          "value": 16,
+          "unit": "mm"
+        }
+      }
+    }
+  }
+}

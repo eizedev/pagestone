@@ -53,7 +53,8 @@ Compose and npm.
 
 ## Good to know
 
-- One folder with your colours, your logo and your fonts gives every report [your company design](getting-started/company-design.md).
+- One folder with your colours, your logo and your layout gives every report [your company design](getting-started/company-design.md).
+  [Make yours](getting-started/own-template.md) from a finished one: one command shows it with a sample report.
 - The container brings its print browser and needs no Node.js.
 - It also runs on [older hosts](getting-started/index.md#older-host-or-nas) without user namespaces and seccomp, such as a NAS with
   Linux 4.4. The browser's sandbox is weaker there, so print only content you trust.

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="48" viewBox="0 0 180 48">
+  <title>Logo</title>
+  <rect width="48" height="48" rx="6" fill="#2563eb"/>
+  <path fill="#ffffff" d="M14 34V14h6v14h14v6z"/>
+  <rect x="60" y="12" width="120" height="10" rx="5" fill="#111827"/>
+  <rect x="60" y="28" width="76" height="8" rx="4" fill="#8b929e"/>
+</svg>

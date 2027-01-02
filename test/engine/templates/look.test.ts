@@ -1,24 +1,15 @@
 // The look of a template (docs/concepts/templates.md): every file of its folder is optional, one
 // template extends another value by value, and the default template's look lies under all of them.
 import assert from "node:assert/strict";
-import { test, type TestContext } from "node:test";
-import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
-import type { RenderWarning } from "../../../src/engine/index.ts";
-import type { Report } from "../../../src/engine/schema/types.ts";
+import { test } from "node:test";
 import { listTemplates } from "../../../src/engine/templates/list.ts";
-import { renderDocument } from "../../../src/engine/templates/document.ts";
-import {
-  readTemplateFolder,
-  withTemplateFolder,
-  type TemplateReading,
-} from "../../../src/engine/templates/folder.ts";
-import { accent, accentOf, colour, designOf, logoOf, printed } from "../operator-design.ts";
-import { QUARTERLY, templateFolder, type TemplateFiles } from "./own.ts";
+import { withTemplateFolder } from "../../../src/engine/templates/folder.ts";
+import { accentOf, colour, designOf, logoOf, printed } from "../operator-design.ts";
+import { barsIn, design, manifest, offered, REPORT } from "./look-helpers.ts";
+import { QUARTERLY, type TemplateFiles } from "./own.ts";
 
 const RED = printed(1, 0, 0);
 const GREEN = printed(0, 1, 0);
-const design = (...components: number[]) => JSON.stringify(accent(...components));
-const manifest = (fields: object) => JSON.stringify(fields);
 
 const COMPANY = {
   "design.json": design(1, 0, 0),
@@ -32,37 +23,6 @@ const COMPANY = {
   }),
 };
 
-const REPORT: Report = {
-  schemaVersion: 1,
-  title: "Q3",
-  sections: [{ title: "Overview", blocks: [{ type: "cover", title: "Q3" }] }],
-};
-
-/** The templates of a folder with `templates`, and what one of them makes of `report`. */
-async function offered(t: TestContext, templates: TemplateFiles, reading: TemplateReading = {}) {
-  const folder = templateFolder(templates);
-  t.after(folder.remove);
-  const read = await readTemplateFolder(folder.dir, reading);
-  const warnings: RenderWarning[] = [];
-  const context = {
-    locale: resolveLocale({ tag: "en-GB" }),
-    data: () => undefined,
-    warn: (warning: RenderWarning) => void warnings.push(warning),
-  };
-  const print = (template: string, report = REPORT) =>
-    renderDocument({ report, template }, context, {
-      catalogue: read.catalogue,
-      brokenTemplates: read.broken,
-      ...(reading.defaultTemplate !== undefined && { defaultTemplate: reading.defaultTemplate }),
-    });
-  return { ...read, dir: folder.dir, print, warnings };
-}
-
-/** The widths of the bars (logoOf) in the drawings that `part` of a document holds. */
-const barsIn = (part: string) =>
-  [...part.matchAll(/data:image\/svg\+xml;base64,([^")]+)/g)].map(([, content = ""]) =>
-    Number(/rect width="(\d+)"/.exec(Buffer.from(content, "base64").toString())?.[1]),
-  );
 const styleOf = (html: string) => html.slice(0, html.indexOf("<body"));
 const bodyOf = (html: string) => html.slice(html.indexOf("<body"));
 
@@ -146,6 +106,42 @@ test("a header's text without room beside the title is cut with a warning", asyn
     warnings.map(({ code }) => code),
     ["page-line-cut"],
   );
+});
+
+test("a header's logo at the left moves the title to the right, in every template", async (t) => {
+  const files = {
+    ...COMPANY,
+    "template.json": manifest({ header: { logo: "left", text: "Ltd" } }),
+  };
+  const { print, warnings } = await offered(t, { company: files }, { defaultTemplate: "company" });
+  const title = `Level ${"x".repeat(90)}`;
+  for (const name of ["report", "invoice", "report-landscape"]) {
+    const html = await print(name, { ...REPORT, title });
+    const line = html.slice(html.lastIndexOf("@page {"));
+    assert.match(line, /^@page \{\s*@top-left \{\s*content: "Ltd";[^}]*left 0 bottom/, name);
+    assert.match(line, /@top-right \{\s*content: "Level x{73}\\2026 ";/, name);
+    // the first page has the title as its headline, and the logo all the same
+    assert.match(
+      line,
+      /@page :first \{\s*@top-left \{\s*content: "Ltd" !important;\s*\}\s*@top-right \{\s*content: none/,
+    );
+    assert.match(line, /@page ps-cover \{[^@]*@top-right[^@]*@bottom-left[^@]*@top-left/, name);
+    assert.deepEqual(barsIn(line.slice(0, line.indexOf("</style>"))), [10], name);
+  }
+  assert.deepEqual(warnings, []);
+});
+
+test("the heading colour reaches the headings of every template, and none without it", async (t) => {
+  const heading = JSON.stringify(designOf({ color: { text: { heading: colour(0, 1, 0) } } }));
+  const { print } = await offered(
+    t,
+    { company: { "design.json": heading }, plain: { "design.json": design(1, 0, 0) } },
+    { defaultTemplate: "company" },
+  );
+  const set = ":root { --ps-heading-set: var(--ps-color-text-heading);";
+  for (const name of ["invoice", "sla"]) assert.ok((await print(name)).includes(set), name);
+  const other = await offered(t, { plain: { "design.json": design(1, 0, 0) } });
+  assert.ok(!(await other.print("plain")).includes(set));
 });
 
 test("a layout of its own keeps the base's look and places a picture by its name", async (t) => {

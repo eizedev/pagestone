@@ -33,12 +33,15 @@ function lineProblem(value: unknown): string | undefined {
     : "holds a line break or another control character";
 }
 
-/** Why `value` is no header or footer, or undefined. */
-function pageLineProblem(value: unknown): string | undefined {
+/** Why `value` is no header or footer, whose logo may be one of `logos`, or undefined. */
+function pageLineProblem(value: unknown, logos: readonly unknown[]): string | undefined {
   if (!isPlainObject(value)) return "is no JSON object";
   for (const [field, each] of Object.entries(value)) {
     if (field === "logo") {
-      if (typeof each !== "boolean") return "has a logo that is not true or false";
+      if (!logos.includes(each)) {
+        const names = logos.map((logo) => JSON.stringify(logo));
+        return `has a logo that is not ${names.slice(0, -1).join(", ")} or ${names.at(-1) ?? ""}`;
+      }
     } else if (field === "text") {
       const wrong = lineProblem(each);
       if (wrong !== undefined) return `has a text that ${wrong}`;
@@ -53,8 +56,8 @@ const unchecked = () => undefined;
 const FIELDS: Readonly<Record<keyof Manifest, (value: unknown) => string | undefined>> = {
   extends: (value) => (typeof value === "string" ? undefined : "is not the name of a template"),
   description: lineProblem,
-  header: pageLineProblem,
-  footer: pageLineProblem,
+  header: (value) => pageLineProblem(value, [true, false, "left"]),
+  footer: (value) => pageLineProblem(value, [true, false]),
   version: unchecked,
   fields: unchecked,
   entry: unchecked,
@@ -63,22 +66,40 @@ const FIELDS: Readonly<Record<keyof Manifest, (value: unknown) => string | undef
   turnsSections: unchecked,
 };
 
-/** The manifest in `text`, the file at `at`. Throws an OperatorFolderError for anything else. */
-export function manifestIn(text: string, at: string): Manifest {
-  let manifest: unknown;
+/** What a manifest says: its right fields, and why each other one is wrong. */
+export interface ReadManifest {
+  readonly manifest: Manifest;
+  readonly problems: readonly string[];
+  /** Whether it says what the template extends: a field it does not know may be that one misspelt. */
+  readonly tellsBase: boolean;
+}
+
+/** Reads the manifest in `text`, the file at `at`. Throws an OperatorFolderError for no JSON object. */
+export function manifestIn(text: string, at: string): ReadManifest {
+  let given: unknown;
   try {
-    manifest = JSON.parse(text);
+    given = JSON.parse(text);
   } catch {
     throw new OperatorFolderError(at, "The file is not valid JSON.");
   }
-  if (!isPlainObject(manifest)) throw new OperatorFolderError(at, "It is not a JSON object.");
-  for (const [field, value] of Object.entries(manifest)) {
-    if (!Object.hasOwn(FIELDS, field)) {
-      const known = Object.keys(FIELDS).join(", ");
-      throw new OperatorFolderError(at, `"${printableName(field)}" is no field of it: ${known}.`);
+  if (!isPlainObject(given)) throw new OperatorFolderError(at, "It is not a JSON object.");
+  const right: [field: string, value: unknown][] = [];
+  const problems: string[] = [];
+  let tellsBase = true;
+  for (const [field, value] of Object.entries(given)) {
+    const isKnown = Object.hasOwn(FIELDS, field);
+    const wrong = isKnown ? FIELDS[field as keyof Manifest](value) : undefined;
+    if (isKnown && wrong === undefined) {
+      right.push([field, value]);
+      continue;
     }
-    const wrong = FIELDS[field as keyof Manifest](value);
-    if (wrong !== undefined) throw new OperatorFolderError(at, `Its ${field} ${wrong}.`);
+    if (!isKnown || field === "extends") tellsBase = false;
+    const known = Object.keys(FIELDS).join(", ");
+    problems.push(
+      isKnown
+        ? `Its ${field} ${wrong ?? ""}.`
+        : `"${printableName(field)}" is no field of it: ${known}.`,
+    );
   }
-  return manifest;
+  return { manifest: Object.fromEntries(right), problems, tellsBase };
 }

@@ -223,8 +223,8 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
   ),
   "file-exists": entry(
     "critical",
-    "The command `example` found one of its files, or the PDF they print, in the current folder already. It replaces none.",
-    "Run it in another folder, such as a new one.",
+    "A command that writes example files or a template found one of its files or folders there already, or the PDF they print. It replaces none.",
+    "Run it in another folder, such as a new one, or give the template another name.",
     { see: "reference/cli.md#commands", exit: 3 },
   ),
   "browser-install": entry(

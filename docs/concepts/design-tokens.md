@@ -66,7 +66,7 @@ A design is the file `design.json` in the folder of a [template](templates.md#yo
 from the template it extends, then from the operator's default template, then from Pagestone's
 [default design](#the-default-design) ([the order of the look](templates.md#the-order-of-the-look)). A
 request and a report on the server hold no design: they name a template.
-[Your company design](../getting-started/company-design.md) leads from nothing to the first PDF.
+[Make your own template](../getting-started/own-template.md) leads from a finished design to yours.
 
 A token that refers to another one follows it across the designs. When the company's template has
 `color.link` as `{color.accent}` and a template that extends it sets `color.accent`, its links change too. Where
@@ -75,8 +75,9 @@ other is left out.
 
 The file is checked when it is read: against the schema, [what a design must keep](#what-a-design-must-keep),
 and what a [chart](charts.md#design) and a [diagram](diagrams.md#the-design) need of one. With a problem in
-it, the template is [broken](../reference/templates.md#a-broken-template), and the message names the place and
-the reason. A list of fonts that starts with one neither Pagestone nor the operator brings is
+it, the template is [broken](../reference/templates.md#a-broken-template), and `pagestone templates` and
+`template check` name all they find in it, each with its place and the reason. A mistake in another file, such as
+`template.json`, can hide some until it is corrected. A list of fonts that starts with one neither Pagestone nor the operator brings is
 [a problem too](fonts.md#a-font-without-a-file): no PDF embeds it.
 
 ## The default design
@@ -87,12 +88,15 @@ place of its tokens. The groups:
 
 | Group | Holds |
 | --- | --- |
-| `color` | the accent, text, surfaces, lines, status colours (`ok`, `critical`), the chart series (eight in the default design, and a design may add more) and `chart.negative` for the values of a heatmap below 0 |
+| `color` | the accent, text and headings, surfaces, lines, the lines of a diagram, status colours (`ok`, `critical`), the chart series (eight in the default design, and a design may add more) and `chart.negative` for the values of a heatmap below 0 |
 | `font` | the families, a size for each role (`body`, `h1` to `h3`, `small`, `chart`, `code`, ...), weights and line heights |
 | `space` | one scale for every gap, padding and margin, from `1` (smallest) to `6` |
 | `border` | line widths and the corner radius |
 | `page` | the sheet's width and height, and its margins |
 | `logo` | the width and height a cover's logo fits in |
+
+`color.text.heading` colours every heading, the title of a cover, and the headings over a table's columns. Unset, each keeps
+the colour it has in its template: the text colour, or the muted one over the tables of `sla` and `invoice`.
 
 [Design token names](../reference/design-tokens.md) lists every token with its CSS property and
 its value, and says how the names are built. Token names are public interface: a release may add
@@ -129,7 +133,8 @@ design below that refers to one of this design prints its value, so it is checke
 Lengths compare across units: 72 `pt` or 25.4 `mm` to the inch, 96 `px`, and a `rem` as 16 `px`.
 The margins are checked against the page as the design sets it, upright: a landscape template turns
 it. A token the default design does not have, such as a design's own `border.color` or
-`brand.offset`, is free.
+`brand.offset`, is free. `template check` warns of one that nothing uses, which is often a slip in the name
+([`design-token-unknown`](../reference/problems.md#design-token-unknown)).
 
 The smallest text has a floor that warns instead of failing. When a design sets `font.size.small`
 or `font.size.chart` below 7 pt, the report still prints, with the warning

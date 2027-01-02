@@ -44,6 +44,8 @@ export interface BrokenEntry {
     readonly message: string;
     readonly file?: string;
   }[];
+  /** Whether it has more problems than those named: a list of very many is cut. */
+  readonly more?: boolean;
   /** For an entry over the number the folder may hold: that number. */
   readonly most?: number;
   /** For a folder of reports that cannot be read: its name, the first part of theirs. */

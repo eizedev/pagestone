@@ -9,7 +9,7 @@ import { drawStep, stepHeight, type Step } from "./steps.ts";
 
 /** Each step: what it does, and on what, in short lines that read on as one sentence. */
 const STEPS: readonly Step[] = [
-  ["Validates", "the request", "and its design"],
+  ["Validates", "the request", "and its template"],
   ["Reads", "the data,", either(DATA)],
   ["Draws", "the diagrams", `with ${either(DIAGRAMS)}`],
   ["Renders", "each block,", "charts with ECharts"],

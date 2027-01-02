@@ -91,7 +91,7 @@ test("a folder that is missing, is no template or is broken is named as it was g
   const wrong = templateFolder({ empty: { "notes.txt": "" }, broken: { "design.json": "{" } });
   t.after(wrong.remove);
   for (const [given, code, message] of [
-    ["./missing", "file-not-found", /The folder \.\/missing of --template does not exist/],
+    ["./missing", "file-not-found", /The folder \.\/missing does not exist/],
     [join(wrong.dir, "empty"), "template-broken", /holds none of a template's files/],
     [join(wrong.dir, "broken"), "template-broken", /broken\/design\.json: The file is not JSON/],
   ] as const) {

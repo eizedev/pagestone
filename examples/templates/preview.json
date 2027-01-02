@@ -1,0 +1,422 @@
+{
+  "$schema": "https://pagestone.dev/schemas/request-1.json",
+  "schemaVersion": 1,
+  "locale": {
+    "tag": "en-GB",
+    "timeZone": "Europe/London"
+  },
+  "data": [
+    {
+      "name": "months",
+      "format": "csv",
+      "content": "month,requests,solved\nJuly,1240,1190\nAugust,1105,1122\nSeptember,1386,1371\n",
+      "types": [
+        {
+          "column": "requests",
+          "type": "number"
+        },
+        {
+          "column": "solved",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "weeks",
+      "format": "csv",
+      "content": "week,answer\n27,5.2\n28,4.9\n29,5.6\n30,4.4\n31,4.1\n32,3.9\n33,4.3\n34,3.8\n35,3.6\n36,4.0\n37,3.7\n38,3.4\n39,3.2\n",
+      "types": [
+        {
+          "column": "answer",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "channels",
+      "format": "csv",
+      "content": "channel,share\nPortal,1865\nE-mail,1120\nPhone,540\nChat,206\n",
+      "types": [
+        {
+          "column": "share",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "teams",
+      "format": "csv",
+      "content": "team,lead,requests,solved,open,hours,satisfaction,cost\nAccounts,North,842,851,17,3.1,94.2,21400\nDevices,North,1014,988,64,4.6,91.8,38250\nNetwork,South,467,470,9,5.3,92.5,27900\nWorkplace,South,905,896,31,3.4,95.1,19750\nApplications,West,503,478,42,6.2,88.7,34100\n",
+      "types": [
+        {
+          "column": "requests",
+          "type": "number"
+        },
+        {
+          "column": "solved",
+          "type": "number"
+        },
+        {
+          "column": "open",
+          "type": "number"
+        },
+        {
+          "column": "hours",
+          "type": "number"
+        },
+        {
+          "column": "satisfaction",
+          "type": "number"
+        },
+        {
+          "column": "cost",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "year",
+      "format": "csv",
+      "content": "team,jan,feb,mar,apr,may,jun,jul,aug,sep,total\nAccounts,271,266,288,279,284,290,281,263,298,2520\nDevices,322,318,341,330,352,347,338,301,375,3024\nNetwork,148,139,160,151,158,149,155,142,170,1372\nWorkplace,287,292,301,296,310,305,299,271,335,2696\nApplications,161,158,170,166,175,172,167,128,208,1505\n",
+      "types": [
+        {
+          "column": "jan",
+          "type": "number"
+        },
+        {
+          "column": "feb",
+          "type": "number"
+        },
+        {
+          "column": "mar",
+          "type": "number"
+        },
+        {
+          "column": "apr",
+          "type": "number"
+        },
+        {
+          "column": "may",
+          "type": "number"
+        },
+        {
+          "column": "jun",
+          "type": "number"
+        },
+        {
+          "column": "jul",
+          "type": "number"
+        },
+        {
+          "column": "aug",
+          "type": "number"
+        },
+        {
+          "column": "sep",
+          "type": "number"
+        },
+        {
+          "column": "total",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "report": {
+    "schemaVersion": 1,
+    "title": "Service desk report, third quarter 2026",
+    "newPagePerSection": true,
+    "sections": [
+      {
+        "blocks": [
+          {
+            "type": "cover",
+            "title": "Service desk report",
+            "subtitle": "Third quarter 2026",
+            "details": [
+              {
+                "label": "Period",
+                "value": "1 July to 30 September 2026"
+              },
+              {
+                "label": "Prepared by",
+                "value": "Service desk"
+              },
+              {
+                "label": "Status",
+                "value": "Sample report with invented figures"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Summary",
+        "blocks": [
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "The service desk solved **3,683 requests** this quarter, and answers came faster than in any quarter before. This page shows how the template prints text, key figures and charts. Its figures are invented."
+          },
+          {
+            "type": "kpi",
+            "label": "Requests solved",
+            "value": 3683,
+            "target": {
+              "value": 3600,
+              "label": "Target",
+              "better": "higher"
+            }
+          },
+          {
+            "type": "kpi",
+            "label": "First answer (hours)",
+            "value": 3.9,
+            "number": {
+              "digits": 1
+            },
+            "target": {
+              "value": 4,
+              "label": "At most",
+              "better": "lower"
+            }
+          },
+          {
+            "type": "kpi",
+            "label": "Satisfaction",
+            "value": 92.6,
+            "number": {
+              "style": "percent",
+              "digits": 1
+            },
+            "target": {
+              "value": 93,
+              "label": "Target",
+              "better": "higher"
+            }
+          },
+          {
+            "type": "heading",
+            "text": "Requests per month",
+            "level": 3
+          },
+          {
+            "type": "chart",
+            "chart": "bar",
+            "data": "months",
+            "category": "month",
+            "series": [
+              {
+                "column": "requests",
+                "label": "Received"
+              },
+              {
+                "column": "solved",
+                "label": "Solved"
+              }
+            ],
+            "labels": true
+          },
+          {
+            "type": "heading",
+            "text": "What we changed",
+            "level": 3
+          },
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "1. The portal suggests an answer before a request is sent.\n2. Requests about devices go straight to the right team.\n3. Each team looks at its open requests every Monday.\n\n> Faster answers came from fewer hand-overs, not from more people.\n\nThe [service catalogue](https://example.com/services) lists every service with its contact."
+          }
+        ]
+      },
+      {
+        "title": "Teams",
+        "blocks": [
+          {
+            "type": "table",
+            "data": "teams",
+            "columns": [
+              {
+                "column": "team",
+                "label": "Team"
+              },
+              {
+                "column": "requests",
+                "label": "Received"
+              },
+              {
+                "column": "solved",
+                "label": "Solved"
+              },
+              {
+                "column": "open",
+                "label": "Open"
+              },
+              {
+                "column": "hours",
+                "label": "First answer (h)",
+                "number": {
+                  "digits": 1
+                }
+              },
+              {
+                "column": "satisfaction",
+                "label": "Satisfaction",
+                "number": {
+                  "style": "percent",
+                  "digits": 1
+                }
+              }
+            ],
+            "total": {
+              "label": "All teams",
+              "columns": ["requests", "solved", "open"]
+            }
+          },
+          {
+            "type": "heading",
+            "text": "Hours to the first answer, by week",
+            "level": 3
+          },
+          {
+            "type": "chart",
+            "chart": "line",
+            "data": "weeks",
+            "category": "week",
+            "series": [
+              {
+                "column": "answer",
+                "label": "Hours"
+              }
+            ],
+            "target": {
+              "value": 4,
+              "label": "At most"
+            },
+            "valueAxis": {
+              "title": "Hours"
+            },
+            "categoryAxis": {
+              "title": "Week"
+            }
+          }
+        ]
+      },
+      {
+        "title": "From request to answer",
+        "blocks": [
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "Half of all requests arrive in the portal, which answers the simple ones itself."
+          },
+          {
+            "type": "heading",
+            "text": "Requests by channel",
+            "level": 3
+          },
+          {
+            "type": "chart",
+            "chart": "pie",
+            "data": "channels",
+            "category": "channel",
+            "value": "share"
+          },
+          {
+            "type": "heading",
+            "text": "How a request is answered",
+            "level": 3
+          },
+          {
+            "type": "diagram",
+            "format": "mermaid",
+            "content": "flowchart LR\n  accTitle: From request to answer\n  A[Request] --> B{Known answer?}\n  B -->|Yes| C[Portal answers]\n  B -->|No| D[Team solves it]\n  C --> E[Feedback]\n  D --> E"
+          },
+          {
+            "type": "heading",
+            "text": "Contact",
+            "level": 3
+          },
+          {
+            "type": "keyvalue",
+            "items": [
+              {
+                "label": "Opening hours",
+                "value": "Monday to Friday, 08:00 to 18:00"
+              },
+              {
+                "label": "Portal",
+                "value": "service.example.com"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "The year so far",
+        "orientation": "landscape",
+        "blocks": [
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "Requests received by team and month. A wide table has room on a landscape page."
+          },
+          {
+            "type": "table",
+            "data": "year",
+            "columns": [
+              {
+                "column": "team",
+                "label": "Team"
+              },
+              {
+                "column": "jan",
+                "label": "Jan"
+              },
+              {
+                "column": "feb",
+                "label": "Feb"
+              },
+              {
+                "column": "mar",
+                "label": "Mar"
+              },
+              {
+                "column": "apr",
+                "label": "Apr"
+              },
+              {
+                "column": "may",
+                "label": "May"
+              },
+              {
+                "column": "jun",
+                "label": "Jun"
+              },
+              {
+                "column": "jul",
+                "label": "Jul"
+              },
+              {
+                "column": "aug",
+                "label": "Aug"
+              },
+              {
+                "column": "sep",
+                "label": "Sep"
+              },
+              {
+                "column": "total",
+                "label": "Total"
+              }
+            ],
+            "total": {
+              "label": "All teams",
+              "columns": ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "total"]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

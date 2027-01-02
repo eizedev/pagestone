@@ -102,7 +102,7 @@ A first try also skips the check of the image's signature, which [running it for
 - **A request of your own:** the [quick start](quick-start.md#a-first-request) writes one, and sends
   it by [command line](quick-start.md#command-line), [REST](quick-start.md#rest) and
   [MCP](quick-start.md#mcp) from an AI client.
-- **Your design:** [your company design](company-design.md) gives every report your colours, font and logo. Your colours are [design tokens](../concepts/design-tokens.md), and the
+- **Your own look:** [make a template](own-template.md) from a finished company design. Then [give it to every report](company-design.md). Until then, the
   [built-in templates](../reference/templates.md) are ready to use.
 - **From your own script:** [one command](without-a-server.md) prints a PDF without a server.
 - **Run it for real:** the [container image](container.md), its signature checked, hardened and with

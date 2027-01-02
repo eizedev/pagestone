@@ -31,8 +31,7 @@ whole picture, and [Pagestone in a chain](chain.md) shows it as the last step af
 
 The look of a report comes from a [template](templates.md), and only from there. The request's `template` names
 one, and the operator sets a [default template](../reference/templates.md#the-default-template) whose look every
-report gets. [Your company design](../getting-started/company-design.md) makes one from a design, a logo
-and fonts.
+report gets. [Your company design](../getting-started/company-design.md) sets yours.
 
 One part can come with the report: a [cover](../reference/layout-blocks.md#cover) may bring a `logo` of its own,
 such as a customer's. It takes `mediaType` (`image/png`, `image/jpeg` or `image/svg+xml`), `alt` and
@@ -49,10 +48,10 @@ a report.
 
 A render takes these steps:
 
-![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-light.svg#only-light){ .layout-wide }
-![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-dark.svg#only-dark){ .layout-wide }
-![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-narrow-light.svg#only-light){ .layout-narrow }
-![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-narrow-dark.svg#only-dark){ .layout-narrow }
+![One render inside Pagestone: it validates the request and its template; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-light.svg#only-light){ .layout-wide }
+![One render inside Pagestone: it validates the request and its template; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-dark.svg#only-dark){ .layout-wide }
+![One render inside Pagestone: it validates the request and its template; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-narrow-light.svg#only-light){ .layout-narrow }
+![One render inside Pagestone: it validates the request and its template; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-narrow-dark.svg#only-dark){ .layout-narrow }
 
 ## The time limit of a render
 

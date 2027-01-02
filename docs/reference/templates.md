@@ -206,6 +206,8 @@ release.
 
 A band takes its own `color`: on `.ps-cover-head` or a table's `thead` or `tr`, it wins over `color.text.heading`. A
 cover's subtitle and any other heading in a band, such as an `h2`, need the colour in a rule of their own.
+So do the `th` of an HTML table whose `thead` also holds text in a `td`, over `sla` or `invoice` in a design without
+that token.
 
 A `layout.css` may use Liquid, such as the report's `title`. What it prints there is CSS, not HTML, so it needs the filter
 `css_escape`, inside quotes. A report may have no title, so ask for it first
@@ -227,8 +229,8 @@ A `layout.css` may use Liquid, such as the report's `title`. What it prints ther
   of a template's name. A name that starts with a dot is skipped, in `templates.dir` and in each template's
   folder: systems and editors put such files there.
 - A link may lead to a file elsewhere in `templates.dir`, never out of it. Where `--template`, `template check` or
-  `template preview` takes a folder by its path, a link may lead only to a file in that folder. The same holds for
-  the folder of a template it extends, which may not be a link itself.
+  `template preview` takes a folder outside `templates.dir`, a link may lead only to a file in that folder. The
+  same holds for the folder of a template it extends, which may not be a link itself.
 - The folder holds at most 32 templates, a template at most 32 files. Of more templates, the first 32 by name
   are loaded. A template's Liquid and CSS files have at most 1,000,000 bytes together: what the worker
   [parses](../concepts/templates.md#limits) for one render. Its pictures have at most 10 MiB together, and each
@@ -265,7 +267,7 @@ and the default template stops every print. The operator and the caller learn of
   same file and problem. So does one for a [report on the server](../concepts/reports.md) that uses it. A
   template that was fine before still prints as it was
   ([a broken file](../concepts/folders.md#a-broken-file)).
-- `pagestone templates` and `pagestone reports` name every problem of each broken template and end with exit code 1.
+- `pagestone templates` and `pagestone reports` name the problems of each broken template and end with exit code 1.
   So check a template before you bring it to the server:
 
 ```text

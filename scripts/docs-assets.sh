@@ -12,6 +12,6 @@ cp assets/icon.svg assets/icon-small.svg assets/social-preview.png docs/assets/
 # a removed example's files go with it
 rm -f docs/assets/templates/*.png docs/assets/examples/*
 cp test/golden/references/*.png docs/assets/templates/
-cp examples/* docs/assets/examples/
+cp examples/*.* docs/assets/examples/
 rm -rf docs/assets/recipes
 cp -R recipes docs/assets/recipes

@@ -1,0 +1,5 @@
+{
+  "description": "A finished company design: cover, header with the logo, footer with a company line, tables and charts",
+  "header": { "logo": true },
+  "footer": { "text": "Example Company Ltd, 1 Example Street, Exampletown, www.example.com" }
+}

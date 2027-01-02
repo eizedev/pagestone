@@ -103,8 +103,12 @@ pagestone render request.json --template ./company --output report.pdf
 ```
 
 A template it extends is looked for beside the folder first, then in `templates.dir`, then among the
-built-in ones. Each of these folders is read alone: [a link](../reference/templates.md#the-rules-of-the-folder)
-may not lead out of it. `--template` also takes a template's name, and wins over the request's.
+built-in ones. Outside `templates.dir`, each of these folders is read alone: [a link](../reference/templates.md#the-rules-of-the-folder)
+may not lead out of it.
+
+`--template` also takes a name, and wins over the request's. A folder of that name in the current folder comes
+first, if it holds a file of a template. Otherwise, it is the template on offer under that name. The command says
+which one it used.
 
 ### Extending a template
 

@@ -25,9 +25,15 @@ export const markUrls = (css: string, marks: Readonly<Record<string, string>>): 
 const MOST_PLACES = 20;
 
 /** A name a stylesheet holds, and its line. */
-export interface NamedAt {
+interface NamedAt {
   readonly name: string;
   readonly line: number;
+}
+
+/** The first names a stylesheet holds, and whether there are more. */
+export interface Places {
+  readonly places: readonly NamedAt[];
+  readonly more: boolean;
 }
 
 /** The stylesheet `css` with its comments blank; they keep their line breaks, so the lines stay. */
@@ -42,22 +48,22 @@ export function placesOf(
   code: string,
   pattern: RegExp,
   isMeant: (name: string) => boolean,
-): NamedAt[] {
+): Places {
   const places: NamedAt[] = [];
   let line = 1;
   let at = 0;
   for (const { index, 1: content = "" } of code.matchAll(pattern)) {
     const name = nameIn(content);
     if (!isMeant(name)) continue;
+    if (places.length === MOST_PLACES) return { places, more: true };
     for (; at < index; at += 1) if (code[at] === "\n") line += 1;
     places.push({ name, line });
-    if (places.length === MOST_PLACES) break;
   }
-  return places;
+  return { places, more: false };
 }
 
 /** The first `url()`s of the stylesheet `css` that name no picture that `isKnown`, each with its line. */
-export const unknownUrls = (css: string, isKnown: (name: string) => boolean): NamedAt[] =>
+export const unknownUrls = (css: string, isKnown: (name: string) => boolean): Places =>
   placesOf(
     withoutComments(css),
     URL_OF,

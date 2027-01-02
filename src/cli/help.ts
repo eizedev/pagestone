@@ -3,6 +3,21 @@
 // overview (branding.ts).
 // docs/reference/cli.md describes the same commands and options for readers of the docs.
 import { DEFAULT_BRANDING, docsLink, type Branding } from "../engine/index.ts";
+import {
+  AUTO_INSTALL_OPTION,
+  CONFIG_OPTION,
+  DATA_OPTIONS,
+  JSON_OPTION,
+  JSON_WARNINGS_OPTION,
+  TEMPLATE_OPTION,
+} from "./help-options.ts";
+import {
+  TEMPLATE,
+  TEMPLATE_CHECK,
+  TEMPLATE_EXAMPLE,
+  TEMPLATE_NEW,
+  TEMPLATE_PREVIEW,
+} from "./help-template.ts";
 import { COMMAND } from "./name.ts";
 
 const OVERVIEW = `Usage: {name} <command> [options]
@@ -16,6 +31,8 @@ Commands:
   validate [request]  Check a render request and its data as render does, without printing.
   reports             List the reports a request may name, and what each takes.
   templates           List the templates a request may name.
+  template <command>  Make a template of your own, the look of your reports, and
+                      look at it: new, example, preview, check.
   install-browser     Install the print browser once, or check it.
   explain <code>      Say what an error's or a warning's code means and what to do.
   token new           Make an API token for the REST server.
@@ -31,37 +48,6 @@ started, 5 an unexpected error.`;
 
 const REQUEST = `The request is a JSON file, or standard input when it is "-" or left out.`;
 
-const JSON_OPTION = `  --json              Write an error as one JSON object to standard error.`;
-
-const JSON_WARNINGS_OPTION = `  --json              Write an error, or the warnings, as one JSON object to standard
-                      error.`;
-
-const CONFIG_OPTION = `  --config <file>     The configuration file with the operator's settings. Default: the
-                      file PAGESTONE_CONFIG names, if any. A variable such as
-                      PAGESTONE_LIMITS_BUDGET_PAGES wins over the file.`;
-
-const AUTO_INSTALL_OPTION = `  --auto-install      Install a missing print browser without asking, as the setting
-                      browser.autoInstall does.`;
-
-const DATA_OPTIONS = `  --report <name>     A report of the folder reports.dir names, in place of a request:
-                      give its values and data with the options below.
-  --template <name or folder>
-                      Print with this template in place of the request's: one
-                      "templates" lists, or the folder of one by its path.
-  --data <name>=<file>
-                      The content of the data set <name> that the request names
-                      without content. Once per data set.
-  --root <folder>     The folder every --data file must lie in. Default: the request
-                      file's folder; for standard input or --report, the current
-                      folder.
-  --value <name>=<text>
-                      A named value the report declares: a text, a number such as
-                      99.95 or a date such as 2026-12-31. Once per value.
-  --values <file>     A JSON file with named values: one object, each value under its
-                      name. A --value wins over it, and both win over the request's.
-  --fail-on <level>   warning: fail on any warning, with no PDF. critical: print with
-                      warnings. Only stricter than the operator's render.failOn.`;
-
 const RENDER = `Usage: {name} render [request] [options]
 
 Prints a render request to a PDF. ${REQUEST}
@@ -72,6 +58,7 @@ says how to install it; with --auto-install or browser.autoInstall, it installs 
 Options:
   -o, --output <file> Write the PDF to this file. Without it, or with "-", the PDF goes
                       to standard output, unless that is a terminal.
+${TEMPLATE_OPTION}
 ${DATA_OPTIONS}
 ${AUTO_INSTALL_OPTION}
 ${CONFIG_OPTION}
@@ -91,6 +78,7 @@ It prints no PDF: it lists the warnings and says the request is valid. Diagrams,
 does not draw or measure, and the template are left to render. ${REQUEST}
 
 Options:
+${TEMPLATE_OPTION}
 ${DATA_OPTIONS}
 ${CONFIG_OPTION}
   --json              Write an error as one JSON object to standard error. A valid
@@ -223,6 +211,11 @@ ${JSON_OPTION}
 export type HelpTopic =
   | "overview"
   | "example"
+  | "template"
+  | "template new"
+  | "template example"
+  | "template preview"
+  | "template check"
   | "reports"
   | "templates"
   | "render"
@@ -237,6 +230,11 @@ const TEXTS: Readonly<Record<HelpTopic, string>> = {
   example: EXAMPLE,
   render: RENDER,
   validate: VALIDATE,
+  template: TEMPLATE,
+  "template new": TEMPLATE_NEW,
+  "template example": TEMPLATE_EXAMPLE,
+  "template preview": TEMPLATE_PREVIEW,
+  "template check": TEMPLATE_CHECK,
   reports: REPORTS,
   templates: TEMPLATES,
   explain: EXPLAIN,

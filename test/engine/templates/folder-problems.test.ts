@@ -148,6 +148,30 @@ const CASES: [string, TemplateFiles, string, RegExp][] = [
     /not a JSON object/,
   ],
   [
+    "a description of more than one line of a page",
+    { q: quarterly({ "template.json": manifest({ description: "x".repeat(201) }) }) },
+    "q/template.json",
+    /Its description has more than 200 characters/,
+  ],
+  [
+    "a footer's text of more than one line of a page",
+    { q: quarterly({ "template.json": manifest({ footer: { text: "x".repeat(201) } }) }) },
+    "q/template.json",
+    /Its footer has a text that has more than 200 characters/,
+  ],
+  [
+    "a footer's logo at the left",
+    { q: quarterly({ "template.json": manifest({ footer: { logo: "left" } }) }) },
+    "q/template.json",
+    /Its footer has a logo that is not true or false/,
+  ],
+  [
+    "a header's logo at a side there is none",
+    { q: quarterly({ "template.json": manifest({ header: { logo: "right" } }) }) },
+    "q/template.json",
+    /Its header has a logo that is not true, false or "left"/,
+  ],
+  [
     "a name in the manifest",
     { q: quarterly({ "template.json": manifest({ name: "x" }) }) },
     "q/template.json",

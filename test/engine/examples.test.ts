@@ -11,7 +11,10 @@ const folder = new URL("../../examples/", import.meta.url);
 suite("the list of examples", () => {
   test("names every file of examples/ once, apart from the finished PDFs", () => {
     const named = EXAMPLES.flatMap(({ files }) => Object.keys(files));
-    const there = readdirSync(folder).filter((file) => !file.endsWith(".pdf"));
+    // the folder of the example templates has its own list (templates/examples.test.ts)
+    const there = readdirSync(folder).filter(
+      (file) => !file.endsWith(".pdf") && file !== "templates",
+    );
     assert.deepEqual([...named].sort(), there.sort());
   });
 

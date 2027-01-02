@@ -5,7 +5,6 @@
 // name, links and support line.
 // It uses the engine and mcp, and imports nothing from server (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
-import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
 import { COMMAND, displayName } from "./name.ts";
 import {
@@ -18,12 +17,16 @@ import {
 } from "./problems.ts";
 import { exampleText, type ExampleOptions } from "./example.ts";
 import { explainText } from "./explain.ts";
-import { problemText, warningsText } from "./output.ts";
+import { jsonLine, problemText, textLines, warningsText } from "./output.ts";
+import { commandOf, parse, type Command } from "./options.ts";
+import { checkTemplate } from "./template-check.ts";
+import { previewTemplate } from "./template-preview.ts";
+import { exampleTemplate, newTemplate, type TemplateOptions } from "./template.ts";
 import { ensureBrowser, installBrowser, levelLine, versionLine } from "./browser.ts";
 import { render, validate, type Asked, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
 import { showReports } from "./reports.ts";
-import { withTemplate } from "./template-option.ts";
+import { chosenTemplate, sourceLine } from "./template-option.ts";
 import { showTemplates } from "./templates.ts";
 import { tokenNew, type TokenOptions } from "./token.ts";
 import { settingsFrom, settingsOf } from "./settings.ts";
@@ -43,83 +46,12 @@ import {
 
 export type { Io } from "./commands.ts";
 
-const COMMON = {
-  help: { type: "boolean", short: "h" },
-  json: { type: "boolean" },
-} as const satisfies ParseArgsConfig["options"];
-
-/** The options of a command that reads the operator's settings. */
-const SETTINGS = { config: { type: "string" } } as const satisfies ParseArgsConfig["options"];
-
-/** The option of a command that prints: browser.autoInstall for this command (decision 0007). */
-const AUTO_INSTALL = {
-  "auto-install": { type: "boolean" },
-} as const satisfies ParseArgsConfig["options"];
-
-/** The options of a command that reads the request's data sets and values from options and has its warnings. */
-const DATA = {
-  report: { type: "string" },
-  template: { type: "string" },
-  root: { type: "string" },
-  data: { type: "string", multiple: true },
-  value: { type: "string", multiple: true },
-  values: { type: "string", multiple: true },
-  "fail-on": { type: "string" },
-} as const satisfies ParseArgsConfig["options"];
-
-const OPTIONS = {
-  render: {
-    ...COMMON,
-    ...SETTINGS,
-    ...DATA,
-    ...AUTO_INSTALL,
-    output: { type: "string", short: "o" },
-  },
-  validate: { ...COMMON, ...SETTINGS, ...DATA },
-  mcp: { ...COMMON, ...SETTINGS, ...AUTO_INSTALL, output: { type: "string", short: "o" } },
-  "install-browser": {
-    ...COMMON,
-    ...SETTINGS,
-    "dry-run": { type: "boolean" },
-    check: { type: "boolean" },
-  },
-  reports: { ...COMMON, ...SETTINGS },
-  templates: { ...COMMON, ...SETTINGS },
-  explain: COMMON,
-  example: { ...COMMON, list: { type: "boolean" } },
-  token: {
-    ...COMMON,
-    name: { type: "string" },
-    owner: { type: "string" },
-    scope: { type: "string", multiple: true },
-    expires: { type: "string" },
-  },
-} as const satisfies Record<string, ParseArgsConfig["options"]>;
-
-type Command = keyof typeof OPTIONS;
-
-const isCommand = (word: string | undefined): word is Command =>
-  word !== undefined && Object.hasOwn(OPTIONS, word);
-
 /** The level --fail-on names, or a usage error. */
 function failOnFlag(given: string | undefined, usage: string): FailOn | undefined {
   if (given === undefined || (FAIL_ON as readonly string[]).includes(given)) {
     return given as FailOn | undefined;
   }
   throw usageError(`--fail-on takes ${FAIL_ON.join(" or ")}.`, usage);
-}
-
-/**
- * What parseArgs refused, in a sentence of our own for an unknown option: its own message goes on
- * about positional arguments after `--` and leaves a quote open. Its message holds only what was typed.
- */
-function parseMessage(error: unknown, command: Command): string {
-  const message = error instanceof Error ? error.message : String(error);
-  const unknown = /^Unknown option '([^']*)'/.exec(message);
-  if ((error as { code?: unknown }).code !== "ERR_PARSE_ARGS_UNKNOWN_OPTION" || unknown === null) {
-    return message;
-  }
-  return `${command} has no option ${unknown[1] ?? ""}.`;
 }
 
 /** What to type for a problem of the request whose fix is an option of the command line. */
@@ -131,18 +63,6 @@ const OPTION_HINTS: Readonly<Partial<Record<Code, string>>> = {
 function withOptionHint(problem: Problem): Problem {
   const hint = OPTION_HINTS[problem.code];
   return problem.hint !== undefined || hint === undefined ? problem : { ...problem, hint };
-}
-
-/** The arguments of a command, or a usage error that names the help. */
-function parse(command: Command, args: string[]) {
-  try {
-    return parseArgs({ args, options: OPTIONS[command], allowPositionals: true, strict: true });
-  } catch (error) {
-    throw usageError(
-      parseMessage(error, command),
-      `Run "${COMMAND} ${command} --help" for the options.`,
-    );
-  }
 }
 
 /**
@@ -188,8 +108,22 @@ async function commandSettings(
   return settingsFrom(layers);
 }
 
+/** The commands that write a template's folder. */
+const WRITERS = {
+  "template new": newTemplate,
+  "template example": exampleTemplate,
+} as const;
+
+const writes = (command: Command): command is keyof typeof WRITERS =>
+  Object.hasOwn(WRITERS, command);
+
 /** Runs one command with the request it names. */
-async function run(command: Command, args: string[], io: Io, shown: Shown): Promise<ExitCode> {
+async function run(
+  command: Command,
+  args: readonly string[],
+  io: Io,
+  shown: Shown,
+): Promise<ExitCode> {
   const { name, branding } = shown;
   const { values, positionals } = parse(command, args);
   if (values.help === true) {
@@ -214,12 +148,14 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
     io.stdout.write(await exampleText(positionals, options, branding.schemaBaseUrl));
     return EXIT_CODES.ok;
   }
-  if (command === "reports" || command === "templates") {
-    if (positionals.length > 0) throw usageError(`${command} takes no name.`, usage);
-    const { config, json } = values as { config?: string; json?: boolean };
-    const show = command === "reports" ? showReports : showTemplates;
-    show(await commandSettings(config, io.env, shown), json === true, io.stdout);
+  if (command === "template") throw usageError("Give a command of template.", usage);
+  if (writes(command)) {
+    const write = WRITERS[command];
+    io.stdout.write(await write(positionals, values as TemplateOptions, branding.schemaBaseUrl));
     return EXIT_CODES.ok;
+  }
+  if (command === "reports" || command === "templates" || command === "template check") {
+    return runReading(command, { values, positionals }, io, shown);
   }
   if (command === "mcp") {
     if (positionals.length > 0) throw usageError("mcp takes no file.", usage);
@@ -232,6 +168,26 @@ async function run(command: Command, args: string[], io: Io, shown: Shown): Prom
     return serveMcp(given.output, io, settings);
   }
   return runRequest(command, { values, positionals }, io, shown);
+}
+
+/** Runs a command that reads the settings and prints no report: reports, templates, or template check. */
+async function runReading(
+  command: "reports" | "templates" | "template check",
+  { values, positionals }: { values: object; positionals: string[] },
+  io: Io,
+  shown: Shown,
+): Promise<ExitCode> {
+  const usage = `Run "${COMMAND} ${command} --help" for the usage.`;
+  const [given, second] = positionals;
+  const { config, json = false } = values as { config?: string; json?: boolean };
+  if (command !== "template check") {
+    if (given !== undefined) throw usageError(`${command} takes no name.`, usage);
+    const show = command === "reports" ? showReports : showTemplates;
+    show(await commandSettings(config, io.env, shown), json, io.stdout);
+    return EXIT_CODES.ok;
+  }
+  if (given === undefined || second !== undefined) throw usageError("Give one template.", usage);
+  return checkTemplate(given, io, await commandSettings(config, io.env, shown), json);
 }
 
 /** Runs install-browser with its options. */
@@ -268,33 +224,60 @@ interface RequestValues {
   "auto-install"?: boolean;
 }
 
+/** The options that give a request its data and its values. */
+const dataOptions = ({ root, data, value, values }: RequestValues) => ({
+  root,
+  data,
+  value,
+  values,
+});
+
+/**
+ * The template --template names, with the settings it is on offer in, or the settings `read` alone
+ * without the option. Says on standard error which folder it is: standard output may be the PDF. With
+ * `json`, it does so only for a folder that wins over a template on offer, as a JSON line of its own, so
+ * that standard error holds one object otherwise.
+ */
+async function printedWith(
+  given: string | undefined,
+  read: Settings,
+  io: Io,
+  json: boolean,
+): Promise<{ readonly settings: Settings; readonly name?: string }> {
+  if (given === undefined) return { settings: read };
+  const chosen = await chosenTemplate(given, read);
+  const { name, folder, wins } = chosen;
+  const source = sourceLine(chosen);
+  if (json && wins === true) io.stderr.write(jsonLine({ template: name, folder }));
+  if (!json && source !== undefined) io.stderr.write(textLines([source]));
+  return chosen;
+}
+
 /** Runs render or validate with the request its arguments name, a report, or standard input. */
 async function runRequest(
-  command: "render" | "validate",
+  command: "render" | "validate" | "template preview",
   parsed: { values: object; positionals: string[] },
   io: Io,
   shown: Shown,
 ): Promise<ExitCode> {
   const usage = `Run "${COMMAND} ${command} --help" for the usage.`;
-  if (parsed.positionals.length > 1) throw usageError("Give one request.", usage);
+  const previews = command === "template preview";
+  const [previewed, ...requests] = previews ? parsed.positionals : ["", ...parsed.positionals];
+  if (previewed === undefined) throw usageError("Give a template.", usage);
+  if (requests.length > 1) throw usageError("Give one request.", usage);
   const given = parsed.values as RequestValues;
-  const [file] = parsed.positionals;
+  const [file] = requests;
   if (given.report !== undefined && file !== undefined) {
     throw usageError("Give a request or --report, not both.", usage);
   }
   const request: Asked =
     given.report === undefined ? { file: file ?? "-" } : { report: given.report };
   const failOn = failOnFlag(given["fail-on"], usage);
-  const { settings, template } = await withTemplate(
-    given.template,
-    await commandSettings(given.config, io.env, shown),
-  );
   const json = given.json === true;
+  const read = await commandSettings(given.config, io.env, shown);
+  const { settings, name: template } = await printedWith(given.template, read, io, json);
   const flags: DataFlags = {
-    root: given.root,
-    data: given.data,
-    value: given.value,
-    values: given.values,
+    ...dataOptions(given),
     template,
     failOn,
     json,
@@ -304,10 +287,17 @@ async function runRequest(
   };
   if (command === "validate") return validate(request, flags, io, settings);
   const autoInstall = settings.browser.autoInstall || given["auto-install"] === true;
-  return render(request, { ...flags, output: given.output, autoInstall }, io, {
-    settings,
-    name: shown.name,
-  });
+  const printing = { ...flags, output: given.output, autoInstall };
+  const by = { settings, name: shown.name };
+  return previews
+    ? previewTemplate(
+        previewed,
+        file === undefined && given.report === undefined ? undefined : request,
+        printing,
+        io,
+        by,
+      )
+    : render(request, printing, io, by);
 }
 
 /**
@@ -318,7 +308,7 @@ async function runRequest(
 export async function runCli(args: string[], io: Io): Promise<ExitCode> {
   // until the settings are read, a problem is reported under these
   const shown: Shown = { name: displayName(io.env), branding: DEFAULT_BRANDING };
-  const [first, ...rest] = args;
+  const [first] = args;
   try {
     Object.assign(
       shown,
@@ -338,10 +328,11 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
       io.stderr.write(helpText("overview", name, branding));
       return EXIT_CODES.usage;
     }
-    if (!isCommand(first)) {
+    const asked = commandOf(args);
+    if (asked === undefined) {
       throw usageError(`"${first}" is not a command.`, `Run "${COMMAND} --help" for the commands.`);
     }
-    return await run(first, rest, io, shown);
+    return await run(asked.command, asked.args, io, shown);
   } catch (error) {
     const { exit, problem } = problemOf(error, shown.branding);
     // read from the arguments themselves, also when parsing them failed; "--" ends the options

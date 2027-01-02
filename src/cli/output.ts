@@ -21,6 +21,12 @@ export function jsonLine(value: object): string {
 export const textLines = (lines: readonly string[]) =>
   `${lines.map((line) => line.replace(UNPRINTABLE, "?")).join("\n")}\n`;
 
+/** Rows of two columns, the first as wide as its longest text. */
+export function columns(rows: readonly (readonly [string, string])[]): string[] {
+  const width = Math.max(...rows.map(([first]) => first.length));
+  return rows.map(([first, second]) => `  ${first.padEnd(width)}  ${second}`);
+}
+
 /** A problem as the caller asked for it: one JSON line, or text with the display name. */
 export function problemText(problem: Problem, json: boolean, name: string): string {
   if (json) return jsonLine(problem);

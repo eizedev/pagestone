@@ -25,15 +25,17 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { EXAMPLES } from "../src/engine/examples.ts";
+import { TEMPLATE_EXAMPLES, TEMPLATE_FILES } from "../src/engine/templates/examples.ts";
 import { BUNDLED_LIBRARIES } from "../src/engine/version.ts";
 import { buildPackage, CARRIED, VENDORED } from "./build.ts";
 
 /** The files outside dist/ the package carries: npm adds package.json, README and LICENSE itself. */
 const TOP_LEVEL = ["package.json", "README.md", "LICENSE"];
-/** The examples' files, which the command `example` writes. */
-const EXAMPLE_FILES = EXAMPLES.flatMap(({ files }) =>
-  Object.keys(files).map((file) => `examples/${file}`),
-);
+/** The files of examples/ that the commands `example` and `template` write and print. */
+const EXAMPLE_FILES = [
+  ...EXAMPLES.flatMap(({ files }) => Object.keys(files)),
+  ...TEMPLATE_FILES,
+].map((file) => `examples/${file}`);
 /** What the release build writes into dist/: modules, stylesheets, templates. */
 const BUILT = /^dist\/.+(\.js|\.css|\.liquid)$/;
 
@@ -196,7 +198,7 @@ async function checkBundledVersions(installed: string): Promise<void> {
 
 /**
  * Each example the installed command writes is the file of the repository, and a valid request,
- * without a warning unless it shows one.
+ * without a warning unless it shows one. Each example template is written too.
  */
 function checkExamples(clean: string): void {
   for (const { name, files, data, warns } of EXAMPLES) {
@@ -211,6 +213,10 @@ function checkExamples(clean: string): void {
     const strict = warns === true ? [] : ["--fail-on", "warning"];
     npx("pagestone", ["validate", `${name}.json`, ...strict, ...sets], clean);
   }
+  for (const { name } of TEMPLATE_EXAMPLES) {
+    npx("pagestone", ["template", "example", name, "--dir", `templates-${name}`], clean);
+  }
+  npx("pagestone", ["template", "new", "acme"], clean);
 }
 
 /**

@@ -4,18 +4,28 @@ export { renderDocument, type DocumentInput, type DocumentOptions } from "./docu
 export {
   createCatalogue,
   TEMPLATE_FIELDS,
+  templateNameProblem,
   type Catalogue,
   type Template,
   type TemplateField,
 } from "./catalogue.ts";
 export { builtinTemplates, DEFAULT_TEMPLATE, ownTemplates } from "./builtin.ts";
+export {
+  NEW_TEMPLATE,
+  PREVIEW_REPORT,
+  TEMPLATE_EXAMPLES,
+  templateFile,
+  type TemplateExample,
+} from "./examples.ts";
 // the operator's own templates, from the folder templates.dir names
+export { designFindings } from "./findings.ts";
 export {
   readTemplateFolder,
   TEMPLATE_FOLDER_LIMITS,
   withTemplateFolder,
   type OfferedTemplates,
 } from "./folder.ts";
+export { isTemplateFile } from "./folder-files.ts";
 export {
   listTemplates,
   TEMPLATE_LIST_SCHEMA,

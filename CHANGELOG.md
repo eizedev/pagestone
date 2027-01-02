@@ -22,6 +22,12 @@ All notable changes to Pagestone are listed here. The format follows
   ([try a folder](https://pagestone.dev/concepts/templates/#try-a-folder)).
 - `pagestone templates`, `GET /v1/templates` and the MCP tool `list_templates` list the templates a request may name
   ([the list](https://pagestone.dev/reference/templates/#the-list)).
+- A template of your own is made, looked at and checked on the command line, without a setting or a server.
+  `template example` writes a finished company design to start from, and `template new` the smallest
+  template. `template preview` prints a sample report with cover, tables, charts and diagram in its look, or a
+  report of yours. `template check` lists the mistakes with their files and places, such as a font no PDF
+  embeds, and warns of names of tokens that do not exist ([make your own template](https://pagestone.dev/getting-started/own-template/),
+  [#843](https://github.com/eizedev/pagestone/issues/843)).
 
 ### Changed
 

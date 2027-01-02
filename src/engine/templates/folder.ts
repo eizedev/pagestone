@@ -5,12 +5,11 @@
 // with its problems, and the others are read all the same; one that extends it is broken with it. A
 // problem names the template and the file, relative to the folder, never a file's content.
 import { basename, dirname, join } from "node:path";
-import { realpath } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { BLOCK_LIMITS } from "../blocks/limits.ts";
 import type { FontFolder } from "../fonts/folder.ts";
 import {
-  brokenBy,
   brokenNamed,
   byName,
   inside,
@@ -27,9 +26,11 @@ import { builtinTemplates, DEFAULT_TEMPLATE, ownTemplates } from "./builtin.ts";
 import { reasonOf, type Catalogue, type Template } from "./catalogue.ts";
 import { MANIFEST } from "./manifest.ts";
 import {
+  brokenTemplate,
   isTemplateFile,
   TEMPLATE_FOLDER_LIMITS,
   TemplateFolderError,
+  settleAlone,
   templateFiles,
   type TemplateFiles,
 } from "./folder-files.ts";
@@ -45,6 +46,8 @@ const MOST_STEPS = 5;
 /** An entry of templates.dir that is a template: its folder, and the names of the files in it. */
 interface Found {
   readonly folder: string;
+  /** What the links of its files stay in: templates.dir, or the template's folder for one named by its path. */
+  readonly within: OperatorFolder;
   readonly names: readonly string[];
 }
 
@@ -57,13 +60,20 @@ async function foundIn(
   root: OperatorFolder,
   name: string,
   known: boolean,
+  alone: boolean,
 ): Promise<Found | undefined> {
   const at = shownAt(name);
   const path = join(root.root, name);
   const { real: folder, folder: isFolder } = await inside(root, path, at, "folder");
   if (!isFolder) return undefined;
+  if (alone && (await lstat(path)).isSymbolicLink()) {
+    const message =
+      "It is a link, and a template beside a folder given by its path must be a folder itself.";
+    throw new OperatorFolderError(at, message);
+  }
   const names = await namesIn(folder, at);
-  return names.some(isTemplateFile) || known ? { folder, names } : undefined;
+  const within = alone ? { root: folder, setting: "the template's folder" } : root;
+  return names.some(isTemplateFile) || known ? { folder, within, names } : undefined;
 }
 
 /** The templates requests may pick, by name, and the operator's that cannot be used. */
@@ -85,21 +95,6 @@ export interface TemplateReading {
 
 /** What a template whose logo cannot be used still does, as its problem says it. */
 const WITHOUT_LOGO = "Only a cover, a header or a footer that shows it does not print.";
-
-/** `error` as the broken template `name`. */
-function brokenTemplate(error: unknown, name: string): BrokenEntry {
-  if (!(error instanceof TemplateFolderError)) return brokenBy(error, name);
-  const { problems, passing } = error;
-  const file = problems[0]?.file ?? shownAt(name);
-  return {
-    file,
-    name,
-    problems: problems.map(({ file: other, ...problem }) =>
-      other === undefined || other === file ? problem : { ...problem, file: other },
-    ),
-    ...(passing && { passing }),
-  };
-}
 
 const atManifest = (name: string, message: string, passing = false) =>
   new OperatorFolderError(shownAt(name, MANIFEST), message, passing);
@@ -140,12 +135,20 @@ class Reader {
   readonly #fonts: FontFolder;
   /** Where a template this folder does not have is looked for. */
   readonly #beside: OfferedTemplates;
+  /** Whether each template's links stay in its own folder. */
+  readonly #alone: boolean;
   readonly #done = new Set<string>();
 
-  constructor(root: OperatorFolder, beside: OfferedTemplates, reading: TemplateReading) {
+  constructor(
+    root: OperatorFolder,
+    beside: OfferedTemplates,
+    reading: TemplateReading,
+    alone = false,
+  ) {
     const { last, limits, fonts } = reading;
     this.#root = root;
     this.#beside = beside;
+    this.#alone = alone;
     this.#last = ownTemplates(last ?? {});
     this.#limits = limits ?? BLOCK_LIMITS;
     this.#fonts = fonts ?? { files: {}, broken: [] };
@@ -156,7 +159,19 @@ class Reader {
   }
 
   find(name: string): Promise<Found | undefined> {
-    return foundIn(this.#root, name, this.#known(name) !== undefined);
+    return foundIn(this.#root, name, this.#known(name) !== undefined, this.#alone);
+  }
+
+  /** The folder of a base. One beside a folder named by its path that cannot be used is a broken one. */
+  async #findBase(name: string): Promise<Found | undefined> {
+    try {
+      return await this.find(name);
+    } catch (error) {
+      const linked =
+        this.#alone && (await lstat(join(this.#root.root, name)).catch(() => undefined));
+      if (linked) this.fail(name, error);
+      return undefined;
+    }
   }
 
   /** Keeps `error` as the problem of the template `name`, which prints as it did before, if it did. */
@@ -194,7 +209,7 @@ class Reader {
         const message = "A built-in template has this name: give the folder another.";
         throw new OperatorFolderError(shownAt(name), message);
       }
-      const files = await templateFiles(this.#root, { name, ...found }, this.#limits);
+      const files = await templateFiles({ name, ...found }, this.#limits, this.#fonts);
       const { extends: wanted, entry } = files.manifest;
       // an entry without extends is a whole layout of its own, with nothing below it
       const base = wanted ?? (entry === undefined ? DEFAULT_TEMPLATE : undefined);
@@ -203,7 +218,9 @@ class Reader {
           ? undefined
           : await files.problems.catch(() => this.#base(base, [...under, name]));
       // what the template prints over is not known: the rest cannot be checked
-      if (base !== undefined && below === undefined) files.problems.settle();
+      if (base !== undefined && below === undefined) {
+        settleAlone(files.source, this.#fonts, files.problems);
+      }
       const same = unchanged(this.#known(name), files, below);
       if (same !== undefined) checkFonts(files, below, this.#fonts);
       const template = same ?? (await templateOver(name, files, below, this.#fonts));
@@ -229,7 +246,7 @@ class Reader {
     if (base === undefined) {
       // no path, and none that is known to be broken already, such as one over the folder's most
       const given = /[/\\]|^\.|^$/.test(name) || brokenNamed(this.broken, name) !== undefined;
-      const found = given ? undefined : await this.find(name).catch(() => undefined);
+      const found = given ? undefined : await this.#findBase(name);
       if (found !== undefined) await this.read(name, found, under);
       base = this.own.get(name);
       broken = this.broken;
@@ -323,7 +340,8 @@ export async function readTemplateFolder(
 
 /**
  * The templates `beside` with the one in the folder `path`, which a command names by its path, and its
- * name. A template it extends is looked for in the folders beside it first.
+ * name. A template it extends is looked for in the folders beside it first. Each of them is read alone:
+ * what lies beside it is not the operator's choice, so no link of its files leads out of it.
  */
 export async function withTemplateFolder(
   path: string,
@@ -333,7 +351,7 @@ export async function withTemplateFolder(
   const real = await realpath(path).catch(() => path);
   const name = basename(real);
   const root = await openFolder(dirname(real), "the template's folder");
-  const reader = new Reader(root, beside, reading);
+  const reader = new Reader(root, beside, reading, true);
   const found = await reader.find(name);
   if (found === undefined) {
     throw new OperatorFolderError(shownAt(name), "The folder holds none of a template's files.");

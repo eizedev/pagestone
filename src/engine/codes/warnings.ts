@@ -170,6 +170,12 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
       see: "concepts/design-tokens.md#what-a-design-must-keep",
     },
   ),
+  "design-token-unknown": entry(
+    "warning",
+    "A template names a design token that nothing knows: its design.json sets one that the default design does not have and nothing uses, or its layout.css reads one that no design has. Only `template check` says so: a render prints without what the name was meant for.",
+    "Correct the name. The reference lists every token of the default design.",
+    { example: "A design that sets color.acccent.", see: "reference/design-tokens.md" },
+  ),
   "value-placeholder-invalid": entry(
     "warning",
     "A text of a report that declares named values holds `{{...}}` with something other than the name of a value in it, such as a name with a space, a dot or an umlaut. It prints as typed. The message says how often the text holds one. It shows what stands there only with the setting `render.namesInProblems`.",

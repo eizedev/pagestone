@@ -1,0 +1,130 @@
+/*
+ * The company design: what its colours, sizes and pictures alone cannot say. These rules come after
+ * the built-in ones. They name every colour and size by its token (var(--ps-...)), so a template that
+ * extends this one changes them with a design.json and needs no CSS.
+ */
+
+/* A thin line under the header and above the footer. Title and logo, company line and page number
+   stand in boxes of the page's margin, side by side: each draws its part of the line. */
+@page {
+  @top-left {
+    vertical-align: bottom;
+    padding-bottom: var(--ps-space-3);
+    margin: calc(var(--ps-page-margin-top) * 0.25) 0 calc(var(--ps-page-margin-top) * 0.22);
+    border-bottom: var(--ps-border-width-default) solid var(--ps-color-line-default);
+  }
+  @top-right {
+    margin: calc(var(--ps-page-margin-top) * 0.25) 0 calc(var(--ps-page-margin-top) * 0.22);
+    border-bottom: var(--ps-border-width-default) solid var(--ps-color-line-default);
+  }
+  @bottom-left {
+    margin-top: calc(var(--ps-page-margin-bottom) * 0.27);
+    border-top: var(--ps-border-width-default) solid var(--ps-color-line-default);
+  }
+  @bottom-right {
+    margin-top: calc(var(--ps-page-margin-bottom) * 0.27);
+    border-top: var(--ps-border-width-default) solid var(--ps-color-line-default);
+  }
+}
+/* the first page shows no title in its header, but the whole line */
+@page :first {
+  @top-left {
+    content: "";
+  }
+}
+
+/* The cover fills its page to the edges. Logo on white, then the title on a panel in the accent
+   colour, which grows with a long title, then the details. Every measure is a part of the page or of its
+   margins, so the cover fits other paper too. */
+@page ps-cover {
+  margin: 0;
+  background: var(--ps-color-surface-page);
+}
+.ps-cover {
+  --white: calc(var(--ps-page-height) * 0.21);
+  --gap: calc(var(--ps-page-height) * 0.08);
+  --left: var(--ps-page-margin-inside);
+  --right: var(--ps-page-margin-outside);
+  min-height: calc(var(--ps-page-height) * 0.998);
+  padding: 0;
+}
+.ps-cover-logo {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: var(--white);
+  max-height: none;
+  margin: 0;
+  padding: calc(var(--white) * 0.37) var(--right) calc(var(--white) * 0.37) var(--left);
+  object-fit: contain;
+  object-position: left center;
+}
+.ps-cover-head {
+  min-height: calc(var(--ps-page-height) * 0.64);
+  display: flex;
+  flex-direction: column;
+  /* cover.svg is white and see-through, so it suits every accent colour */
+  background:
+    url("cover.svg") right bottom / calc(var(--ps-page-width) * 0.57) auto no-repeat,
+    linear-gradient(var(--ps-color-surface-page) var(--white), var(--ps-color-accent) var(--white));
+}
+.ps-cover-title,
+.ps-cover-subtitle {
+  margin: 0;
+  padding: 0 calc(var(--right) * 1.8) 0 var(--left);
+  color: var(--ps-color-text-on-accent);
+}
+.ps-cover-title {
+  padding-top: var(--gap);
+}
+.ps-cover-subtitle {
+  padding-top: var(--ps-space-5);
+  padding-bottom: var(--gap);
+}
+.ps-cover .ps-keyvalue {
+  margin: calc(var(--gap) * 0.6) var(--right) calc(var(--gap) * 0.8) var(--left);
+  row-gap: var(--ps-space-3);
+}
+
+/* Section titles: more room, and a short line above. Their colour is the token color.text.heading. */
+.ps-section-title {
+  margin-bottom: var(--ps-space-5);
+}
+.ps-section-title::before {
+  content: "";
+  display: block;
+  width: calc(var(--ps-page-margin-inside) * 0.64);
+  margin-bottom: var(--ps-space-4);
+  border-top: var(--ps-border-width-strong) solid var(--ps-color-accent);
+}
+
+/* Key figures: a quiet panel with the accent colour at its edge. */
+.ps-kpi {
+  border: 0;
+  border-left: var(--ps-border-width-strong) solid var(--ps-color-accent);
+  border-radius: 0;
+  background: var(--ps-color-surface-subtle);
+  padding: var(--ps-space-4);
+}
+
+/* Tables: the headings on the accent colour, the total between two strong lines. */
+.ps-table thead th,
+.ps-text thead th {
+  background: var(--ps-color-accent);
+  color: var(--ps-color-text-on-accent);
+  border-bottom: 0;
+  vertical-align: bottom;
+}
+.ps-table-total td {
+  border-top-color: var(--ps-color-accent);
+  border-bottom-color: var(--ps-color-accent);
+}
+
+/* Text: the marks of lists in the accent colour. */
+.ps-text li::marker {
+  color: var(--ps-color-accent);
+  font-weight: var(--ps-font-weight-bold);
+}
+.ps-text blockquote {
+  border-inline-start-color: var(--ps-color-accent);
+}

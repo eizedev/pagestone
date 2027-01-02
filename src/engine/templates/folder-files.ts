@@ -1,8 +1,10 @@
 // The files of one template's folder: which there may be, read within the limits, and each checked on its
 // own. Every problem is kept with its file, so all of them show at once (own.ts adds the rest).
 import { extname, join } from "node:path";
-import type { FileProblem } from "../tokens/design-file.ts";
+import type { FontFolder } from "../fonts/folder.ts";
+import { designIn, type FileProblem } from "../tokens/design-file.ts";
 import {
+  brokenBy,
   bytesOf,
   inside,
   OperatorFolderError,
@@ -61,13 +63,32 @@ type Problem = BrokenEntry["problems"][number];
 export class TemplateFolderError extends Error {
   readonly problems: readonly Problem[];
   readonly passing: boolean;
+  /** Whether there are more problems than these. */
+  readonly more: boolean;
 
-  constructor(problems: readonly Problem[], passing = false) {
+  constructor(problems: readonly Problem[], passing = false, more = false) {
     super(problems[0]?.message);
     this.name = "TemplateFolderError";
     this.problems = problems;
     this.passing = passing;
+    this.more = more;
   }
+}
+
+/** `error` as the broken template `name`. */
+export function brokenTemplate(error: unknown, name: string): BrokenEntry {
+  if (!(error instanceof TemplateFolderError)) return brokenBy(error, name);
+  const { problems, passing, more } = error;
+  const file = problems[0]?.file ?? shownAt(name);
+  return {
+    file,
+    name,
+    problems: problems.map(({ file: other, ...problem }) =>
+      other === undefined || other === file ? problem : { ...problem, file: other },
+    ),
+    ...(passing && { passing }),
+    ...(more && { more }),
+  };
 }
 
 /**
@@ -77,6 +98,8 @@ export class TemplateFolderError extends Error {
 export class Problems {
   readonly name: string;
   readonly found: Problem[] = [];
+  /** Whether a file has more problems than those in `found`. */
+  more = false;
   #passing = false;
 
   constructor(name: string) {
@@ -111,7 +134,7 @@ export class Problems {
 
   /** Every problem as one error. */
   error(): TemplateFolderError {
-    return new TemplateFolderError(this.found, this.#passing);
+    return new TemplateFolderError(this.found, this.#passing, this.more);
   }
 
   /** Throws when there are any but those of the logo. */
@@ -142,7 +165,7 @@ function misplaced(name: string): string | undefined {
   return `A template holds only ${MANIFEST}, ${DESIGN}, ${TEXTS.join(" and ")} files and pictures: ${pictures}.`;
 }
 
-/** Reads the files `names` of `folder`, each within what its kind has left. */
+/** Reads the files `names` of `folder`, whose links stay in `root`, each within what its kind has left. */
 async function readFiles(
   root: OperatorFolder,
   folder: string,
@@ -199,13 +222,50 @@ function pictureIn(content: Uint8Array, limits: PictureLimits, at: string): Temp
 }
 
 /**
- * The files of the template `name` in `folder`, each but the design checked on its own, with the
+ * Throws the `problems` of a template whose base is not known, with those its design has on its own.
+ * One with references is left out: they may mean tokens of the base.
+ */
+export function settleAlone(
+  { [DESIGN]: content }: TemplateFiles["source"],
+  fonts: FontFolder,
+  problems: Problems,
+): void {
+  if (content !== undefined && !new TextDecoder().decode(content).includes('"{')) {
+    const design = designIn(content, undefined, fonts);
+    if (!("tokens" in design)) problems.add(DESIGN, design);
+  }
+  problems.settle();
+}
+
+/** The logo among the `pictures`, or why it cannot be used, which joins the `problems`. */
+function logoIn(
+  source: TemplateFiles["source"],
+  pictures: TemplateFiles["pictures"],
+  problems: Problems,
+): TemplateFiles["logo"] {
+  const [first = "", ...others] = Object.keys(source).filter(isLogo);
+  if (others.length > 0) {
+    const message = `It is one of several logos: ${[first, ...others].join(", ")}. Keep one.`;
+    problems.add(first, [{ path: "", message }]);
+  }
+  const [wrong] = problems.ofLogo;
+  if (wrong === undefined) return pictures[first];
+  return { problem: `${wrong.file ?? shownAt(problems.name)}: ${wrong.message}` };
+}
+
+/**
+ * The files of the template `name` in `folder`, whose links stay `within` a folder, each but the design checked on its own, with the
  * problems in them. Throws a TemplateFolderError when they do not tell what the template extends.
  */
 export async function templateFiles(
-  root: OperatorFolder,
-  { name, folder, names }: { name: string; folder: string; names: readonly string[] },
+  {
+    name,
+    folder,
+    within,
+    names,
+  }: { name: string; folder: string; within: OperatorFolder; names: readonly string[] },
   limits: PictureLimits,
+  fonts: FontFolder,
 ): Promise<TemplateFiles> {
   const problems = new Problems(name);
   const { files: most } = TEMPLATE_FOLDER_LIMITS;
@@ -217,29 +277,26 @@ export async function templateFiles(
     const message = "The folder holds none of a template's files.";
     throw new TemplateFolderError([{ file: shownAt(name), path: "", message }]);
   }
-  const source = await readFiles(root, folder, names, problems);
+  const source = await readFiles(within, folder, names, problems);
   const texts: Record<string, string> = {};
   const pictures: Record<string, TemplatePicture> = {};
   let manifest: Manifest | undefined = names.includes(MANIFEST) ? undefined : {};
   for (const [file, content] of Object.entries(source)) {
     const at = shownAt(name, file);
     await problems.catch(() => {
-      if (file === MANIFEST) manifest = manifestIn(textIn(content, at), at);
-      else if (TEXTS.includes(kindOf(file))) texts[file] = textIn(content, at);
+      if (file === MANIFEST) {
+        const read = manifestIn(textIn(content, at), at);
+        problems.add(
+          MANIFEST,
+          read.problems.map((message) => ({ path: "", message })),
+        );
+        if (read.tellsBase) ({ manifest } = read);
+      } else if (TEXTS.includes(kindOf(file))) texts[file] = textIn(content, at);
       else if (file !== DESIGN) pictures[file] = pictureIn(content, limits, at);
     });
   }
-  const logos = Object.keys(source).filter(isLogo);
-  if (logos.length > 1) {
-    const message = `It is one of several logos: ${logos.join(", ")}. Keep one.`;
-    problems.add(logos[0] ?? "", [{ path: "", message }]);
-  }
-  if (manifest === undefined) problems.settle();
-  const [wrong] = problems.ofLogo;
-  const logo =
-    wrong === undefined
-      ? pictures[logos[0] ?? ""]
-      : { problem: `${wrong.file ?? shownAt(name)}: ${wrong.message}` };
+  const logo = logoIn(source, pictures, problems);
+  if (manifest === undefined) settleAlone(source, fonts, problems);
   return {
     source,
     manifest: manifest ?? {},

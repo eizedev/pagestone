@@ -301,7 +301,7 @@ export {
 export * from "./templates/index.ts";
 export { readingOf } from "./settings/folders.ts";
 export { lookAt } from "./util/folder-look.ts";
-export { OperatorFolderError } from "./util/operator-folder.ts";
+export { OperatorFolderError, shownAt } from "./util/operator-folder.ts";
 // the reports on the server, the operator's and those people upload
 export * from "./reports/index.ts";
 export { brokenNamed, isFolder } from "./util/operator-folder.ts";

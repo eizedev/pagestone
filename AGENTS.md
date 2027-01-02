@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Pagestone is a self-hosted report engine. Content (data, text, pictures), a description of the
-report (the report schema) and a design (design tokens, a template) go in; a branded multi-page
+report (the report schema) and a template (colours, logo, layout) go in; a branded multi-page
 PDF comes out, through REST, a command line and MCP. It ships as one npm package, `pagestone`,
 and a container image, written in TypeScript on Node.js 26.
 
@@ -65,13 +65,13 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | The JSON Schemas of the report, the design tokens and the render request, and their limits | `src/engine/schema/`, limits in [limits.ts](src/engine/schema/limits.ts), token values in [values.ts](src/engine/tokens/values.ts); described for callers on [schemas](docs/reference/schemas.md) |
 | Branding defaults: name, links and support line | [src/engine/branding.ts](src/engine/branding.ts), described for operators in [branding](docs/reference/branding.md) |
 | Logo, icon, headers and social preview | [eizedev/brand](https://github.com/eizedev/brand), copied into `assets/` |
-| Images of the README and the docs site, such as the flow diagram | [scripts/doc-images.ts](scripts/doc-images.ts), drawn into `docs/images/` |
+| Images of the README and the docs site, such as the flow diagram | [scripts/doc-images.ts](scripts/doc-images.ts), and [scripts/template-images.ts](scripts/template-images.ts) for printed templates, drawn into `docs/images/` |
 | The plan, open work and its order | [milestones](https://github.com/eizedev/pagestone/milestones) and issues |
 | Who reviews and merges | [.github/CODEOWNERS](.github/CODEOWNERS) and [Reviews and merging](#reviews-and-merging) |
 
 ## Layout
 
-- `src/` - the TypeScript source in four parts: `engine` (data, schema and tokens in, PDF out),
+- `src/` - the TypeScript source in four parts: `engine` (data, schema and template in, PDF out),
   `cli`, `server` (REST) and `mcp`. `engine` imports from none of the others. `mcp` imports only
   `engine` and the SDK; `cli` and `server` may import `mcp`, not each other: code both need goes into `engine`.
   [eslint.config.js](eslint.config.js) checks it. A later split into packages keeps `pagestone` as
@@ -104,6 +104,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   print browser, the one download, and installs it only with consent
   ([decision 0007](docs/decisions/0007-browser-consent.md)). `src/engine/render.ts` is the path from a validated
   request to a PDF that every interface takes, and `src/engine/errors.ts` what its errors tell.
+  `src/cli/template*.ts` hold the commands that make, print, check and list templates.
 - `src/engine/schema/` - the JSON Schemas, built in TypeScript, with the validation that returns
   every error with its path and a hint. `npm run schemas` writes them into `docs/schemas/`, where
   the docs site publishes them; never edit those files by hand. `types.ts` holds the TypeScript
@@ -118,6 +119,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 - `examples/` - the examples that come with Pagestone, each a request with its data files and its
   finished PDF. `src/engine/examples.ts` names them. The command `example`, the docs and the golden
   tests read them from there; the package holds all but the PDFs.
+  `templates/` holds the example templates and the sample report of the `template` commands instead.
 - `recipes/` - the scripts of the pages in `docs/recipes/`, one folder each. They use Pagestone from
   outside, as a reader runs them, and are not in the package. `test/recipes/` tests them.
 - `dist/` - the release build of `src/` (`npm run build`: [scripts/build.ts](scripts/build.ts) with
@@ -130,7 +132,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   `scripts/docs-assets.sh` copies the brand images from `assets/`, the golden references'
   pages (the templates reference shows them) and the examples' files into `docs/assets/`, where they are not committed.
   `docs/images/` holds the images of the README and the site, light and dark, drawn by
-  `scripts/doc-images.ts` (`npm run images`) and committed.
+  `scripts/doc-images.ts` (`npm run images`) and committed. The pictures of printed templates have no
+  dark version; `scripts/template-images.ts` (`npm run template-images`) makes them.
 - `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generators of
   the design tokens (`tokens.ts`) and the published schemas (`schemas.ts`), the drawing of the doc
   images, the decision index (`decisions.ts`) and the copy step of the docs site. `build.ts` and

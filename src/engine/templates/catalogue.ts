@@ -19,6 +19,12 @@ const NAME = new RegExp(TEMPLATE_NAME_PATTERN, "u");
 const NAME_RULE =
   "starts with a lower-case letter or a digit, then holds only those, -, _ and dots";
 
+/** What is wrong with the name of a template, as a sentence, or undefined for one it can have. */
+export function templateNameProblem(name: string): string | undefined {
+  if (NAME.test(name) && name.length <= LIMITS.template) return undefined;
+  return `A template's name ${NAME_RULE}, at most ${String(LIMITS.template)} characters.`;
+}
+
 /** The longest name of a template's file: a short word, as a partial is named in the template. */
 const FILE_NAME_LENGTH = 64;
 
@@ -249,13 +255,16 @@ export function findDefault(
 const PROBLEMS_SHOWN = 3;
 
 /** Why the template `broken` cannot be used: the file, its place in it and the reason of each problem. */
-export function reasonOf({ file, problems }: BrokenEntry): string {
+export function reasonOf({ file, problems, more: cut }: BrokenEntry): string {
   const shown = problems.slice(0, PROBLEMS_SHOWN).map((problem) => {
     const place = problem.path === "" ? "" : ` at ${problem.path}`;
     return `${problem.file ?? file}${place}: ${problem.message}`;
   });
   const more = problems.length - shown.length;
-  return [...shown, ...(more > 0 ? [`It has ${String(more)} more.`] : [])].join(" ");
+  return [
+    ...shown,
+    ...(more > 0 ? [`It has ${cut ? "at least " : ""}${String(more)} more.`] : []),
+  ].join(" ");
 }
 
 /** The template `name`, or a TemplateError whose message starts with the one of `says` that fits. */

@@ -132,7 +132,9 @@ export async function templateOver(
   const isKnown = (url: string) =>
     Object.hasOwn(template.pictures ?? {}, url) ||
     (!isBroken(url) && Object.hasOwn(files.source, url));
-  for (const { name: url, line } of unknownUrls(css ?? "", isKnown)) {
+  const unknown = unknownUrls(css ?? "", isKnown);
+  problems.more ||= unknown.more;
+  for (const { name: url, line } of unknown.places) {
     const why = isBroken(url)
       ? "which cannot be used"
       : "which neither this template nor one it extends has";
